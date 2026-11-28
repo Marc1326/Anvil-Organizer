@@ -65,6 +65,8 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
     preset_toggled = Signal(str, bool)  # Mod-Ordnername + neuer Zustand
     preset_context_menu_requested = Signal(QPoint, str)  # global pos + Ordnername
     reorder_blocked = Signal()  # forwarded from _DropTreeView
+    frameworks_changed = Signal(int, str)  # Anzahl, Status („alle installiert")
+
     def __init__(self, parent=None):
         super().__init__(parent)
         layout = QVBoxLayout(self)
@@ -287,6 +289,25 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
 
         # Theme-abhängige Maße (Spaltenbreite/-dehnung) initial anwenden
         self.apply_theme_metrics()
+
+    def detach_frameworks(self) -> QWidget:
+        """Frameworks-Bereich aus dem Splitter unter der Liste lösen.
+
+        Das Hauptfenster setzt ihn in einen eigenen Kasten. Dort ist er
+        immer offen — die Leiste zum Auf-/Zuklappen entfällt, der Kasten
+        hat seinen eigenen Titel (frameworks_changed).
+        """
+        container = self._fw_container
+        if self._splitter.indexOf(container) >= 0:
+            container.setParent(None)
+        self._fw_label._collapsed = False
+        self._fw_label._apply_state()
+        self._fw_label.setVisible(False)
+        self._fw_tree.setVisible(True)
+        return container
+
+    def frameworks_detached(self) -> bool:
+        return self._splitter.indexOf(self._fw_container) < 0
 
     def source_model(self) -> ModListModel:
         """Return the underlying ModListModel."""

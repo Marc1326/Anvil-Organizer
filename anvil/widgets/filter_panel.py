@@ -256,6 +256,12 @@ class FilterPanel(QWidget):
                 for c in self._prop_chips + self._custom_prop_chips
                 if c.isChecked()}
 
+    def set_property_checked(self, chip_id: int, checked: bool) -> None:
+        """Eigenschafts-Chip setzen (Schnellfilter der Filter-Leiste)."""
+        for chip in self._prop_chips + self._custom_prop_chips:
+            if chip.chip_id == chip_id and chip.isChecked() != checked:
+                chip.setChecked(checked)
+
     def set_property_manager(self, manager) -> None:
         """PropertyManager-Referenz (für Anlegen/Umbenennen/Löschen)."""
         self._property_manager = manager

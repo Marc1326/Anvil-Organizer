@@ -21,7 +21,10 @@ from anvil.dialogs._mod_detail_dialog.esps import _build_optional_esps_tab
 from anvil.dialogs._mod_detail_dialog.filetree import _build_filetree_tab
 from anvil.dialogs._mod_detail_dialog.presets import _build_presets_tab, mod_has_presets
 from anvil.dialogs._mod_detail_dialog.conflicts import _build_conflicts_tab
-from anvil.dialogs._mod_detail_dialog.categories import _build_categories_tab
+from anvil.dialogs._mod_detail_dialog.categories import (
+    _build_categories_tab,
+    refresh_categories_layout,
+)
 
 
 class ModDetailDialog(QDialog):
@@ -194,27 +197,4 @@ class ModDetailDialog(QDialog):
 
     def _refresh_categories_layout(self):
         """Aktualisiert das FlowLayout der Kategorien-Chips."""
-        page = self._categories_page
-        if not hasattr(page, '_scroll'):
-            return
-
-        scroll = page._scroll
-        chip_container = page._chip_container
-        chip_layout = page._chip_layout
-        chips = page._chips
-
-        width = scroll.viewport().width()
-        if width > 100:
-            # Chips sichtbar machen für heightForWidth()
-            for chip in chips.values():
-                chip.show()
-            container_width = width - 20
-            chip_container.setMinimumWidth(container_width)
-            # Höhe mit heightForWidth() berechnen und setzen
-            height = chip_layout.heightForWidth(container_width)
-            chip_container.setMinimumHeight(height)
-            chip_layout.invalidate()
-            chip_layout.activate()
-            chip_container.updateGeometry()
-            chip_container.repaint()
-            scroll.updateGeometry()
+        refresh_categories_layout(self._categories_page)

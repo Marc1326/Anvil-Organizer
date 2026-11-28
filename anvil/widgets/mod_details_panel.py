@@ -1,0 +1,176 @@
+"""Mod-Details rechts neben der Mod-Liste.
+
+Zeigt die angeklickte Mod mit den Reitern des Mod-Detail-Dialogs. Die
+Reiter-Inhalte kommen aus denselben Bausteinen wie im Dialog und werden
+erst gebaut, wenn der Reiter sichtbar wird — ein Klick durch die Liste
+liest so nicht jedes Mal alle Dateien der Mod.
+"""
+
+from __future__ import annotations
+
+from typing import Callable
+
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QLabel, QTabWidget, QVBoxLayout, QWidget
+
+from anvil.core.translator import tr
+from anvil.dialogs._mod_detail_dialog.categories import (
+    _build_categories_tab,
+    refresh_categories_layout,
+)
+from anvil.dialogs._mod_detail_dialog.conflicts import _build_conflicts_tab
+from anvil.dialogs._mod_detail_dialog.esps import _build_optional_esps_tab
+from anvil.dialogs._mod_detail_dialog.filetree import _build_filetree_tab
+from anvil.dialogs._mod_detail_dialog.images import _build_images_tab
+from anvil.dialogs._mod_detail_dialog.ini import _build_ini_tab
+from anvil.dialogs._mod_detail_dialog.nexus import _build_nexus_tab
+from anvil.dialogs._mod_detail_dialog.presets import _build_presets_tab, mod_has_presets
+from anvil.dialogs._mod_detail_dialog.textfiles import _build_textfiles_tab
+from anvil.widgets.panel_box import PanelBox
+
+DETAILS_MIN_WIDTH = 300
+
+# Schlüssel, Reitertitel, Baustein. args = Daten der Mod (siehe show_mod)
+_TABS: tuple[tuple[str, str, Callable[[dict], QWidget]], ...] = (
+    ("overview", "mod_details.tab_overview",
+     lambda a: _build_nexus_tab(a["mod_path"])),
+    ("files", "mod_details.tab_files",
+     lambda a: _build_filetree_tab(a["mod_path"])),
+    ("conflicts", "mod_detail.tab_conflicts",
+     lambda a: _build_conflicts_tab(
+         a["mod_name"], a["all_mods"], a["game_plugin"],
+         mod_index=a["mod_index"], archive_hashes=a["archive_hashes"])),
+    ("categories", "mod_detail.tab_categories",
+     lambda a: _build_categories_tab(
+         a["category_manager"], a["mod_entry"], a["mod_path"])),
+    ("textfiles", "mod_detail.tab_textfiles",
+     lambda a: _build_textfiles_tab(a["mod_path"])),
+    ("ini", "mod_detail.tab_ini", lambda a: _build_ini_tab(a["mod_path"])),
+    ("images", "mod_detail.tab_images", lambda a: _build_images_tab(a["mod_path"])),
+    ("esps", "mod_detail.tab_optional_esps",
+     lambda a: _build_optional_esps_tab(a["mod_path"])),
+    ("preset_reqs", "mod_detail.tab_preset_reqs",
+     lambda a: _build_presets_tab(
+         a["mod_path"], a["game_plugin"], a["installed_nexus_ids"] or {},
+         a["requirements_cache"])),
+)
+
+
+class ModDetailsPanel(PanelBox):
+    """Kasten „Mod-Details“: Kopf mit Name/Version, darunter die Reiter."""
+
+    def __init__(self, parent=None):
+        super().__init__(tr("mod_details.title"), name="details", parent=parent)
+        self.setMinimumWidth(DETAILS_MIN_WIDTH)
+        self._provider: Callable[[str], dict | None] | None = None
+        self._folder: str | None = None
+        self._args: dict | None = None
+        self._built: set[int] = set()
+
+        self._name = QLabel("")
+        self._name.setObjectName("modDetailsName")
+        self._name.setWordWrap(True)
+        self.body.addWidget(self._name)
+        self._meta = QLabel("")
+        self._meta.setObjectName("modDetailsMeta")
+        self._meta.setWordWrap(True)
+        self.body.addWidget(self._meta)
+
+        self._tabs = QTabWidget()
+        self._tabs.setObjectName("modDetailsTabs")
+        bar = self._tabs.tabBar()
+        bar.setExpanding(False)
+        bar.setUsesScrollButtons(True)
+        bar.setElideMode(Qt.TextElideMode.ElideNone)
+        self._pages: list[QWidget] = []
+        for _key, title_key, _builder in _TABS:
+            page = QWidget()
+            lay = QVBoxLayout(page)
+            lay.setContentsMargins(0, 0, 0, 0)
+            self._pages.append(page)
+            self._tabs.addTab(page, tr(title_key))
+        self._tabs.currentChanged.connect(self._ensure_built)
+        self.body.addWidget(self._tabs, 1)
+
+        self._empty = QLabel(tr("mod_details.none"))
+        self._empty.setObjectName("modDetailsEmpty")
+        self._empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._empty.setWordWrap(True)
+        self.body.addWidget(self._empty, 1)
+        self.show_mod(None)
+
+    def set_provider(self, provider: Callable[[str], dict | None]) -> None:
+        """provider(ordnername) liefert die Daten der Mod oder None."""
+        self._provider = provider
+
+    def current_folder(self) -> str | None:
+        return self._folder
+
+    def tab_index(self, key: str) -> int:
+        return next(i for i, (k, _t, _b) in enumerate(_TABS) if k == key)
+
+    def show_mod(self, folder: str | None) -> None:
+        """Die Mod *folder* zeigen; None oder unbekannt = leer."""
+        args = None
+        if folder and self._provider is not None:
+            args = self._provider(folder)
+        self._folder = folder if args else None
+        self._args = args
+        self._built.clear()
+        for page in self._pages:
+            lay = page.layout()
+            while lay.count():
+                item = lay.takeAt(0)
+                w = item.widget()
+                if w is not None:
+                    w.setParent(None)
+                    w.deleteLater()
+
+        has_mod = args is not None
+        self._tabs.setVisible(has_mod)
+        self._name.setVisible(has_mod)
+        self._meta.setVisible(has_mod)
+        self._empty.setVisible(not has_mod)
+        if not has_mod:
+            self._name.setText("")
+            self._meta.setText("")
+            return
+
+        entry = args.get("mod_entry")
+        self._name.setText(getattr(entry, "display_name", "") or args["mod_name"])
+        self._meta.setText(self._meta_text(entry))
+        presets = mod_has_presets(args["mod_path"], args["game_plugin"])
+        self._tabs.setTabVisible(self.tab_index("preset_reqs"), presets)
+        if not self._tabs.isTabVisible(self._tabs.currentIndex()):
+            self._tabs.setCurrentIndex(0)
+        self._ensure_built(self._tabs.currentIndex())
+
+    @staticmethod
+    def _meta_text(entry) -> str:
+        if entry is None:
+            return ""
+        parts = []
+        version = getattr(entry, "version", "")
+        if version:
+            parts.append(f"v{version}" if version[:1].isdigit() else version)
+        nexus_id = getattr(entry, "nexus_id", 0)
+        if nexus_id:
+            parts.append(tr("mod_details.nexus_id", id=nexus_id))
+        author = getattr(entry, "author", "")
+        if author:
+            parts.append(author)
+        return " · ".join(parts)
+
+    def _ensure_built(self, index: int) -> None:
+        if self._args is None or index < 0 or index in self._built:
+            return
+        self._built.add(index)
+        page = _TABS[index][2](self._args)
+        self._pages[index].layout().addWidget(page)
+        if _TABS[index][0] == "categories":
+            # Die Chips brauchen die echte Breite
+            QTimer.singleShot(0, page, lambda p=page: refresh_categories_layout(p))
+
+    def built_tabs(self) -> set[str]:
+        """Welche Reiter schon Inhalt haben (für Tests)."""
+        return {_TABS[i][0] for i in self._built}

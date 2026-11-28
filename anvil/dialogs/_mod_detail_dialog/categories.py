@@ -257,3 +257,32 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
     page._chips = chips
 
     return page
+
+
+def refresh_categories_layout(page) -> None:
+    """FlowLayout der Kategorien-Chips an die echte Breite anpassen.
+
+    Erst sinnvoll, wenn der Reiter sichtbar ist.
+    """
+    if not hasattr(page, '_scroll'):
+        return
+
+    scroll = page._scroll
+    chip_container = page._chip_container
+    chip_layout = page._chip_layout
+    chips = page._chips
+
+    width = scroll.viewport().width()
+    if width > 100:
+        # Chips sichtbar machen für heightForWidth()
+        for chip in chips.values():
+            chip.show()
+        container_width = width - 20
+        chip_container.setMinimumWidth(container_width)
+        height = chip_layout.heightForWidth(container_width)
+        chip_container.setMinimumHeight(height)
+        chip_layout.invalidate()
+        chip_layout.activate()
+        chip_container.updateGeometry()
+        chip_container.repaint()
+        scroll.updateGeometry()

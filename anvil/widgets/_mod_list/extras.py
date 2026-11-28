@@ -45,6 +45,7 @@ class _ExtrasMixin:
         self._fw_tree.clear()
         if not frameworks:
             self._fw_container.setVisible(False)
+            self.frameworks_changed.emit(0, "")
             return
 
         self._fw_container.setVisible(True)
@@ -52,11 +53,11 @@ class _ExtrasMixin:
         # Status-Text wie in der Vorlage („alle installiert" / „x von n")
         installed = sum(1 for fw in frameworks if fw.get("installed"))
         if installed == len(frameworks):
-            self._fw_label.set_status(tr("label.fw_all_installed"))
+            status = tr("label.fw_all_installed")
         else:
-            self._fw_label.set_status(tr(
-                "label.fw_installed_count",
-                x=installed, n=len(frameworks)))
+            status = tr("label.fw_installed_count", x=installed, n=len(frameworks))
+        self._fw_label.set_status(status)
+        self.frameworks_changed.emit(len(frameworks), status)
 
         self._fw_tree.blockSignals(True)
         try:

@@ -198,12 +198,16 @@ class _ColumnsMixin:
         return menu
 
     def _on_header_context_menu(self, pos) -> None:
+        self.show_sort_menu(self._tree.header().viewport().mapToGlobal(pos))
+
+    def show_sort_menu(self, global_pos) -> None:
+        """Sortierung/Spaltenwahl — Spaltenkopf-Rechtsklick und „Sortieren“."""
         if not self._view_features:
             return
         if self._header_menu is not None:
             self._header_menu.deleteLater()
         self._header_menu = self._build_header_menu()
-        self._header_menu.exec(self._tree.header().viewport().mapToGlobal(pos))
+        self._header_menu.exec(global_pos)
 
     def apply_theme_metrics(self) -> None:
         """Theme-abhängige Maße nachziehen (Live-Theme-Wechsel):

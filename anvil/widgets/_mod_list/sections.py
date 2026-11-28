@@ -69,8 +69,10 @@ class _SectionsMixin:
             self._open_heights[container] = h
 
     def _lower_sections(self):
-        return ((self._ps_container, self._ps_label, self._ps_tree),
-                (self._fw_container, self._fw_label, self._fw_tree))
+        bereiche = [(self._ps_container, self._ps_label, self._ps_tree),
+                    (self._fw_container, self._fw_label, self._fw_tree)]
+        # Ein Bereich im eigenen Kasten gehoert nicht mehr zum Splitter
+        return tuple(b for b in bereiche if self._splitter.indexOf(b[0]) >= 0)
 
     def _section_bar(self, container):
         return self._ps_label if container is self._ps_container else self._fw_label
@@ -83,7 +85,7 @@ class _SectionsMixin:
         frei gewordenen Platz auch an den Nachbarbereich.
         """
         # Beim Ziehen regelt _drag_section die Groesse selbst
-        if self._start_sizes is not None:
+        if self._start_sizes is not None or self._splitter.indexOf(container) < 0:
             return
         if offen:
             if not self._open_section(container):
