@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 from anvil.core.download_manager import DownloadTask
 from anvil.core.translator import Translator, tr
 from anvil.styles.dark_theme import apply_theme
-from anvil.widgets.game_panel import GamePanel
+from anvil.widgets.game_panel import TAB_DATA, TAB_DOWNLOADS, TAB_PLUGINS, TAB_SAVES, GamePanel
 
 ASC = Qt.SortOrder.AscendingOrder
 DESC = Qt.SortOrder.DescendingOrder
@@ -526,7 +526,7 @@ def plugins(panel, tmp_path):
     profil.write_text(
         "".join(f"*{n}\n" for n in PRIMAER)
         + "*Zeta.esp\n*Alpha.esp\n*Mitte.esp\nBeta.esp\n", encoding="utf-8")
-    panel._tabs.setTabVisible(0, True)  # wie bei einem Bethesda-Spiel
+    panel._tabs.setTabVisible(TAB_PLUGINS, True)  # wie bei einem Bethesda-Spiel
     panel._current_plugin = _Skyrim(extern)
     panel._current_game_path = spiel
     panel._instance_path = instanz
@@ -734,7 +734,7 @@ def _titel_und_pfeil(view, header: QHeaderView, col: int) -> tuple[list[int], li
 
 def _feste_spalten_pruefen(app, p: GamePanel, ort: tuple) -> int:
     geprueft = 0
-    for tab, view in ((0, p._plugins_tree), (2, p._saves_tree), (3, p._dl_table)):
+    for tab, view in ((TAB_PLUGINS, p._plugins_tree), (TAB_SAVES, p._saves_tree), (TAB_DOWNLOADS, p._dl_table)):
         p._tabs.setCurrentIndex(tab)
         app.processEvents()
         header = view.header() if isinstance(view, QTreeWidget) else view.horizontalHeader()
@@ -762,7 +762,7 @@ def _feste_spalten_pruefen(app, p: GamePanel, ort: tuple) -> int:
 def _pfeil_neben_dem_titel_pruefen(app, p: GamePanel, ort: tuple) -> int:
     """Der Pfeil steht hinter dem eigenen Titel."""
     geprueft = 0
-    for tab, view in ((0, p._plugins_tree), (1, p._data_tree), (2, p._saves_tree), (3, p._dl_table)):
+    for tab, view in ((TAB_PLUGINS, p._plugins_tree), (TAB_DATA, p._data_tree), (TAB_SAVES, p._saves_tree), (TAB_DOWNLOADS, p._dl_table)):
         p._tabs.setCurrentIndex(tab)
         app.processEvents()
         header = view.header() if isinstance(view, QTreeWidget) else view.horizontalHeader()
@@ -792,7 +792,7 @@ def _langer_mittiger_titel_pruefen(app, p: GamePanel, ort: tuple) -> None:
     # Mittig ausgerichtet braucht der Pfeil rechts neben dem Titel mehr Platz
     table = p._dl_table
     header = table.horizontalHeader()
-    p._tabs.setCurrentIndex(3)
+    p._tabs.setCurrentIndex(TAB_DOWNLOADS)
     table.horizontalHeaderItem(2).setText("Statusstatusstatus")
     p._fit_sort_titles()
     header.setSortIndicator(2, ASC)
@@ -823,7 +823,7 @@ def test_c11_feste_spalten_zeigen_titel_und_pfeil(app, home, monkeypatch, theme)
                 # Breit genug, dass auch die 400-px-Vergleichsspalte ganz sichtbar ist
                 p.resize(1000, 700)
                 p.apply_theme_metrics()
-                p._tabs.setTabVisible(0, True)
+                p._tabs.setTabVisible(TAB_PLUGINS, True)
                 p.show()
                 app.processEvents()
                 geprueft += _feste_spalten_pruefen(app, p, (theme, sprache, "Theme"))

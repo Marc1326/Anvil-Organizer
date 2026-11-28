@@ -12,6 +12,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from anvil.widgets.game_panel import GamePanel
+from anvil.widgets._game_panel.helpers import TAB_DATA, TAB_DOWNLOADS, TAB_PLUGINS
 from anvil.widgets.log_panel import LogEntry, LogPanel
 
 
@@ -33,9 +34,9 @@ def _sichtbar_und_aktiv(panel: GamePanel) -> bool:
 
 def test_seitenleiste_startet_auf_einem_sichtbaren_reiter(app, home):
     panel = GamePanel()
-    assert not panel._tabs.isTabVisible(0)
+    assert not panel._tabs.isTabVisible(TAB_PLUGINS)
     assert _sichtbar_und_aktiv(panel)
-    assert panel._tabs.currentWidget() is panel._tabs.widget(1)
+    assert panel._tabs.currentWidget() is panel._tabs.widget(TAB_DOWNLOADS)
 
 
 def test_spiel_ohne_plugins_bleibt_auf_sichtbarem_reiter(app, home):
@@ -43,17 +44,17 @@ def test_spiel_ohne_plugins_bleibt_auf_sichtbarem_reiter(app, home):
     panel.update_game("X", None, None)
     assert _sichtbar_und_aktiv(panel)
     # Vorher Plugins aktiv, dann ein Spiel ohne Plugins
-    panel._tabs.setTabVisible(0, True)
-    panel._tabs.setCurrentIndex(0)
+    panel._tabs.setTabVisible(TAB_PLUGINS, True)
+    panel._tabs.setCurrentIndex(TAB_PLUGINS)
     panel.update_game("X", None, None)
     assert _sichtbar_und_aktiv(panel)
 
 
 def test_gewaehlter_reiter_bleibt_beim_spielwechsel(app, home):
     panel = GamePanel()
-    panel._tabs.setCurrentIndex(3)
+    panel._tabs.setCurrentIndex(TAB_DATA)
     panel.update_game("X", None, None)
-    assert panel._tabs.currentIndex() == 3
+    assert panel._tabs.currentIndex() == TAB_DATA
 
 
 def test_log_eintrag_rahmen_nur_am_eintrag(app):

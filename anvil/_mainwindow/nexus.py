@@ -12,6 +12,7 @@ from anvil.core.nxm_handler import parse_nxm_url, is_collection_nxm
 from anvil.core import framework_state
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import _server_id
+from anvil.widgets._game_panel.helpers import TAB_DOWNLOADS
 
 
 class _NexusMixin:
@@ -150,7 +151,7 @@ class _NexusMixin:
             )
 
             # Switch to Downloads tab
-            self._game_panel._tabs.setCurrentIndex(3)
+            self._game_panel._tabs.setCurrentIndex(TAB_DOWNLOADS)
             pending.pop((tag_mod_id, tag_file_id), None)
 
         elif tag.startswith("mod_info:") and isinstance(data, dict):

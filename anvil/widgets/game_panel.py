@@ -47,6 +47,10 @@ from anvil.widgets._game_panel.helpers import (  # noqa: F401
     localized_write_error,
     _overlay_stage_root,
     PANEL_MIN_WIDTH,
+    TAB_DATA,
+    TAB_DOWNLOADS,
+    TAB_PLUGINS,
+    TAB_SAVES,
     _plugin_write_error_text,
     _QUERY_STATE_TTL,
     _state_of,
@@ -112,7 +116,7 @@ class GamePanel(
         top_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         # Verknüpfung-Button oben rechts
-        link_btn = QPushButton()
+        link_btn = self._link_btn = QPushButton()
         link_btn.setObjectName("linkButton")
         from anvil.styles.dark_theme import themed_icon
         _exec_icon = str(get_anvil_base() / "styles" / "icons" / "executables.svg")
@@ -203,9 +207,145 @@ class GamePanel(
         tabs.setStyleSheet("QTabBar { qproperty-alignment: AlignCenter; }"
                            "QTabWidget::tab-bar { alignment: center; }")
 
-        # ── Plugins-Tab (Index 0) ──────────────────────────────────────
+        # ── Downloads-Tab ─────────────────────────────────────────────
+        downloads = QWidget()
+        dl_layout = QVBoxLayout(downloads)
+        dl_layout.setContentsMargins(0, 4, 0, 0)
+        reload_btn = QPushButton(tr("game_panel.reload"))
+        _refresh_icon2 = str(get_anvil_base() / "styles" / "icons" / "refresh.svg")
+        if os.path.exists(_refresh_icon2):
+            reload_btn.setIcon(QIcon(_refresh_icon2))
+        reload_btn.setIconSize(QSize(20, 20))
+        reload_btn.clicked.connect(self.refresh_downloads)
+        self._dl_table = _DraggableDownloadTable()
+        self._dl_table.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self._dl_table.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self._dl_table.setColumnCount(4)
+        self._dl_table.setHorizontalHeaderLabels([tr("game_panel.header_name"), tr("game_panel.header_size"), tr("game_panel.header_status"), tr("game_panel.header_filetime")])
+        dl_header = self._dl_table.horizontalHeader()
+        dl_header.setStretchLastSection(False)
+        dl_header.setCascadingSectionResizes(True)
+        dl_header.setMinimumSectionSize(40)
+        dl_header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self._dl_table.setColumnWidth(0, 250)
+        self._dl_table.setColumnWidth(1, 90)
+        self._dl_table.setColumnWidth(2, 120)
+        self._dl_table.setColumnWidth(3, 140)
+        self._ph_downloads = PersistentHeader(dl_header, "downloads")
+        self._dl_table.verticalHeader().setDefaultSectionSize(46)
+        self._dl_table.verticalHeader().setVisible(False)
+        self._dl_table.setStyleSheet("QTableWidget { font-size: 14px; }")
+        # Kein setSortingEnabled: Qt wuerde die Ordner-Trennzeilen mitsortieren.
+        # Sortiert wird innerhalb der Gruppen in _sort_download_rows().
+        self._dl_sort = (0, Qt.SortOrder.AscendingOrder)
+        dl_header.setSortIndicatorShown(True)
+        dl_header.setSortIndicator(0, Qt.SortOrder.AscendingOrder)
+        dl_header.sortIndicatorChanged.connect(self._on_dl_sort_changed)
+        self._dl_table.setAlternatingRowColors(True)
+        self._dl_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self._dl_table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self._dl_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self._dl_table.setRowCount(0)
+        self._dl_table.cellDoubleClicked.connect(self._on_dl_double_click)
+        self._dl_table.cellClicked.connect(self._on_dl_cell_clicked)
+        self._dl_table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self._dl_table.customContextMenuRequested.connect(self._on_dl_context_menu)
+        dl_layout.addWidget(self._dl_table)
+        # Eine Zeile unter der Liste — der Kasten oben ist niedrig
+        dl_bar = QHBoxLayout()
+        self._dl_filter_edit = fe = QLineEdit()
+        fe.setPlaceholderText(tr("placeholder.filter"))
+        fe.textChanged.connect(self._on_dl_filter_changed)
+        dl_bar.addWidget(fe, 1)
+        self._cb_hidden = QCheckBox(tr("game_panel.hidden_files"))
+        self._cb_hidden.stateChanged.connect(self._on_toggle_hidden)
+        dl_bar.addWidget(self._cb_hidden)
+        dl_bar.addWidget(reload_btn)
+        dl_layout.addLayout(dl_bar)
+        tabs.addTab(downloads, tr("game_panel.downloads_tab"))
+        # ── Spielstände-Tab ───────────────────────────────────────────
+        saves = QWidget()
+        saves_layout = QVBoxLayout(saves)
+        saves_layout.setContentsMargins(0, 4, 0, 0)
+
+        # Button-Leiste
+        saves_btn_bar = QHBoxLayout()
+        saves_open_btn = QPushButton(tr("game_panel.saves_open_folder"))
+        saves_open_btn.setToolTip(tr("game_panel.saves_open_folder_tip"))
+        saves_open_btn.clicked.connect(self._on_open_saves_folder)
+        saves_btn_bar.addWidget(saves_open_btn)
+        saves_btn_bar.addStretch()
+
+        self._saves_tree = QTreeWidget()
+        self._saves_tree.setObjectName("savesTree")
+        self._saves_tree.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self._saves_tree.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self._saves_tree.setColumnCount(3)
+        self._saves_tree.setHeaderLabels([tr("game_panel.header_name"), tr("game_panel.header_date"), tr("game_panel.header_size")])
+        self._saves_tree.setAlternatingRowColors(True)
+        self._saves_tree.setEditTriggers(QTreeWidget.EditTrigger.NoEditTriggers)
+        self._saves_tree.setSelectionBehavior(QTreeWidget.SelectionBehavior.SelectRows)
+        saves_header = self._saves_tree.header()
+        saves_header.setStretchLastSection(False)
+        saves_header.setCascadingSectionResizes(True)
+        saves_header.setMinimumSectionSize(40)
+        saves_header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self._saves_tree.setColumnWidth(0, 250)
+        self._saves_tree.setColumnWidth(1, 150)
+        self._saves_tree.setColumnWidth(2, 90)
+        # Neueste zuerst — die Reihenfolge aus listSaves()
+        saves_header.setSortIndicator(1, Qt.SortOrder.DescendingOrder)
+        self._saves_tree.setSortingEnabled(True)
+        self._ph_saves = PersistentHeader(saves_header, "saves")
+        saves_layout.addWidget(self._saves_tree)
+        self._saves_count_label = QLabel()
+        self._saves_count_label.setObjectName("savesCount")
+        self._saves_count_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        saves_btn_bar.addWidget(self._saves_count_label)
+        saves_layout.addLayout(saves_btn_bar)
+        tabs.addTab(saves, tr("game_panel.saves_tab"))
+
+        # ── Daten-Tab ─────────────────────────────────────────────────
+        data = QWidget()
+        data_layout = QVBoxLayout(data)
+        data_layout.setContentsMargins(0, 4, 0, 0)
+        self._data_tree = QTreeWidget()
+        self._data_tree.setObjectName("dataTree")
+        self._data_tree.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self._data_tree.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self._data_tree.setColumnCount(5)
+        self._data_tree.setHeaderLabels([tr("game_panel.header_name"), tr("game_panel.header_mod"), tr("game_panel.header_type"), tr("game_panel.header_size"), tr("game_panel.header_date")])
+        self._data_tree.setAlternatingRowColors(True)
+        data_header = self._data_tree.header()
+        data_header.setStretchLastSection(False)
+        data_header.setCascadingSectionResizes(True)
+        data_header.setMinimumSectionSize(40)
+        data_header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self._data_tree.setColumnWidth(0, 200)
+        self._data_tree.setColumnWidth(1, 100)
+        self._data_tree.setColumnWidth(2, 70)
+        self._data_tree.setColumnWidth(3, 80)
+        self._data_tree.setColumnWidth(4, 130)
+        # Ohne Sortierspalte bleibt die Einfuege-Reihenfolge (Ordner, Dateien,
+        # erst nach dem Deploy) — der erste Klick sortiert
+        data_header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+        self._data_tree.setSortingEnabled(True)
+        self._ph_data = PersistentHeader(data_header, "data")
+        data_layout.addWidget(self._data_tree)
+        data_bar = QHBoxLayout()
+        data_bar.addWidget(QCheckBox(tr("game_panel.conflicts_only")))
+        data_bar.addWidget(QCheckBox(tr("game_panel.archives")))
+        data_filter_edit = QLineEdit()
+        data_filter_edit.setPlaceholderText(tr("placeholder.filter"))
+        data_bar.addWidget(data_filter_edit)
+        data_bar.addStretch()
+        data_layout.addLayout(data_bar)
+        tabs.addTab(data, tr("game_panel.data_tab"))
+
+        # ── Plugins-Tab ──────────────────────────────────────
         plugins_w = QWidget()
         plugins_layout = QVBoxLayout(plugins_w)
+        plugins_layout.setContentsMargins(0, 4, 0, 0)
         self._plugins_tree = _PluginOrderTree()
         self._plugins_tree.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self._plugins_tree.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
@@ -246,139 +386,8 @@ class GamePanel(
         self._ph_plugins = PersistentHeader(plugins_header, "plugins")
         plugins_layout.addWidget(self._plugins_tree)
         tabs.addTab(plugins_w, tr("game_panel.plugins_tab"))
-        tabs.setTabVisible(0, False)  # hidden until Bethesda game detected
+        tabs.setTabVisible(TAB_PLUGINS, False)  # hidden until Bethesda game detected
 
-        # ── Daten-Tab ─────────────────────────────────────────────────
-        data = QWidget()
-        data_layout = QVBoxLayout(data)
-        self._data_tree = QTreeWidget()
-        self._data_tree.setObjectName("dataTree")
-        self._data_tree.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-        self._data_tree.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-        self._data_tree.setColumnCount(5)
-        self._data_tree.setHeaderLabels([tr("game_panel.header_name"), tr("game_panel.header_mod"), tr("game_panel.header_type"), tr("game_panel.header_size"), tr("game_panel.header_date")])
-        self._data_tree.setAlternatingRowColors(True)
-        data_header = self._data_tree.header()
-        data_header.setStretchLastSection(False)
-        data_header.setCascadingSectionResizes(True)
-        data_header.setMinimumSectionSize(40)
-        data_header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        self._data_tree.setColumnWidth(0, 200)
-        self._data_tree.setColumnWidth(1, 100)
-        self._data_tree.setColumnWidth(2, 70)
-        self._data_tree.setColumnWidth(3, 80)
-        self._data_tree.setColumnWidth(4, 130)
-        # Ohne Sortierspalte bleibt die Einfuege-Reihenfolge (Ordner, Dateien,
-        # erst nach dem Deploy) — der erste Klick sortiert
-        data_header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
-        self._data_tree.setSortingEnabled(True)
-        self._ph_data = PersistentHeader(data_header, "data")
-        data_layout.addWidget(self._data_tree)
-        data_bar = QHBoxLayout()
-        data_bar.addWidget(QCheckBox(tr("game_panel.conflicts_only")))
-        data_bar.addWidget(QCheckBox(tr("game_panel.archives")))
-        data_filter_edit = QLineEdit()
-        data_filter_edit.setPlaceholderText(tr("placeholder.filter"))
-        data_bar.addWidget(data_filter_edit)
-        data_bar.addStretch()
-        data_layout.addLayout(data_bar)
-        tabs.addTab(data, tr("game_panel.data_tab"))
-
-        # ── Spielstände-Tab ───────────────────────────────────────────
-        saves = QWidget()
-        saves_layout = QVBoxLayout(saves)
-
-        # Button-Leiste
-        saves_btn_bar = QHBoxLayout()
-        saves_open_btn = QPushButton(tr("game_panel.saves_open_folder"))
-        saves_open_btn.setToolTip(tr("game_panel.saves_open_folder_tip"))
-        saves_open_btn.clicked.connect(self._on_open_saves_folder)
-        saves_btn_bar.addWidget(saves_open_btn)
-        saves_btn_bar.addStretch()
-        saves_layout.addLayout(saves_btn_bar)
-
-        self._saves_tree = QTreeWidget()
-        self._saves_tree.setObjectName("savesTree")
-        self._saves_tree.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-        self._saves_tree.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-        self._saves_tree.setColumnCount(3)
-        self._saves_tree.setHeaderLabels([tr("game_panel.header_name"), tr("game_panel.header_date"), tr("game_panel.header_size")])
-        self._saves_tree.setAlternatingRowColors(True)
-        self._saves_tree.setEditTriggers(QTreeWidget.EditTrigger.NoEditTriggers)
-        self._saves_tree.setSelectionBehavior(QTreeWidget.SelectionBehavior.SelectRows)
-        saves_header = self._saves_tree.header()
-        saves_header.setStretchLastSection(False)
-        saves_header.setCascadingSectionResizes(True)
-        saves_header.setMinimumSectionSize(40)
-        saves_header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        self._saves_tree.setColumnWidth(0, 250)
-        self._saves_tree.setColumnWidth(1, 150)
-        self._saves_tree.setColumnWidth(2, 90)
-        # Neueste zuerst — die Reihenfolge aus listSaves()
-        saves_header.setSortIndicator(1, Qt.SortOrder.DescendingOrder)
-        self._saves_tree.setSortingEnabled(True)
-        self._ph_saves = PersistentHeader(saves_header, "saves")
-        saves_layout.addWidget(self._saves_tree)
-        self._saves_count_label = QLabel()
-        self._saves_count_label.setObjectName("savesCount")
-        self._saves_count_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        saves_layout.addWidget(self._saves_count_label)
-        tabs.addTab(saves, tr("game_panel.saves_tab"))
-
-        # ── Downloads-Tab ─────────────────────────────────────────────
-        downloads = QWidget()
-        dl_layout = QVBoxLayout(downloads)
-        reload_btn = QPushButton(tr("game_panel.reload"))
-        _refresh_icon2 = str(get_anvil_base() / "styles" / "icons" / "refresh.svg")
-        if os.path.exists(_refresh_icon2):
-            reload_btn.setIcon(QIcon(_refresh_icon2))
-        reload_btn.setIconSize(QSize(20, 20))
-        reload_btn.clicked.connect(self.refresh_downloads)
-        dl_layout.addWidget(reload_btn)
-        self._dl_table = _DraggableDownloadTable()
-        self._dl_table.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-        self._dl_table.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-        self._dl_table.setColumnCount(4)
-        self._dl_table.setHorizontalHeaderLabels([tr("game_panel.header_name"), tr("game_panel.header_size"), tr("game_panel.header_status"), tr("game_panel.header_filetime")])
-        dl_header = self._dl_table.horizontalHeader()
-        dl_header.setStretchLastSection(False)
-        dl_header.setCascadingSectionResizes(True)
-        dl_header.setMinimumSectionSize(40)
-        dl_header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        self._dl_table.setColumnWidth(0, 250)
-        self._dl_table.setColumnWidth(1, 90)
-        self._dl_table.setColumnWidth(2, 120)
-        self._dl_table.setColumnWidth(3, 140)
-        self._ph_downloads = PersistentHeader(dl_header, "downloads")
-        self._dl_table.verticalHeader().setDefaultSectionSize(46)
-        self._dl_table.verticalHeader().setVisible(False)
-        self._dl_table.setStyleSheet("QTableWidget { font-size: 14px; }")
-        # Kein setSortingEnabled: Qt wuerde die Ordner-Trennzeilen mitsortieren.
-        # Sortiert wird innerhalb der Gruppen in _sort_download_rows().
-        self._dl_sort = (0, Qt.SortOrder.AscendingOrder)
-        dl_header.setSortIndicatorShown(True)
-        dl_header.setSortIndicator(0, Qt.SortOrder.AscendingOrder)
-        dl_header.sortIndicatorChanged.connect(self._on_dl_sort_changed)
-        self._dl_table.setAlternatingRowColors(True)
-        self._dl_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
-        self._dl_table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self._dl_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self._dl_table.setRowCount(0)
-        self._dl_table.cellDoubleClicked.connect(self._on_dl_double_click)
-        self._dl_table.cellClicked.connect(self._on_dl_cell_clicked)
-        self._dl_table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self._dl_table.customContextMenuRequested.connect(self._on_dl_context_menu)
-        dl_layout.addWidget(self._dl_table)
-        self._cb_hidden = QCheckBox(tr("game_panel.hidden_files"))
-        self._cb_hidden.stateChanged.connect(self._on_toggle_hidden)
-        dl_layout.addWidget(self._cb_hidden)
-        self._dl_filter_edit = fe = QLineEdit()
-        fe.setPlaceholderText(tr("placeholder.filter"))
-        fe.textChanged.connect(self._on_dl_filter_changed)
-        dl_layout.addWidget(fe)
-        tabs.addTab(downloads, tr("game_panel.downloads_tab"))
-        # Plugins wurde versteckt, als es noch der einzige Reiter war --
-        # Qt konnte da nicht ausweichen und bliebe auf dem unsichtbaren stehen
         self._select_visible_tab()
 
         # Sortierpfeil neben dem Titel statt am Spaltenrand
@@ -441,14 +450,14 @@ class GamePanel(
     # ── Column persistence ─────────────────────────────────────────────
 
     def restore_tab_column_widths(self, tab_index: int) -> None:
-        """Restore column widths for a specific tab (0=plugins, 1=data, 2=saves, 3=downloads)."""
-        if tab_index == 0:
+        """Restore column widths for a specific tab (TAB_* constants)."""
+        if tab_index == TAB_PLUGINS:
             self._ph_plugins.restore()
-        elif tab_index == 1:
+        elif tab_index == TAB_DATA:
             self._ph_data.restore()
-        elif tab_index == 2:
+        elif tab_index == TAB_SAVES:
             self._ph_saves.restore()
-        elif tab_index == 3:
+        elif tab_index == TAB_DOWNLOADS:
             self._ph_downloads.restore()
         self._fit_sort_titles()
 
@@ -549,7 +558,7 @@ class GamePanel(
             and hasattr(game_plugin, "has_plugins_txt")
             and game_plugin.has_plugins_txt()
         )
-        self._tabs.setTabVisible(0, has_plugins)
+        self._tabs.setTabVisible(TAB_PLUGINS, has_plugins)
         self._select_visible_tab()
         instance_matches = (
             self._instance_path is not None
@@ -566,9 +575,9 @@ class GamePanel(
             saves_dir = game_plugin.gameSavesDirectory()
         self._current_saves_dir = saves_dir
         if saves_dir is not None and saves_dir.is_dir():
-            self._tabs.setTabEnabled(2, True)
+            self._tabs.setTabEnabled(TAB_SAVES, True)
             self._populate_saves_tree(saves_dir, game_plugin)
         else:
-            self._tabs.setTabEnabled(2, False)
+            self._tabs.setTabEnabled(TAB_SAVES, False)
             self._saves_tree.clear()
             self._saves_count_label.setText("")
