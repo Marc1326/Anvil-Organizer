@@ -1322,7 +1322,7 @@ def test_c4_nach_bg3_kommen_sortieren_und_spaltenwahl_zurueck(hauptfenster_proze
         from PySide6.QtCore import QPoint, QSettings
         from PySide6.QtGui import QContextMenuEvent
         from PySide6.QtWidgets import QMenu
-        import anvil.widgets.mod_list as mod_list
+        import anvil.widgets._mod_list.columns as mod_list
         from anvil.models.mod_list_model import COL_NAME
 
         class Menue(QMenu):
