@@ -9,7 +9,10 @@ import sys
 
 from PySide6.QtWidgets import QApplication, QMessageBox
 from PySide6.QtCore import QTimer
-from anvil.styles.dark_theme import apply_theme, default_theme, style_prefs
+from anvil.styles.dark_theme import (
+    MODERN_THEME_CYBER, MODERN_THEME_DARK, MODERN_THEME_LIGHT,
+    apply_theme, default_theme, style_prefs,
+)
 from anvil.widgets.toast import Toast
 from anvil.widgets.notification_panel import NotificationPanel
 from anvil.core.translator import tr
@@ -32,22 +35,22 @@ class _NotificationsMixin:
 
     # ── Hell/Dunkel-Umschalter (Titelzeile) ──────────────────────────
     def _update_title_theme_btn(self) -> None:
-        """Button zeigt das ZIEL-Design: dunkel aktiv → „Hell" und umgekehrt."""
+        """Button zeigt das ZIEL-Design: dunkel/Cyberpunk aktiv → „Hell",
+        hell aktiv → „Dunkel"."""
         if not hasattr(self, "_title_theme_btn"):
             return
-        from anvil.styles.dark_theme import MODERN_THEME_DARK
         cur = self._settings().value("style/theme", default_theme())
-        if cur == MODERN_THEME_DARK:
+        if cur in (MODERN_THEME_DARK, MODERN_THEME_CYBER):
             self._title_theme_btn.setText(tr("settings.design_light"))
         else:
             self._title_theme_btn.setText(tr("settings.design_dark"))
 
     def _on_title_theme_toggle(self, checked: bool = False) -> None:
-        """Wechselt zwischen Anvil Dunkel und Anvil Hell (wie Settings-Accept)."""
-        from anvil.styles.dark_theme import MODERN_THEME_DARK, MODERN_THEME_LIGHT
+        """Wechselt zwischen Anvil Dunkel und Anvil Hell (wie Settings-Accept);
+        aus Cyberpunk geht es nach Hell."""
         s = self._settings()
         cur = s.value("style/theme", default_theme())
-        new = (MODERN_THEME_LIGHT if cur == MODERN_THEME_DARK
+        new = (MODERN_THEME_LIGHT if cur in (MODERN_THEME_DARK, MODERN_THEME_CYBER)
                else MODERN_THEME_DARK)
         s.setValue("style/theme", new)
         s.sync()

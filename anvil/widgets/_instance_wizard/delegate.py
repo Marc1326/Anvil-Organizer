@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QStyle, QStyledItemDelegate, QStyleOptionViewItem
 from PySide6.QtGui import QFont, QIcon, QPainter, QPainterPath, QColor
 from PySide6.QtCore import Qt, QSize, QModelIndex, QRect
 
-from anvil.styles.dark_theme import theme_color
+from anvil.styles.dark_theme import theme_color, theme_radius
 
 
 def _wiz_color(role: str, fallback: str) -> QColor:
@@ -40,7 +40,7 @@ class _GameTileDelegate(QStyledItemDelegate):
         path = QPainterPath()
         path.addRoundedRect(
             rect.x() + 1, rect.y() + 1,
-            rect.width() - 2, rect.height() - 2, 11, 11)
+            rect.width() - 2, rect.height() - 2, theme_radius(11), theme_radius(11))
         painter.fillPath(path, _wiz_color("panel", "#1a1d22"))
         pen_color = (_wiz_color("accent", "#33b3a8") if selected
                      else _wiz_color("line", "#2a2e35"))
@@ -66,7 +66,7 @@ class _GameTileDelegate(QStyledItemDelegate):
         cy = rect.y() + (rect.height() - 36) // 2
         if isinstance(icon, QIcon) and not icon.isNull():
             clip = QPainterPath()
-            clip.addRoundedRect(cx, cy, 36, 36, 7, 7)
+            clip.addRoundedRect(cx, cy, 36, 36, theme_radius(7), theme_radius(7))
             painter.setClipPath(clip)
             painter.drawPixmap(cx, cy, icon.pixmap(36, 36).scaled(
                 36, 36,

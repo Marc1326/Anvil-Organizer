@@ -21,7 +21,7 @@ from anvil.core.ui_helpers import get_text_input
 from anvil.core.icon_manager import IconManager
 from anvil.plugins.plugin_loader import PluginLoader
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import theme_color
+from anvil.styles.dark_theme import theme_color, theme_radius
 from anvil.widgets.instance_dropdown import (
     instance_chip, _CHIP_COLORS, _chip_label_text,
 )
@@ -66,7 +66,8 @@ class _InstanceListDelegate(QStyledItemDelegate):
             hl = QPainterPath()
             hl.addRoundedRect(
                 rect.x() + 8, rect.y() + 1,
-                rect.width() - 16, rect.height() - 2, 7, 7)
+                rect.width() - 16, rect.height() - 2,
+                theme_radius(7), theme_radius(7))
             painter.fillPath(
                 hl, _theme_qcolor("accent_soft", "rgba(51,179,168,0.16)"))
 
@@ -80,7 +81,7 @@ class _InstanceListDelegate(QStyledItemDelegate):
         else:
             color = index.data(Qt.ItemDataRole.UserRole + 1) or "#3d4a52"
             cp = QPainterPath()
-            cp.addRoundedRect(cx, cy, chip, chip, 5, 5)
+            cp.addRoundedRect(cx, cy, chip, chip, theme_radius(5), theme_radius(5))
             painter.fillPath(cp, QColor(str(color)))
 
             initials = str(index.data(Qt.ItemDataRole.UserRole + 3) or "")
@@ -530,11 +531,12 @@ class InstanceManagerDialog(QDialog):
         p = QPainter(pix)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         path = QPainterPath()
-        path.addRoundedRect(0.5, 0.5, 21, 21, 5, 5)
+        r = theme_radius(5)
+        path.addRoundedRect(0.5, 0.5, 21, 21, r, r)
         p.fillPath(path, QColor(color))
         if selected:
             p.setPen(QPen(_theme_qcolor("accent", "#33b3a8"), 2))
-            p.drawRoundedRect(1, 1, 20, 20, 5, 5)
+            p.drawRoundedRect(1, 1, 20, 20, r, r)
         p.end()
         return pix
 

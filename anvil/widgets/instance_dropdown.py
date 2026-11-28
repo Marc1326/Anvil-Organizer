@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from anvil.core.translator import tr
+from anvil.styles.dark_theme import theme_radius
 
 # Platzhalterfarben aus dem Design-Handoff (Spiele ohne Icon)
 _CHIP_COLORS = ["#3d4a52", "#4a4238", "#3a3f4a", "#443c4a", "#464040", "#3c4644"]
@@ -55,7 +56,7 @@ def _chip_pixmap(icon: QPixmap | None, game_name: str, w: int = 26,
     p = QPainter(pix)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     path = QPainterPath()
-    path.addRoundedRect(0, 0, w, h, 6, 6)
+    path.addRoundedRect(0, 0, w, h, theme_radius(6), theme_radius(6))
     p.setClipPath(path)
     if icon is not None and not icon.isNull():
         scaled = icon.scaled(

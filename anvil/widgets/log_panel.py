@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt
 
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import theme_color
+from anvil.styles.dark_theme import theme_color, theme_corners
 
 LogLevel = Literal["debug", "info", "warning", "error"]
 
@@ -57,18 +57,21 @@ class LogEntry(QFrame):
         config = LEVEL_CONFIG[level]
         hover = theme_color("hov")
 
-        self.setStyleSheet(f"""
-            QFrame {{
+        # Nur der Eintrag selbst: QLabel ist auch ein QFrame und bekäme
+        # sonst denselben Strich links
+        self.setObjectName("logEntry")
+        self.setStyleSheet(theme_corners(f"""
+            QFrame#logEntry {{
                 background: {config["bg"]};
                 border-left: 3px solid {config["color"]};
                 border-radius: 4px;
                 padding: 0;
                 margin: 0;
             }}
-            QFrame:hover {{
+            QFrame#logEntry:hover {{
                 background: {hover};
             }}
-        """)
+        """))
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(8, 4, 8, 4)
@@ -133,7 +136,7 @@ class LevelBadge(QPushButton):
         idle_bg = theme_color("hov")
         hover_bg = theme_color("panel2")
         if self.isChecked():
-            self.setStyleSheet(f"""
+            self.setStyleSheet(theme_corners(f"""
                 QPushButton {{
                     background: {self._color};
                     color: #FFFFFF;
@@ -143,9 +146,9 @@ class LevelBadge(QPushButton):
                     font-size: 11px;
                     font-weight: 600;
                 }}
-            """)
+            """))
         else:
-            self.setStyleSheet(f"""
+            self.setStyleSheet(theme_corners(f"""
                 QPushButton {{
                     background: {idle_bg};
                     color: {self._color};
@@ -157,7 +160,7 @@ class LevelBadge(QPushButton):
                 QPushButton:hover {{
                     background: {hover_bg};
                 }}
-            """)
+            """))
         self.setText(f"{self._icon} {self._count}")
 
 
@@ -212,7 +215,7 @@ class LogPanel(QWidget):
         area_bg = theme_color("panel")
         handle = theme_color("line")
         handle_hover = theme_color("accent")
-        self._scroll_area.setStyleSheet(f"""
+        self._scroll_area.setStyleSheet(theme_corners(f"""
             QScrollArea {{
                 background: {area_bg};
                 border: none;
@@ -233,7 +236,7 @@ class LogPanel(QWidget):
             QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
                 height: 0;
             }}
-        """)
+        """))
 
         self._entries_widget = QWidget()
         self._entries_widget.setStyleSheet(f"background: {area_bg};")

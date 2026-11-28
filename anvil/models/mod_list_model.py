@@ -45,6 +45,16 @@ from anvil.models._mod_list_model.rows import (  # noqa: F401
 )
 from anvil.models._mod_list_model.drag_drop import _DragDropMixin
 
+_MONO_FONT: QFont | None = None
+
+
+def _mono_font() -> QFont:
+    global _MONO_FONT
+    if _MONO_FONT is None:
+        _MONO_FONT = QFont("monospace")
+        _MONO_FONT.setStyleHint(QFont.StyleHint.TypeWriter)
+    return _MONO_FONT
+
 
 class ModListModel(_DragDropMixin, QAbstractItemModel):
     mod_toggled = Signal(int, bool)   # (source_row, enabled)
@@ -351,6 +361,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                 font = QFont()
                 font.setBold(True)
                 return font
+            if c in (COL_VERSION, COL_PRIORITY) and theme_color("mono", ""):
+                return _mono_font()
         if role == Qt.ItemDataRole.ForegroundRole:
             # Deaktivierte Mods gedämpft (Handoff: txt3)
             if c == COL_NAME and not r.is_separator and not r.enabled:

@@ -226,6 +226,7 @@ class SettingsDialog(
         settings.setValue("style/theme", self._selected_modern_theme())
         settings.setValue("style/accent", self._selected_accent)
         settings.setValue("style/density", self._selected_density)
+        settings.setValue("style/cyber_pair", self._selected_pair)
         # Sprache speichern
         lang_idx = self._lang_combo.currentIndex()
         new_lang = self._lang_codes[lang_idx] if 0 <= lang_idx < len(self._lang_codes) else self._initial_lang
@@ -335,7 +336,8 @@ class SettingsDialog(
             if app:
                 apply_theme(app, self._previous_theme,
                             accent=self._previous_accent,
-                            density=self._previous_density)
+                            density=self._previous_density,
+                            pair=self._previous_pair)
                 # Spaltenbreiten + Zeilenhöhen an das zurückgesetzte Theme anpassen
                 from PySide6.QtWidgets import QTreeView
                 for w in app.allWidgets():

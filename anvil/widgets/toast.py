@@ -3,6 +3,8 @@
 from PySide6.QtWidgets import QLabel, QGraphicsOpacityEffect
 from PySide6.QtCore import QTimer, QPropertyAnimation, Qt, QEasingCurve, Signal
 
+from anvil.styles.dark_theme import theme_corners
+
 
 class Toast(QLabel):
     """A toast notification that appears briefly and fades out.
@@ -23,7 +25,7 @@ class Toast(QLabel):
             border-radius: 4px;
             font-size: 12px;
         """
-        self.setStyleSheet(style)
+        self.setStyleSheet(theme_corners(style))
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         if clickable:

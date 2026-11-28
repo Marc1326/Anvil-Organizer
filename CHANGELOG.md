@@ -8,10 +8,12 @@
 - Ausgegraute Platzhalter in Menüs, Kontextmenü und Einstellungen, die nie funktioniert haben, sind entfernt. Der Spenden-Knopf ist vorerst weg.
 - Im Instanz-Assistenten fehlt das Häkchen „Automatische Archiv-Invalidierung" — es tat nichts.
 - Im Tab „Textdateien" der Mod-Details stehen keine Platzhalter-Dateien mehr, wenn eine Mod keine Textdateien hat.
+- **Neues Design „Cyberpunk“** (Einstellungen → Style): eckig, leuchtende Rahmen, Schreibmaschinenschrift für Zahlen; fünf Farbpaare zur Wahl (Neon, Klassisch, Matrix, Blutrot, Violett). Bei Dunkel und Hell gibt es neu die Akzentfarbe Magenta.
 - Cyberpunk 2077: **AudioXL** und **REDGraph** werden als Frameworks erkannt (REDGraph braucht z. B. Atmos 2077).
 - **Die Sicherung nimmt mehr mit:** pro Profil Plugin-Liste, Gruppen und Spiel-Einstellungen, dazu An/Aus der Frameworks, eigene Eigenschaften und die FOMOD-Auswahl jeder Mod. Später dazugekommene Plugins behalten beim Wiederherstellen Platz und Zustand. Die gesicherten Spiel-INIs des Profils, dem die INIs im Spiel gerade gehören, schreibt Anvil wie beim Profilwechsel ins Spiel (überschreiben, nie löschen) — außer das Spiel läuft oder „Lokale INIs" ist aus.
 
 ### Fixes
+- In der Spiel-Seitenleiste war kein Reiter ausgewählt (leere Seite statt „Daten“). Im Log hatten Symbol und Uhrzeit jedes Eintrags einen eigenen Strich.
 - **Eine Sicherung bringt die Ladereihenfolge wieder zurück.** Bisher fehlten die echte Reihenfolge und welche Mods an waren. Jetzt sind Reihenfolge und Aktiv-Status aller Profile enthalten. Später installierte Mods behalten beim Wiederherstellen Platz und Zustand.
 - Frameworks- und Presets-Bereich gingen beim Aufklappen leer auf. Jetzt sind sie aufgeklappt auch sichtbar.
 - Beim Spielstart über Steam mit Proton-Shim stand statt des Hinweises nur ein interner Schlüssel im Fenster. Jetzt steht dort, welche Startoption in Steam einzutragen ist.

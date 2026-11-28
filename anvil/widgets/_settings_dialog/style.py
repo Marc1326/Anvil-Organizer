@@ -1,4 +1,4 @@
-"""Einstellungen: Reiter Style (Design, Akzentfarbe, Zeilendichte)."""
+"""Einstellungen: Reiter Style (Design, Akzentfarbe/Farbpaar, Zeilendichte)."""
 
 from __future__ import annotations
 
@@ -22,9 +22,12 @@ from anvil.styles.dark_theme import (
     apply_theme,
     is_modern_theme,
     style_prefs,
+    pair_pref,
     MODERN_THEME_DARK,
     MODERN_THEME_LIGHT,
+    MODERN_THEME_CYBER,
     MODERN_ACCENTS,
+    MODERN_CYBER_PAIRS,
 )
 from anvil.core.translator import tr
 
@@ -51,6 +54,37 @@ def _design_preview_pixmap(dark: bool) -> QPixmap:
     return pix
 
 
+def _cyber_preview_pixmap(pair: str) -> QPixmap:
+    """Miniatur der Cyberpunk-Karte: eckig, Rahmen und Balken im Farbpaar."""
+    main, second = MODERN_CYBER_PAIRS[pair]
+    w, h = 222, 67
+    pix = QPixmap(w, h)
+    pix.fill(QColor("#07090e"))
+    p = QPainter(pix)
+    p.setPen(QColor(main))
+    p.drawRect(0, 0, w - 1, h - 1)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.fillRect(0, 0, 3, h, QColor(main))
+    p.fillRect(12, 13, int(w * 0.6), 7, QColor(main))
+    p.fillRect(12, 28, int(w * 0.4), 7, QColor("#1c2633"))
+    p.setPen(QColor(second))
+    p.drawRect(12, 44, 46, 12)
+    p.end()
+    return pix
+
+
+def _pair_icon(pair: str) -> QIcon:
+    """Zwei Quadrate: Hauptfarbe vorn, Zweitfarbe versetzt dahinter."""
+    main, second = MODERN_CYBER_PAIRS[pair]
+    pix = QPixmap(27, 27)
+    pix.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pix)
+    p.fillRect(9, 0, 18, 18, QColor(second))
+    p.fillRect(0, 9, 18, 18, QColor(main))
+    p.end()
+    return QIcon(pix)
+
+
 class _StyleTabMixin:
     def _build_style_tab(self, settings):
         # Tab Style — Inhalt in Scroll-Area (wie Allgemein-Tab), sonst wird
@@ -65,18 +99,21 @@ class _StyleTabMixin:
 
         saved_theme = settings.value("style/theme", default_theme())
         saved_accent, saved_density = style_prefs(settings)
+        saved_pair = pair_pref(settings)
         self._previous_theme = saved_theme
         self._previous_accent = saved_accent
         self._previous_density = saved_density
+        self._previous_pair = saved_pair
         self._selected_accent = saved_accent
         self._selected_density = saved_density
+        self._selected_pair = saved_pair
         # Gewähltes Design als eigene Variable — NIE aus den Button-Zuständen
         # ableiten: checkbare Buttons togglen sich beim Klick selbst, bevor
         # der Handler läuft, und verfälschen jede Vorher/Nachher-Prüfung.
         self._selected_design = (
             saved_theme if is_modern_theme(saved_theme) else MODERN_THEME_DARK)
 
-        # ── Design (Anvil Dunkel/Hell, Akzentfarbe, Zeilendichte) ────
+        # ── Design (Dunkel/Hell/Cyberpunk, Akzent/Farbpaar, Dichte) ──
         design_grp = QGroupBox(tr("settings.design"))
         design_layout = QVBoxLayout(design_grp)
 
@@ -87,17 +124,22 @@ class _StyleTabMixin:
         self._btn_design_dark.setText(tr("settings.design_dark"))
         self._btn_design_light = QToolButton()
         self._btn_design_light.setText(tr("settings.design_light"))
-        for btn, dark in ((self._btn_design_dark, True),
-                          (self._btn_design_light, False)):
+        self._btn_design_cyber = QToolButton()
+        self._btn_design_cyber.setText(tr("settings.design_cyberpunk"))
+        self._btn_design_dark.setIcon(QIcon(_design_preview_pixmap(True)))
+        self._btn_design_light.setIcon(QIcon(_design_preview_pixmap(False)))
+        self._design_buttons = {
+            MODERN_THEME_DARK: self._btn_design_dark,
+            MODERN_THEME_LIGHT: self._btn_design_light,
+            MODERN_THEME_CYBER: self._btn_design_cyber,
+        }
+        for name, btn in self._design_buttons.items():
             btn.setObjectName("designCard")
             btn.setToolButtonStyle(
                 Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-            btn.setIcon(QIcon(_design_preview_pixmap(dark)))
             btn.setIconSize(QSize(222, 67))
             btn.setFixedSize(252, 126)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        for btn, name in ((self._btn_design_dark, MODERN_THEME_DARK),
-                          (self._btn_design_light, MODERN_THEME_LIGHT)):
             btn.setCheckable(True)
             btn.clicked.connect(
                 lambda checked=False, n=name: self._on_design_clicked(n))
@@ -105,17 +147,17 @@ class _StyleTabMixin:
         variant_row.addStretch()
         design_layout.addLayout(variant_row)
 
-        accent_row = QHBoxLayout()
-        accent_row.setSpacing(10)
-        hdr = QLabel(tr("settings.accent_color").upper())
-        hdr.setObjectName("sectionMiniHeader")
+        # Dunkel/Hell: Akzentfarbe — Cyberpunk: Farbpaar (je nur eine sichtbar)
         design_layout.addSpacing(6)
-        design_layout.addWidget(hdr)
+        self._accent_row, accent_row = self._color_row(
+            tr("settings.accent_color"))
+        design_layout.addWidget(self._accent_row)
         self._accent_buttons: dict = {}
         accent_labels = {
             "teal": tr("settings.accent_teal"),
             "violet": tr("settings.accent_violet"),
             "blue": tr("settings.accent_blue"),
+            "magenta": tr("settings.accent_magenta"),
         }
         for key in MODERN_ACCENTS:
             label_txt = accent_labels.get(key, key)
@@ -130,7 +172,22 @@ class _StyleTabMixin:
             self._accent_buttons[key] = btn
             accent_row.addWidget(btn)
         accent_row.addStretch()
-        design_layout.addLayout(accent_row)
+
+        self._pair_row, pair_row = self._color_row(tr("settings.color_pair"))
+        design_layout.addWidget(self._pair_row)
+        self._pair_buttons: dict = {}
+        for key in MODERN_CYBER_PAIRS:
+            btn = QPushButton(" " + tr(f"settings.pair_{key}"))
+            btn.setCheckable(True)
+            btn.setObjectName("accentCard")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setIconSize(QSize(27, 27))
+            btn.setIcon(_pair_icon(key))
+            btn.clicked.connect(
+                lambda checked=False, k=key: self._on_pair_clicked(k))
+            self._pair_buttons[key] = btn
+            pair_row.addWidget(btn)
+        pair_row.addStretch()
 
         density_row = QHBoxLayout()
         hdr = QLabel(tr("settings.row_density").upper())
@@ -163,12 +220,12 @@ class _StyleTabMixin:
         design_layout.addLayout(density_row)
         style_layout.addWidget(design_grp)
 
-        self._btn_design_dark.setChecked(
-            self._selected_design == MODERN_THEME_DARK)
-        self._btn_design_light.setChecked(
-            self._selected_design == MODERN_THEME_LIGHT)
+        for name, btn in self._design_buttons.items():
+            btn.setChecked(self._selected_design == name)
         for k, btn in self._accent_buttons.items():
             btn.setChecked(k == saved_accent)
+        for k, btn in self._pair_buttons.items():
+            btn.setChecked(k == saved_pair)
         for k, btn in self._density_buttons.items():
             btn.setChecked(k == saved_density)
 
@@ -179,7 +236,21 @@ class _StyleTabMixin:
         self._update_accent_icons()
         self._tabs.addTab(style_tab, tr("settings.tab_style"))
 
-    # ── Design (Anvil Dunkel/Hell) ─────────────────────────────
+    @staticmethod
+    def _color_row(title: str) -> tuple[QWidget, QHBoxLayout]:
+        """Überschrift + Knopfzeile in einem Block, der sich ausblenden lässt."""
+        block = QWidget()
+        lay = QVBoxLayout(block)
+        lay.setContentsMargins(0, 0, 0, 0)
+        hdr = QLabel(title.upper())
+        hdr.setObjectName("sectionMiniHeader")
+        lay.addWidget(hdr)
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        lay.addLayout(row)
+        return block, row
+
+    # ── Design (Anvil Dunkel/Hell/Cyberpunk) ───────────────────
     def _selected_modern_theme(self) -> str:
         return self._selected_design or MODERN_THEME_DARK
 
@@ -196,8 +267,8 @@ class _StyleTabMixin:
     def _on_design_clicked(self, theme_name: str) -> None:
         changed = self._selected_design != theme_name
         self._selected_design = theme_name
-        self._btn_design_dark.setChecked(theme_name == MODERN_THEME_DARK)
-        self._btn_design_light.setChecked(theme_name == MODERN_THEME_LIGHT)
+        for name, btn in self._design_buttons.items():
+            btn.setChecked(theme_name == name)
         self._update_accent_icons()
         if changed:
             self._schedule_preview()
@@ -210,6 +281,16 @@ class _StyleTabMixin:
         if changed:
             self._schedule_preview()
 
+    def _on_pair_clicked(self, pair_key: str) -> None:
+        changed = pair_key != self._selected_pair
+        self._selected_pair = pair_key
+        for key, btn in self._pair_buttons.items():
+            btn.setChecked(key == pair_key)
+        self._btn_design_cyber.setIcon(
+            QIcon(_cyber_preview_pixmap(pair_key)))
+        if changed:
+            self._schedule_preview()
+
     def _on_density_clicked(self, density_key: str) -> None:
         changed = density_key != self._selected_density
         self._selected_density = density_key
@@ -219,8 +300,16 @@ class _StyleTabMixin:
             self._schedule_preview()
 
     def _update_accent_icons(self) -> None:
-        """Farb-Punkte der Akzent-Buttons passend zur gewählten Variante."""
+        """Farb-Punkte der Akzent-Buttons passend zur gewählten Variante;
+        bei Cyberpunk statt der Akzentfarben die Farbpaare zeigen."""
         theme = self._selected_modern_theme()
+        cyber = theme == MODERN_THEME_CYBER
+        self._accent_row.setVisible(not cyber)
+        self._pair_row.setVisible(cyber)
+        self._btn_design_cyber.setIcon(
+            QIcon(_cyber_preview_pixmap(self._selected_pair)))
+        if cyber:
+            return
         for key, btn in self._accent_buttons.items():
             # Vorlage: 22px-Farbkreis
             pix = QPixmap(27, 27)
@@ -239,7 +328,8 @@ class _StyleTabMixin:
             return
         apply_theme(app, self._selected_modern_theme(),
                     accent=self._selected_accent,
-                    density=self._selected_density)
+                    density=self._selected_density,
+                    pair=self._selected_pair)
         # Bäume cachen Zeilenhöhen — NUR bei geänderter Dichte relayouten,
         # sonst wird jeder Farbwechsel unnötig teuer
         last = getattr(self, "_last_preview_density", None)

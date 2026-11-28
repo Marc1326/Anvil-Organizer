@@ -21,7 +21,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIcon
 
 from anvil.styles.dark_theme import (
-    apply_theme, default_theme, migrate_theme_settings, style_prefs,
+    apply_theme, default_theme, migrate_theme_settings, pair_pref, style_prefs,
 )
 from anvil.widgets.toolbar import create_toolbar
 from anvil.widgets.profile_bar import ProfileBar
@@ -127,7 +127,8 @@ class MainWindow(
         saved_theme = self._settings().value("style/theme", default_theme())
         accent, density = style_prefs(self._settings())
         apply_theme(QApplication.instance(), saved_theme,
-                    accent=accent, density=density)
+                    accent=accent, density=density,
+                    pair=pair_pref(self._settings()))
 
         # ── Plugin-System ─────────────────────────────────────────────
         self.plugin_loader = PluginLoader()

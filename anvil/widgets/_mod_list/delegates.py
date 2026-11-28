@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt, QSize, QRect
 from PySide6.QtGui import QPainter, QColor, QPen, QBrush
 
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import theme_color
+from anvil.styles.dark_theme import theme_color, theme_radius
 from anvil.models.mod_list_model import (
     ROLE_IS_SEPARATOR,
     ROLE_FOLDER_NAME,
@@ -125,13 +125,21 @@ class CheckboxDelegate(QStyledItemDelegate):
             track_color = QColor(theme_color("line", "#666666"))
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(track_color))
-        painter.drawRoundedRect(track, self._TRACK_H / 2, self._TRACK_H / 2)
+        r = theme_radius(self._TRACK_H / 2)
+        painter.drawRoundedRect(track, r, r)
 
-        # Knopf (immer weiß, Handoff)
+        # Knopf (Handoff: immer weiß; eckig wie die Schalter im QSS)
         kx = tx + (self._TRACK_W - self._KNOB - 2) if enabled else tx + 2
         ky = ty + (self._TRACK_H - self._KNOB) // 2
-        painter.setBrush(QBrush(QColor("#FFFFFF")))
-        painter.drawEllipse(QRect(kx, ky, self._KNOB, self._KNOB))
+        knob = QRect(kx, ky, self._KNOB, self._KNOB)
+        if r:
+            painter.setBrush(QBrush(QColor("#FFFFFF")))
+            painter.drawEllipse(knob)
+        else:
+            knob_color = (theme_color("accent_text", "#000000") if enabled
+                          else theme_color("txt2", "#FFFFFF"))
+            painter.setBrush(QBrush(QColor(knob_color)))
+            painter.drawRect(knob.adjusted(1, 1, -1, -1))
 
     def sizeHint(self, option, index):
         w = 62 if self._show_grip else 46
@@ -309,7 +317,7 @@ class GroupNameDelegate(QStyledItemDelegate):
         bar = QRect(rect.x() + 6, rect.y() + (rect.height() - 14) // 2, 3, 14)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(bar_color))
-        painter.drawRoundedRect(bar, 2, 2)
+        painter.drawRoundedRect(bar, theme_radius(2), theme_radius(2))
 
         font = painter.font()
         font.setBold(True)
@@ -370,7 +378,8 @@ class ConflictBadgeDelegate(QStyledItemDelegate):
         bg.setAlpha(38)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(bg))
-        painter.drawRoundedRect(QRect(bx, by, badge_w, badge_h), 9, 9)
+        painter.drawRoundedRect(QRect(bx, by, badge_w, badge_h),
+                                theme_radius(9), theme_radius(9))
 
         painter.setPen(QPen(color))
         painter.drawText(
@@ -410,7 +419,8 @@ class CategoryPillDelegate(QStyledItemDelegate):
 
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(QColor(theme_color("panel2", "#20242a"))))
-        painter.drawRoundedRect(QRect(px, py, pill_w, pill_h), 10, 10)
+        painter.drawRoundedRect(QRect(px, py, pill_w, pill_h),
+                                theme_radius(10), theme_radius(10))
 
         painter.setPen(QPen(QColor(theme_color("txt2", "#9aa1ac"))))
         painter.drawText(

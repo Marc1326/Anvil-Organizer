@@ -1,0 +1,149 @@
+/* Anvil Cyberpunk — Zusatz zum Token-Template, wird hinten angehängt.
+   Die Ecken des Templates stellt dark_theme.py auf 0.
+   accent = Hauptfarbe, accent2 = Zweitfarbe des Farbpaars. */
+
+/* ── Monospace: Spaltenköpfe, Leisten, Zahlen ──────────────── */
+
+QHeaderView::section {
+  font-family: monospace;
+  color: {{accent}};
+  border-bottom: 1px solid {{line}}; }
+  QHeaderView::section:hover {
+    color: {{accent_hover}}; }
+
+QAbstractItemView::item:selected {
+  color: {{txt}}; }
+
+QMenuBar::item:selected {
+  color: {{accent}}; }
+
+QMenu {
+  border: 1px solid {{accent}}; }
+  QMenu::item:selected {
+    background: {{accent_soft}};
+    color: {{accent}}; }
+
+QToolTip {
+  border: 1px solid {{accent}}; }
+
+/* ── Knöpfe: umrandet statt gefüllt ────────────────────────── */
+
+QPushButton, QToolButton {
+  background: transparent;
+  color: {{accent}};
+  border: 1px solid {{accent}}; }
+  QPushButton:hover, QToolButton:hover {
+    background: {{accent_soft}};
+    color: {{accent_hover}};
+    border-color: {{accent_hover}}; }
+  QPushButton:pressed, QToolButton:pressed {
+    background: {{accent_soft}}; }
+  QPushButton:checked, QToolButton:checked {
+    background: {{accent_soft}};
+    color: {{accent}};
+    border: 1px solid {{accent}}; }
+  QPushButton:disabled, QToolButton:disabled {
+    background: transparent;
+    color: {{txt3}};
+    border: 1px solid {{line}}; }
+
+QToolBar QToolButton {
+  color: {{txt2}}; }
+  QToolBar QToolButton:hover, QToolBar QToolButton:pressed {
+    background: {{accent_soft}};
+    color: {{accent}}; }
+
+QTabBar QToolButton {
+  border: 1px solid {{line}}; }
+
+/* Hauptaktionen: Akzentrahmen auf leichter Füllung */
+#installModBtn, #createBtn, #switchBtn, #setOkBtn {
+  background: {{accent_soft}};
+  color: {{accent}};
+  border: 1px solid {{accent}}; }
+  #installModBtn:hover, #createBtn:hover, #switchBtn:hover, #setOkBtn:hover {
+    background: {{accent}};
+    color: {{accent_text}}; }
+
+QMessageBox QPushButton:default {
+  background: {{accent_soft}};
+  color: {{accent}};
+  border: 1px solid {{accent}}; }
+
+/* Zweitknöpfe in der Zweitfarbe */
+#setCancelBtn, #okBtn, #wizCancelBtn, #instActionBtn, #titleThemeBtn, #titleNotifBtn,
+#filterResetBtn, #filterManageBtn, #filterNexusLoadBtn, QMessageBox QPushButton {
+  background: transparent;
+  color: {{accent2}};
+  border: 1px solid {{accent2}}; }
+  #setCancelBtn:hover, #okBtn:hover, #wizCancelBtn:hover, #instActionBtn:hover,
+  #titleThemeBtn:hover, #titleNotifBtn:hover, #filterResetBtn:hover,
+  #filterManageBtn:hover, #filterNexusLoadBtn:hover, QMessageBox QPushButton:hover {
+    background: {{accent2_soft}};
+    color: {{accent2}};
+    border-color: {{accent2}}; }
+
+#instNewBtn, #instManagerBtn, #exploreBtn, #coverSwatch, #instCloseBtn,
+#instResetBtn, #catEditLink {
+  border: none; }
+
+/* ── Felder ────────────────────────────────────────────────── */
+
+QLineEdit:focus, QComboBox:on {
+  border: 1px solid {{accent}}; }
+
+/* ── Container und Leisten ─────────────────────────────────── */
+
+QGroupBox::title {
+  color: {{accent}};
+  font-family: monospace; }
+
+#settingsTabs QGroupBox::title {
+  color: {{accent}};
+  font-family: monospace; }
+
+#sectionMiniHeader {
+  color: {{accent2}};
+  font-family: monospace; }
+
+#sectionBar {
+  background: {{panel}};
+  border-left: 3px solid {{accent}}; }
+
+#sectionBarLabel {
+  color: {{accent}};
+  font-family: monospace; }
+
+QTabBar::tab {
+  border: 1px solid transparent; }
+  QTabBar::tab:selected {
+    border: 1px solid {{accent}}; }
+
+#settingsTabs QTabBar::tab:selected, #settingsDlg QTabBar::tab:selected {
+  border: 1px solid {{accent}}; }
+
+#settingRow:hover {
+  border: 1px solid {{accent}}; }
+
+#designCard:checked, #accentCard:checked {
+  border: 2px solid {{accent}}; }
+
+/* ── Zahlen und Versionen ──────────────────────────────────── */
+
+#toolbarActiveValue {
+  font-family: monospace;
+  border: 1px solid {{accent}}; }
+
+#activeCount, #modVersionBadge, #archiveSize, #savesCount, #instDropSub,
+#instRowSub {
+  font-family: monospace; }
+
+QStatusBar, QStatusBar QWidget {
+  font-family: monospace; }
+
+#profileBarLabel, #toolbarActiveLabel {
+  font-family: monospace; }
+
+QScrollBar::handle {
+  background: {{line}};
+  border: 0; }

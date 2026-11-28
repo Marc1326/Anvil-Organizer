@@ -22,14 +22,14 @@ from anvil.widgets.flow_layout import FlowLayout
 # Chip-Stylesheet für Kategorien-Tab (wie FilterPanel)
 def _category_chip_style() -> str:
     """Chip-Style des Kategorien-Tabs aus der Palette."""
-    from anvil.styles.dark_theme import theme_color
+    from anvil.styles.dark_theme import theme_color, theme_corners
     panel2 = theme_color("panel2")
     line = theme_color("line")
     txt = theme_color("txt")
     txt2 = theme_color("txt2")
     accent = theme_color("accent")
     accent_text = theme_color("accent_text")
-    return f"""
+    return theme_corners(f"""
 QPushButton#catChip {{
     background: {panel2};
     color: {txt2};
@@ -56,7 +56,7 @@ QPushButton#catChipPrimary {{
     font-size: 12px;
     font-weight: bold;
 }}
-"""
+""")
 
 
 def _build_categories_tab(category_manager, mod_entry, mod_path):

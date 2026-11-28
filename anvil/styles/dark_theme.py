@@ -1,7 +1,8 @@
-"""Theme-System — Anvil Dunkel/Hell aus dem Token-Template laden."""
+"""Theme-System — Anvil Dunkel/Hell/Cyberpunk aus dem Token-Template laden."""
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 
@@ -62,7 +63,10 @@ _DEFAULT_THEME = "Anvil Dunkel"
 # Farbwerte stammen EXAKT aus den Token-Tabellen dort — nie aus Screenshots.
 MODERN_THEME_DARK = "Anvil Dunkel"
 MODERN_THEME_LIGHT = "Anvil Hell"
-MODERN_THEMES = [MODERN_THEME_DARK, MODERN_THEME_LIGHT]
+# Gespeichert als „Anvil Cyberpunk“: „Cyberpunk“ hieß ein altes klassisches
+# Theme, das migrate_theme_settings() weiter auf Anvil Dunkel umstellt.
+MODERN_THEME_CYBER = "Anvil Cyberpunk"
+MODERN_THEMES = [MODERN_THEME_DARK, MODERN_THEME_LIGHT, MODERN_THEME_CYBER]
 MODERN_DEFAULT_ACCENT = "teal"
 MODERN_DEFAULT_DENSITY = "compact"
 
@@ -82,6 +86,14 @@ MODERN_BASE: dict[str, dict[str, str]] = {
         "ok": "#2e8757", "warn": "#9a7526", "accent_text": "#0d1113",
         "chrome": "#d3d6dc",
     },
+    # line und hov hängen am Farbpaar und kommen aus modern_palette()
+    MODERN_THEME_CYBER: {
+        "bg": "#07090e", "panel": "#0b0f16", "panel2": "#111723",
+        "txt": "#dbe6f2", "txt2": "#8fa3b8",
+        "txt3": "#5b6e84",
+        "ok": "#3ddc84", "warn": "#ff7847", "accent_text": "#05070b",
+        "chrome": "#05070b",
+    },
 }
 
 # Akzentfarben: {accent_key: {theme: (accent, accent_soft)}}
@@ -98,7 +110,21 @@ MODERN_ACCENTS: dict[str, dict[str, tuple[str, str]]] = {
         MODERN_THEME_DARK: ("#6f92e8", "rgba(111,146,232,0.16)"),
         MODERN_THEME_LIGHT: ("#3f63c7", "rgba(63,99,199,0.12)"),
     },
+    "magenta": {
+        MODERN_THEME_DARK: ("#e0559f", "rgba(224,85,159,0.16)"),
+        MODERN_THEME_LIGHT: ("#b8327f", "rgba(184,50,127,0.12)"),
+    },
 }
+
+# Cyberpunk: Farbpaar (Hauptfarbe, Zweitfarbe) statt einzelner Akzentfarbe
+MODERN_CYBER_PAIRS: dict[str, tuple[str, str]] = {
+    "neon": ("#00e5ff", "#ff2bd6"),
+    "classic": ("#fcee0a", "#00e5ff"),
+    "matrix": ("#39ff6a", "#00e5ff"),
+    "blood": ("#ff2a4f", "#00e5ff"),
+    "violet": ("#b26bff", "#00e5ff"),
+}
+MODERN_DEFAULT_PAIR = "neon"
 
 # Zeilendichte der Mod-Liste (Handoff: Kompakt 26 px, Komfortabel 32 px).
 MODERN_ROW_HEIGHTS: dict[str, str] = {"compact": "26", "comfy": "32"}
@@ -133,8 +159,71 @@ def _shade(hex_color: str, factor: float) -> str:
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
-def modern_palette(name: str, accent: str | None = None) -> dict[str, str]:
-    """Vollständige Token-Palette eines modernen Themes inkl. Akzent."""
+def _rgba(hex_color: str, alpha: float) -> str:
+    h = hex_color.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return f"rgba({r},{g},{b},{alpha})"
+
+
+def _mix(hex_a: str, hex_b: str, t: float) -> str:
+    """Mischung a→b: t=0 ergibt a, t=1 ergibt b."""
+    a = [int(hex_a.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    b = [int(hex_b.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    r, g, bl = (round(x + (y - x) * t) for x, y in zip(a, b))
+    return f"#{r:02x}{g:02x}{bl:02x}"
+
+
+def _contrast(hex_a: str, hex_b: str) -> float:
+    """Kontrastverhältnis zweier Farben (WCAG)."""
+    def lum(h: str) -> float:
+        c = [int(h.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    hi, lo = sorted((lum(hex_a), lum(hex_b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+# Rahmen sollen sich vom Hintergrund abheben, auch bei dunklen Hauptfarben
+_CYBER_LINE_CONTRAST = 1.8
+
+
+def _cyber_line(bg: str, main: str) -> str:
+    t = 0.26
+    line = _mix(bg, main, t)
+    while _contrast(line, bg) < _CYBER_LINE_CONTRAST and t < 0.6:
+        t += 0.02
+        line = _mix(bg, main, t)
+    return line
+
+
+def _cyber_palette(pair: str | None) -> dict[str, str]:
+    base = dict(MODERN_BASE[MODERN_THEME_CYBER])
+    main, second = MODERN_CYBER_PAIRS.get(
+        pair or "", MODERN_CYBER_PAIRS[MODERN_DEFAULT_PAIR])
+    # Rahmen leicht in der Hauptfarbe, damit sie leuchten
+    base["line"] = _cyber_line(base["bg"], main)
+    base["hov"] = _rgba(main, 0.07)
+    base["accent"] = main
+    base["accent_soft"] = _rgba(main, 0.14)
+    base["accent_hover"] = _shade(main, 0.25)
+    base["accent_pressed"] = _shade(main, -0.25)
+    base["accent2"] = second
+    base["accent2_soft"] = _rgba(second, 0.14)
+    # Flags für Paint-Code: eckig zeichnen (theme_radius/theme_corners),
+    # Zahlen in Monospace
+    base["square"] = "1"
+    base["mono"] = "1"
+    return base
+
+
+def modern_palette(name: str, accent: str | None = None,
+                   pair: str | None = None) -> dict[str, str]:
+    """Vollständige Token-Palette eines modernen Themes inkl. Akzent.
+
+    Cyberpunk nimmt statt *accent* das Farbpaar *pair*.
+    """
+    if name == MODERN_THEME_CYBER:
+        return _cyber_palette(pair)
     base = dict(MODERN_BASE[name])
     acc_map = MODERN_ACCENTS.get(accent or "", MODERN_ACCENTS[MODERN_DEFAULT_ACCENT])
     accent_hex, accent_soft = acc_map[name]
@@ -158,13 +247,47 @@ def style_prefs(settings) -> tuple[str, str]:
     return accent, density
 
 
-def _load_modern_theme(name: str, accent: str | None, density: str | None) -> str:
+def pair_pref(settings) -> str:
+    """Liest das Cyberpunk-Farbpaar aus QSettings — mit Default."""
+    pair = settings.value("style/cyber_pair", MODERN_DEFAULT_PAIR, type=str)
+    return pair if pair in MODERN_CYBER_PAIRS else MODERN_DEFAULT_PAIR
+
+
+_RADIUS_RE = re.compile(
+    r"(border(?:-(?:top|bottom)-(?:left|right))?-radius:\s*)\d+(?:\.\d+)?px")
+
+
+def _square(qss: str) -> str:
+    return _RADIUS_RE.sub(r"\g<1>0", qss)
+
+
+def theme_corners(qss: str) -> str:
+    """Widget-eigenes QSS an das aktive Design anpassen (Cyberpunk: eckig)."""
+    return _square(qss) if _current_palette.get("square") else qss
+
+
+def theme_radius(radius: float) -> float:
+    """Eckenradius für Paint-Code — im eckigen Design immer 0."""
+    return 0 if _current_palette.get("square") else radius
+
+
+def _replace_tokens(content: str, tokens: dict[str, str]) -> str:
+    for key, value in tokens.items():
+        content = content.replace("{{" + key + "}}", value)
+    return content
+
+
+_ICON_DIRS = {MODERN_THEME_DARK: "dark", MODERN_THEME_LIGHT: "light",
+              MODERN_THEME_CYBER: "cyberpunk"}
+
+
+def _load_modern_theme(name: str, accent: str | None, density: str | None,
+                       pair: str | None = None) -> str:
     """Lädt das Modern-Template und ersetzt alle {{token}}-Platzhalter."""
     global _current_palette
     template = _STYLES_DIR / "modern" / "anvil-modern.qss"
-    palette = modern_palette(name, accent)
-    icons_dir = _STYLES_DIR / "modern" / (
-        "dark" if name == MODERN_THEME_DARK else "light")
+    palette = modern_palette(name, accent, pair)
+    icons_dir = _STYLES_DIR / "modern" / _ICON_DIRS[name]
     tokens = dict(palette)
     tokens["row_height"] = MODERN_ROW_HEIGHTS.get(
         density or "", MODERN_ROW_HEIGHTS[MODERN_DEFAULT_DENSITY])
@@ -175,9 +298,14 @@ def _load_modern_theme(name: str, accent: str | None, density: str | None) -> st
     _current_palette["row_height"] = tokens["row_height"]
     if not template.is_file():
         return ""
-    content = template.read_text(encoding="utf-8")
-    for key, value in tokens.items():
-        content = content.replace("{{" + key + "}}", value)
+    content = _replace_tokens(template.read_text(encoding="utf-8"), tokens)
+    if name == MODERN_THEME_CYBER:
+        # Zusatz-QSS hinten anhängen: gleiche Selektoren gewinnen dort
+        extra = _STYLES_DIR / "modern" / "anvil-cyberpunk.qss"
+        content = _square(content)
+        if extra.is_file():
+            content += "\n" + _replace_tokens(
+                extra.read_text(encoding="utf-8"), tokens)
     return content
 
 
@@ -187,24 +315,25 @@ def get_styles_dir() -> Path:
 
 
 def load_theme(name: str, accent: str | None = None,
-               density: str | None = None) -> str:
+               density: str | None = None, pair: str | None = None) -> str:
     """Lädt ein Design und gibt das QSS zurück.
 
     Unbekannte Namen werden zu „Anvil Dunkel“.
     """
     if not is_modern_theme(name):
         name = _DEFAULT_THEME
-    return _load_modern_theme(name, accent, density)
+    return _load_modern_theme(name, accent, density, pair)
 
 
 def apply_theme(target, theme_name: str,
-                accent: str | None = None, density: str | None = None) -> str:
+                accent: str | None = None, density: str | None = None,
+                pair: str | None = None) -> str:
     """Lädt das Theme und setzt es zentral auf ``target``.
 
     ``target`` ist die QApplication ODER das MainWindow — beide haben setStyleSheet.
     Gibt das gesetzte QSS zurück.
     """
-    qss = load_theme(theme_name, accent=accent, density=density)
+    qss = load_theme(theme_name, accent=accent, density=density, pair=pair)
     target.setStyleSheet(qss)
     return qss
 

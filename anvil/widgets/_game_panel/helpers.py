@@ -11,7 +11,7 @@ from PySide6.QtCore import QSize
 from anvil.core.mod_installer import detect_archive_extension
 from anvil.core.plugins_txt_writer import PluginsTxtWriter
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import theme_color
+from anvil.styles.dark_theme import theme_color, theme_corners
 
 
 GAME_RUNNING = "running"
@@ -125,7 +125,7 @@ def _download_archive_record(
 def _game_btn_style() -> str:
     """Cover-Button aus der Palette."""
     # Das Cover ist reines Bild (kein Menü) — daher auch kein Hover
-    return (
+    return theme_corners(
         f"QToolButton {{ background: {theme_color('panel2', '#242424')};"
         f" border: 1px solid {theme_color('line', '#3D3D3D')};"
         f" border-radius: 9px; padding: 0; margin: 0; }}"

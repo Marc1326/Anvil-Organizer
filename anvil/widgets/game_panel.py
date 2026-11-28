@@ -377,6 +377,9 @@ class GamePanel(
         fe.textChanged.connect(self._on_dl_filter_changed)
         dl_layout.addWidget(fe)
         tabs.addTab(downloads, tr("game_panel.downloads_tab"))
+        # Plugins wurde versteckt, als es noch der einzige Reiter war --
+        # Qt konnte da nicht ausweichen und bliebe auf dem unsichtbaren stehen
+        self._select_visible_tab()
 
         # Sortierpfeil neben dem Titel statt am Spaltenrand
         apply_header_arrow_style(self._sort_headers())
@@ -482,6 +485,15 @@ class GamePanel(
 
     # ── Public API ────────────────────────────────────────────────────
 
+    def _select_visible_tab(self) -> None:
+        tabs = self._tabs
+        if tabs.isTabVisible(tabs.currentIndex()):
+            return
+        for i in range(tabs.count()):
+            if tabs.isTabVisible(i) and tabs.isTabEnabled(i):
+                tabs.setCurrentIndex(i)
+                return
+
     def update_game(
         self,
         game_name: str,
@@ -538,6 +550,7 @@ class GamePanel(
             and game_plugin.has_plugins_txt()
         )
         self._tabs.setTabVisible(0, has_plugins)
+        self._select_visible_tab()
         instance_matches = (
             self._instance_path is not None
             and (instance_dir is None or self._instance_path == instance_dir)

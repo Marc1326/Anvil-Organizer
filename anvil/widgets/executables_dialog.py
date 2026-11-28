@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from anvil.core.translator import tr
+from anvil.styles.dark_theme import theme_corners
 
 _EXEC_DIALOG_STYLE = """
 QDialog, QWidget { background: #1C1C1C; color: #D3D3D3; border: none; }
@@ -36,7 +37,7 @@ class ExecutablesDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(tr("dialog.executables_title"))
         self.setMinimumSize(680, 520)
-        self.setStyleSheet(_EXEC_DIALOG_STYLE)
+        self.setStyleSheet(theme_corners(_EXEC_DIALOG_STYLE))
 
         layout = QVBoxLayout(self)
         layout.setSpacing(10)
