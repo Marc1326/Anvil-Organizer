@@ -8,6 +8,7 @@
 - Ausgegraute Platzhalter in Menüs, Kontextmenü und Einstellungen, die nie funktioniert haben, sind entfernt. Der Spenden-Knopf ist vorerst weg.
 - Im Instanz-Assistenten fehlt das Häkchen „Automatische Archiv-Invalidierung" — es tat nichts.
 - Im Tab „Textdateien" der Mod-Details stehen keine Platzhalter-Dateien mehr, wenn eine Mod keine Textdateien hat.
+- Cyberpunk 2077: **AudioXL** und **REDGraph** werden als Frameworks erkannt (REDGraph braucht z. B. Atmos 2077).
 - **Die Sicherung nimmt mehr mit:** pro Profil Plugin-Liste, Gruppen und Spiel-Einstellungen, dazu An/Aus der Frameworks, eigene Eigenschaften und die FOMOD-Auswahl jeder Mod. Später dazugekommene Plugins behalten beim Wiederherstellen Platz und Zustand. Die gesicherten Spiel-INIs des Profils, dem die INIs im Spiel gerade gehören, schreibt Anvil wie beim Profilwechsel ins Spiel (überschreiben, nie löschen) — außer das Spiel läuft oder „Lokale INIs" ist aus.
 
 ### Fixes

@@ -377,6 +377,40 @@ class Cyberpunk2077Game(BaseGame):
                 detect_installed=["red4ext/plugins/RedData/RedData.dll"],
                 nexus_id=14139,
             ),
+            # Erkannt an der Haupt-DLL: Sound-Pakete anderer Mods liegen
+            # unter red4ext/plugins/AudioXL/sounds/ und sind kein AudioXL
+            FrameworkMod(
+                name="AudioXL",
+                pattern=["red4ext/plugins/AudioXL/AudioXL.dll"],
+                target="",
+                description="Eigene Sounds ueber die Audio-Engine des Spiels (RED4ext)",
+                # Das Deinstallieren loescht jeden Eintrag -- den Ordner
+                # red4ext/plugins/AudioXL selbst nicht, dort liegen auch die
+                # Sound-Pakete anderer Mods und die eigene AudioXL.ini
+                detect_installed=[
+                    "red4ext/plugins/AudioXL/AudioXL.dll",
+                    "red4ext/plugins/AudioXL/builds",
+                    "red4ext/plugins/AudioXL/audioxl_routing.bnk",
+                    "red4ext/plugins/AudioXL/LICENSE.md",
+                    "r6/scripts/AudioXL",
+                    "r6/storages/RedscriptConfigFramework/AudioXL.card.json",
+                    "r6/storages/RedscriptConfigFramework/AudioXL.docs.txt",
+                ],
+                required_by=["AudioXL-Sound-Mods"],
+                nexus_id=33442,
+            ),
+            FrameworkMod(
+                name="REDGraph",
+                pattern=["red4ext/plugins/REDGraph/REDGraph.dll"],
+                target="",
+                description="Render-Host: Mods zeichnen damit in die Spielgrafik (RED4ext)",
+                detect_installed=[
+                    "red4ext/plugins/REDGraph/REDGraph.dll",
+                    "bin/x64/plugins/cyber_engine_tweaks/mods/REDGraph",
+                ],
+                required_by=["Atmos 2077", "Grafik-Mods mit REDGraph"],
+                nexus_id=34967,
+            ),
             FrameworkMod(
                 name="Native Settings UI",
                 pattern=["bin/x64/plugins/cyber_engine_tweaks/mods/nativeSettings/"],
