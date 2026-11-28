@@ -1157,7 +1157,8 @@
     "new": "Nuevo",
     "rename": "Renombrar",
     "delete": "Eliminar",
-    "delete_confirm": "¿Eliminar realmente el perfil «{name}»?\nSe eliminará su carpeta de perfil."
+    "delete_confirm": "¿Eliminar realmente el perfil «{name}»?\nSe eliminará su carpeta de perfil.",
+    "one_mod_on": "1 mod activo"
   },
   "storage": {
     "title": "Mover ubicaciones de almacenamiento",
@@ -1300,7 +1301,8 @@
     "title": "Mods",
     "nexus": "Nexus",
     "sort": "Ordenar",
-    "filter": "Filtro"
+    "filter": "Filtro",
+    "frameworks": "Frameworks"
   },
   "mod_details": {
     "title": "Detalles del mod",

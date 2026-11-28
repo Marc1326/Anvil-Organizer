@@ -66,6 +66,7 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
     preset_context_menu_requested = Signal(QPoint, str)  # global pos + Ordnername
     reorder_blocked = Signal()  # forwarded from _DropTreeView
     frameworks_changed = Signal(int, str)  # Anzahl, Status („alle installiert")
+    view_features_changed = Signal(bool)  # Sortieren/Spaltenwahl an (aus bei BG3)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -305,9 +306,6 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         self._fw_label.setVisible(False)
         self._fw_tree.setVisible(True)
         return container
-
-    def frameworks_detached(self) -> bool:
-        return self._splitter.indexOf(self._fw_container) < 0
 
     def source_model(self) -> ModListModel:
         """Return the underlying ModListModel."""

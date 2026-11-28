@@ -14,18 +14,19 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QLabel, QTabWidget, QVBoxLayout, QWidget
 
 from anvil.core.translator import tr
-from anvil.dialogs._mod_detail_dialog.categories import (
+from anvil.dialogs.mod_detail_dialog import (
     _build_categories_tab,
+    _build_conflicts_tab,
+    _build_filetree_tab,
+    _build_images_tab,
+    _build_ini_tab,
+    _build_nexus_tab,
+    _build_optional_esps_tab,
+    _build_presets_tab,
+    _build_textfiles_tab,
+    mod_has_presets,
     refresh_categories_layout,
 )
-from anvil.dialogs._mod_detail_dialog.conflicts import _build_conflicts_tab
-from anvil.dialogs._mod_detail_dialog.esps import _build_optional_esps_tab
-from anvil.dialogs._mod_detail_dialog.filetree import _build_filetree_tab
-from anvil.dialogs._mod_detail_dialog.images import _build_images_tab
-from anvil.dialogs._mod_detail_dialog.ini import _build_ini_tab
-from anvil.dialogs._mod_detail_dialog.nexus import _build_nexus_tab
-from anvil.dialogs._mod_detail_dialog.presets import _build_presets_tab, mod_has_presets
-from anvil.dialogs._mod_detail_dialog.textfiles import _build_textfiles_tab
 from anvil.widgets.panel_box import PanelBox
 
 DETAILS_MIN_WIDTH = 260

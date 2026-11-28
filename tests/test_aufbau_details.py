@@ -75,6 +75,53 @@ ergebnis["trenner"] = panel.current_folder()
     assert ergebnis["trenner"] is None
 
 
+def test_details_vergessen_eine_geloeschte_mod(hauptfenster_prozess):
+    """Neu laden leert die Auswahl ohne currentChanged — der Kasten darf
+    die alte Mod nicht weiter zeigen (Kategorien-Klick legte den Ordner neu an)."""
+    ergebnis = hauptfenster_prozess(_INSTANZ + """
+import shutil
+from PySide6.QtCore import QEventLoop, QTimer
+def warten(ms=300):
+    loop = QEventLoop()
+    QTimer.singleShot(ms, loop.quit)
+    loop.exec()
+panel = fenster._details_panel
+fenster._mod_list_view.select_mod_by_folder_name("Beta")
+warten()
+ergebnis["vorher"] = panel.current_folder()
+shutil.rmtree(inst / ".mods" / "Beta")
+fenster._reload_mod_list()
+warten()
+ergebnis["nachher"] = panel.current_folder()
+ergebnis["daten"] = fenster._details_args("Beta")
+""")
+    assert ergebnis == {"vorher": "Beta", "nachher": None, "daten": None}
+
+
+def test_suchen_baut_die_details_nicht_neu(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_INSTANZ + """
+from PySide6.QtCore import QEventLoop, QTimer
+def warten(ms=300):
+    loop = QEventLoop()
+    QTimer.singleShot(ms, loop.quit)
+    loop.exec()
+panel = fenster._details_panel
+fenster._mod_list_view.select_mod_by_folder_name("Beta")
+warten()
+vorher = panel._pages[0].layout().itemAt(0).widget()
+fenster._mod_search.setText("Bet")
+warten()
+ergebnis["gleich"] = panel._pages[0].layout().itemAt(0).widget() is vorher
+ergebnis["mod"] = panel.current_folder()
+fenster._mod_list_view.set_view_features_enabled(False)
+ergebnis["sortieren_aus"] = not fenster._sort_btn.isEnabled()
+fenster._mod_list_view.set_view_features_enabled(True)
+ergebnis["sortieren_an"] = fenster._sort_btn.isEnabled()
+""")
+    assert ergebnis == {"gleich": True, "mod": "Beta",
+                        "sortieren_aus": True, "sortieren_an": True}
+
+
 def test_profil_karten_zeigen_die_anzahl_aus_dem_profil(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_INSTANZ + """
 bar = fenster._profile_bar
@@ -83,7 +130,7 @@ ergebnis["karten"] = {c.text(): c.sub_text() for c in bar._tabs}
     from anvil.core.translator import tr
     assert ergebnis["karten"] == {
         "Default": tr("profile.mods_on", count=2),
-        "Zweit": tr("profile.mods_on", count=1),
+        "Zweit": tr("profile.one_mod_on"),
     }
 
 

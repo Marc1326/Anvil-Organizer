@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Neuer Aufbau
+Das Hauptfenster ist neu aufgeteilt — in allen Designs (Dunkel, Hell, Cyberpunk). Es fällt keine Funktion weg, manches steht nur an einem anderen Platz:
+- **Oben links** ein Kasten mit den Reitern **Downloads · Spielstände · Daten · Plugins** (vorher rechts in der Seitenleiste). Seine Höhe lässt sich mit der Maus ziehen. „Neu laden“, „versteckte Dateien“ und der Filter stehen jetzt in einer Zeile unter der Download-Liste.
+- **Oben rechts** die **Frameworks** (vorher unter der Mod-Liste) — gleiche Einträge, an/aus, Rechtsklick-Menü und Archive hineinziehen wie bisher.
+- **Links** die **Profile als Karten** mit Name, „AKTIV“ und wie viele Mods an sind. Darunter **+ Neu · Umbenennen · Löschen** (Löschen fragt nach). Doppelklick benennt um, Rechtsklick löscht, Ziehen sortiert — wie bei der alten Profil-Leiste. Unten **Einstellungen**, der Knopf für die Desktop-Verknüpfung und der große **STARTEN**-Knopf mit der Programm-Auswahl ▾.
+- Zwischen Profilen und Mod-Liste eine **schmale Filter-Leiste**: „»“ klappt das Filter-Panel auf, dazu Schnellfilter für Aktiviert, Deaktiviert, Konflikt gewinnt und Konflikt verliert.
+- **Mitte** die Mod-Liste. Im Kopf: **+ Mod installieren**, **Nexus**, **Sortieren** (Sortierung und Spaltenwahl, wie per Rechtsklick auf die Spaltenköpfe) und **⋯** (das frühere Menü der Profil-Leiste: Trenner anlegen, alle auf-/zuklappen, alle an/aus, Neu laden, Export/Import). Daneben Suche, Mod-Zähler und **Filter**. Presets bleiben unter der Liste.
+- **Rechts** die **Mod-Details** der angeklickten Mod: Übersicht, Dateien, Konflikte, Kategorien, Textdateien, INI, Bilder, ESPs (bei Presets auch die Voraussetzungen). Der Detail-Dialog per Doppelklick bleibt.
+- **Die Menüleiste ist weg.** Alles daraus steckt im Knopf **☰** oben links, die Hilfe im **?** oben rechts. **Alle Tastenkürzel bleiben** (Strg+M, Strg+N, Strg+F, Strg+E, Strg+S, Strg+H, F5). Die Instanz-Auswahl mit kleinem Spiel-Cover, Hell/Dunkel und die Benachrichtigungen (jetzt als Glocke) sitzen rechts in der Werkzeugleiste.
+- Aus der Werkzeugleiste sind nur doppelte Knöpfe raus: „Profile“, „Einstellungen“ und „Mod installieren“ (stehen jetzt im Fenster). Der Zähler „Aktiv x / y“ steht neben der Suche.
+- Entfallen: die Schalter für Menü- und Hauptleiste, die Einstellung „Alt-Taste zeigt die Menüleiste“ und die Symbolgröße der Werkzeugleiste (sie wirkte nie). Der Knopfstil (nur Text / nur Symbole / beides) und die Statusleiste stehen unter ☰ → Ansicht.
+- Die Größen der Kästen werden gespeichert. Nach dem Update startet der neue Aufbau einmal mit Standardgrößen.
+
 ### Änderungen
 - **Es gibt nur noch die Designs „Anvil Dunkel" und „Anvil Hell".** Die neun alten Themes (Dracula, Nord, Cyberpunk, Paper Dark …) sind entfernt, ebenso eigene .qss-Dateien und der Farbeditor dafür. Wer ein altes Theme benutzt hat, sieht nach dem Update „Anvil Dunkel". Akzentfarbe und Zeilenhöhe lassen sich weiter einstellen. Im Ordner-Menü der Werkzeugleiste fehlt deshalb auch „Anvil-Styles-Ordner öffnen".
 - „Nach Updates suchen" steht jetzt im Hilfe-Menü (nur bei einer Installation aus dem Git-Repository).

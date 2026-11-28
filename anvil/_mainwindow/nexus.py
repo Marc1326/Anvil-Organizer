@@ -12,7 +12,7 @@ from anvil.core.nxm_handler import parse_nxm_url, is_collection_nxm
 from anvil.core import framework_state
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import _server_id
-from anvil.widgets._game_panel.helpers import TAB_DOWNLOADS
+from anvil.widgets.game_panel import TAB_DOWNLOADS
 
 
 class _NexusMixin:

@@ -39,6 +39,12 @@ class _NotificationsMixin:
         hell aktiv → „Dunkel"."""
         if not hasattr(self, "_title_theme_btn"):
             return
+        # Die Glocke in der Textfarbe des neuen Designs
+        if hasattr(self, "_title_notif_btn"):
+            from anvil.core.resource_path import get_anvil_base
+            from anvil.styles.dark_theme import themed_icon
+            self._title_notif_btn.setIcon(themed_icon(
+                get_anvil_base() / "styles" / "icons" / "bell.svg"))
         cur = self._settings().value("style/theme", default_theme())
         if cur in (MODERN_THEME_DARK, MODERN_THEME_CYBER):
             self._title_theme_btn.setText(tr("settings.design_light"))

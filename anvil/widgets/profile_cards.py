@@ -279,6 +279,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         menu = QMenu(self)
         delete_action = menu.addAction(tr("context.delete_profile"))
         action = menu.exec(tab.mapToGlobal(pos))
+        menu.deleteLater()
         if action == delete_action:
             self.profile_delete_requested.emit(tab.text())
 

@@ -55,7 +55,9 @@ class _DragMixin:
             if event.button() == Qt.MouseButton.LeftButton:
                 self._drag_timer.stop()
                 if self._drag_active:
-                    self._suppress_click = True
+                    # Nur ein Loslassen auf der Karte selbst käme als Klick an
+                    self._suppress_click = obj.rect().contains(
+                        event.position().toPoint())
                     self._finish_drag(event.globalPosition().toPoint())
                 self._reset_drag_state()
 

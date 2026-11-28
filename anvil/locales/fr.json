@@ -1157,7 +1157,8 @@
     "new": "Nouveau",
     "rename": "Renommer",
     "delete": "Supprimer",
-    "delete_confirm": "Supprimer vraiment le profil « {name} » ?\nSon dossier de profil sera supprimé."
+    "delete_confirm": "Supprimer vraiment le profil « {name} » ?\nSon dossier de profil sera supprimé.",
+    "one_mod_on": "1 mod actif"
   },
   "storage": {
     "title": "Déplacer les emplacements de stockage",
@@ -1300,7 +1301,8 @@
     "title": "Mods",
     "nexus": "Nexus",
     "sort": "Trier",
-    "filter": "Filtre"
+    "filter": "Filtre",
+    "frameworks": "Frameworks"
   },
   "mod_details": {
     "title": "Détails du mod",

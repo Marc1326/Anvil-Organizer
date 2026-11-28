@@ -12,7 +12,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from anvil.widgets.game_panel import GamePanel
-from anvil.widgets._game_panel.helpers import TAB_DATA, TAB_DOWNLOADS, TAB_PLUGINS
+from anvil.widgets.game_panel import TAB_DATA, TAB_DOWNLOADS, TAB_PLUGINS
 from anvil.widgets.log_panel import LogEntry, LogPanel
 
 

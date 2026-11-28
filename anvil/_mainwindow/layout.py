@@ -14,6 +14,7 @@ seine Reiter und der Start-Knopf ziehen nur in die neuen Kästen um.
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, Qt, QTimer
+from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -29,6 +30,7 @@ from PySide6.QtWidgets import (
 
 from anvil._mainwindow.helpers import _CenteredClearLineEdit
 from anvil.core.translator import tr
+from anvil.models.mod_list_model import ROLE_IS_SEPARATOR
 from anvil.widgets.collapsible_bar import CollapsibleSectionBar
 from anvil.widgets.filter_panel import FilterPanel
 from anvil.widgets.filter_strip import FilterStrip
@@ -43,6 +45,12 @@ from anvil.widgets.profile_cards import ProfileCards
 LAYOUT_GAP = 6
 PROFILE_MIN_WIDTH = 200
 TOP_DEFAULT_HEIGHT = 200
+
+
+def _with_shortcut(text: str, seq: str) -> str:
+    """Tooltip mit Kürzel in der Schreibweise des Systems (Strg+M)."""
+    native = QKeySequence(seq).toString(QKeySequence.SequenceFormat.NativeText)
+    return f"{text}  ({native})"
 
 
 class _LayoutMixin:
@@ -105,11 +113,10 @@ class _LayoutMixin:
         gp = self._game_panel
         self._tabs_box = PanelBox(name="gameTabs", margins=6)
         self._tabs_box.body.addWidget(gp._tabs)
-        # Links ausgerichtet wie im Entwurf (das Panel zentrierte sie)
-        gp._tabs.setStyleSheet("")
+        # Links ausgerichtet wie im Entwurf (QSS #gameTabs)
         gp._tabs.setObjectName("gameTabs")
 
-        self._fw_box = PanelBox(tr("label.type_framework") + "s", name="frameworks")
+        self._fw_box = PanelBox(tr("mods_box.frameworks"), name="frameworks")
         fw_container = self._mod_list_view.detach_frameworks()
         self._mod_list_view._fw_tree.setHorizontalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAsNeeded)
@@ -125,7 +132,7 @@ class _LayoutMixin:
 
     def _on_frameworks_changed(self, count: int, status: str) -> None:
         self._fw_box.setVisible(count > 0)
-        title = f"{tr('label.type_framework')}s · {count}"
+        title = f"{tr('mods_box.frameworks')} · {count}"
         if status:
             title += f" · {status}"
         self._fw_box.set_title(title)
@@ -216,10 +223,10 @@ class _LayoutMixin:
 
         install_btn = QPushButton("+ " + tr("menu.install_mod").rstrip(".…"))
         install_btn.setObjectName("installModBtn")
-        install_btn.setToolTip(tr("menu.install_mod") + "  (Ctrl+M)")
+        install_btn.setToolTip(_with_shortcut(tr("menu.install_mod"), "Ctrl+M"))
         install_btn.clicked.connect(lambda checked=False: self._on_install_mod())
         nexus_btn = QPushButton(tr("mods_box.nexus") + " ↗")
-        nexus_btn.setToolTip(tr("menu.visit_nexus") + "  (Ctrl+N)")
+        nexus_btn.setToolTip(_with_shortcut(tr("menu.visit_nexus"), "Ctrl+N"))
         nexus_btn.clicked.connect(lambda checked=False: self._on_menu_visit_nexus())
         self._sort_btn = QPushButton(tr("mods_box.sort"))
         self._sort_btn.setToolTip(tr("label.sort_by_priority"))
@@ -245,7 +252,7 @@ class _LayoutMixin:
         self._filter_btn = QPushButton("▼ " + tr("mods_box.filter"))
         self._filter_btn.setObjectName("modFilterBtn")
         self._filter_btn.setCheckable(True)
-        self._filter_btn.setToolTip(tr("menu.filter_panel") + "  (Ctrl+F)")
+        self._filter_btn.setToolTip(_with_shortcut(tr("menu.filter_panel"), "Ctrl+F"))
         self._filter_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._filter_btn.clicked.connect(self._on_toggle_filter_panel)
         search_row = QHBoxLayout()
@@ -307,23 +314,46 @@ class _LayoutMixin:
     # ── Rechts: Mod-Details folgen der Auswahl ───────────────────────
 
     def _connect_details_panel(self) -> None:
-        self._details_panel.set_provider(self._mod_detail_args)
+        self._details_panel.set_provider(self._details_args)
         self._details_timer = QTimer(self)
         self._details_timer.setSingleShot(True)
         self._details_timer.setInterval(120)
         self._details_timer.timeout.connect(self._update_mod_details)
         self._mod_list_view._tree.selectionModel().currentChanged.connect(
             lambda *_: self._details_timer.start())
+        # Neu laden, Instanzwechsel, Umbenennen: Qt leert die Auswahl ohne
+        # currentChanged. Der Kasten darf dann keine alte Mod mehr zeigen —
+        # ihr Kategorien-Reiter würde sonst einen gelöschten Ordner anlegen.
+        proxy = self._mod_list_view._proxy_model
+        proxy.modelReset.connect(self._reset_mod_details)
+        # Filtern, Sortieren, Zuklappen: nur nachsehen, ob die Mod noch da ist
+        proxy.layoutChanged.connect(lambda *_: self._details_timer.start())
+        proxy.rowsRemoved.connect(lambda *_: self._details_timer.start())
+        self._mod_list_view.view_features_changed.connect(self._sort_btn.setEnabled)
+
+    def _reset_mod_details(self, *_args) -> None:
+        self._details_panel.show_mod(None)
+        self._details_timer.start()
+
+    def _details_args(self, name: str) -> dict | None:
+        """Daten nur für Mods, die es in der geladenen Liste noch gibt."""
+        if not any(e.name == name or e.display_name == name
+                   for e in self._current_mod_entries if not e.is_separator):
+            return None
+        return self._mod_detail_args(name)
 
     def _update_mod_details(self) -> None:
+        """Wie der Doppelklick: Ordnername, bei BG3 der Anzeigename."""
         view = self._mod_list_view
-        folder = None
-        if self._bg3_installer is None:
-            folder = view.get_current_folder_name()
-            if folder and folder.endswith("_separator"):
-                folder = None
-        if folder != self._details_panel.current_folder():
-            self._details_panel.show_mod(folder)
+        current = view._tree.currentIndex()
+        name = None
+        if current.isValid() and not current.data(ROLE_IS_SEPARATOR):
+            name = (view.get_current_folder_name() if self._bg3_installer is None
+                    else view.get_current_mod_name())
+        if not self._current_instance_path or (name and self._details_args(name) is None):
+            name = None
+        if name != self._details_panel.current_folder():
+            self._details_panel.show_mod(name)
 
     # ── Sperre und Log ───────────────────────────────────────────────
 

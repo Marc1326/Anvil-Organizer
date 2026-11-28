@@ -1157,7 +1157,8 @@
     "new": "New",
     "rename": "Rename",
     "delete": "Delete",
-    "delete_confirm": "Really delete the profile \"{name}\"?\nIts profile folder will be removed."
+    "delete_confirm": "Really delete the profile \"{name}\"?\nIts profile folder will be removed.",
+    "one_mod_on": "1 mod on"
   },
   "storage": {
     "title": "Move storage locations",
@@ -1300,7 +1301,8 @@
     "title": "Mods",
     "nexus": "Nexus",
     "sort": "Sort",
-    "filter": "Filter"
+    "filter": "Filter",
+    "frameworks": "Frameworks"
   },
   "mod_details": {
     "title": "Mod details",

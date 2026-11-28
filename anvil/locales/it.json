@@ -1157,7 +1157,8 @@
     "new": "Nuovo",
     "rename": "Rinomina",
     "delete": "Elimina",
-    "delete_confirm": "Eliminare davvero il profilo «{name}»?\nLa sua cartella del profilo verrà rimossa."
+    "delete_confirm": "Eliminare davvero il profilo «{name}»?\nLa sua cartella del profilo verrà rimossa.",
+    "one_mod_on": "1 mod attiva"
   },
   "storage": {
     "title": "Sposta percorsi di archiviazione",
@@ -1300,7 +1301,8 @@
     "title": "Mod",
     "nexus": "Nexus",
     "sort": "Ordina",
-    "filter": "Filtro"
+    "filter": "Filtro",
+    "frameworks": "Framework"
   },
   "mod_details": {
     "title": "Dettagli mod",

@@ -1157,7 +1157,8 @@
     "new": "Novo",
     "rename": "Renomear",
     "delete": "Excluir",
-    "delete_confirm": "Excluir mesmo o perfil \"{name}\"?\nA pasta do perfil será removida."
+    "delete_confirm": "Excluir mesmo o perfil \"{name}\"?\nA pasta do perfil será removida.",
+    "one_mod_on": "1 mod ativo"
   },
   "storage": {
     "title": "Mover locais de armazenamento",
@@ -1300,7 +1301,8 @@
     "title": "Mods",
     "nexus": "Nexus",
     "sort": "Ordenar",
-    "filter": "Filtro"
+    "filter": "Filtro",
+    "frameworks": "Frameworks"
   },
   "mod_details": {
     "title": "Detalhes do mod",

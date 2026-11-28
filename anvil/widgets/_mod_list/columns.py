@@ -153,6 +153,7 @@ class _ColumnsMixin:
 
         Aus: Liste in Prioritätsordnung, Standardspalten, nichts wird gespeichert.
         """
+        self.view_features_changed.emit(enabled)
         header = self._tree.header()
         if enabled:
             self._view_features = True

@@ -207,6 +207,36 @@ def test_dragging_reorders_but_default_stays_on_top() -> None:
     assert [c.text() for c in cards._tabs] == order[-1]
 
 
+def _maus(card, kind, pos: QPoint, buttons=Qt.MouseButton.LeftButton):
+    _app().sendEvent(card, QMouseEvent(
+        kind, QPointF(pos), QPointF(card.mapToGlobal(pos)), Qt.MouseButton.LeftButton,
+        buttons, Qt.KeyboardModifier.NoModifier))
+
+
+def test_a_drag_released_outside_does_not_swallow_the_next_click() -> None:
+    cards = _cards(["Default", "A", "B", "C"])
+    card = cards._tabs[1]
+    _maus(card, QEvent.Type.MouseButtonPress, QPoint(10, 10))
+    _settle(250)  # Zieh-Verzögerung
+    _maus(card, QEvent.Type.MouseMove, QPoint(10, 150))
+    assert cards._drag_active
+    _maus(card, QEvent.Type.MouseButtonRelease, QPoint(10, 150), Qt.MouseButton.NoButton)
+    assert cards._suppress_click is False
+    seen = []
+    cards.profile_changed.connect(seen.append)
+    target = next(c for c in cards._tabs if c.text() == "C")
+    target.clicked.emit()
+    _settle(300)
+    assert seen == ["C"]
+
+
+def test_space_selects_a_focused_card() -> None:
+    cards = _cards(FEW_PROFILES)
+    _app().sendEvent(cards._tabs[2], _key_event(Qt.Key.Key_Space))
+    _settle(300)
+    assert cards.current_profile() == "Test"
+
+
 def test_release_after_a_drag_is_not_a_click() -> None:
     cards = _cards(FEW_PROFILES)
     cards._suppress_click = True

@@ -1157,7 +1157,8 @@
     "new": "Neu",
     "rename": "Umbenennen",
     "delete": "Löschen",
-    "delete_confirm": "Profil „{name}“ wirklich löschen?\nDer Profil-Ordner wird dabei entfernt."
+    "delete_confirm": "Profil „{name}“ wirklich löschen?\nDer Profil-Ordner wird dabei entfernt.",
+    "one_mod_on": "1 Mod an"
   },
   "storage": {
     "title": "Speicherorte verschieben",
@@ -1300,7 +1301,8 @@
     "title": "Mods",
     "nexus": "Nexus",
     "sort": "Sortieren",
-    "filter": "Filter"
+    "filter": "Filter",
+    "frameworks": "Frameworks"
   },
   "mod_details": {
     "title": "Mod-Details",

@@ -204,8 +204,6 @@ class GamePanel(
         tabs = self._tabs  # local alias for existing code
         tabs.tabBar().setExpanding(False)
         tabs.tabBar().setLayoutDirection(Qt.LayoutDirection.LeftToRight)
-        tabs.setStyleSheet("QTabBar { qproperty-alignment: AlignCenter; }"
-                           "QTabWidget::tab-bar { alignment: center; }")
 
         # ── Downloads-Tab ─────────────────────────────────────────────
         downloads = QWidget()

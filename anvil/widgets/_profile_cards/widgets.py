@@ -85,6 +85,8 @@ class ProfileCard(QFrame):
             self._sub.setText("")
         elif count == 0:
             self._sub.setText(tr("profile.no_mods_on"))
+        elif count == 1:
+            self._sub.setText(tr("profile.one_mod_on"))
         else:
             self._sub.setText(tr("profile.mods_on", count=count))
 
@@ -96,6 +98,13 @@ class ProfileCard(QFrame):
                 and self.rect().contains(event.position().toPoint())):
             self.clicked.emit()
         super().mouseReleaseEvent(event)
+
+    def keyPressEvent(self, event):  # noqa: N802
+        # Wie bei den Reitern vorher: Leertaste/Enter wählt
+        if event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.clicked.emit()
+            return
+        super().keyPressEvent(event)
 
     def mouseDoubleClickEvent(self, event):  # noqa: N802
         self.double_clicked.emit()

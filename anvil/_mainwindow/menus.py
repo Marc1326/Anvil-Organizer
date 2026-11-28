@@ -19,7 +19,8 @@ from anvil.widgets.switch_overlay import SwitchOverlay
 from anvil.widgets.notification_panel import NotificationButton
 from anvil.core.translator import tr
 
-# Knöpfe der Werkzeugleiste ohne Symbol — der Knopfstil lässt sie aus
+# Knopfstil (Text/Symbol) lässt diese aus: ☰, ? und Hell/Dunkel haben kein
+# Symbol, die Glocke nur eins
 _TEXT_ONLY_BUTTONS = {"mainMenuBtn", "helpMenuBtn", "titleThemeBtn", "titleNotifBtn"}
 
 
