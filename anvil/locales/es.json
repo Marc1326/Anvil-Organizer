@@ -150,6 +150,8 @@
     "backup_delete_title": "Eliminar copia de seguridad",
     "backup_delete_confirm": "¿Eliminar realmente la copia de seguridad?\n\n{name}",
     "backup_none": "No hay copias de seguridad disponibles para restaurar.",
+    "backup_settings_game_running": "El juego se está ejecutando (o Anvil no puede descartarlo). Por eso, los ajustes de juego de la copia solo se guardaron en el perfil y no se escribieron en el juego. Cierra el juego y restaura la copia de nuevo después. Si el juego se inició desde Anvil, al cerrarlo Anvil copia los ajustes del juego al perfil.",
+    "backup_settings_not_written": "No se pudieron escribir en el juego los ajustes de juego de la copia (detalles en el registro). Solo están guardados en el perfil. Restaura la copia de nuevo; si no, el juego conserva los ajustes antiguos y Anvil los vuelve a copiar al perfil tras la próxima partida iniciada desde Anvil.",
     "no_backups_title": "Sin copias de seguridad",
     "settings_title": "Configuración",
     "executables_title": "Modificar programas ejecutables",
@@ -1009,7 +1011,7 @@
     "import_no_mods": "No se encontraron entradas de mods validas en el archivo CSV.",
     "backup_radio": "Copia de seguridad",
     "backup_create": "Crear copia de seguridad",
-    "backup_create_desc": "Guarda el orden de carga, qué mods están activos en cada perfil, las categorías y la información de los mods de la instancia actual. No incluye los archivos de los mods.",
+    "backup_create_desc": "Guarda el orden de carga, el estado de los frameworks, para cada perfil los mods activos, la lista de plugins, los grupos y los ajustes de juego, además de las categorías, las propiedades propias, la información de los mods y las opciones FOMOD de cada mod de la instancia actual. No incluye los archivos de los mods.",
     "backup_restore": "Restaurar copia de seguridad",
     "backup_restore_desc": "Restaura una copia de seguridad creada anteriormente. Los datos existentes seran sobrescritos."
   },

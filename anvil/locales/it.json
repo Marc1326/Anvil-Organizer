@@ -150,6 +150,8 @@
     "backup_delete_title": "Elimina backup",
     "backup_delete_confirm": "Eliminare davvero il backup?\n\n{name}",
     "backup_none": "Nessun backup disponibile da ripristinare.",
+    "backup_settings_game_running": "Il gioco è in esecuzione (o Anvil non può escluderlo). Le impostazioni di gioco del backup sono quindi state salvate solo nel profilo, non scritte nel gioco. Chiudi il gioco e ripristina di nuovo il backup dopo. Se il gioco è stato avviato tramite Anvil, alla chiusura Anvil copia le impostazioni del gioco nel profilo.",
+    "backup_settings_not_written": "Non è stato possibile scrivere nel gioco le impostazioni di gioco del backup (dettagli nel log). Sono salvate solo nel profilo. Ripristina di nuovo il backup, altrimenti il gioco mantiene le vecchie impostazioni e Anvil le ricopia nel profilo dopo la prossima sessione avviata tramite Anvil.",
     "no_backups_title": "Nessun backup",
     "settings_title": "Impostazioni",
     "executables_title": "Modifica programmi eseguibili",
@@ -1009,7 +1011,7 @@
     "import_no_mods": "Nessuna voce di mod valida trovata nel file CSV.",
     "backup_radio": "Backup",
     "backup_create": "Crea backup",
-    "backup_create_desc": "Salva l'ordine di caricamento, quali mod sono attivi in ogni profilo, le categorie e le informazioni dei mod dell'istanza corrente. I file dei mod non sono inclusi.",
+    "backup_create_desc": "Salva l'ordine di caricamento, lo stato dei framework, per ogni profilo i mod attivi, l'elenco dei plugin, i gruppi e le impostazioni di gioco, oltre alle categorie, alle proprietà personali, alle informazioni dei mod e alle scelte FOMOD di ogni mod dell'istanza corrente. I file dei mod non sono inclusi.",
     "backup_restore": "Ripristina backup",
     "backup_restore_desc": "Ripristina un backup creato in precedenza. I dati esistenti verranno sovrascritti."
   },

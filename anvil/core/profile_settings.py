@@ -47,6 +47,18 @@ def read_owner(files: list[Path]) -> Path | None:
     return Path(text)
 
 
+def live_owner(files: list[Path], current_profile: Path | None) -> Path | None:
+    """The profile the live files belong to, decided the way a swap does."""
+    if not files:
+        return None
+    text = _read_marker(files)
+    if text is None:
+        return current_profile
+    if not text or text == NO_OWNER:
+        return None
+    return Path(text)
+
+
 def _write_marker(files: list[Path], text: str) -> None:
     marker = _marker(files)
     if not marker.parent.is_dir():

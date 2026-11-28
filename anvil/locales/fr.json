@@ -150,6 +150,8 @@
     "backup_delete_title": "Supprimer la sauvegarde",
     "backup_delete_confirm": "Voulez-vous vraiment supprimer la sauvegarde ?\n\n{name}",
     "backup_none": "Aucune sauvegarde disponible à restaurer.",
+    "backup_settings_game_running": "Le jeu est en cours d'exécution (ou Anvil ne peut pas l'exclure). Les paramètres de jeu de la sauvegarde ont donc seulement été enregistrés dans le profil, pas écrits dans le jeu. Fermez le jeu et restaurez la sauvegarde à nouveau ensuite. Si le jeu a été lancé via Anvil, Anvil copie les paramètres du jeu dans le profil à sa fermeture.",
+    "backup_settings_not_written": "Les paramètres de jeu de la sauvegarde n'ont pas pu être écrits dans le jeu (détails dans le journal). Ils sont seulement enregistrés dans le profil. Restaurez la sauvegarde à nouveau – sinon le jeu garde ses anciens paramètres et Anvil les recopie dans le profil après la prochaine partie lancée via Anvil.",
     "no_backups_title": "Aucune sauvegarde",
     "settings_title": "Paramètres",
     "executables_title": "Modifier les programmes exécutables",
@@ -1009,7 +1011,7 @@
     "import_no_mods": "Aucune entree de mod valide trouvee dans le fichier CSV.",
     "backup_radio": "Sauvegarde",
     "backup_create": "Creer une sauvegarde",
-    "backup_create_desc": "Enregistre l'ordre de chargement, les mods activés dans chaque profil, les catégories et les infos des mods de l'instance actuelle. Les fichiers des mods ne sont pas inclus.",
+    "backup_create_desc": "Enregistre l'ordre de chargement, l'état des frameworks, pour chaque profil les mods activés, la liste des plugins, les groupes et les paramètres de jeu, ainsi que les catégories, vos propriétés, les infos des mods et les choix FOMOD de chaque mod de l'instance actuelle. Les fichiers des mods ne sont pas inclus.",
     "backup_restore": "Restaurer une sauvegarde",
     "backup_restore_desc": "Restaure une sauvegarde precedemment creee. Les donnees existantes seront ecrasees."
   },

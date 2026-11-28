@@ -150,6 +150,8 @@
     "backup_delete_title": "Delete Backup",
     "backup_delete_confirm": "Really delete backup?\n\n{name}",
     "backup_none": "No backups available to restore.",
+    "backup_settings_game_running": "The game is running (or Anvil cannot rule it out). The game settings from the backup were therefore only stored in the profile, not written to the game. Close the game and restore the backup again afterwards. If the game was started through Anvil, Anvil copies the game's settings into the profile when it closes.",
+    "backup_settings_not_written": "The game settings from the backup could not be written to the game (see the log for details). They are only stored in the profile. Restore the backup again – otherwise the game keeps its old settings, and Anvil copies them back into the profile after the next session started through Anvil.",
     "no_backups_title": "No Backups",
     "settings_title": "Settings",
     "executables_title": "Modify Executables",
@@ -1009,7 +1011,7 @@
     "import_no_mods": "No valid mod entries found in the CSV file.",
     "backup_radio": "Backup",
     "backup_create": "Create Backup",
-    "backup_create_desc": "Saves the load order, which mods are enabled in each profile, the categories and the mod info of the current instance. Mod files are not included.",
+    "backup_create_desc": "Saves the load order, the framework state, for each profile the enabled mods, the plugin list, the groups and the game settings, plus the categories, your own properties, the mod info and the FOMOD choices of every mod in the current instance. Mod files are not included.",
     "backup_restore": "Restore Backup",
     "backup_restore_desc": "Restores a previously created backup. Existing data will be overwritten."
   },

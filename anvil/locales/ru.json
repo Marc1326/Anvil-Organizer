@@ -150,6 +150,8 @@
     "backup_delete_title": "Удалить резервную копию",
     "backup_delete_confirm": "Действительно удалить резервную копию?\n\n{name}",
     "backup_none": "Нет резервных копий для восстановления.",
+    "backup_settings_game_running": "Игра сейчас запущена (или Anvil не может это исключить). Поэтому игровые настройки из резервной копии сохранены только в профиле и не записаны в игру. Закройте игру и затем восстановите копию ещё раз. Если игра была запущена через Anvil, при её закрытии Anvil перенесёт настройки из игры в профиль.",
+    "backup_settings_not_written": "Не удалось записать в игру игровые настройки из резервной копии (подробности в журнале). Они сохранены только в профиле. Восстановите копию ещё раз — иначе в игре останутся старые настройки, и Anvil снова перенесёт их в профиль после следующего запуска игры через Anvil.",
     "no_backups_title": "Нет резервных копий",
     "settings_title": "Настройки",
     "executables_title": "Изменить исполняемые файлы",
@@ -1009,7 +1011,7 @@
     "import_no_mods": "V fajle CSV ne najdeno dejstvitelnyh zapisej modov.",
     "backup_radio": "Rezervnaya kopiya",
     "backup_create": "Sozdat rezervnuyu kopiyu",
-    "backup_create_desc": "Сохраняет порядок загрузки, включённые моды в каждом профиле, категории и сведения о модах текущей инстанции. Файлы модов не входят.",
+    "backup_create_desc": "Сохраняет порядок загрузки, состояние фреймворков, для каждого профиля включённые моды, список плагинов, группы и игровые настройки, а также категории, собственные свойства, сведения о модах и выбор FOMOD каждого мода текущей инстанции. Файлы модов не входят.",
     "backup_restore": "Vosstanovit rezervnuyu kopiyu",
     "backup_restore_desc": "Vosstanavlivayet ranee sozdannuyu rezervnuyu kopiyu. Sushchestvuyushchie dannyye budut perezapisany."
   },

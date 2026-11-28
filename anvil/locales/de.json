@@ -150,6 +150,8 @@
     "backup_delete_title": "Sicherung löschen",
     "backup_delete_confirm": "Sicherung wirklich löschen?\n\n{name}",
     "backup_none": "Es gibt keine Sicherungen zum Wiederherstellen.",
+    "backup_settings_game_running": "Das Spiel läuft gerade (oder Anvil kann es nicht ausschließen). Die Spiel-Einstellungen aus der Sicherung liegen deshalb nur im Profil und wurden nicht ins Spiel geschrieben. Beende das Spiel und spiele die Sicherung danach noch einmal zurück. Wurde das Spiel über Anvil gestartet, übernimmt Anvil beim Beenden die Einstellungen aus dem Spiel ins Profil.",
+    "backup_settings_not_written": "Die Spiel-Einstellungen aus der Sicherung konnten nicht ins Spiel geschrieben werden (Details im Log). Sie liegen nur im Profil. Spiele die Sicherung noch einmal zurück – sonst bleibt im Spiel der alte Stand, und Anvil übernimmt ihn nach dem nächsten Spielen über Anvil wieder ins Profil.",
     "no_backups_title": "Keine Sicherungen",
     "settings_title": "Einstellungen",
     "executables_title": "Ausführbare Programme ändern",
@@ -1009,7 +1011,7 @@
     "import_no_mods": "Keine gueltigen Mod-Eintraege in der CSV-Datei gefunden.",
     "backup_radio": "Sicherung",
     "backup_create": "Sicherung erstellen",
-    "backup_create_desc": "Sichert die Ladereihenfolge, welche Mods in jedem Profil an sind, die Kategorien und die Mod-Infos der aktuellen Instanz. Mod-Dateien sind nicht enthalten.",
+    "backup_create_desc": "Sichert die Ladereihenfolge, den Zustand der Frameworks, für jedes Profil die aktiven Mods, die Plugin-Liste, die Gruppen und die Spiel-Einstellungen, dazu die Kategorien, die eigenen Eigenschaften, die Mod-Infos und die FOMOD-Auswahl jeder Mod der aktuellen Instanz. Mod-Dateien sind nicht enthalten.",
     "backup_restore": "Sicherung wiederherstellen",
     "backup_restore_desc": "Stellt eine zuvor erstellte Sicherung wieder her. Vorhandene Daten werden ueberschrieben."
   },

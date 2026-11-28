@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import zipfile
-from types import SimpleNamespace
+from types import MethodType, SimpleNamespace
 from unittest import mock
 
 import pytest
@@ -43,20 +43,41 @@ def instanz(tmp_path):
     return inst
 
 
-def _fenster(inst):
+def _fenster(inst, plugin=None, idata=None):
     paths = resolve_instance_paths(inst, {})
-    return SimpleNamespace(
+    status = mock.Mock()
+    fenster = SimpleNamespace(
         _current_instance_path=inst,
         _current_profile_path=paths.profiles / "Default",
         _current_instance_paths=paths,
-        statusBar=lambda: mock.Mock(),
+        _current_plugin=plugin,
+        _game_running=False,
+        _game_panel=mock.Mock(**{
+            "is_game_running.return_value": False,
+            "silent_purge.return_value": None,
+            "ini_restored.return_value": True,
+        }),
+        instance_manager=mock.Mock(**{
+            "current_instance.return_value": "Spiel",
+            "load_instance.return_value": idata or {},
+        }),
+        statusBar=lambda: status,
+        _status=status,
         _reload_mod_list=mock.Mock(),
         _do_redeploy=mock.Mock(),
         _category_manager=mock.Mock(),
+        _property_manager=mock.Mock(),
+        _group_manager=mock.Mock(),
         _filter_panel=mock.Mock(),
         _sync_separator_deploy_paths=mock.Mock(),
         _sync_keep_file_name_mods=mock.Mock(),
+        _bg3_installer=None,
+        keeps_mods_deployed=mock.Mock(return_value=False),
     )
+    for name in ("_profile_settings_files", "_purge_left_clean_settings",
+                 "_restore_live_settings"):
+        setattr(fenster, name, MethodType(getattr(mw.MainWindow, name), fenster))
+    return fenster
 
 
 def _sichern(fenster):
