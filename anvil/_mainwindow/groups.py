@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QMessageBox
 from anvil.core.ui_helpers import get_text_input
 from anvil.core.translator import tr
