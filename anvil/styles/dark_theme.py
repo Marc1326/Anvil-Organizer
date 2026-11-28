@@ -298,7 +298,13 @@ def _load_modern_theme(name: str, accent: str | None, density: str | None,
     _current_palette["row_height"] = tokens["row_height"]
     if not template.is_file():
         return ""
-    content = _replace_tokens(template.read_text(encoding="utf-8"), tokens)
+    # Der Aufbau des Hauptfensters (Kästen, Karten) steht in einer eigenen
+    # Datei — gleiche Selektoren dort gewinnen
+    raw = template.read_text(encoding="utf-8")
+    layout = _STYLES_DIR / "modern" / "anvil-layout.qss"
+    if layout.is_file():
+        raw += "\n" + layout.read_text(encoding="utf-8")
+    content = _replace_tokens(raw, tokens)
     if name == MODERN_THEME_CYBER:
         # Zusatz-QSS hinten anhängen: gleiche Selektoren gewinnen dort
         extra = _STYLES_DIR / "modern" / "anvil-cyberpunk.qss"

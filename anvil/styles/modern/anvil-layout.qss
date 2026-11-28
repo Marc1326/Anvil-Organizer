@@ -1,0 +1,168 @@
+/* Anvil — Aufbau des Hauptfensters (Entwurf A): Kästen, Profil-Karten,
+   Filter-Leiste, Mod-Kopf, Mod-Details. Wird an das Token-Template
+   angehängt (alle Designs); gleiche Selektoren gewinnen hier. */
+
+/* ── Grund und Kästen ──────────────────────────────────────── */
+
+#layoutRoot {
+  background: {{bg}}; }
+
+#panelBox {
+  background: {{panel}};
+  border: 1px solid {{line}};
+  border-radius: 8px; }
+  #panelBox QAbstractItemView {
+    background: {{panel}};
+    alternate-background-color: {{bg}}; }
+  #panelBox QHeaderView::section {
+    background: {{panel}}; }
+
+#panelBoxHead {
+  background: transparent; }
+
+#panelBoxTitle {
+  background: transparent;
+  color: {{txt3}};
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 0; }
+
+/* Die Lücken zwischen den Kästen sind die Griffe der Splitter */
+QSplitter#mainSplitter::handle:horizontal,
+QSplitter#layoutTopSplitter::handle:horizontal {
+  width: 6px;
+  background: {{bg}};
+  border: 0; }
+QSplitter#layoutVSplitter::handle:vertical {
+  height: 6px;
+  background: {{bg}}; }
+  QSplitter#mainSplitter::handle:horizontal:hover,
+  QSplitter#mainSplitter::handle:horizontal:pressed,
+  QSplitter#layoutTopSplitter::handle:horizontal:hover,
+  QSplitter#layoutVSplitter::handle:vertical:hover {
+    background: {{accent_soft}}; }
+
+/* ── Werkzeugleiste: ☰ / ? und Lücke ───────────────────────── */
+
+#mainMenuBtn, #helpMenuBtn {
+  font-size: 18px;
+  font-weight: 700;
+  min-width: 34px;
+  padding: 2px 8px; }
+
+#toolbarSpacer {
+  background: transparent; }
+
+#instanceDropdown {
+  min-height: 40px; }
+
+/* ── Oben links: Reiter Downloads · Spielstände · Daten · Plugins ── */
+
+#gameTabs::tab-bar {
+  alignment: left; }
+
+/* ── Profil-Karten ─────────────────────────────────────────── */
+
+#profileCardsScroll, #profileCardsInner {
+  background: transparent; }
+
+#profileCard {
+  background: {{panel2}};
+  border: 1px solid {{line}};
+  border-radius: 7px; }
+  #profileCard:hover {
+    border-color: {{txt3}}; }
+  #profileCard[active="true"] {
+    background: {{accent_soft}};
+    border: 1px solid {{accent}}; }
+
+#profileCardName {
+  font-size: 14px;
+  font-weight: 700;
+  background: transparent; }
+
+#profileCardSub {
+  color: {{txt3}};
+  font-size: 11px;
+  background: transparent; }
+
+#profileCardBadge {
+  color: {{accent}};
+  font-size: 10px;
+  font-weight: 700;
+  background: transparent; }
+
+#profileInlineInput {
+  background: {{panel2}};
+  border: 1px solid {{accent}};
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-size: 13px; }
+
+#profileActionLink {
+  background: transparent;
+  color: {{accent}};
+  border: 0;
+  padding: 2px 6px;
+  min-height: 20px; }
+  #profileActionLink:hover {
+    background: {{hov}}; }
+  #profileActionLink:disabled {
+    color: {{txt3}};
+    border: 0; }
+
+#sideSettingsBtn {
+  min-height: 30px; }
+
+#startButton {
+  font-size: 16px;
+  font-weight: 700; }
+
+/* ── Filter-Leiste ─────────────────────────────────────────── */
+
+#filterStrip {
+  background: {{panel}};
+  border: 1px solid {{line}};
+  border-radius: 8px; }
+
+#filterStripBtn, #filterStripToggle {
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 13px; }
+
+#filterPanel {
+  border: 1px solid {{line}};
+  border-radius: 8px; }
+
+/* ── Mod-Kopf ──────────────────────────────────────────────── */
+
+#modHeadBtn, #modFilterBtn, #panelBox #installModBtn {
+  font-size: 12px;
+  padding: 3px 12px;
+  margin: 0; }
+
+#modHeadBtn::menu-indicator {
+  image: none;
+  width: 0; }
+
+/* ── Mod-Details ───────────────────────────────────────────── */
+
+#modDetailsName {
+  font-size: 20px;
+  font-weight: 700;
+  background: transparent; }
+
+#modDetailsMeta {
+  color: {{txt3}};
+  font-size: 11px;
+  background: transparent; }
+
+#modDetailsEmpty {
+  color: {{txt3}};
+  background: transparent; }
+
+#modDetailsTabs::tab-bar {
+  alignment: left; }
+  #modDetailsTabs QTabBar::tab {
+    padding: 4px 9px; }
