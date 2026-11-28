@@ -21,7 +21,6 @@ from anvil.core.mod_list_io import (
     catch_all_position,
     read_active_mods,
     read_global_modlist,
-    read_modlist,
 )
 from anvil.core.mod_metadata import read_meta_ini
 
@@ -247,8 +246,6 @@ def scan_mods_directory(
        *include_external* is ``False``.
     6. Mods in ``modlist.txt`` but **not** on disk are skipped (deleted).
 
-    Falls back to legacy per-profile modlist.txt if no global modlist exists.
-
     Args:
         instance_path: Root of the instance
                        (e.g. ``~/.anvil-organizer/instances/Cyberpunk 2077/``).
@@ -269,19 +266,9 @@ def scan_mods_directory(
     mods_dir = mods_path if mods_path is not None else instance_path / ".mods"
     profiles_dir = profiles_path if profiles_path is not None else instance_path / ".profiles"
 
-    # 1. Try global modlist first, fallback to legacy per-profile
-    global_modlist = profiles_dir / "modlist.txt"
-    if global_modlist.is_file():
-        # New system: global order + profile-specific active state
-        mod_order = read_global_modlist(profiles_dir)
-        active_mods = read_active_mods(profile_path)
-        use_global = True
-    else:
-        # Legacy: per-profile modlist with +/- prefixes
-        legacy = read_modlist(profile_path)
-        mod_order = [name for name, _ in legacy]
-        active_mods = {name for name, enabled in legacy if enabled}
-        use_global = False
+    # 1. Globale Reihenfolge + aktive Mods des Profils
+    mod_order = read_global_modlist(profiles_dir)
+    active_mods = read_active_mods(profile_path)
 
     # 2. Discover actual mod folders on disk
     on_disk: set[str] = set()

@@ -80,9 +80,9 @@ from anvil.core.fomod_parser import (
 )
 from anvil.dialogs.fomod_dialog import FomodDialog
 from anvil.core.mod_list_io import (
-    add_mod_to_modlist, read_active_mods, write_active_mods,
-    read_global_modlist, write_global_modlist, migrate_to_global_modlist,
-    migrate_modlist_order, insert_mod_in_modlist, rename_mod_globally, remove_mod_globally,
+    read_active_mods, write_active_mods,
+    read_global_modlist, write_global_modlist, ensure_global_modlist,
+    rename_mod_globally, remove_mod_globally,
     merge_hidden_order, catch_all_position, separator_label,
 )
 from anvil.core.categories import CategoryManager
@@ -2012,11 +2012,7 @@ class MainWindow(QMainWindow):
         profiles_dir = instance_paths.profiles
         profiles_dir.mkdir(parents=True, exist_ok=True)
 
-        # Migrate legacy per-profile modlist.txt to global modlist + active_mods.json
-        migrate_to_global_modlist(profiles_dir)
-
-        # Migrate modlist order: separators before their mods (v1 → v2)
-        migrate_modlist_order(profiles_dir)
+        ensure_global_modlist(profiles_dir, instance_paths.mods)
 
         profile_folders = sorted([d.name for d in profiles_dir.iterdir() if d.is_dir() and not d.is_symlink()])
         if not profile_folders:
@@ -2562,22 +2558,14 @@ class MainWindow(QMainWindow):
             self.instance_manager.save_instance(inst, data)
 
     def _add_mod_to_order(self, name: str) -> None:
-        """Eine neue Mod in die Ladereihenfolge aufnehmen.
-
-        Schreibt die globale Liste, sobald es sie gibt. Die Datei im
-        Profilordner liest seit dem Umbau auf die globale Liste niemand
-        mehr -- ein Eintrag dort waere unsichtbar.
-        """
+        """Eine neue Mod in die Ladereihenfolge aufnehmen."""
         profiles_dir = _active_instance_paths(self).profiles
-        if (profiles_dir / "modlist.txt").is_file():
-            sammel = self._ensure_catch_all_separator()
-            order = read_global_modlist(profiles_dir)
-            if name in order:
-                return
-            order.insert(catch_all_position(order, sammel), name)
-            write_global_modlist(profiles_dir, order)
-        elif self._current_profile_path:
-            add_mod_to_modlist(self._current_profile_path, name, False)
+        sammel = self._ensure_catch_all_separator()
+        order = read_global_modlist(profiles_dir)
+        if name in order:
+            return
+        order.insert(catch_all_position(order, sammel), name)
+        write_global_modlist(profiles_dir, order)
 
     def _ask_preset_variant(self, dateiname: str, kind) -> str:
         """Fragt, fuer welche Figur das Preset ist. Leer = abgebrochen."""
@@ -4573,49 +4561,39 @@ class MainWindow(QMainWindow):
                         })
 
                 profiles_dir = _active_instance_paths(self).profiles
-                global_modlist = profiles_dir / "modlist.txt"
-                if global_modlist.is_file():
-                    # Ohne Zielzeile faengt der Auffang-Trenner den Zugang
-                    # auf. Erst anlegen, dann lesen -- das Anlegen schreibt
-                    # die Liste selbst.
-                    sammel = "" if insert_at is not None else self._ensure_catch_all_separator()
-                    # Global system: write to .profiles/modlist.txt
-                    mod_names = read_global_modlist(profiles_dir)
-                    if mod_path.name not in mod_names:
-                        if insert_at is not None:
-                            if _prev_inserted_name and _prev_inserted_name in mod_names:
-                                # 2nd+ mod: insert right after the previously
-                                # installed mod (stays in same separator)
-                                pos = mod_names.index(_prev_inserted_name) + 1
-                            else:
-                                # 1st mod: map source-model row to modlist
-                                # position via folder name lookup
-                                model = self._mod_list_view.source_model()
-                                rows = model._rows
-                                if insert_at < len(rows):
-                                    ref_name = rows[insert_at].folder_name
-                                else:
-                                    ref_name = None
-                                if ref_name and ref_name in mod_names:
-                                    pos = mod_names.index(ref_name)
-                                else:
-                                    pos = len(mod_names)
-                            mod_names.insert(pos, mod_path.name)
-                            _prev_inserted_name = mod_path.name
-                        else:
-                            mod_names.insert(
-                                catch_all_position(mod_names, sammel),
-                                mod_path.name,
-                            )
-                        write_global_modlist(profiles_dir, mod_names)
-                    # enabled=False → do NOT add to active_mods.json (default = disabled)
-                else:
-                    # Legacy system: per-profile modlist.txt
+                # Ohne Zielzeile faengt der Auffang-Trenner den Zugang
+                # auf. Erst anlegen, dann lesen -- das Anlegen schreibt
+                # die Liste selbst.
+                sammel = "" if insert_at is not None else self._ensure_catch_all_separator()
+                mod_names = read_global_modlist(profiles_dir)
+                if mod_path.name not in mod_names:
                     if insert_at is not None:
-                        insert_mod_in_modlist(self._current_profile_path, mod_path.name, insert_at, enabled=False)
-                        insert_at += 1
+                        if _prev_inserted_name and _prev_inserted_name in mod_names:
+                            # 2nd+ mod: insert right after the previously
+                            # installed mod (stays in same separator)
+                            pos = mod_names.index(_prev_inserted_name) + 1
+                        else:
+                            # 1st mod: map source-model row to modlist
+                            # position via folder name lookup
+                            model = self._mod_list_view.source_model()
+                            rows = model._rows
+                            if insert_at < len(rows):
+                                ref_name = rows[insert_at].folder_name
+                            else:
+                                ref_name = None
+                            if ref_name and ref_name in mod_names:
+                                pos = mod_names.index(ref_name)
+                            else:
+                                pos = len(mod_names)
+                        mod_names.insert(pos, mod_path.name)
+                        _prev_inserted_name = mod_path.name
                     else:
-                        add_mod_to_modlist(self._current_profile_path, mod_path.name, enabled=False)
+                        mod_names.insert(
+                            catch_all_position(mod_names, sammel),
+                            mod_path.name,
+                        )
+                    write_global_modlist(profiles_dir, mod_names)
+                # enabled=False → do NOT add to active_mods.json (default = disabled)
                 installed.append(mod_path.name)
                 # Mark as installed in .meta
                 downloads_dir = _active_instance_paths(self).downloads

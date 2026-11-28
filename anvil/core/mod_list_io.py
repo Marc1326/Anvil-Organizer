@@ -1,19 +1,19 @@
-"""Read and write modlist.txt files (compatible with common meta.ini format).
+"""Load order and active mods of an instance.
 
-Each profile folder (e.g. ``.profiles/Default/``) contains a
-``modlist.txt`` that defines mod load order and enabled/disabled state.
+``.profiles/modlist.txt`` holds the load order shared by all profiles,
+each profile folder (e.g. ``.profiles/Default/``) holds its enabled mods
+in ``active_mods.json``.
 
-Format::
+Format of ``modlist.txt``::
 
-    # Managed by Anvil Organizer
-    +EnabledModName
-    -DisabledModName
+    # Managed by Anvil Organizer v2
+    +FirstMod
+    +Some_separator
     +AnotherMod
 
-- Lines starting with ``+`` are enabled mods.
-- Lines starting with ``-`` are disabled mods.
-- Lines starting with ``#`` are comments.
-- Empty lines are ignored.
+- Every entry carries a ``+`` prefix, the enabled state lives in
+  ``active_mods.json``.
+- Lines starting with ``#`` are comments, empty lines are ignored.
 - Order = priority: first line = highest priority (wins conflicts),
   last line = lowest priority. The deployer reverses internally.
 """
@@ -24,169 +24,7 @@ import json
 import sys
 from pathlib import Path
 
-_HEADER = "# Managed by Anvil Organizer\n"
 _HEADER_V2 = "# Managed by Anvil Organizer v2\n"
-
-
-def read_modlist(profile_path: Path) -> list[tuple[str, bool]]:
-    """Read ``modlist.txt`` from *profile_path*.
-
-    Args:
-        profile_path: Path to a profile folder
-                      (e.g. ``.profiles/Default/``).
-
-    Returns:
-        List of ``(mod_name, enabled)`` in file order
-        (first entry = highest priority).
-    """
-    modlist = profile_path / "modlist.txt"
-    if not modlist.is_file():
-        return []
-
-    result: list[tuple[str, bool]] = []
-
-    try:
-        text = modlist.read_text(encoding="utf-8")
-    except OSError as exc:
-        print(
-            f"mod_list_io: failed to read {modlist}: {exc}",
-            file=sys.stderr,
-        )
-        return []
-
-    for line in text.splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if line.startswith("+"):
-            result.append((line[1:], True))
-        elif line.startswith("-"):
-            result.append((line[1:], False))
-        # Lines without +/- prefix are ignored (malformed)
-
-    return result
-
-
-def write_modlist(
-    profile_path: Path, mods: list[tuple[str, bool]],
-) -> None:
-    """Write ``modlist.txt`` to *profile_path*.
-
-    Args:
-        profile_path: Path to a profile folder.
-        mods: List of ``(mod_name, enabled)`` in desired order.
-    """
-    modlist = profile_path / "modlist.txt"
-
-    lines = [_HEADER_V2]
-    for name, enabled in mods:
-        prefix = "+" if enabled else "-"
-        lines.append(f"{prefix}{name}\n")
-
-    try:
-        profile_path.mkdir(parents=True, exist_ok=True)
-        modlist.write_text("".join(lines), encoding="utf-8")
-    except OSError as exc:
-        print(
-            f"mod_list_io: failed to write {modlist}: {exc}",
-            file=sys.stderr,
-        )
-
-
-def add_mod_to_modlist(
-    profile_path: Path, mod_name: str, enabled: bool = True,
-) -> None:
-    """Append a mod at the end of ``modlist.txt`` (lowest priority).
-
-    If the mod is already in the list it is **not** added again.
-
-    Args:
-        profile_path: Path to a profile folder.
-        mod_name: Name of the mod to add.
-        enabled: Whether the mod should be enabled.
-    """
-    existing = read_modlist(profile_path)
-
-    # Skip if already present
-    for name, _ in existing:
-        if name == mod_name:
-            return
-
-    existing.append((mod_name, enabled))
-    write_modlist(profile_path, existing)
-
-
-def insert_mod_in_modlist(
-    profile_path: Path, mod_name: str, position: int, enabled: bool = True,
-) -> None:
-    """Insert a mod at a specific position in ``modlist.txt``.
-
-    If the mod is already in the list it is **not** added again.
-
-    Args:
-        profile_path: Path to a profile folder.
-        mod_name: Name of the mod to insert.
-        position: 0-based index in the list.
-        enabled: Whether the mod should be enabled.
-    """
-    existing = read_modlist(profile_path)
-
-    for name, _ in existing:
-        if name == mod_name:
-            return
-
-    position = max(0, min(position, len(existing)))
-    existing.insert(position, (mod_name, enabled))
-    write_modlist(profile_path, existing)
-
-
-def remove_mod_from_modlist(profile_path: Path, mod_name: str) -> None:
-    """Remove a mod from ``modlist.txt``.
-
-    Does nothing if the mod is not in the list.
-
-    Args:
-        profile_path: Path to a profile folder.
-        mod_name: Name of the mod to remove.
-    """
-    existing = read_modlist(profile_path)
-    filtered = [(n, e) for n, e in existing if n != mod_name]
-
-    if len(filtered) != len(existing):
-        write_modlist(profile_path, filtered)
-
-
-def remove_mod_from_global_modlist(profiles_dir: Path, mod_name: str) -> None:
-    """Remove a mod from the global ``modlist.txt``.
-
-    Does nothing if the mod is not in the list.
-
-    Args:
-        profiles_dir: Path to the .profiles directory.
-        mod_name: Name of the mod to remove.
-    """
-    existing = read_global_modlist(profiles_dir)
-    filtered = [n for n in existing if n != mod_name]
-
-    if len(filtered) != len(existing):
-        write_global_modlist(profiles_dir, filtered)
-
-
-def rename_mod_in_modlist(
-    profile_path: Path, old_name: str, new_name: str,
-) -> None:
-    """Rename a mod in ``modlist.txt``.
-
-    Args:
-        profile_path: Path to a profile folder.
-        old_name: Current mod name.
-        new_name: New mod name.
-    """
-    existing = read_modlist(profile_path)
-    updated = [
-        (new_name if n == old_name else n, e) for n, e in existing
-    ]
-    write_modlist(profile_path, updated)
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -351,77 +189,26 @@ def write_global_modlist(profiles_dir: Path, mod_names: list[str]) -> None:
         )
 
 
-def migrate_modlist_order(profiles_dir: Path) -> bool:
-    """Update modlist.txt header from v1 to v2.
+def ensure_global_modlist(profiles_dir: Path, mods_dir: Path) -> bool:
+    """Lege ``modlist.txt`` an, wenn sie fehlt.
 
-    Previously this function also reordered entries (moving separators
-    before their mods). That reordering logic has been removed because
-    ``write_global_modlist()`` already writes the correct v2 format.
-    Running the reorder on data that is already in v2 order (but with a
-    v1 header) caused mods to shift down by one separator group on every
-    start.
-
-    Now the function only:
-    1. Checks if the header is already v2 — if yes, returns False.
-    2. Creates a backup (modlist.txt.bak).
-    3. Replaces the v1 header with v2, keeping all entries unchanged.
-
-    Args:
-        profiles_dir: Path to the .profiles directory.
+    Sie nimmt die vorhandenen Mod-Ordner auf, damit ``active_mods.json``
+    weiter entscheidet, was aktiv ist -- in einer leeren Liste galten alle
+    Mods als neu und damit als aktiv.
 
     Returns:
-        True if the header was updated, False if not needed.
+        True, wenn die Datei angelegt wurde.
     """
-    modlist = profiles_dir / "modlist.txt"
-    if not modlist.is_file():
+    if (profiles_dir / "modlist.txt").is_file():
         return False
-
-    try:
-        text = modlist.read_text(encoding="utf-8")
-    except OSError as exc:
-        print(
-            f"mod_list_io: migrate_modlist_order: failed to read {modlist}: {exc}",
-            file=sys.stderr,
-        )
-        return False
-
-    # Already migrated? Check for v2 header
-    first_line = text.split("\n", 1)[0].strip()
-    if "v2" in first_line:
-        return False
-
-    # Create backup before modifying
-    backup = profiles_dir / "modlist.txt.bak"
-    try:
-        backup.write_text(text, encoding="utf-8")
-        print(f"mod_list_io: backup created: {backup}", flush=True)
-    except OSError as exc:
-        print(
-            f"mod_list_io: failed to create backup {backup}: {exc}",
-            file=sys.stderr,
-        )
-
-    # Replace the v1 header with v2, keep everything else unchanged
-    new_text = text.replace(_HEADER, _HEADER_V2, 1)
-    # If the old header wasn't found exactly (e.g. extra whitespace),
-    # replace the first line manually
-    if new_text == text:
-        lines = text.split("\n", 1)
-        new_text = _HEADER_V2.rstrip("\n") + "\n" + (lines[1] if len(lines) > 1 else "")
-
-    try:
-        modlist.write_text(new_text, encoding="utf-8")
-    except OSError as exc:
-        print(
-            f"mod_list_io: failed to write {modlist}: {exc}",
-            file=sys.stderr,
-        )
-        return False
-
-    print(
-        f"mod_list_io: updated modlist header to v2: {modlist}",
-        flush=True,
-    )
+    names: list[str] = []
+    if mods_dir.is_dir():
+        try:
+            names = sorted(c.name for c in mods_dir.iterdir() if c.is_dir())
+        except OSError as exc:
+            print(f"mod_list_io: failed to scan {mods_dir}: {exc}", file=sys.stderr)
+    write_global_modlist(profiles_dir, names)
+    print(f"mod_list_io: created {profiles_dir / 'modlist.txt'} ({len(names)} mods)", flush=True)
     return True
 
 
@@ -453,7 +240,6 @@ def rename_mod_globally(
             write_active_mods(profile_dir, active)
 
 
-
 def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
     """Remove a mod from global modlist.txt and active_mods.json in ALL profiles.
 
@@ -477,73 +263,6 @@ def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
         if mod_name in active:
             active.discard(mod_name)
             write_active_mods(profile_dir, active)
-
-
-def migrate_to_global_modlist(profiles_dir: Path) -> bool:
-    """Migrate from per-profile modlist.txt to global modlist + active_mods.json.
-
-    This function checks if migration is needed and performs it automatically.
-    Migration happens when:
-    - No global modlist.txt exists in profiles_dir
-    - At least one profile has a legacy per-profile modlist.txt
-
-    The Default profile's modlist.txt becomes the global load order.
-    Each profile's enabled mods are extracted to active_mods.json.
-
-    Args:
-        profiles_dir: Path to the .profiles directory.
-
-    Returns:
-        True if migration was performed, False if not needed.
-    """
-    global_modlist = profiles_dir / "modlist.txt"
-
-    # Already migrated?
-    if global_modlist.is_file():
-        return False
-
-    # Find all profile folders
-    if not profiles_dir.is_dir():
-        return False
-
-    profile_folders = [d for d in profiles_dir.iterdir() if d.is_dir()]
-    if not profile_folders:
-        return False
-
-    # Use Default profile as the source for global order, or first available
-    default_profile = profiles_dir / "Default"
-    source_profile = default_profile if default_profile.is_dir() else profile_folders[0]
-    source_modlist = source_profile / "modlist.txt"
-
-    if not source_modlist.is_file():
-        return False
-
-    # Read source modlist for global order
-    source_data = read_modlist(source_profile)
-    if not source_data:
-        return False
-
-    # Write global modlist (order only)
-    mod_order = [name for name, _ in source_data]
-    write_global_modlist(profiles_dir, mod_order)
-
-    # Migrate each profile's enabled state to active_mods.json
-    for profile_folder in profile_folders:
-        legacy_modlist = profile_folder / "modlist.txt"
-        if not legacy_modlist.is_file():
-            continue
-
-        legacy_data = read_modlist(profile_folder)
-        active_mods = {name for name, enabled in legacy_data if enabled}
-        write_active_mods(profile_folder, active_mods)
-
-        # Remove legacy per-profile modlist.txt
-        try:
-            legacy_modlist.unlink()
-        except OSError:
-            pass
-
-    return True
 
 
 def merge_hidden_order(
