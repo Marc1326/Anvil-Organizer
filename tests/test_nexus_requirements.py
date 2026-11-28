@@ -156,7 +156,12 @@ def test_fehlermeldung_von_nexus_wird_durchgereicht() -> None:
 
 # ── Einbau in die Oberflaeche ────────────────────────────────────────
 
-DIALOG = Path("anvil/dialogs/mod_detail_dialog.py").read_text(encoding="utf-8")
+DIALOG = "".join(
+    Path(p).read_text(encoding="utf-8")
+    for p in ("anvil/dialogs/mod_detail_dialog.py",
+              "anvil/dialogs/_mod_detail_dialog/presets.py",
+              "anvil/dialogs/_mod_detail_dialog/conflicts.py")
+)
 
 
 def test_tab_erscheint_nur_bei_presets() -> None:

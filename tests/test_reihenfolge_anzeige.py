@@ -261,7 +261,7 @@ def _konflikt_hinweis(plugin) -> str:
     from anvil.core.load_order_scope import scope_for as sf
     from anvil.core.translator import tr
 
-    quelle = (_WURZEL / "anvil/dialogs/mod_detail_dialog.py").read_text(
+    quelle = (_WURZEL / "anvil/dialogs/_mod_detail_dialog/conflicts.py").read_text(
         encoding="utf-8",
     )
     assert "archive_winner_numbered" in quelle, (
