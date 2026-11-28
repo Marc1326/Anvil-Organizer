@@ -100,22 +100,6 @@ def find_lutris_gog_games() -> dict[int, Path]:
     return result
 
 
-def find_lutris_steam_games() -> dict[int, Path]:
-    """Find Steam games tracked by Lutris.
-
-    Returns:
-        Mapping from Steam App-ID (int) to installation path.
-    """
-    result: dict[int, Path] = {}
-    for (service, service_id), path in find_lutris_games().items():
-        if service == "steam":
-            try:
-                result[int(service_id)] = path
-            except (ValueError, TypeError):
-                continue
-    return result
-
-
 def find_lutris_epic_games() -> dict[str, Path]:
     """Find Epic/EGS games tracked by Lutris.
 

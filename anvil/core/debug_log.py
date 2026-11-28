@@ -19,11 +19,6 @@ _log_path: Path | None = None
 _handle = None
 
 
-def debug_log_path() -> Path | None:
-    """Pfad der aktiven Logdatei, oder None wenn nicht aktiviert."""
-    return _log_path
-
-
 def _rotate(path: Path) -> None:
     try:
         if not path.is_file() or path.stat().st_size < _MAX_BYTES:

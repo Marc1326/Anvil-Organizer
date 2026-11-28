@@ -27,7 +27,6 @@ from anvil.stores.heroic_utils import (
 )
 from anvil.stores.lutris_utils import (
     find_lutris_gog_games,
-    find_lutris_steam_games,
     find_lutris_epic_games,
 )
 from anvil.stores.bottles_utils import find_bottles

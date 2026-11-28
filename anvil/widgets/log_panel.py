@@ -14,8 +14,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QApplication,
 )
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QFont
+from PySide6.QtCore import Qt
 
 from anvil.core.translator import tr
 from anvil.styles.dark_theme import theme_color
@@ -165,8 +164,6 @@ class LevelBadge(QPushButton):
 class LogPanel(QWidget):
     """Card-style log panel with level filtering."""
 
-    log_added = Signal(str, str)  # level, message
-
     def __init__(self, parent=None):
         super().__init__(parent)
         self._entries: list[dict] = []
@@ -282,8 +279,6 @@ class LogPanel(QWidget):
         self._scroll_area.verticalScrollBar().setValue(
             self._scroll_area.verticalScrollBar().maximum()
         )
-
-        self.log_added.emit(level, message)
 
     def _update_counts(self):
         """Update badge counts."""

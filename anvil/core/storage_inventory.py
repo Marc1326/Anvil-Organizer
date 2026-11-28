@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from anvil.core.instance_paths import InstancePaths
 
 
 class InventoryCancelled(Exception):
@@ -102,36 +101,6 @@ def inventory_directory(
                 result.unreadable.append(f"{entry.path}: {exc}")
 
     return result
-
-
-_COMPONENTS = {
-    "mods",
-    "downloads",
-    "profiles",
-    "overwrite",
-    "backups",
-    "cache",
-    "instance",
-}
-
-
-def inventory_components(
-    paths: InstancePaths,
-    components: list[str],
-    *,
-    cancel_requested: Callable[[], bool] | None = None,
-    progress: Callable[[InventoryProgress], None] | None = None,
-) -> dict[str, StorageInventory]:
-    results: dict[str, StorageInventory] = {}
-    for component in components:
-        if component not in _COMPONENTS:
-            raise ValueError(f"unknown storage component: {component}")
-        results[component] = inventory_directory(
-            getattr(paths, component),
-            cancel_requested=cancel_requested,
-            progress=progress,
-        )
-    return results
 
 
 def inspect_destination(path: Path) -> DestinationCapacity:

@@ -140,9 +140,6 @@ class NexusCategoryCache:
         age_days = (time.time() - self._timestamp) / 86400
         return age_days > self.MAX_AGE_DAYS
 
-    def get_categories(self) -> list[dict]:
-        return self._categories
-
     def find_nexus_category(self, nexus_cat_id: int) -> str:
         """Return the name of a Nexus category by its ID, or ''."""
         for cat in self._categories:

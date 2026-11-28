@@ -220,7 +220,3 @@ class CollectionImportDialog(QDialog):
     def apply_categories(self) -> bool:
         """Return True if user wants to apply category assignments."""
         return self._chk_categories.isChecked()
-
-    def has_game_mismatch(self) -> bool:
-        """Return True if the collection is for a different game."""
-        return self._game_mismatch

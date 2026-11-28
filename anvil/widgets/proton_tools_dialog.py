@@ -15,12 +15,10 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QCheckBox,
-    QLabel,
     QFileDialog,
     QWidget,
     QFormLayout,
 )
-from PySide6.QtCore import Qt
 
 from anvil.core.translator import tr
 from anvil.core.tool_paths import deployed_tool_path

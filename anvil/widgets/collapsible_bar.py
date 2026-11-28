@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QSettings, Qt, Signal
 from PySide6.QtGui import QMouseEvent
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
 
 # Hoehe der Leiste. Zugeklappt ist der Bereich genau so hoch -- sonst
@@ -75,8 +75,6 @@ class CollapsibleSectionBar(QWidget):
         self._label.setCursor(Qt.CursorShape.PointingHandCursor)
         hlayout.addWidget(self._label, 1)
 
-        self._action_btn: QPushButton | None = None
-
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setMinimumHeight(self._bar_height)
 
@@ -93,24 +91,6 @@ class CollapsibleSectionBar(QWidget):
         # Inline-Style entfernen, #sectionBar-QSS greift
         self._label.setStyleSheet("")
         self.setStyleSheet("")
-
-    def add_action_button(self, text: str, tooltip: str = "") -> QPushButton:
-        """Add a small action button on the right side of the header bar.
-
-        Returns the QPushButton so the caller can connect its clicked signal.
-        """
-        btn = QPushButton(text)
-        btn.setToolTip(tooltip)
-        btn.setCursor(Qt.CursorShape.ArrowCursor)
-        btn.setFixedHeight(22)
-        btn.setStyleSheet(
-            "QPushButton { padding: 1px 8px; font-size: 11px; "
-            "background: #2a4a5a; color: #ddd; border: 1px solid #3a6a7a; border-radius: 3px; }"
-            "QPushButton:hover { background: #3a5a6a; }"
-        )
-        self.layout().addWidget(btn)
-        self._action_btn = btn
-        return btn
 
     def set_count(self, count: int) -> None:
         """Update the count shown in parentheses."""
@@ -151,9 +131,9 @@ class CollapsibleSectionBar(QWidget):
     # ── Events ─────────────────────────────────────────────────────
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        # Only toggle when clicking on the label area, not the action button
+        # Only toggle when clicking on a child (label/arrow), not empty space
         child = self.childAt(event.position().toPoint())
-        if child is self._action_btn:
+        if child is None:
             super().mousePressEvent(event)
             return
         if event.button() == Qt.MouseButton.LeftButton:

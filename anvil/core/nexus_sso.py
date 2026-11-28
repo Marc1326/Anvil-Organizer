@@ -16,7 +16,6 @@ Uses Python stdlib (ssl + socket) in a QThread — no QtNetwork/krb5 needed.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import ssl
@@ -27,7 +26,7 @@ from urllib.parse import urlparse
 
 from anvil.core.subprocess_env import host_open_url
 
-from PySide6.QtCore import QObject, Signal, QThread, QTimer
+from PySide6.QtCore import QObject, Signal, QThread
 
 
 WSS_URL = "wss://sso.nexusmods.com"

@@ -10,7 +10,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -25,7 +24,6 @@ from PySide6.QtWidgets import (
     QSplitter,
     QStackedWidget,
     QMessageBox,
-    QSizePolicy,
     QFileDialog,
     QDialog,
     QMenu,
@@ -38,7 +36,7 @@ from PySide6.QtWidgets import (
     QInputDialog,
 )
 from PySide6.QtCore import Qt, QModelIndex, QSettings, QThread, QTimer, QSize
-from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence
+from PySide6.QtGui import QActionGroup, QIcon, QKeySequence
 
 from anvil.core.subprocess_env import clean_subprocess_env, host_popen, host_open_url, host_open_path
 from anvil.core.ui_helpers import _center_on_parent, get_text_input
@@ -82,14 +80,12 @@ from anvil.core.fomod_parser import (
 )
 from anvil.dialogs.fomod_dialog import FomodDialog
 from anvil.core.mod_list_io import (
-    add_mod_to_modlist, write_modlist, remove_mod_from_modlist,
-    remove_mod_from_global_modlist,
-    rename_mod_in_modlist, read_active_mods, write_active_mods,
+    add_mod_to_modlist, read_active_mods, write_active_mods,
     read_global_modlist, write_global_modlist, migrate_to_global_modlist,
     migrate_modlist_order, insert_mod_in_modlist, rename_mod_globally, remove_mod_globally,
     merge_hidden_order, catch_all_position, separator_label,
 )
-from anvil.core.categories import CategoryManager, _DEFAULT_CATEGORIES
+from anvil.core.categories import CategoryManager
 from anvil.version import APP_VERSION
 from anvil.core.update_checker import UpdateChecker
 from anvil.core.notification_center import NotificationCenter
@@ -99,14 +95,13 @@ from anvil.core.desktop_shortcut import get_launch_instance_arg
 from anvil.core.conflict_scanner import ConflictScanner
 from anvil.core.modindex import ModIndex
 from anvil.core.lspk_parser import LSPKReader
-from anvil.models.mod_list_model import mod_entry_to_row, COL_COUNT, ROLE_GROUP_NAME, ROLE_IS_GROUP_HEAD
+from anvil.models.mod_list_model import mod_entry_to_row, COL_COUNT
 from anvil.core.mod_groups import GroupManager
 from anvil.widgets.instance_wizard import CreateInstanceWizard
 from anvil.widgets.instance_dropdown import InstanceDropdown, TitleBarSpan
 from anvil.widgets.switch_overlay import SwitchOverlay
 from anvil.widgets.notification_panel import NotificationButton, NotificationPanel
 from anvil.widgets.log_panel import LogPanel
-from anvil.core import _todo
 from anvil.core import framework_state
 from anvil.core.translator import tr
 
@@ -283,19 +278,6 @@ class MainWindow(QMainWindow):
         self._profile_bar.expand_all_requested.connect(self._expand_all_separators)
         self._profile_bar.reload_requested.connect(self._on_menu_refresh)
         self._profile_bar.export_import_requested.connect(self._open_export_import)
-        self._profile_bar.open_game_requested.connect(self._open_game_folder)
-        self._profile_bar.open_mygames_requested.connect(self._open_mygames_folder)
-        self._profile_bar.open_ini_requested.connect(self._open_ini_folder)
-        self._profile_bar.open_instance_requested.connect(self._open_instance_folder)
-        self._profile_bar.open_mods_requested.connect(self._open_mods_folder)
-        self._profile_bar.open_profile_requested.connect(self._open_profile_folder)
-        self._profile_bar.open_downloads_requested.connect(self._open_downloads_folder)
-        self._profile_bar.open_ao_install_requested.connect(self._open_ao_install_folder)
-        self._profile_bar.open_ao_plugins_requested.connect(self._open_ao_plugins_folder)
-        self._profile_bar.open_ao_styles_requested.connect(self._open_ao_styles_folder)
-        self._profile_bar.open_ao_logs_requested.connect(self._open_ao_logs_folder)
-        self._profile_bar.backup_requested.connect(self._create_backup)
-        self._profile_bar.restore_requested.connect(self._restore_backup)
         self._profile_bar.install_mod_requested.connect(self._on_install_mod)
         self._profile_bar.create_separator_requested.connect(self._ctx_create_separator)
         self._profile_bar.enable_all_requested.connect(lambda: self._ctx_enable_all(True))
@@ -359,7 +341,6 @@ class MainWindow(QMainWindow):
         # ── FilterPanel + ModList ────────────────────────────────────
         self._filter_panel = FilterPanel()
         self._filter_panel.filter_changed.connect(self._on_filter_changed)
-        self._filter_panel.panel_toggled.connect(self._on_filter_panel_toggled)
         self._filter_panel.nexus_load_requested.connect(self._on_nexus_load_requested)
 
         self._filter_splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -901,12 +882,6 @@ class MainWindow(QMainWindow):
         self._filter_panel.set_open(checked)
         self._act_filter_panel.blockSignals(True)
         self._act_filter_panel.setChecked(checked)
-        self._act_filter_panel.blockSignals(False)
-
-    def _on_filter_panel_toggled(self, is_open: bool) -> None:
-        """FilterPanel toggle bar was clicked — sync menu action."""
-        self._act_filter_panel.blockSignals(True)
-        self._act_filter_panel.setChecked(is_open)
         self._act_filter_panel.blockSignals(False)
 
     def _on_toggle_log(self, checked: bool) -> None:
@@ -4024,14 +3999,6 @@ class MainWindow(QMainWindow):
         data = self.instance_manager.load_instance(name) or {}
         return str(data.get("keep_mods_deployed", "false")).lower() in ("true", "1")
 
-    def uses_overlay(self) -> bool:
-        """Ob die aktuelle Instanz per overlayfs ausrollt."""
-        name = self.instance_manager.current_instance()
-        if not name:
-            return False
-        data = self.instance_manager.load_instance(name) or {}
-        return str(data.get("use_overlay", "false")).lower() in ("true", "1")
-
     def set_keeps_mods_deployed(self, enabled: bool) -> None:
         """Write the flag back to the current instance."""
         name = self.instance_manager.current_instance()
@@ -4913,8 +4880,6 @@ class MainWindow(QMainWindow):
         act_enable_all = all_mods_menu.addAction(tr("context.enable_all"))
         act_disable_all = all_mods_menu.addAction(tr("context.disable_all"))
         act = all_mods_menu.addAction(tr("context.check_updates"))
-        act.setEnabled(False)
-        act = all_mods_menu.addAction(tr("context.auto_assign_categories"))
         act.setEnabled(False)
         act_reload = all_mods_menu.addAction(tr("context.reload"))
         act_export_csv = all_mods_menu.addAction(tr("context.export_csv"))
@@ -5811,13 +5776,6 @@ class MainWindow(QMainWindow):
         if path.is_dir():
             host_open_path(str(path))
 
-    def _open_ao_styles_folder(self) -> None:
-        """Open the Anvil Organizer styles folder in file manager."""
-        from anvil.core.resource_path import get_anvil_base
-        path = get_anvil_base() / "styles"
-        if path.is_dir():
-            host_open_path(str(path))
-
     def _open_ao_logs_folder(self) -> None:
         """Open the Anvil Organizer logs folder in file manager."""
         path = anvil_base_paths().logs
@@ -6336,13 +6294,6 @@ class MainWindow(QMainWindow):
             self._on_profile_changed(new_active)
 
         Toast(self, tr("toast.profile_deleted", name=name))
-
-    def _on_dialog_profile_selected(self, name: str) -> None:
-        """Handle profile selection from ProfileDialog."""
-        if not is_valid_profile_name(name):
-            return
-        self._profile_bar.set_profiles(self._get_profile_list(), active=name)
-        self._on_profile_changed(name)
 
     def _get_profile_list(self) -> list[str]:
         """Profil-Liste von Disk lesen (mit gespeicherter Reihenfolge)."""
@@ -6931,68 +6882,6 @@ class MainWindow(QMainWindow):
             if sep_folder != separator_folder:
                 model._adjust_child_count(sep_folder, -count)
         model._adjust_child_count(separator_folder, len(filtered))
-
-    def _apply_category_changes(
-        self,
-        row: int,
-        cat_checkboxes: list[tuple[int, object]],
-        primary_radios: list[tuple[int, object]],
-    ) -> None:
-        """Read checkbox/radio state from the closed menu and persist changes."""
-        from anvil.core.mod_metadata import write_meta_ini
-
-        entry = self._entry_for_row(row)
-        if not entry:
-            return
-
-        # Collect checked category IDs
-        new_ids = [cid for cid, cb in cat_checkboxes if cb.isChecked()]
-
-        # Determine primary: check radio buttons, fall back to first
-        new_primary = 0
-        for cid, rb in primary_radios:
-            if rb.isChecked():
-                new_primary = cid
-                break
-        # If primary not in new_ids, pick first (or 0)
-        if new_primary not in new_ids:
-            new_primary = new_ids[0] if new_ids else 0
-
-        # Build category string (primary first)
-        old_ids = set(entry.category_ids)
-        old_primary = entry.primary_category
-        if set(new_ids) == old_ids and new_primary == old_primary:
-            return  # nothing changed
-
-        # Primary first, then rest
-        ordered = []
-        if new_primary:
-            ordered.append(new_primary)
-        for cid in new_ids:
-            if cid != new_primary:
-                ordered.append(cid)
-
-        cat_str = ",".join(str(i) for i in ordered)
-
-        # Update in-memory
-        entry.category = cat_str
-        entry.category_ids = ordered
-        entry.primary_category = new_primary
-
-        # Persist to meta.ini
-        if entry.install_path:
-            write_meta_ini(entry.install_path, {"category": cat_str})
-
-        # Update model row
-        model = self._mod_list_view.source_model()
-        if row < len(model._rows):
-            model._rows[row].category = cat_str
-            idx = model.index(row, 4)  # COL_CATEGORY
-            model.dataChanged.emit(idx, idx, [Qt.ItemDataRole.DisplayRole])
-
-        self.statusBar().showMessage(
-            tr("status.categories_updated", name=entry.display_name or entry.name), 3000,
-        )
 
     def _toggle_category(self, row: int, cat_id: int) -> None:
         """Toggle a category assignment for a mod."""
@@ -7724,35 +7613,6 @@ class MainWindow(QMainWindow):
         if nexus_slug:
             self.statusBar().showMessage(tr("status.nexus_categories_loading"), 3000)
             self._nexus_api.get_game_info(nexus_slug)
-
-    def _ctx_auto_assign_categories(self) -> None:
-        """Batch-assign Nexus categories to all mods."""
-        _name = self.instance_manager.current_instance()
-        idata = self.instance_manager.load_instance(_name) if _name else None
-        if not idata:
-            return
-        inst_path = self.instance_manager.instances_path() / _name
-        from anvil.core.nexus_categories import NexusCategoryCache, assign_nexus_categories
-        cache = NexusCategoryCache(inst_path)
-        if not cache.load():
-            self.statusBar().showMessage(tr("status.no_nexus_category"), 5000)
-            return
-        cat_mgr = self._filter_panel._category_manager
-        if not cat_mgr:
-            return
-        count = 0
-        for entry in self._current_mod_entries:
-            if entry.is_separator or entry.nexus_category <= 0:
-                continue
-            added = assign_nexus_categories(
-                entry.install_path, entry.nexus_category, cache, cat_mgr)
-            if added:
-                count += 1
-        self.statusBar().showMessage(
-            tr("status.categories_assigned", count=count), 5000)
-        if count > 0:
-            self._filter_panel.set_categories(cat_mgr.all_categories())
-            self._reload_mod_list()
 
     def _ctx_reassign_category(self, row: int) -> None:
         """Assign Nexus category to mod (merge, not overwrite)."""

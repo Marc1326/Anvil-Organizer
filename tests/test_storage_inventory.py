@@ -3,12 +3,10 @@ from pathlib import Path
 import pytest
 
 from anvil.core import storage_inventory
-from anvil.core.instance_paths import InstancePaths
 from anvil.core.storage_inventory import (
     InventoryCancelled,
     InventoryProgress,
     inspect_destination,
-    inventory_components,
     inventory_directory,
 )
 
@@ -49,32 +47,6 @@ def test_inventory_can_be_cancelled(tmp_path: Path) -> None:
 
     with pytest.raises(InventoryCancelled):
         inventory_directory(source, cancel_requested=cancel_requested)
-
-
-def test_inventory_selected_instance_components(tmp_path: Path) -> None:
-    instance = tmp_path / "instance"
-    external = tmp_path / "external"
-    roots = {
-        "mods": external / "Mods",
-        "downloads": external / "Downloads",
-        "profiles": external / "Profiles",
-        "overwrite": external / "Overwrite",
-        "backups": external / "Backups",
-        "cache": external / "Cache",
-    }
-    instance.mkdir()
-    for name, root in roots.items():
-        root.mkdir(parents=True)
-        (root / f"{name}.bin").write_bytes(name.encode())
-
-    paths = InstancePaths(instance=instance, **roots)
-    results = inventory_components(paths, ["mods", "cache", "instance"])
-
-    assert list(results) == ["mods", "cache", "instance"]
-    assert results["mods"].root == roots["mods"]
-    assert results["mods"].total_bytes == len(b"mods")
-    assert results["cache"].root == roots["cache"]
-    assert results["instance"].root == instance
 
 
 def test_inventory_reports_immutable_progress_snapshots(tmp_path: Path) -> None:

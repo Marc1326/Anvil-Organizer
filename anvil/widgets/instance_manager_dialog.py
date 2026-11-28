@@ -18,10 +18,9 @@ from PySide6.QtCore import Qt, QSortFilterProxyModel, QModelIndex, QSize, QRect
 
 from anvil.core.instance_manager import InstanceManager
 from anvil.core.ui_helpers import get_text_input
-from anvil.core.icon_manager import IconManager, placeholder_game_icon
+from anvil.core.icon_manager import IconManager
 from anvil.plugins.plugin_loader import PluginLoader
 from anvil.core.translator import tr
-from anvil.core.resource_path import get_anvil_base
 from anvil.styles.dark_theme import theme_color
 from anvil.widgets.instance_dropdown import (
     instance_chip, _CHIP_COLORS, _chip_label_text,
@@ -29,8 +28,6 @@ from anvil.widgets.instance_dropdown import (
 
 # Platzhalterfarben aus dem Design-Handoff (Icon & Bild)
 _COVER_COLORS = ["#3d4a52", "#4a4238", "#443c4a", "#3c4644", "#37455a", "#52505e"]
-
-_ICONS_DIR = get_anvil_base() / "styles" / "icons"
 
 
 def _theme_qcolor(role: str, fallback: str) -> QColor:

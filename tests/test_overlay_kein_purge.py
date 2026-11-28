@@ -24,7 +24,6 @@ class _Fenster:
     """MainWindow-Ersatz mit genau dem, was das Aufraeumen anfasst."""
 
     _purge_after_game = MainWindow._purge_after_game
-    uses_overlay = MainWindow.uses_overlay
     keeps_mods_deployed = MainWindow.keeps_mods_deployed
 
     def __init__(self, overlay=False, dauerhaft=False):
@@ -88,38 +87,3 @@ def test_dauerhaft_schuetzt_auch_overlay() -> None:
     f = _Fenster(overlay=True, dauerhaft=True)
     f._purge_after_game()
     assert f._game_panel.geraeumt == 0
-
-
-# ── Die Abfrage selbst ───────────────────────────────────────────────
-
-
-def test_uses_overlay_liest_die_instanz() -> None:
-    assert _Fenster(overlay=True).uses_overlay() is True
-    assert _Fenster(overlay=False).uses_overlay() is False
-
-
-def test_ohne_instanz_kein_overlay() -> None:
-    f = _Fenster(overlay=True)
-
-    class _Leer:
-        @staticmethod
-        def current_instance():
-            return ""
-
-        @staticmethod
-        def load_instance(name):
-            return {}
-
-    f.instance_manager = _Leer()
-    assert f.uses_overlay() is False
-
-
-def test_schreibweise_egal() -> None:
-    for wert in ("true", "True", "1", "TRUE"):
-        f = _Fenster()
-        f._daten["use_overlay"] = wert
-        assert f.uses_overlay() is True, wert
-    for wert in ("false", "0", "", "nein"):
-        f = _Fenster()
-        f._daten["use_overlay"] = wert
-        assert f.uses_overlay() is False, wert

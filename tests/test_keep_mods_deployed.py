@@ -28,7 +28,6 @@ def _window(keep: bool, deployed: bool = True, running: bool = False):
         _log_game_dir_state=mock.MagicMock(),
         _store_profile_settings=lambda _purge: None,
         keeps_mods_deployed=lambda: keep,
-        uses_overlay=lambda: False,
     )
     return window, panel
 

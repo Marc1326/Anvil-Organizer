@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtGui import QPixmap, QPainter, QColor, QFont, QIcon
+from PySide6.QtGui import QPixmap, QPainter, QColor, QFont
 
 from anvil.core.resource_path import get_anvil_base
 
@@ -32,21 +32,6 @@ def placeholder_game_icon(size: int = 128) -> QPixmap:
     p.setFont(f)
     p.drawText(pix.rect(), 0x0084, "\U0001f3ae")  # AlignCenter
     p.end()
-    return pix
-
-
-def placeholder_banner(width: int = 280, height: int = 140, text: str = "") -> QPixmap:
-    """Grey rectangle with game name as text."""
-    pix = QPixmap(width, height)
-    pix.fill(QColor("#242424"))
-    if text:
-        p = QPainter(pix)
-        p.setPen(QColor("#808080"))
-        f = QFont()
-        f.setPixelSize(14)
-        p.setFont(f)
-        p.drawText(pix.rect(), 0x0084, text)  # AlignCenter
-        p.end()
     return pix
 
 

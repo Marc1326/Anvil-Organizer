@@ -340,17 +340,6 @@ class InstanceManager:
             return portable
         return False
 
-    def get_instance_type(self, name: str) -> str:
-        """Return 'portable' or 'global' for the given instance.
-
-        Args:
-            name: Instance name.
-
-        Returns:
-            'portable' or 'global'.
-        """
-        return "portable" if self.is_portable(name) else "global"
-
     # ── Load ──────────────────────────────────────────────────────────
 
     def load_instance(self, name: str) -> dict:

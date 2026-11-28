@@ -779,13 +779,6 @@ QMessageBox QPushButton {
     color: {{accent}};
     border-color: {{accent}}; }
 
-#filterToggleBar {
-  background: {{panel2}};
-  border-right: 1px solid {{line}};
-  border-radius: 0; }
-  #filterToggleBar:hover {
-    background: {{panel2}}; }
-
 #filterResetBtn, #filterManageBtn, #filterNexusLoadBtn {
   background: transparent;
   color: {{txt2}};

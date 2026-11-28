@@ -4,7 +4,7 @@ Based on the official Qt FlowLayout example, adapted for PySide6.
 Used by FilterPanel to arrange FilterChip widgets in a wrapping grid.
 """
 
-from PySide6.QtWidgets import QLayout, QSizePolicy
+from PySide6.QtWidgets import QLayout
 from PySide6.QtCore import Qt, QRect, QSize, QPoint
 
 

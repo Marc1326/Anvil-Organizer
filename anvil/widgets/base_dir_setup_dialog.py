@@ -87,10 +87,6 @@ class BaseDirSetupDialog(QDialog):
         buttons.addWidget(confirm)
         layout.addLayout(buttons)
 
-    @property
-    def selected_path(self) -> Path | None:
-        return self._selected_path
-
     def _browse(self, checked: bool = False) -> None:
         selected = QFileDialog.getExistingDirectory(
             self,

@@ -742,12 +742,3 @@ class ModInstaller:
         se_dir.mkdir(parents=True, exist_ok=True)
         shutil.move(str(plugins_dir), str(se_dir / "Plugins"))
         print(f"mod_installer: fixed SE structure — Plugins/ → {self._se_dir}/Plugins/")
-
-    @staticmethod
-    def check_tools() -> dict[str, bool]:
-        """Check availability of extraction tools."""
-        return {
-            "zip": True,
-            "rar": shutil.which("unrar") is not None,
-            "7z": shutil.which("7z") is not None,
-        }

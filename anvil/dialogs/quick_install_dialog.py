@@ -13,10 +13,8 @@ from PySide6.QtWidgets import (
     QLabel,
     QComboBox,
     QPushButton,
-    QCompleter,
 )
 from PySide6.QtCore import Qt
-from pathlib import Path
 
 from anvil.core.translator import tr
 
@@ -229,10 +227,6 @@ class QuickInstallDialog(QDialog):
     def mod_name(self) -> str:
         """Return the user-entered/selected mod name, stripped."""
         return self._name_combo.currentText().strip()
-
-    def set_name(self, name: str) -> None:
-        """Update the combo box text (used when returning from Rename)."""
-        self._name_combo.setCurrentText(name)
 
     def category_id(self) -> int:
         """Gewählte Kategorie-ID (0 = ohne Kategorie)."""

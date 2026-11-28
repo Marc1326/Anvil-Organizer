@@ -28,7 +28,6 @@ from PySide6.QtCore import QLocale, QSettings, QTranslator, QLibraryInfo
 from PySide6.QtGui import QIcon
 
 from anvil.core.base_dir import (
-    anvil_base_paths,
     configure_base_dir,
     configured_base_is_custom,
     legacy_base_dir,

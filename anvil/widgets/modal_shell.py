@@ -68,15 +68,3 @@ def wrap_modal(dialog: QDialog, title: str,
         shell.addWidget(footer)
 
     return content
-
-
-def exec_with_backdrop(dialog: QDialog):
-    """QDialog.exec mit abgedunkeltem Hauptfenster."""
-    if dialog.parent() is not None:
-        from anvil.widgets.modal_backdrop import ModalBackdrop
-        backdrop = ModalBackdrop(dialog.parent().window())
-        try:
-            return QDialog.exec(dialog)
-        finally:
-            backdrop.dismiss()
-    return QDialog.exec(dialog)

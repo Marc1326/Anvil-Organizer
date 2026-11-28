@@ -155,8 +155,3 @@ def configure_base_dir(
 
 def configured_base_is_custom(settings: QSettings | None = None) -> bool:
     return resolve_base_dir(settings) != legacy_base_dir()
-
-
-def base_dir_available(settings: QSettings | None = None) -> bool:
-    base = resolve_base_dir(settings)
-    return base.is_dir() and os.access(base, os.R_OK | os.W_OK | os.X_OK)

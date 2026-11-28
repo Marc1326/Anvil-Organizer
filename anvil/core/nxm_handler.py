@@ -98,8 +98,8 @@ def is_collection_nxm(url: str) -> bool:
 def get_nxm_arg(argv: list[str] | None = None) -> str | None:
     """Return the first raw ``nxm://`` argument, or None.
 
-    Unlike :func:`check_cli_for_nxm` this does not parse/validate the link,
-    so collection links are returned as-is instead of being dropped.
+    The link is not parsed or validated, so collection links are returned
+    as-is instead of being dropped.
     """
     args = argv if argv is not None else sys.argv
     for arg in args[1:]:  # skip script name
@@ -200,20 +200,4 @@ def _build_exec_command() -> str | None:
         if p.is_file():
             return f'python3 "{p}"'
 
-    return None
-
-
-def check_cli_for_nxm(argv: list[str] | None = None) -> NxmLink | None:
-    """Check command-line arguments for an nxm:// URL.
-
-    Args:
-        argv: Command-line arguments (defaults to sys.argv).
-
-    Returns:
-        Parsed NxmLink if found, None otherwise.
-    """
-    args = argv if argv is not None else sys.argv
-    for arg in args[1:]:  # skip script name
-        if arg.startswith("nxm://"):
-            return parse_nxm_url(arg)
     return None

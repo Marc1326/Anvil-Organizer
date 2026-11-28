@@ -86,10 +86,6 @@ class GroupManager:
         """Check if a group with *name* exists."""
         return name in self._groups
 
-    def get_group(self, name: str) -> dict[str, Any] | None:
-        """Return group info dict or None."""
-        return self._groups.get(name)
-
     def get_group_for_mod(self, folder_name: str) -> str:
         """Return group name that contains *folder_name*, or empty string."""
         for gname, gdata in self._groups.items():
@@ -249,20 +245,3 @@ class GroupManager:
                     gdata["members"] = new_members
         if changed:
             self.save()
-
-    def update_member_order(self, group_name: str, ordered_members: list[str]) -> None:
-        """Reorder members within a group to match a new order.
-
-        Only members already in the group are kept (in the new order).
-        """
-        g = self._groups.get(group_name)
-        if g is None:
-            return
-        current = set(g.get("members", []))
-        new_order = [m for m in ordered_members if m in current]
-        # Add any members missing from ordered_members (shouldn't happen, but be safe)
-        for m in g.get("members", []):
-            if m not in new_order:
-                new_order.append(m)
-        g["members"] = new_order
-        self.save()

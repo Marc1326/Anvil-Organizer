@@ -13,7 +13,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QListWidget,
 )
-from PySide6.QtCore import Qt
 
 from anvil.core.translator import tr
 

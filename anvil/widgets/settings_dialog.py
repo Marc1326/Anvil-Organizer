@@ -1284,20 +1284,6 @@ class SettingsDialog(QDialog):
                 backdrop.dismiss()
         return super().exec()
 
-    def _steam_app_id(self) -> str:
-        """Steam-Kennung des Spiels dieser Instanz, oder leer."""
-        short = str(self._idata.get("game_short_name", ""))
-        if not short or not self._plugin_loader:
-            return ""
-        for plugin in self._plugin_loader.all_plugins():
-            if getattr(plugin, "GameShortName", "") != short:
-                continue
-            app_id = getattr(plugin, "GameSteamId", None)
-            if isinstance(app_id, list):
-                app_id = app_id[0] if app_id else None
-            return str(app_id) if app_id else ""
-        return ""
-
     def _setup_polkit(self) -> None:
         """Richtet einmalig ein, dass der Mount ohne Passwort laeuft."""
         from anvil.core.overlay_mount import (

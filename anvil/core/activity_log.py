@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import sys
 from datetime import datetime, timedelta
-from pathlib import Path
 
 from anvil.core.base_dir import anvil_base_paths, configured_base_is_custom
 

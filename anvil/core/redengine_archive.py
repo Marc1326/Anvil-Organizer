@@ -61,15 +61,6 @@ class ArchiveInfo:
         return len(self.hashes)
 
 
-def is_archive(path: Path) -> bool:
-    """Schnelle Vorpruefung am Magic -- ohne die Datei ganz zu lesen."""
-    try:
-        with path.open("rb") as f:
-            return f.read(4) == MAGIC
-    except OSError:
-        return False
-
-
 def read_archive(path: Path) -> ArchiveInfo:
     """Liest das Inhaltsverzeichnis.
 
@@ -111,27 +102,3 @@ def read_archive(path: Path) -> ArchiveInfo:
         for i in range(anzahl)
     }
     return ArchiveInfo(path=path, hashes=frozenset(hashes), version=version)
-
-
-def shared_hashes(a: ArchiveInfo, b: ArchiveInfo) -> frozenset[int]:
-    """Spieldateien, die beide Archive liefern."""
-    return frozenset(a.hashes & b.hashes)
-
-
-def find_overlaps(
-    archive: list[ArchiveInfo],
-) -> list[tuple[ArchiveInfo, ArchiveInfo, int]]:
-    """Alle Paare, die sich Spieldateien teilen.
-
-    Returns:
-        (a, b, Anzahl gemeinsamer Dateien), die groessten Ueberschneidungen
-        zuerst -- dort tut ein Konflikt am meisten weh.
-    """
-    paare: list[tuple[ArchiveInfo, ArchiveInfo, int]] = []
-    for i, a in enumerate(archive):
-        for b in archive[i + 1:]:
-            gemeinsam = len(a.hashes & b.hashes)
-            if gemeinsam:
-                paare.append((a, b, gemeinsam))
-    paare.sort(key=lambda p: p[2], reverse=True)
-    return paare

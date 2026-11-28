@@ -7,11 +7,9 @@ from PySide6.QtGui import (QIcon, QAction, QPainter, QLinearGradient, QColor, QP
 from PySide6.QtWidgets import (
     QWidget,
     QHBoxLayout,
-    QVBoxLayout,
     QLabel,
     QToolButton,
     QPushButton,
-    QSizePolicy,
     QMenu,
     QScrollArea,
     QFrame,
@@ -183,19 +181,6 @@ class ProfileBar(QWidget):
     expand_all_requested = Signal()
     reload_requested = Signal()
     export_import_requested = Signal()
-    open_game_requested = Signal()
-    open_mygames_requested = Signal()
-    open_ini_requested = Signal()
-    open_instance_requested = Signal()
-    open_mods_requested = Signal()
-    open_profile_requested = Signal()
-    open_downloads_requested = Signal()
-    open_ao_install_requested = Signal()
-    open_ao_plugins_requested = Signal()
-    open_ao_styles_requested = Signal()
-    open_ao_logs_requested = Signal()
-    backup_requested = Signal()
-    restore_requested = Signal()
     install_mod_requested = Signal()
     create_separator_requested = Signal()
     enable_all_requested = Signal()
@@ -336,9 +321,6 @@ class ProfileBar(QWidget):
         act_updates = QAction(tr("context.check_updates"), self, triggered=_todo("check_updates"))
         act_updates.setEnabled(False)
         menu1.addAction(act_updates)
-        act_auto_cat = QAction(tr("context.auto_assign_categories"), self, triggered=_todo("auto_assign_categories"))
-        act_auto_cat.setEnabled(False)
-        menu1.addAction(act_auto_cat)
         menu1.addAction(QAction(tr("context.reload"), self, triggered=lambda checked: self.reload_requested.emit()))
         menu1.addSeparator()
         menu1.addAction(QAction(tr("export_import.menu_entry"), self, triggered=lambda checked: self.export_import_requested.emit()))
@@ -769,15 +751,6 @@ class ProfileBar(QWidget):
     def _on_drag_timer_timeout(self):
         """Timer abgelaufen - bereit zum Drag wenn Maus bewegt wird."""
         self._drag_ready = True
-
-    def _get_tab_at_pos(self, global_pos: QPoint) -> QPushButton | None:
-        """Find tab at global position."""
-        for tab in self._tabs:
-            if tab.isVisible() and tab.geometry().contains(
-                self._tabs_widget.mapFromGlobal(global_pos)
-            ):
-                return tab
-        return None
 
     def _calculate_drop_index(self, global_pos: QPoint) -> int:
         """Calculate drop index based on mouse X position."""

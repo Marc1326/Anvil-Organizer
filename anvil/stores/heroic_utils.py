@@ -8,11 +8,6 @@ Heroic stores:
   - Epic installs in  ``<config>/heroic/legendaryConfig/legendary/installed.json``
 
 Standalone Legendary uses ``~/.config/legendary/installed.json``.
-
-Typical usage::
-
-    from anvil.stores.heroic_utils import find_all_heroic_games
-    gog, epic = find_all_heroic_games()
 """
 
 from __future__ import annotations
@@ -187,23 +182,3 @@ def find_legendary_games() -> dict[str, Path]:
             return _parse_legendary_installed(json_path)
 
     return {}
-
-
-# ── Convenience: everything at once ───────────────────────────────────
-
-def find_all_heroic_games() -> tuple[dict[int, Path], dict[str, Path]]:
-    """Find all GOG and Epic games from Heroic and standalone Legendary.
-
-    Epic results are merged: Heroic entries take priority over
-    standalone Legendary entries when the same app_name appears in both.
-
-    Returns:
-        ``(gog_games, epic_games)`` tuple.
-    """
-    gog_games = find_heroic_gog_games()
-
-    # Epic: standalone Legendary first, then Heroic overwrites
-    epic_games = find_legendary_games()
-    epic_games.update(find_heroic_epic_games())
-
-    return gog_games, epic_games

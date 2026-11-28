@@ -150,13 +150,11 @@ class GhostReconBreakpointPluginTests(unittest.TestCase):
         )
 
         first = GamePanel.silent_deploy(panel)
-        second = GamePanel.silent_deploy_fast(panel)
-        third = GamePanel.silent_purge(panel)
+        second = GamePanel.silent_purge(panel)
 
         self.assertTrue(first.success)
         self.assertTrue(second.success)
-        self.assertTrue(third.success)
-        self.assertEqual(calls, ["deploy", "deploy", "purge"])
+        self.assertEqual(calls, ["deploy", "purge"])
 
     def test_failed_grb_deploy_blocks_steam_launch(self) -> None:
         plugin = GhostReconBreakpointGame()

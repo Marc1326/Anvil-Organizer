@@ -217,15 +217,6 @@ class OverlayDeployer:
         """Mount-Angaben fuer den Startwrapper, bewusst ohne JSON."""
         return self._base / "mount.conf"
 
-    @property
-    def start_log_path(self) -> Path:
-        return self._base / "start.log"
-
-    @property
-    def wrapper(self) -> Path:
-        """Veraltet: der neue Weg braucht keinen Startwrapper mehr."""
-        return self._instance_path / ".overlay" / "wrapper"
-
     # ── Schnittstelle ──────────────────────────────────────────────────
 
     def set_separator_deploy_paths(self, paths: dict[str, str]) -> None:

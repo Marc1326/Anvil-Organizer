@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
     QStyleOptionViewItem,
 )
 from PySide6.QtCore import Qt, QSortFilterProxyModel, QModelIndex, QSize, QRect, Signal, QPoint, QTimer, QItemSelection, QSettings, QEvent
-from PySide6.QtGui import QAction, QFont, QFontMetrics, QPainter, QColor, QPen, QBrush
+from PySide6.QtGui import QAction, QFontMetrics, QPainter, QColor, QPen, QBrush
 
 from anvil.core.mod_installer import is_installable_archive
 from anvil.core.translator import tr
@@ -33,8 +33,7 @@ from anvil.widgets.collapsible_bar import CollapsibleSectionBar
 from anvil.models.mod_list_model import (
     ModListModel, COL_CHECK, COL_NAME, COL_CONFLICTS, COL_MARKERS, COL_CATEGORY, COL_VERSION,
     COL_PRIORITY, COL_INSTALLED_AT, COL_SIZE, COL_DOWNLOAD_DATE, COL_ARCHIVE_SIZE, COL_COUNT,
-    MIME_MOD_ROWS, ROLE_IS_SEPARATOR, ROLE_FOLDER_NAME, ROLE_SEP_COLOR, ROLE_IS_DATA_OVERRIDE,
-    ROLE_GROUP_NAME, ROLE_IS_GROUP_HEAD, ROLE_CONFLICT_TYPE,
+    MIME_MOD_ROWS, ROLE_IS_SEPARATOR, ROLE_FOLDER_NAME, ROLE_SEP_COLOR, ROLE_GROUP_NAME, ROLE_IS_GROUP_HEAD, ROLE_CONFLICT_TYPE,
 )
 
 
@@ -1303,7 +1302,7 @@ class _DropTreeView(QTreeView):
         _sep_to_collapse = None
         from anvil.models.mod_list_model import MIME_MOD_ROWS
         if event.mimeData().hasFormat(MIME_MOD_ROWS):
-            from PySide6.QtCore import QDataStream, QIODevice, QByteArray
+            from PySide6.QtCore import QDataStream, QIODevice
             raw = event.mimeData().data(MIME_MOD_ROWS)
             stream = QDataStream(raw, QIODevice.OpenModeFlag.ReadOnly)
             rows = []

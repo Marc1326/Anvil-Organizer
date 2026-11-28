@@ -351,14 +351,6 @@ class ModListModel(QAbstractItemModel):
                 return True
         return False
 
-    def _any_child_has_content(self, sep_row: int) -> bool:
-        """Check if any child of separator has actual file content."""
-        for child_row in self._get_separator_children(sep_row):
-            r = self._rows[child_row]
-            if r.file_count > 0:
-                return True
-        return False
-
     def clear(self) -> None:
         """Remove all mods from the model."""
         self.beginResetModel()

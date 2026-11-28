@@ -81,14 +81,13 @@ from PySide6.QtWidgets import (
     QStyleOptionHeader,
 )
 
-from PySide6.QtGui import QPixmap, QIcon, QColor, QAction, QPainter, QFont, QFontMetrics
+from PySide6.QtGui import QPixmap, QIcon, QColor, QPainter, QFont, QFontMetrics
 from PySide6.QtCore import (
-    Qt, QSize, QPoint, QRect, Signal, QUrl, QMimeData, QSettings, QTimer,
+    Qt, QSize, QRect, Signal, QUrl, QMimeData, QSettings, QTimer,
     QElapsedTimer, QThread, QItemSelectionModel,
 )
 
 from anvil.core.mod_installer import (
-    SUPPORTED_EXTENSIONS,
     ModInstaller,
     detect_archive_extension,
 )
@@ -724,14 +723,6 @@ class GamePanel(QWidget):
             self._ph_saves.restore()
         elif tab_index == 3:
             self._ph_downloads.restore()
-        self._fit_sort_titles()
-
-    def restore_all_column_widths(self) -> None:
-        """Restore column widths for all tabs."""
-        self._ph_plugins.restore()
-        self._ph_data.restore()
-        self._ph_saves.restore()
-        self._ph_downloads.restore()
         self._fit_sort_titles()
 
     def _sort_headers(self) -> tuple[QHeaderView, ...]:
@@ -1516,68 +1507,6 @@ class GamePanel(QWidget):
         luecken = list(getattr(result, "missing_sources", []))
         if luecken:
             signal.emit(luecken)
-
-    def silent_deploy_fast(self) -> object | None:
-        """Deploy mods without BA2 packing.  Used for quick redeploy after toggle."""
-        if getattr(self._current_plugin, "RequiresForgeDeployment", False):
-            _dlog("[DEPLOY-CHAIN] Fast GRB Forge deployment requested")
-            if self._deployer is None:
-                _dlog("[DEPLOY-CHAIN] GRB Forge deployer is unavailable")
-                return None
-            result = self._deployer.deploy()
-            _dlog(
-                f"[DEPLOY-CHAIN] Fast GRB Forge deploy result: "
-                f"success={result.success}, errors={len(result.errors)}"
-            )
-            GamePanel._melde_deploy_luecken(self, result)
-            return result
-        result = None
-        if self._deployer:
-            set_packing = getattr(
-                self._deployer,
-                "set_ba2_packing_enabled",
-                None,
-            )
-            if callable(set_packing):
-                set_packing(False)
-            self._refresh_skipped_mods()
-            result = self._deployer.deploy()
-
-        # Write plugins.txt for Bethesda games after a successful deploy
-        if (
-            result is not None
-            and bool(getattr(result, "success", False))
-            and self._current_plugin is not None
-            and hasattr(self._current_plugin, "has_plugins_txt")
-            and self._current_plugin.has_plugins_txt()
-            and self._current_game_path is not None
-            and self._instance_path is not None
-        ):
-            writer = PluginsTxtWriter(
-                self._current_plugin,
-                self._current_game_path,
-                self._instance_path,
-                profile_name=self._current_profile_name,
-                profiles_path=self._profiles_path,
-            )
-            _tune_for_overlay(self, writer)
-            result_path = writer.write()
-            if result_path is None:
-                self._record_plugin_write_failure(result, writer)
-                print("[GamePanel] plugins.txt write failed or skipped", flush=True)
-            elif (
-                getattr(self._current_plugin, "SupportsNativePluginSorting", False)
-                and self._auto_plugin_sort_enabled()
-            ):
-                sort_result = self._auto_plugin_sort(writer)
-                sort_error = self._plugin_sort_failure_message(sort_result)
-                if sort_error:
-                    self._record_plugin_write_failure(
-                        result, writer, sort_error
-                    )
-            self._refresh_plugins_tab()
-        GamePanel._melde_deploy_luecken(self, result)
-        return result
 
     def ini_restored(self) -> bool:
         """False while the custom INI still lists Anvil's own archives."""
@@ -3104,10 +3033,6 @@ class GamePanel(QWidget):
         self._game_state = None
         self._watch_generation += 1
 
-    def watch_generation(self) -> int:
-        """Counter identifying the current launch."""
-        return self._watch_generation
-
     def _search_terms(self) -> tuple[str | None, str | None]:
         """What to look for: the running launch, else the current game.
 
@@ -3364,10 +3289,6 @@ class GamePanel(QWidget):
         # Highest priority last — that one wins on conflict
         return f"{owners[-1]} (+{len(owners) - 1})"
 
-    def _on_reload_data(self) -> None:
-        """Reload the data tree from the current game path."""
-        self._populate_data_tree(self._current_game_path)
-
     # ── Saves-Tab helpers ────────────────────────────────────────
 
     def _populate_saves_tree(self, saves_dir: Path, game_plugin) -> None:
@@ -3408,12 +3329,6 @@ class GamePanel(QWidget):
             # Größe als Tooltip — die Spalte ist versteckt
             it.setToolTip(0, sz)
         self._saves_count_label.setText(tr("game_panel.saves_count", count=len(saves)))
-
-    def _on_reload_saves(self) -> None:
-        """Reload the saves tree from the current saves directory."""
-        saves_dir = getattr(self, "_current_saves_dir", None)
-        if saves_dir and saves_dir.is_dir():
-            self._populate_saves_tree(saves_dir, self._current_plugin)
 
     def _on_open_saves_folder(self) -> None:
         """Open the saves directory in the system file manager."""
@@ -3463,9 +3378,6 @@ class GamePanel(QWidget):
                 self._current_game_path,
                 self._current_profile_name,
             )
-
-    def overlay_enabled(self) -> bool:
-        return self._use_overlay
 
     def _create_deployer(
         self,
@@ -3647,7 +3559,6 @@ class GamePanel(QWidget):
             self.downloads_scanned.emit({}, {})
             return
 
-        import re
         from datetime import datetime
 
         # 1. Root-Dateien sammeln (direkte Kinder, keine Rekursion)

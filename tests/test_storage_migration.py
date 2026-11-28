@@ -11,7 +11,7 @@ from anvil.core.storage_migration import (
     MigrationCancelled,
     MigrationEngine,
     MigrationError,
-    InstanceComponentMigration,
+    InstanceStorageMigration,
     MigrationState,
     VerificationLevel,
 )
@@ -241,15 +241,14 @@ def test_component_migration_switches_reindexes_redeploys_and_reloads(tmp_path: 
         encoding="utf-8",
     )
     target = tmp_path / "external" / "Game" / "Mods"
-    journal = tmp_path / "state" / "move-mods.json"
+    journal = tmp_path / "state" / "mods.json"
     calls: list[object] = []
 
-    result = InstanceComponentMigration(
+    result = InstanceStorageMigration(
         manager=manager,
         instance_name="Game",
-        component="mods",
-        target=target,
-        journal_path=journal,
+        components={"mods": target},
+        journal_directory=journal.parent,
         purge=lambda: calls.append("purge") or True,
         reindex=lambda path: calls.append(("reindex", path)),
         redeploy=lambda: calls.append("redeploy") or True,
@@ -276,7 +275,7 @@ def test_component_migration_rolls_back_path_when_redeploy_fails(tmp_path: Path)
         encoding="utf-8",
     )
     target = tmp_path / "external" / "Mods"
-    journal = tmp_path / "state" / "move-mods.json"
+    journal = tmp_path / "state" / "mods.json"
     redeploy_calls = 0
 
     def redeploy() -> bool:
@@ -285,12 +284,11 @@ def test_component_migration_rolls_back_path_when_redeploy_fails(tmp_path: Path)
         return redeploy_calls > 1
 
     with pytest.raises(MigrationError, match="redeploy failed"):
-        InstanceComponentMigration(
+        InstanceStorageMigration(
             manager=manager,
             instance_name="Game",
-            component="mods",
-            target=target,
-            journal_path=journal,
+            components={"mods": target},
+            journal_directory=journal.parent,
             purge=lambda: True,
             redeploy=redeploy,
         ).run()
@@ -305,8 +303,6 @@ def test_component_migration_rolls_back_path_when_redeploy_fails(tmp_path: Path)
 
 
 def test_multi_component_migration_switches_all_paths_together(tmp_path: Path) -> None:
-    from anvil.core.storage_migration import InstanceStorageMigration
-
     manager = InstanceManager(tmp_path / "instances")
     instance = manager.instances_path() / "Game"
     mods = instance / ".mods"
@@ -349,8 +345,6 @@ def test_multi_component_migration_switches_all_paths_together(tmp_path: Path) -
 
 
 def test_deferred_component_migration_completes_only_after_redeploy(tmp_path: Path) -> None:
-    from anvil.core.storage_migration import InstanceStorageMigration
-
     manager = InstanceManager(tmp_path / "instances")
     instance = manager.instances_path() / "Game"
     source = instance / ".mods"

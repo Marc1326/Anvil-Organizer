@@ -1,12 +1,8 @@
 """Toolbar — Knöpfe links, Installieren und Mod-Zähler rechts."""
 
-import os
-import subprocess
-from pathlib import Path
-
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QToolBar, QToolButton, QWidget, QSizePolicy, QMenu
-from PySide6.QtCore import Qt, QSize
+from PySide6.QtCore import Qt
 
 from anvil.widgets.instance_manager_dialog import InstanceManagerDialog
 from anvil.core.translator import tr
@@ -73,7 +69,6 @@ def create_toolbar(parent=None):
     folder_menu.addSeparator()
     folder_menu.addAction(tr("toolbar.open_ao_install_folder"), lambda: _call_win("_open_ao_install_folder"))
     folder_menu.addAction(tr("toolbar.open_ao_plugins_folder"), lambda: _call_win("_open_ao_plugins_folder"))
-    folder_menu.addAction(tr("toolbar.open_ao_styles_folder"), lambda: _call_win("_open_ao_styles_folder"))
     folder_menu.addAction(tr("toolbar.open_ao_logs_folder"), lambda: _call_win("_open_ao_logs_folder"))
     folder_btn.setMenu(folder_menu)
 

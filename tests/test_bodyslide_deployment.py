@@ -193,19 +193,6 @@ def test_missing_bsarch_falls_back_to_complete_loose_deployment(
     assert mesh.is_symlink()
 
 
-def test_fast_redeploy_is_always_complete_loose_deployment(
-    tmp_path: Path,
-) -> None:
-    instance, game, mods, _mod = _bodyslide_library(tmp_path)
-    panel = _ba2_panel(instance, game, mods)
-
-    result = cast(Any, GamePanel.silent_deploy_fast(panel))
-
-    mesh = game / "Data" / "meshes" / "actors" / "character" / "body.nif"
-    assert result.success is True
-    assert mesh.is_symlink()
-
-
 def test_ba2_pack_failure_marks_deployment_failed(
     tmp_path: Path,
     monkeypatch,

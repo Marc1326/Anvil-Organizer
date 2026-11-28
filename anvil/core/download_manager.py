@@ -135,14 +135,12 @@ class DownloadManager(QObject):
         download_progress(download_id, percent, speed_str): Progress update.
         download_finished(download_id, save_path): Download completed.
         download_error(download_id, message): Download failed.
-        all_finished(): All queued downloads are done.
     """
 
     download_started = Signal(int)
     download_progress = Signal(int, float, str)  # (id, percent, speed_str)
     download_finished = Signal(int, str)          # (id, save_path)
     download_error = Signal(int, str)             # (id, message)
-    all_finished = Signal()
 
     MAX_CONCURRENT = 2
 
@@ -257,10 +255,6 @@ class DownloadManager(QObject):
         """Return all non-finished downloads."""
         return [t for t in self._downloads.values() if t.status in ("pending", "downloading")]
 
-    def all_tasks(self) -> list[DownloadTask]:
-        """Return all download tasks."""
-        return list(self._downloads.values())
-
     # ── Internal ──────────────────────────────────────────────────────
 
     def _start_next(self) -> None:
@@ -323,7 +317,6 @@ class DownloadManager(QObject):
 
         self.download_finished.emit(task.download_id, str(task.save_path))
         self._start_next()
-        self._check_all_finished()
 
     def _on_error(self, task: DownloadTask, message: str) -> None:
         """Handle download error."""
@@ -334,7 +327,6 @@ class DownloadManager(QObject):
 
         self.download_error.emit(task.download_id, message)
         self._start_next()
-        self._check_all_finished()
 
     def _write_meta(self, task: DownloadTask) -> None:
         """Write a .meta file next to the downloaded archive."""
@@ -356,8 +348,3 @@ class DownloadManager(QObject):
                 cp.write(f)
         except OSError:
             pass
-
-    def _check_all_finished(self) -> None:
-        """Emit all_finished if no active or queued downloads remain."""
-        if not self._active and not self._queue:
-            self.all_finished.emit()

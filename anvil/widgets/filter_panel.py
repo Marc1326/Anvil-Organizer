@@ -6,7 +6,6 @@ Sections:
 
 Signals:
   filter_changed() — emitted whenever any chip or the text field changes.
-  panel_toggled(bool) — True=open, False=close.
 """
 
 from __future__ import annotations
@@ -61,7 +60,6 @@ class FilterPanel(QWidget):
     """
 
     filter_changed = Signal()
-    panel_toggled = Signal(bool)  # True = open request, False = close request
     nexus_load_requested = Signal()  # User clicked "Laden" button
 
     def __init__(self, category_manager: CategoryManager | None = None, parent=None):
@@ -317,16 +315,6 @@ class FilterPanel(QWidget):
     def active_nexus_category_ids(self) -> set[int]:
         """Return set of checked Nexus category chip IDs."""
         return {c.chip_id for c in self._nexus_chips if c.isChecked()}
-
-    def has_active_filters(self) -> bool:
-        """Return True if any chip filter is active."""
-        if any(c.isChecked() for c in self._prop_chips):
-            return True
-        if any(c.isChecked() for c in self._cat_chips):
-            return True
-        if any(c.isChecked() for c in self._nexus_chips):
-            return True
-        return False
 
     def reset_all(self) -> None:
         """Uncheck all chips."""

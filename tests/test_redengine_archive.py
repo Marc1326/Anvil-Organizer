@@ -13,11 +13,7 @@ import pytest
 
 from anvil.core.redengine_archive import (
     ArchiveError,
-    ArchiveInfo,
-    find_overlaps,
-    is_archive,
     read_archive,
-    shared_hashes,
 )
 
 ECHT = Path(
@@ -62,13 +58,8 @@ def test_magic_wird_geprueft(tmp_path: Path) -> None:
     p = tmp_path / "kein.archive"
     p.write_bytes(b"PK\x03\x04" + b"\x00" * 100)
 
-    assert is_archive(p) is False
     with pytest.raises(ArchiveError):
         read_archive(p)
-
-
-def test_erkennt_ein_echtes_archiv_am_magic(tmp_path: Path) -> None:
-    assert is_archive(_archiv(tmp_path / "a.archive", [1])) is True
 
 
 # ── Was nicht abstuerzen darf ────────────────────────────────────────
@@ -109,43 +100,6 @@ def test_unglaubwuerdige_dateizahl(tmp_path: Path) -> None:
 def test_fehlende_datei(tmp_path: Path) -> None:
     with pytest.raises(ArchiveError):
         read_archive(tmp_path / "gibtsnicht.archive")
-
-    assert is_archive(tmp_path / "gibtsnicht.archive") is False
-
-
-# ── Ueberschneidungen finden ─────────────────────────────────────────
-
-
-def _info(name: str, hashes: set[int]) -> ArchiveInfo:
-    return ArchiveInfo(path=Path(name), hashes=frozenset(hashes), version=12)
-
-
-def test_gemeinsame_dateien(tmp_path: Path) -> None:
-    a = _info("a", {1, 2, 3})
-    b = _info("b", {3, 4})
-
-    assert shared_hashes(a, b) == frozenset({3})
-
-
-def test_ohne_ueberschneidung_leer() -> None:
-    assert shared_hashes(_info("a", {1}), _info("b", {2})) == frozenset()
-
-
-def test_paare_nach_schwere_sortiert() -> None:
-    # Wer sich viele Dateien teilt, faellt im Spiel am meisten auf.
-    a = _info("a", {1, 2, 3, 4})
-    b = _info("b", {3, 4, 5})
-    c = _info("c", {4})
-
-    paare = find_overlaps([a, b, c])
-
-    assert [n for _, _, n in paare] == [2, 1, 1]
-    assert paare[0][0].path.name == "a"
-    assert paare[0][1].path.name == "b"
-
-
-def test_ohne_treffer_keine_paare() -> None:
-    assert find_overlaps([_info("a", {1}), _info("b", {2})]) == []
 
 
 # ── Gegenprobe an einer echten Datei ─────────────────────────────────
