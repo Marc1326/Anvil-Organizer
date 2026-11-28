@@ -13,6 +13,11 @@
 - **Eine Sicherung bringt die Ladereihenfolge wieder zurück.** Bisher fehlten die echte Reihenfolge und welche Mods an waren. Jetzt sind Reihenfolge und Aktiv-Status aller Profile enthalten. Später installierte Mods behalten beim Wiederherstellen Platz und Zustand.
 - Frameworks- und Presets-Bereich gingen beim Aufklappen leer auf. Jetzt sind sie aufgeklappt auch sichtbar.
 - Beim Spielstart über Steam mit Proton-Shim stand statt des Hinweises nur ein interner Schlüssel im Fenster. Jetzt steht dort, welche Startoption in Steam einzutragen ist.
+- „Gruppenfarbe ändern…“ im Kontextmenü einer Mod-Gruppe brachte Anvil zum Absturz.
+- Im AppImage fehlten Programmteile für Cyberpunk 2077 (Lesen der Archiv-Inhalte) und für Ghost Recon Breakpoint (Ausrollen der Mods).
+
+### Intern
+- Große Dateien (Hauptfenster, Mod-Liste, Seitenleiste, Deployer, Einstellungen u. a.) sind nach Aufgaben in kleinere Teile aufgeteilt. Für Nutzer ändert sich nichts.
 
 ## [1.9.0] — 2026-10-04
 
