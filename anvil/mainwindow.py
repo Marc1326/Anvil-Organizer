@@ -51,6 +51,7 @@ from anvil.widgets.filter_panel import FilterPanel
 from anvil.widgets.game_panel import GamePanel, GAME_RUNNING, PANEL_MIN_WIDTH
 from anvil.widgets.status_bar import StatusBarWidget
 from anvil.widgets.toast import Toast
+from anvil.core.backup_io import RestoreError, create_backup_zip, restore_backup_zip
 from anvil.dialogs import ModDetailDialog
 from anvil.dialogs.quick_install_dialog import QuickInstallDialog
 from anvil.dialogs.query_overwrite_dialog import QueryOverwriteDialog, OverwriteAction
@@ -5855,9 +5856,8 @@ class MainWindow(QMainWindow):
         )
 
     def _create_backup(self) -> None:
-        """Create a ZIP backup of modlist, categories, and all meta.ini files."""
+        """ZIP-Sicherung: Ladereihenfolge, aktive Mods, Kategorien, meta.ini."""
         try:
-            import zipfile
             from datetime import datetime
             print("[BACKUP] Start")
 
@@ -5865,31 +5865,15 @@ class MainWindow(QMainWindow):
                 print("[BACKUP] Keine Instanz/Profil")
                 return
 
-            # Paths
-            backups_dir = _active_instance_paths(self).backups
+            paths = _active_instance_paths(self)
+            backups_dir = paths.backups
             backups_dir.mkdir(exist_ok=True)
             timestamp = datetime.now().strftime("%Y_%m_%d_%H_%M_%S")
             zip_path = backups_dir / f"backup_{timestamp}.zip"
-            mods_dir = _active_instance_paths(self).mods
             print(f"[BACKUP] ZIP: {zip_path}")
 
-            # Create ZIP
-            with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
-                # modlist.txt
-                modlist = self._current_profile_path / "modlist.txt"
-                if modlist.exists():
-                    zf.write(modlist, "modlist.txt")
-
-                # categories.json
-                cats = self._current_instance_path / "categories.json"
-                if cats.exists():
-                    zf.write(cats, "categories.json")
-
-                # All meta.ini files
-                for meta in mods_dir.glob("*/meta.ini"):
-                    arcname = f"mods/{meta.parent.name}/meta.ini"
-                    zf.write(meta, arcname)
-
+            mod_count = create_backup_zip(
+                zip_path, self._current_instance_path, paths.profiles, paths.mods)
             print("[BACKUP] ZIP erstellt")
 
             # Keep max 10 backups
@@ -5899,7 +5883,6 @@ class MainWindow(QMainWindow):
                 backups.pop(0)
 
             # Show confirmation with details
-            mod_count = len(list(mods_dir.glob("*/meta.ini")))
             zip_size = zip_path.stat().st_size
             size_str = f"{zip_size / 1024:.1f} KB"
             print(f"[BACKUP] {mod_count} Mods, {size_str}")
@@ -5915,7 +5898,6 @@ class MainWindow(QMainWindow):
 
     def _restore_backup(self) -> None:
         """Restore from a ZIP backup using the card-based dialog."""
-        import zipfile
         from anvil.dialogs.backup_dialog import BackupDialog
 
         if not self._current_instance_path or not self._current_profile_path:
@@ -5938,33 +5920,35 @@ class MainWindow(QMainWindow):
         if not zip_path:
             return
 
-        with zipfile.ZipFile(zip_path, 'r') as zf:
-            # modlist.txt
-            if "modlist.txt" in zf.namelist():
-                data = zf.read("modlist.txt")
-                (self._current_profile_path / "modlist.txt").write_bytes(data)
+        paths = _active_instance_paths(self)
+        fehler = None
+        try:
+            mit_reihenfolge = restore_backup_zip(
+                zip_path, self._current_instance_path, paths.profiles, paths.mods)
+        except RestoreError as exc:
+            print(f"[BACKUP] Wiederherstellen fehlgeschlagen: {exc}")
+            if not exc.teilweise:
+                Toast(self, tr("toast.backup_restore_failed",
+                               name=zip_path.name, error=str(exc)))
+                return
+            fehler = exc
 
-            # categories.json
-            if "categories.json" in zf.namelist():
-                data = zf.read("categories.json")
-                (self._current_instance_path / "categories.json").write_bytes(data)
-
-            # meta.ini files
-            mods_dir = _active_instance_paths(self).mods
-            for name in zf.namelist():
-                if name.startswith("mods/") and name.endswith("/meta.ini"):
-                    parts = name.split("/")
-                    if len(parts) >= 3:
-                        mod_name = parts[1]
-                        target_dir = mods_dir / mod_name
-                        if target_dir.exists():
-                            data = zf.read(name)
-                            (target_dir / "meta.ini").write_bytes(data)
-
-        # Reload and show toast
+        self._category_manager.load(self._current_instance_path)
+        self._filter_panel.set_categories(self._category_manager.all_categories())
+        # Angehakte Filter (Kategorien, Eigenschaften) hingen sonst unsichtbar weiter
+        self._filter_panel.reset_all()
         self._reload_mod_list()
+        # Zielpfade und Nummerierungs-Ausnahmen stehen in den meta.ini
+        self._sync_separator_deploy_paths()
+        self._sync_keep_file_name_mods()
         self._do_redeploy()
-        Toast(self, tr("toast.backup_restored", name=zip_path.name))
+        if fehler is not None:
+            Toast(self, tr("toast.backup_restore_partial",
+                           name=zip_path.name, error=str(fehler)))
+            return
+        key = ("toast.backup_restored" if mit_reihenfolge
+               else "toast.backup_restored_no_order")
+        Toast(self, tr(key, name=zip_path.name))
 
     def _on_profile_create_rejected(self, message_key: str, name: str) -> None:
         """Show why the profile bar refused a name."""

@@ -586,6 +586,9 @@
     "instance_loaded": "Instance « {name} » chargée",
     "backup_created": "{count} Mods sauvegardés | {name} | {size}",
     "backup_restored": "Sauvegarde restaurée : {name}",
+    "backup_restored_no_order": "Sauvegarde restaurée : {name} – elle provient d'une ancienne version et ne contient pas d'ordre de chargement",
+    "backup_restore_failed": "La sauvegarde {name} n'a pas pu être restaurée : {error}",
+    "backup_restore_partial": "Sauvegarde {name} restaurée seulement en partie : {error}",
     "profile_created": "Profil '{name}' créé",
     "profile_invalid_name": "Nom de profil invalide. Pas de / ni \\ et pas d'espaces au debut ou a la fin.",
     "profile_exists": "Un profil nomme '{name}' existe deja.",
@@ -1233,7 +1236,7 @@
     "backup_radio": "Sauvegarde",
     "backup_action_label": "Action de sauvegarde",
     "backup_create": "Creer une sauvegarde",
-    "backup_create_desc": "Cree une sauvegarde complete de tous les mods, profils et parametres de l'instance actuelle.",
+    "backup_create_desc": "Enregistre l'ordre de chargement, les mods activés dans chaque profil, les catégories et les infos des mods de l'instance actuelle. Les fichiers des mods ne sont pas inclus.",
     "backup_restore": "Restaurer une sauvegarde",
     "backup_restore_desc": "Restaure une sauvegarde precedemment creee. Les donnees existantes seront ecrasees."
   },

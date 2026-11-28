@@ -586,6 +586,9 @@
     "instance_loaded": "Istanza “{name}” caricata",
     "backup_created": "{count} Mods salvati | {name} | {size}",
     "backup_restored": "Backup ripristinato: {name}",
+    "backup_restored_no_order": "Backup ripristinato: {name} – proviene da una versione precedente e non contiene l'ordine di caricamento",
+    "backup_restore_failed": "Impossibile ripristinare il backup {name}: {error}",
+    "backup_restore_partial": "Backup {name} ripristinato solo in parte: {error}",
     "profile_created": "Profilo '{name}' creato",
     "profile_invalid_name": "Nome profilo non valido. Niente / o \\ e nessuno spazio all'inizio o alla fine.",
     "profile_exists": "Esiste gia un profilo chiamato '{name}'.",
@@ -1233,7 +1236,7 @@
     "backup_radio": "Backup",
     "backup_action_label": "Azione di backup",
     "backup_create": "Crea backup",
-    "backup_create_desc": "Crea un backup completo di tutti i mod, profili e impostazioni dell'istanza corrente.",
+    "backup_create_desc": "Salva l'ordine di caricamento, quali mod sono attivi in ogni profilo, le categorie e le informazioni dei mod dell'istanza corrente. I file dei mod non sono inclusi.",
     "backup_restore": "Ripristina backup",
     "backup_restore_desc": "Ripristina un backup creato in precedenza. I dati esistenti verranno sovrascritti."
   },

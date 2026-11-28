@@ -586,6 +586,9 @@
     "instance_loaded": "Instância “{name}” carregada",
     "backup_created": "{count} Mods guardados | {name} | {size}",
     "backup_restored": "Cópia de segurança restaurada: {name}",
+    "backup_restored_no_order": "Cópia de segurança restaurada: {name} – é de uma versão anterior e não contém ordem de carregamento",
+    "backup_restore_failed": "Não foi possível restaurar a cópia de segurança {name}: {error}",
+    "backup_restore_partial": "Cópia de segurança {name} restaurada apenas em parte: {error}",
     "profile_created": "Perfil '{name}' criado",
     "profile_invalid_name": "Nome de perfil invalido. Sem / ou \\ e sem espacos no inicio ou no fim.",
     "profile_exists": "Ja existe um perfil chamado '{name}'.",
@@ -1233,7 +1236,7 @@
     "backup_radio": "Copia de seguranca",
     "backup_action_label": "Acao de copia de seguranca",
     "backup_create": "Criar copia de seguranca",
-    "backup_create_desc": "Cria uma copia de seguranca completa de todos os mods, perfis e configuracoes da instancia atual.",
+    "backup_create_desc": "Guarda a ordem de carregamento, os mods ativos em cada perfil, as categorias e as informações dos mods da instância atual. Os ficheiros dos mods não estão incluídos.",
     "backup_restore": "Restaurar copia de seguranca",
     "backup_restore_desc": "Restaura uma copia de seguranca criada anteriormente. Os dados existentes serao substituidos."
   },

@@ -586,6 +586,9 @@
     "instance_loaded": "Instance “{name}” loaded",
     "backup_created": "{count} mods backed up | {name} | {size}",
     "backup_restored": "Backup restored: {name}",
+    "backup_restored_no_order": "Backup restored: {name} – it comes from an older version and contains no load order",
+    "backup_restore_failed": "Backup {name} could not be restored: {error}",
+    "backup_restore_partial": "Backup {name} only partially restored: {error}",
     "profile_created": "Profile '{name}' created",
     "profile_invalid_name": "Invalid profile name. No / or \\ and no leading or trailing spaces.",
     "profile_exists": "A profile named '{name}' already exists.",
@@ -1233,7 +1236,7 @@
     "backup_radio": "Backup",
     "backup_action_label": "Backup Action",
     "backup_create": "Create Backup",
-    "backup_create_desc": "Creates a complete backup of all mods, profiles and settings of the current instance.",
+    "backup_create_desc": "Saves the load order, which mods are enabled in each profile, the categories and the mod info of the current instance. Mod files are not included.",
     "backup_restore": "Restore Backup",
     "backup_restore_desc": "Restores a previously created backup. Existing data will be overwritten."
   },

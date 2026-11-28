@@ -586,6 +586,9 @@
     "instance_loaded": "Instanz „{name}“ geladen",
     "backup_created": "{count} Mods gesichert | {name} | {size}",
     "backup_restored": "Sicherung wiederhergestellt: {name}",
+    "backup_restored_no_order": "Sicherung wiederhergestellt: {name} – sie stammt aus einer älteren Version und enthält keine Ladereihenfolge",
+    "backup_restore_failed": "Sicherung {name} konnte nicht wiederhergestellt werden: {error}",
+    "backup_restore_partial": "Sicherung {name} nur teilweise wiederhergestellt: {error}",
     "profile_created": "Profil '{name}' erstellt",
     "profile_invalid_name": "Ungueltiger Profilname. Keine / oder \\ und keine Leerzeichen am Anfang oder Ende.",
     "profile_exists": "Ein Profil namens '{name}' gibt es bereits.",
@@ -1233,7 +1236,7 @@
     "backup_radio": "Sicherung",
     "backup_action_label": "Sicherungsaktion",
     "backup_create": "Sicherung erstellen",
-    "backup_create_desc": "Erstellt eine vollstaendige Sicherung aller Mods, Profile und Einstellungen der aktuellen Instanz.",
+    "backup_create_desc": "Sichert die Ladereihenfolge, welche Mods in jedem Profil an sind, die Kategorien und die Mod-Infos der aktuellen Instanz. Mod-Dateien sind nicht enthalten.",
     "backup_restore": "Sicherung wiederherstellen",
     "backup_restore_desc": "Stellt eine zuvor erstellte Sicherung wieder her. Vorhandene Daten werden ueberschrieben."
   },

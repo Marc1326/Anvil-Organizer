@@ -586,6 +586,9 @@
     "instance_loaded": "Экземпляр «{name}» загружен",
     "backup_created": "{count} модов сохранено | {name} | {size}",
     "backup_restored": "Резервная копия восстановлена: {name}",
+    "backup_restored_no_order": "Резервная копия восстановлена: {name} – она из старой версии и не содержит порядка загрузки",
+    "backup_restore_failed": "Не удалось восстановить резервную копию {name}: {error}",
+    "backup_restore_partial": "Резервная копия {name} восстановлена лишь частично: {error}",
     "profile_created": "Профиль '{name}' создан",
     "profile_invalid_name": "Недопустимое имя профиля. Без / и \\ и без пробелов в начале или в конце.",
     "profile_exists": "Профиль с именем '{name}' уже существует.",
@@ -1233,7 +1236,7 @@
     "backup_radio": "Rezervnaya kopiya",
     "backup_action_label": "Deystvie rezervnoy kopii",
     "backup_create": "Sozdat rezervnuyu kopiyu",
-    "backup_create_desc": "Sozdayet polnuyu rezervnuyu kopiyu vsekh modov, profiley i nastroyek tekushchey instantsii.",
+    "backup_create_desc": "Сохраняет порядок загрузки, включённые моды в каждом профиле, категории и сведения о модах текущей инстанции. Файлы модов не входят.",
     "backup_restore": "Vosstanovit rezervnuyu kopiyu",
     "backup_restore_desc": "Vosstanavlivayet ranee sozdannuyu rezervnuyu kopiyu. Sushchestvuyushchie dannyye budut perezapisany."
   },
