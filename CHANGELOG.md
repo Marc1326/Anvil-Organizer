@@ -20,16 +20,17 @@ Das Design **Anvil Cyberpunk** hat einen eigenen Aufbau mit Kästen. Es fällt k
 **Design wechseln:** Die Farben wechseln wie bisher sofort. Der Aufbau wird beim Start gebaut — wer zwischen Dunkel/Hell und Cyberpunk wechselt (in den Einstellungen oder mit dem Hell/Dunkel-Knopf), bekommt den Hinweis mit **„Jetzt neu starten“**. Anvil räumt dann wie beim Beenden auf und startet von selbst neu; „Später“ lässt den Aufbau bis zum nächsten Start, wie er ist.
 
 ### Änderungen
-- **Es gibt nur noch die Designs „Anvil Dunkel" und „Anvil Hell".** Die neun alten Themes (Dracula, Nord, Cyberpunk, Paper Dark …) sind entfernt, ebenso eigene .qss-Dateien und der Farbeditor dafür. Wer ein altes Theme benutzt hat, sieht nach dem Update „Anvil Dunkel". Akzentfarbe und Zeilenhöhe lassen sich weiter einstellen. Im Ordner-Menü der Werkzeugleiste fehlt deshalb auch „Anvil-Styles-Ordner öffnen".
+- **Von den bisherigen Designs bleiben nur „Anvil Dunkel" und „Anvil Hell"** (neu dazu kommt „Cyberpunk", siehe unten). Die neun alten Themes (Dracula, Nord, Cyberpunk, Paper Dark …) sind entfernt, ebenso eigene .qss-Dateien und der Farbeditor dafür. Wer ein altes Theme benutzt hat, sieht nach dem Update „Anvil Dunkel". Akzentfarbe und Zeilenhöhe lassen sich weiter einstellen. Im Ordner-Menü der Werkzeugleiste fehlt deshalb auch „Anvil-Styles-Ordner öffnen".
 - „Nach Updates suchen" steht jetzt im Hilfe-Menü (nur bei einer Installation aus dem Git-Repository).
 - Ausgegraute Platzhalter in Menüs, Kontextmenü und Einstellungen, die nie funktioniert haben, sind entfernt. Der Spenden-Knopf ist vorerst weg.
 - Im Instanz-Assistenten fehlt das Häkchen „Automatische Archiv-Invalidierung" — es tat nichts.
 - Im Tab „Textdateien" der Mod-Details stehen keine Platzhalter-Dateien mehr, wenn eine Mod keine Textdateien hat.
-- **Neues Design „Cyberpunk“** (Einstellungen → Style): eckig, leuchtende Rahmen, Schreibmaschinenschrift für Zahlen; fünf Farbpaare zur Wahl (Neon, Klassisch, Matrix, Blutrot, Violett). Bei Dunkel und Hell gibt es neu die Akzentfarbe Magenta.
+- **Neues Design „Cyberpunk“** (Einstellungen → Style): eckig, leuchtende Rahmen, Schreibmaschinenschrift für Zahlen; acht Farbpaare zur Wahl: fünf leuchtende (Neon, Klassisch, Matrix, Blutrot, Violett) und drei gedämpfte (Nacht, Glut, Tiefsee). Bei Dunkel und Hell gibt es neu die Akzentfarbe Magenta.
 - Cyberpunk 2077: **AudioXL** und **REDGraph** werden als Frameworks erkannt (REDGraph braucht z. B. Atmos 2077).
 - **Die Sicherung nimmt mehr mit:** pro Profil Plugin-Liste, Gruppen und Spiel-Einstellungen, dazu An/Aus der Frameworks, eigene Eigenschaften und die FOMOD-Auswahl jeder Mod. Später dazugekommene Plugins behalten beim Wiederherstellen Platz und Zustand. Die gesicherten Spiel-INIs des Profils, dem die INIs im Spiel gerade gehören, schreibt Anvil wie beim Profilwechsel ins Spiel (überschreiben, nie löschen) — außer das Spiel läuft oder „Lokale INIs" ist aus.
 
 ### Fixes
+- Einstellungen → Style: Der gewählte Knopf (z. B. „Komfortabel“, „Violett“) schneidet seine fette Schrift nicht mehr ab.
 - In der Spiel-Seitenleiste war kein Reiter ausgewählt (leere Seite statt „Daten“). Im Log hatten Symbol und Uhrzeit jedes Eintrags einen eigenen Strich.
 - **Eine Sicherung bringt die Ladereihenfolge wieder zurück.** Bisher fehlten die echte Reihenfolge und welche Mods an waren. Jetzt sind Reihenfolge und Aktiv-Status aller Profile enthalten. Später installierte Mods behalten beim Wiederherstellen Platz und Zustand.
 - Frameworks- und Presets-Bereich gingen beim Aufklappen leer auf. Jetzt sind sie aufgeklappt auch sichtbar.

@@ -124,7 +124,12 @@ MODERN_CYBER_PAIRS: dict[str, tuple[str, str]] = {
     "matrix": ("#39ff6a", "#00e5ff"),
     "blood": ("#ff2a4f", "#00e5ff"),
     "violet": ("#b26bff", "#00e5ff"),
+    # gedämpft: Nacht, Glut, Tiefsee
+    "night": ("#1a9aa6", "#d257aa"),
+    "ember": ("#d9762b", "#1d96a2"),
+    "deepsea": ("#5585e8", "#1a9a8a"),
 }
+MODERN_CYBER_DARK_PAIRS = ("night", "ember", "deepsea")
 MODERN_DEFAULT_PAIR = "neon"
 
 # Zeilendichte der Mod-Liste (Handoff: Kompakt 26 px, Komfortabel 32 px).

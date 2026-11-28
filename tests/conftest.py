@@ -18,10 +18,11 @@ if os.environ.get("ANVIL_TEST_SHOW_WINDOWS") != "1":
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 # Pixel-Tests messen in logischen Pixeln -- eine Skalierung aus der
-# Umgebung verschiebt sonst jede Messung
+# Umgebung verschiebt sonst jede Messung. Ein Plattform-Theme (z. B. gtk3)
+# setzt den Knöpfen sonst eine eigene, fette Schrift.
 for _name in ("QT_SCALE_FACTOR", "QT_SCREEN_SCALE_FACTORS", "QT_FONT_DPI",
               "QT_ENABLE_HIGHDPI_SCALING", "QT_AUTO_SCREEN_SCALE_FACTOR",
-              "QT_USE_PHYSICAL_DPI"):
+              "QT_USE_PHYSICAL_DPI", "QT_QPA_PLATFORMTHEME"):
     os.environ.pop(_name, None)
 
 

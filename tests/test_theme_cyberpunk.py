@@ -88,7 +88,8 @@ def test_jedes_farbpaar_ersetzt_alle_platzhalter(paar):
 
 
 def test_farbpaare_wie_besprochen():
-    assert list(MODERN_CYBER_PAIRS) == ["neon", "classic", "matrix", "blood", "violet"]
+    assert list(MODERN_CYBER_PAIRS) == ["neon", "classic", "matrix", "blood", "violet",
+                                        "night", "ember", "deepsea"]
     tuerkis = MODERN_CYBER_PAIRS["neon"][0]
     assert MODERN_CYBER_PAIRS["neon"][1] == "#ff2bd6"  # Magenta
     for paar in ("classic", "matrix", "blood", "violet"):

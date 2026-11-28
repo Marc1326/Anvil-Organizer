@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QToolButton,
 )
-from PySide6.QtGui import QColor, QIcon, QPixmap, QPainter
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPixmap, QPainter
 from PySide6.QtCore import Qt, QTimer, QSize
 
 from anvil.styles.dark_theme import (
@@ -28,6 +28,7 @@ from anvil.styles.dark_theme import (
     MODERN_THEME_CYBER,
     MODERN_ACCENTS,
     MODERN_CYBER_PAIRS,
+    MODERN_CYBER_DARK_PAIRS,
 )
 from anvil.core.translator import tr
 
@@ -83,6 +84,26 @@ def _pair_icon(pair: str) -> QIcon:
     p.fillRect(0, 9, 18, 18, QColor(main))
     p.end()
     return QIcon(pix)
+
+
+class _BoldSafeButton(QPushButton):
+    """Gewählt zeigt das QSS die Schrift fett, Qt misst aber mit der normalen.
+    Darum den Platz für die fette Schrift gleich mit einplanen."""
+
+    def _bold_extra(self) -> int:
+        bold = QFont(self.font())
+        bold.setWeight(QFont.Weight.Bold)
+        text = self.text()
+        return max(0, QFontMetrics(bold).horizontalAdvance(text)
+                   - self.fontMetrics().horizontalAdvance(text))
+
+    def sizeHint(self) -> QSize:
+        hint = super().sizeHint()
+        return QSize(hint.width() + self._bold_extra(), hint.height())
+
+    def minimumSizeHint(self) -> QSize:
+        hint = super().minimumSizeHint()
+        return QSize(hint.width() + self._bold_extra(), hint.height())
 
 
 class _StyleTabMixin:
@@ -161,7 +182,7 @@ class _StyleTabMixin:
         }
         for key in MODERN_ACCENTS:
             label_txt = accent_labels.get(key, key)
-            btn = QPushButton(" " + label_txt)
+            btn = _BoldSafeButton(" " + label_txt)
             btn.setCheckable(True)
             # Vorlage: Farbkreis 22px + Name (Icon malt _update_accent_icons)
             btn.setObjectName("accentCard")
@@ -176,8 +197,12 @@ class _StyleTabMixin:
         self._pair_row, pair_row = self._color_row(tr("settings.color_pair"))
         design_layout.addWidget(self._pair_row)
         self._pair_buttons: dict = {}
+        # gedämpfte Paare in eigener Zeile unter den leuchtenden
+        dark_row = QHBoxLayout()
+        dark_row.setSpacing(10)
+        self._pair_row.layout().addLayout(dark_row)
         for key in MODERN_CYBER_PAIRS:
-            btn = QPushButton(" " + tr(f"settings.pair_{key}"))
+            btn = _BoldSafeButton(" " + tr(f"settings.pair_{key}"))
             btn.setCheckable(True)
             btn.setObjectName("accentCard")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -186,8 +211,12 @@ class _StyleTabMixin:
             btn.clicked.connect(
                 lambda checked=False, k=key: self._on_pair_clicked(k))
             self._pair_buttons[key] = btn
-            pair_row.addWidget(btn)
+            if key in MODERN_CYBER_DARK_PAIRS:
+                dark_row.addWidget(btn)
+            else:
+                pair_row.addWidget(btn)
         pair_row.addStretch()
+        dark_row.addStretch()
 
         density_row = QHBoxLayout()
         hdr = QLabel(tr("settings.row_density").upper())
@@ -208,7 +237,7 @@ class _StyleTabMixin:
         seg_layout.setSpacing(4)
         density_row.addWidget(seg)
         for key, label in density_labels.items():
-            btn = QPushButton(label)
+            btn = _BoldSafeButton(label)
             btn.setCheckable(True)
             btn.setObjectName("densBtn")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
