@@ -1515,7 +1515,7 @@ class SettingsDialog(QDialog):
         from anvil.core.secure_storage import delete_api_key
         delete_api_key()
 
-    # ── Modern-Design (Anvil Dunkel/Hell) ─────────────────────────────
+    # ── Design (Anvil Dunkel/Hell) ─────────────────────────────
     def _selected_modern_theme(self) -> str:
         return self._selected_design or MODERN_THEME_DARK
 

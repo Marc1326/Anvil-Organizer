@@ -1,6 +1,6 @@
-"""Sortierpfeil im modernen Design direkt neben dem Spaltentitel.
+"""Sortierpfeil direkt neben dem Spaltentitel.
 
-Modern haben die Spaltenköpfe keine Trennlinien. Am rechten Spaltenrand
+Die Spaltenköpfe haben keine Trennlinien. Am rechten Spaltenrand
 stand der Pfeil näher am Titel der Nachbarspalte als am eigenen.
 """
 
@@ -31,7 +31,7 @@ def header_title_font(header: QHeaderView) -> QFont:
 
 
 def title_arrow_width(text_width: int, alignment) -> int:
-    """Kleinste Spaltenbreite, in der Titel und Pfeil modern nebeneinander passen."""
+    """Kleinste Spaltenbreite, in der Titel und Pfeil nebeneinander passen."""
     if alignment & Qt.AlignmentFlag.AlignHCenter:
         # Der Titel bleibt mittig, rechts daneben braucht der Pfeil Platz
         return text_width + 2 * (_GAP + _ARROW + _MARGIN)
@@ -50,7 +50,7 @@ def _arrow_left(rect: QRect, text_width: int, alignment) -> int:
 
 
 class HeaderArrowStyle(QProxyStyle):
-    """Setzt den Sortierpfeil modern neben den Titel statt an den Spaltenrand."""
+    """Setzt den Sortierpfeil neben den Titel statt an den Spaltenrand."""
 
     def subElementRect(self, element, option, widget=None):
         if (element == QStyle.SubElement.SE_HeaderArrow

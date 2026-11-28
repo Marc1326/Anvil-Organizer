@@ -112,7 +112,6 @@ class InstanceManager:
         portable: bool = False,
         local_inis: bool = False,
         local_saves: bool = False,
-        auto_archive: bool = False,
         mods_path: str | None = None,
         downloads_path: str | None = None,
         overwrite_path: str | None = None,
@@ -162,7 +161,6 @@ class InstanceManager:
             portable=portable,
             local_inis=local_inis,
             local_saves=local_saves,
-            auto_archive=auto_archive,
             mods_path=mods_path,
             downloads_path=downloads_path,
             overwrite_path=overwrite_path,
@@ -548,7 +546,6 @@ class InstanceManager:
         portable: bool = False,
         local_inis: bool = False,
         local_saves: bool = False,
-        auto_archive: bool = False,
         mods_path: str | None = None,
         downloads_path: str | None = None,
         overwrite_path: str | None = None,
@@ -568,7 +565,6 @@ class InstanceManager:
         s.setValue("portable", portable)
         s.setValue("local_inis", local_inis)
         s.setValue("local_saves", local_saves)
-        s.setValue("auto_archive", auto_archive)
         s.endGroup()
 
         s.beginGroup("Paths")

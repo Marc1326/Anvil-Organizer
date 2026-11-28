@@ -1,4 +1,4 @@
-"""Instanz-Dropdown in der Menüleiste (nur modernes Design).
+"""Instanz-Dropdown in der Menüleiste.
 
 Zeigt die aktive Instanz (Cover-Chip, Name, Store · Profil) und öffnet
 per Klick eine Liste aller Instanzen. Die Auswahl ruft ausschließlich

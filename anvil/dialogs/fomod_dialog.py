@@ -202,7 +202,7 @@ class FomodDialog(QDialog):
         self._update_buttons()
 
     def exec(self):  # noqa: A003
-        """Modern: Hauptfenster abdunkeln, solange der Dialog offen ist."""
+        """Hauptfenster abdunkeln, solange der Dialog offen ist."""
         if self.parent() is not None:
             from anvil.widgets.modal_backdrop import ModalBackdrop
             backdrop = ModalBackdrop(self.parent().window())

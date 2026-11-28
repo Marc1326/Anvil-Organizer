@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Änderungen
+- **Es gibt nur noch die Designs „Anvil Dunkel" und „Anvil Hell".** Die neun alten Themes (Dracula, Nord, Cyberpunk, Paper Dark …) sind entfernt, ebenso eigene .qss-Dateien und der Farbeditor dafür. Wer ein altes Theme benutzt hat, sieht nach dem Update „Anvil Dunkel". Akzentfarbe und Zeilenhöhe lassen sich weiter einstellen. Im Ordner-Menü der Werkzeugleiste fehlt deshalb auch „Anvil-Styles-Ordner öffnen".
+- „Nach Updates suchen" steht jetzt im Hilfe-Menü (nur bei einer Installation aus dem Git-Repository).
+- Ausgegraute Platzhalter in Menüs, Kontextmenü und Einstellungen, die nie funktioniert haben, sind entfernt. Der Spenden-Knopf ist vorerst weg.
+- Im Instanz-Assistenten fehlt das Häkchen „Automatische Archiv-Invalidierung" — es tat nichts.
+- Im Tab „Textdateien" der Mod-Details stehen keine Platzhalter-Dateien mehr, wenn eine Mod keine Textdateien hat.
+
+### Fixes
+- **Eine Sicherung bringt die Ladereihenfolge wieder zurück.** Bisher fehlten die echte Reihenfolge und welche Mods an waren. Jetzt sind Reihenfolge und Aktiv-Status aller Profile enthalten. Später installierte Mods behalten beim Wiederherstellen Platz und Zustand.
+- Frameworks- und Presets-Bereich gingen beim Aufklappen leer auf. Jetzt sind sie aufgeklappt auch sichtbar.
+- Beim Spielstart über Steam mit Proton-Shim stand statt des Hinweises nur ein interner Schlüssel im Fenster. Jetzt steht dort, welche Startoption in Steam einzutragen ist.
+
 ## [1.9.0] — 2026-10-04
 
 ### Neu

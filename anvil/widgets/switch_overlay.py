@@ -1,4 +1,4 @@
-"""Vollflächen-Overlay beim Instanzwechsel (nur modernes Design).
+"""Vollflächen-Overlay beim Instanzwechsel.
 
 Legt sich über das MainWindow, zeigt Spinner + Phasentext
 („… wird geschlossen" → „… wird geöffnet") und verschwindet wieder.

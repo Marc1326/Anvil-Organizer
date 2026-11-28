@@ -12,7 +12,7 @@ _ICONS_DIR = get_anvil_base() / "styles" / "icons"
 
 
 def _icon(name: str) -> QIcon:
-    # Modern werden die monochromen Icons auf die Theme-Textfarbe gefärbt —
+    # Die monochromen Icons werden auf die Theme-Textfarbe gefärbt —
     # sonst sind sie im Hell-Modus unsichtbar (Icon-Ansicht).
     from anvil.styles.dark_theme import themed_icon
     return themed_icon(_ICONS_DIR / name)

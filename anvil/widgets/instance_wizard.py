@@ -459,14 +459,6 @@ class CreateInstanceWizard(QDialog):
         saves_desc.setWordWrap(True)
         layout.addWidget(saves_desc)
 
-        self._auto_archive_cb = QCheckBox(tr("wizard.auto_archive"))
-        layout.addWidget(self._auto_archive_cb)
-
-        archive_desc = QLabel(tr("wizard.auto_archive_desc"))
-        archive_desc.setStyleSheet("color: #808080; margin-left: 24px;")
-        archive_desc.setWordWrap(True)
-        layout.addWidget(archive_desc)
-
         layout.addStretch()
         self._stack.addWidget(page)
 
@@ -689,7 +681,6 @@ class CreateInstanceWizard(QDialog):
         is_portable = self._type_portable.isChecked()
         local_inis = self._local_inis_cb.isChecked()
         local_saves = self._local_saves_cb.isChecked()
-        auto_archive = self._auto_archive_cb.isChecked()
 
         # Custom paths (only if advanced is checked)
         mods_path = None
@@ -710,7 +701,6 @@ class CreateInstanceWizard(QDialog):
                 portable=is_portable,
                 local_inis=local_inis,
                 local_saves=local_saves,
-                auto_archive=auto_archive,
                 mods_path=mods_path,
                 downloads_path=downloads_path,
                 overwrite_path=overwrite_path,

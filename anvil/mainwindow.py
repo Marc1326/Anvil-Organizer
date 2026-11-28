@@ -118,7 +118,7 @@ _PRESET_SEP_COLOR = "#ffd700"
 _NUR_BEIWERK = {".txt", ".md", ".pdf", ".url", ".nfo", ".ds_store"}
 _NUR_BEIWERK_NAMEN = {"thumbs.db", ".ds_store", "desktop.ini"}
 
-# Modern: Greiffläche zwischen Mod-Liste und Seitenleiste (sichtbar bleibt 1 px)
+# Greiffläche zwischen Mod-Liste und Seitenleiste (sichtbar bleibt 1 px)
 _MAIN_HANDLE_MODERN = 6
 
 
@@ -1429,7 +1429,7 @@ class MainWindow(QMainWindow):
         # Log: CollapsibleSectionBar restores its own state; sync menu check
         self._act_log.setChecked(not self._log_bar.collapsed)
 
-        # Modern: Filter-Panel verriegeln, Seitenleiste nur nach unten begrenzen
+        # Filter-Panel verriegeln, Seitenleiste nur nach unten begrenzen
         self._apply_splitter_locks()
 
     def _apply_splitter_locks(self) -> None:
@@ -8482,7 +8482,7 @@ class MainWindow(QMainWindow):
         val = s.value("splitter/state")
         if val:
             self._splitter.restoreState(val)
-        # Modern: Filter-Panel fest, Seitenleiste mindestens PANEL_MIN_WIDTH —
+        # Filter-Panel fest, Seitenleiste mindestens PANEL_MIN_WIDTH —
         # ein alter Stand darf keine Lücke hinterlassen
         self._apply_splitter_locks()
         if not val:

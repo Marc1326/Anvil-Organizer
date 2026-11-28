@@ -25,7 +25,6 @@ class CollapsibleSectionBar(QWidget):
     - Collapse state is persisted via QSettings.
     - When a *container* (the QSplitter pane) is provided, its maximumHeight
       is constrained so the splitter reclaims space on collapse.
-    - Optional action button on the right side via add_action_button().
     """
 
     toggled = Signal(bool)  # emitted on state change; True = expanded (not collapsed)
@@ -59,7 +58,7 @@ class CollapsibleSectionBar(QWidget):
         self._press_y: int | None = None
         self._zieht = False
 
-        # Layout: [label .................. action_button]
+        # Layout: [label ..................]
         hlayout = QHBoxLayout(self)
         hlayout.setContentsMargins(0, 0, 0, 0)
         hlayout.setSpacing(0)

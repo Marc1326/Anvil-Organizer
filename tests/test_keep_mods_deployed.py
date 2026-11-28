@@ -209,7 +209,6 @@ class SettingsSwitchLookTests(TestCase):
         self.assertIsNotNone(app)
 
         dialog = SettingsDialog.__new__(SettingsDialog)
-        dialog._modern = True
         row = SettingsDialog._setting_row(dialog, QCheckBox("Test"))
 
         # #settingRow QCheckBox::indicator is what turns the box into the

@@ -57,7 +57,7 @@ def tinted_pixmap(pix, color: str):
 _STYLES_DIR = get_anvil_base() / "styles"
 _DEFAULT_THEME = "Anvil Dunkel"
 
-# ── Moderne Themes (GUI v2) ─────────────────────────────────────────────
+# ── Anvil Dunkel / Anvil Hell (GUI v2) ──────────────────────────────────
 # Token-basierte Themes nach dem Design-Handoff (_dev/design_handoff/README.md).
 # Farbwerte stammen EXAKT aus den Token-Tabellen dort — nie aus Screenshots.
 MODERN_THEME_DARK = "Anvil Dunkel"

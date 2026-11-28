@@ -1,6 +1,6 @@
 """Schnellinstallation-Dialog mit editierbarer ComboBox.
 
-Modern (Vorlage Screen "Mod installieren"): Titelleiste mit FOMOD-Badge,
+Nach der Vorlage "Mod installieren": Titelleiste mit FOMOD-Badge,
 Archiv-Zeile, Mod-Name + Kategorie, Fußleiste Abbrechen/Installieren.
 """
 
@@ -35,7 +35,7 @@ class QuickInstallDialog(QDialog):
     """Install-Dialog mit editierbarer ComboBox für den Mod-Namen.
 
     Die ComboBox wird mit Namensvarianten befüllt. Der beste Vorschlag
-    ist vorausgewählt. Modern zusätzlich: Archiv-Info, Kategorie-Auswahl
+    ist vorausgewählt. Dazu Archiv-Info, Kategorie-Auswahl
     und FOMOD-Badge (Vorlage-Optik).
     """
 
@@ -55,8 +55,8 @@ class QuickInstallDialog(QDialog):
             variants: List of name suggestions for the combo box.
             selected: Which variant to pre-select.  Defaults to first.
             parent: Parent widget.
-            archive_name: Dateiname des Archivs (Anzeige, nur modern).
-            archive_size: Archivgröße in Bytes (Anzeige, nur modern).
+            archive_name: Dateiname des Archivs (nur Anzeige).
+            archive_size: Archivgröße in Bytes (nur Anzeige).
             fomod: True → „FOMOD erkannt"-Badge in der Titelleiste.
             categories: (id, name)-Paare für die Kategorie-Auswahl.
         """
@@ -71,7 +71,7 @@ class QuickInstallDialog(QDialog):
             variants, selected, archive_name, archive_size,
             fomod, categories or [])
 
-    # ── Modern (Vorlage) ──────────────────────────────────────────────
+    # ── Aufbau (Vorlage) ──────────────────────────────────────────────
 
     def _setup_modern(
         self, variants, selected, archive_name, archive_size,
@@ -214,7 +214,7 @@ class QuickInstallDialog(QDialog):
             completer.setCaseSensitivity(Qt.CaseSensitivity.CaseSensitive)
 
     def exec(self):  # noqa: A003
-        """Modern: Hauptfenster abdunkeln, solange der Dialog offen ist."""
+        """Hauptfenster abdunkeln, solange der Dialog offen ist."""
         if self.parent() is not None:
             from anvil.widgets.modal_backdrop import ModalBackdrop
             backdrop = ModalBackdrop(self.parent().window())

@@ -27,7 +27,7 @@ GAME_RUNNING = "running"
 GAME_STOPPED = "stopped"
 GAME_UNKNOWN = "unknown"
 
-# Modern: schmaler geht die Seitenleiste nicht (deutsche Knopftexte)
+# Schmaler geht die Seitenleiste nicht (deutsche Knopftexte)
 PANEL_MIN_WIDTH = 340
 
 # Wie lange die letzte Messung des Watchers als aktuell gilt.
@@ -451,7 +451,7 @@ class GamePanel(QWidget):
         self._apply_start_btn_mode()
         self._apply_panel_width()
 
-        # Exe-Hinweis unter dem Start-Button (nur modernes Design)
+        # Exe-Hinweis unter dem Start-Button
         self._exe_hint = QLabel("")
         self._exe_hint.setObjectName("exeHint")
         self._exe_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -650,7 +650,7 @@ class GamePanel(QWidget):
         dl_layout.addWidget(fe)
         tabs.addTab(downloads, tr("game_panel.downloads_tab"))
 
-        # Modern: Sortierpfeil neben dem Titel statt am Spaltenrand
+        # Sortierpfeil neben dem Titel statt am Spaltenrand
         apply_header_arrow_style(self._sort_headers())
 
         layout.addWidget(tabs)
