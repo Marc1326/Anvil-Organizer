@@ -37,6 +37,18 @@ from anvil.widgets._settings_dialog.load_order import _LoadOrderTabMixin
 from anvil.widgets._settings_dialog.expert import _ExpertTabMixin
 
 
+def restart_after_language_change(main_win) -> None:
+    """Derselbe Neustart wie beim Wechsel des Aufbaus: Fenster schliessen,
+    danach ersetzt anvil.main den Prozess. Ein zweiter Prozess neben dem
+    alten prallte am Einzel-Instanz-Socket ab."""
+    if main_win is not None and hasattr(main_win, "_restart_anvil"):
+        main_win._restart_anvil()
+        return
+    from anvil.core.restart import request_restart
+    request_restart()
+    QApplication.quit()
+
+
 class SettingsDialog(
     _GeneralTabMixin,
     _StyleTabMixin,
@@ -324,10 +336,7 @@ class SettingsDialog(
             msg.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             msg.setDefaultButton(QMessageBox.StandardButton.Yes)
             if msg.exec() == QMessageBox.StandardButton.Yes:
-                import sys
-                from PySide6.QtCore import QProcess
-                QProcess.startDetached(sys.executable, sys.argv)
-                QApplication.quit()
+                restart_after_language_change(main_win)
                 return
 
     def reject(self):
