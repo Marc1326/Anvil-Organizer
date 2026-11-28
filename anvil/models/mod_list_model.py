@@ -1,182 +1,52 @@
 """QAbstractItemModel für Mod-Liste."""
 
-import os
-import re
-from datetime import datetime
-from pathlib import Path
-
-from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt, QMimeData, QByteArray, QDataStream, QIODevice, QSize, Signal
+from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt, QSize, Signal
 from PySide6.QtGui import QColor, QBrush, QFont, QIcon
 
-from anvil.core.mod_entry import ModEntry
 from anvil.core.translator import tr
-from anvil.core.resource_path import get_anvil_base
 from anvil.styles.dark_theme import theme_color
+from anvil.models._mod_list_model.constants import (  # noqa: F401
+    COL_ARCHIVE_SIZE,
+    COL_CATEGORY,
+    COL_CHECK,
+    COL_CONFLICTS,
+    COL_COUNT,
+    COL_DOWNLOAD_DATE,
+    COL_INSTALLED_AT,
+    COL_MARKERS,
+    COL_NAME,
+    COL_PRIORITY,
+    COL_SIZE,
+    COL_VERSION,
+    _CONFLICT_RANK,
+    HEADERS,
+    MIME_MOD_ROWS,
+    ROLE_CONFLICT_TYPE,
+    ROLE_FOLDER_NAME,
+    ROLE_GROUP_NAME,
+    ROLE_IS_COLLAPSED,
+    ROLE_IS_DATA_OVERRIDE,
+    ROLE_IS_GROUP_HEAD,
+    ROLE_IS_SEPARATOR,
+    ROLE_SEP_COLOR,
+    ROLE_SORT_VALUE,
+    _SIZE_COLUMNS,
+)
+from anvil.models._mod_list_model.rows import (  # noqa: F401
+    _CONFLICT_ICONS,
+    _format_size,
+    _format_timestamp,
+    _get_conflict_icon,
+    _ICON_DIR,
+    mod_entry_to_row,
+    ModRow,
+    _tinted,
+    _version_key,
+)
+from anvil.models._mod_list_model.drag_drop import _DragDropMixin
 
 
-def _tinted(hex_color: str, alpha: int) -> QBrush:
-    c = QColor(hex_color)
-    c.setAlpha(alpha)
-    return QBrush(c)
-
-# Conflict icon paths (resolved once)
-_ICON_DIR = str(get_anvil_base() / "styles" / "icons" / "conflicts")
-_CONFLICT_ICONS: dict[str, QIcon] = {}
-
-
-def _get_conflict_icon(conflict_type: str) -> QIcon | None:
-    """Return cached QIcon for conflict type ('win', 'lose', 'both')."""
-    if conflict_type not in ("win", "lose", "both"):
-        return None
-    if conflict_type not in _CONFLICT_ICONS:
-        path = os.path.join(_ICON_DIR, f"conflict_{conflict_type}.svg")
-        if os.path.isfile(path):
-            _CONFLICT_ICONS[conflict_type] = QIcon(path)
-        else:
-            return None
-    return _CONFLICT_ICONS.get(conflict_type)
-
-
-COL_CHECK, COL_NAME, COL_CONFLICTS, COL_MARKERS, COL_CATEGORY, COL_VERSION, COL_PRIORITY = range(7)
-# Zusatzspalten haengen hinten an, damit die Nummern oben stabil bleiben.
-COL_INSTALLED_AT, COL_SIZE, COL_DOWNLOAD_DATE, COL_ARCHIVE_SIZE = range(7, 11)
-COL_COUNT = 11
-HEADERS = ["", "Mod Name", "Konflikte", "Markierungen", "Kategorie", "Version", "Priorität",
-           "Installiert am", "Größe", "Download-Datum", "Archivgröße"]
-MIME_MOD_ROWS = "application/x-anvil-mod-rows"
-
-# Custom roles
-ROLE_IS_SEPARATOR = Qt.ItemDataRole.UserRole + 1
-ROLE_FOLDER_NAME = Qt.ItemDataRole.UserRole + 2
-ROLE_IS_COLLAPSED = Qt.ItemDataRole.UserRole + 3  # Whether separator is collapsed (set by view)
-ROLE_SEP_COLOR = Qt.ItemDataRole.UserRole + 4     # Separator color string (hex, e.g. "#FF0000")
-ROLE_IS_DATA_OVERRIDE = Qt.ItemDataRole.UserRole + 5  # True for BG3 data-override mods (always active)
-ROLE_GROUP_NAME = Qt.ItemDataRole.UserRole + 6    # Group name this mod belongs to (str)
-ROLE_IS_GROUP_HEAD = Qt.ItemDataRole.UserRole + 7 # True if mod is the first member of its group
-ROLE_CONFLICT_TYPE = Qt.ItemDataRole.UserRole + 8 # 'win' | 'lose' | 'both' | '' (für Badge-Delegate)
-ROLE_SORT_VALUE = Qt.ItemDataRole.UserRole + 9    # (hat_wert, wert) wie sort_value()
-
-_CONFLICT_RANK = {"win": 0, "both": 1, "lose": 2}
-_SIZE_COLUMNS = (COL_SIZE, COL_ARCHIVE_SIZE)
-
-
-def _format_size(size_bytes: int) -> str:
-    if size_bytes < 1024:
-        return f"{size_bytes} B"
-    if size_bytes < 1024 * 1024:
-        return f"{size_bytes / 1024:.2f} KB"
-    if size_bytes < 1024 * 1024 * 1024:
-        return f"{size_bytes / (1024 * 1024):.2f} MB"
-    return f"{size_bytes / (1024 * 1024 * 1024):.2f} GB"
-
-
-def _format_timestamp(ts: float) -> str:
-    try:
-        return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M")
-    except (OverflowError, OSError, ValueError):
-        return ""
-
-
-def _version_key(version: str) -> tuple:
-    """Natuerliche Reihenfolge: 1.9 vor 1.10, "v1.6" wie "1.6"."""
-    teile = re.split(r"(\d+)", re.sub(r"^v(?=\d)", "", version.strip().casefold()))
-    return tuple(
-        (0, int(teil)) if i % 2 else (1, teil)
-        for i, teil in enumerate(teile) if teil
-    )
-
-
-class ModRow:
-    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key")
-
-    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key=""):
-        self.enabled = enabled
-        self.name = name
-        self.conflicts = conflicts
-        self.markers = markers
-        self.category = category
-        self.version = version
-        self.priority = priority
-        self.is_framework = is_framework
-        self.is_error = is_error
-        self.is_separator = is_separator
-        self.is_data_override = is_data_override
-        self.folder_name = folder_name
-        self.color = color
-        self.file_count = file_count
-        self.child_count = child_count
-        self.group_name = group_name
-        self.is_group_head = is_group_head
-        self.deploy_path = deploy_path
-        self.is_foreign = is_foreign
-        self.has_stray_preset = has_stray_preset
-        self.keep_file_names = keep_file_names
-        self.install_ts = install_ts
-        self.total_size = total_size
-        self.archive_key = archive_key
-
-
-def mod_entry_to_row(entry: ModEntry, conflict_data: dict | None = None, group_manager=None) -> ModRow:
-    """Convert a ModEntry (data layer) to a ModRow (view layer).
-
-    Args:
-        entry: The mod entry from the data layer.
-        conflict_data: Optional dict mapping mod folder names to conflict
-            info dicts with keys: type, wins, losses, win_mods, lose_mods.
-        group_manager: Optional GroupManager for resolving group membership.
-    """
-    conflicts = ""
-    if conflict_data and entry.name in conflict_data:
-        conflicts = conflict_data[entry.name]
-
-    group_name = ""
-    is_group_head = False
-    if group_manager is not None:
-        group_name = group_manager.get_group_for_mod(entry.name)
-        if group_name:
-            is_group_head = group_manager.is_group_head(entry.name)
-
-    keep_names = getattr(entry, "keep_file_names", False)
-    # Einmal beim Zeilenbau umrechnen -- data() und das Sortieren sollen
-    # keinen Text parsen.
-    install_ts = 0.0
-    if getattr(entry, "install_date", ""):
-        try:
-            install_ts = datetime.fromisoformat(entry.install_date).timestamp()
-        except (ValueError, OverflowError, OSError):
-            install_ts = 0.0
-    archive_file = getattr(entry, "installation_file", "") or ""
-    archive_key = Path(archive_file.replace("\\", "/")).name.casefold() if archive_file else ""
-    return ModRow(
-        enabled=entry.enabled,
-        name=entry.display_name or entry.name,
-        conflicts=conflicts,
-        # Kein uebersetzter Text -- ein Zeichen, das in jeder Sprache
-        # gleich aussieht.
-        markers="≡" if keep_names else "",
-        category=entry.category,
-        version=entry.version,
-        priority=entry.priority,
-        is_framework=entry.is_direct_install,
-        is_error=False,
-        is_separator=entry.is_separator,
-        is_data_override=getattr(entry, "is_data_override", False),
-        folder_name=entry.name,
-        color=entry.color,
-        file_count=getattr(entry, "file_count", 0),
-        group_name=group_name,
-        is_group_head=is_group_head,
-        deploy_path=getattr(entry, "deploy_path", ""),
-        is_foreign=getattr(entry, "is_foreign", False),
-        has_stray_preset=getattr(entry, "has_stray_preset", False),
-        keep_file_names=keep_names,
-        install_ts=install_ts,
-        total_size=getattr(entry, "total_size", 0) or 0,
-        archive_key=archive_key,
-    )
-
-
-class ModListModel(QAbstractItemModel):
+class ModListModel(_DragDropMixin, QAbstractItemModel):
     mod_toggled = Signal(int, bool)   # (source_row, enabled)
     mods_reordered = Signal()         # after drag & drop
 
@@ -584,289 +454,6 @@ class ModListModel(QAbstractItemModel):
         if index.column() == COL_CHECK and not r.is_separator:
             f |= Qt.ItemFlag.ItemIsUserCheckable
         return f
-
-    def supportedDropActions(self):
-        return Qt.DropAction.MoveAction | Qt.DropAction.CopyAction
-
-    def supportedDragActions(self):
-        return Qt.DropAction.MoveAction
-
-    def mimeTypes(self):
-        return [MIME_MOD_ROWS, "text/uri-list"]
-
-    def mimeData(self, indexes):
-        """Beim Drag: Mod-Indices serialisieren."""
-        mime = QMimeData()
-        rows = sorted(set(idx.row() for idx in indexes if idx.isValid()))
-        data = QByteArray()
-        stream = QDataStream(data, QIODevice.OpenModeFlag.WriteOnly)
-        for row in rows:
-            stream.writeInt32(row)
-        mime.setData(MIME_MOD_ROWS, data)
-        return mime
-
-    def canDropMimeData(self, data, action, row, column, parent):
-        if data.hasFormat(MIME_MOD_ROWS):
-            return True
-        if data.hasUrls():
-            from anvil.core.mod_installer import is_installable_archive
-            return any(
-                is_installable_archive(url.toLocalFile())
-                for url in data.urls() if url.isLocalFile()
-            )
-        return False
-
-    def dropMimeData(self, data, action, row, column, parent):
-        """Beim Drop: Zeile verschieben mit beginMoveRows/endMoveRows.
-
-        Wenn ein Separator verschoben wird, werden Separator + child_count
-        Mods als Block mitgenommen.
-        """
-        if action == Qt.DropAction.IgnoreAction:
-            return True
-        if not data.hasFormat(MIME_MOD_ROWS):
-            return False  # URL-Drops werden von _DropTreeView.dropEvent() behandelt
-
-        # Source-Rows dekodieren
-        raw = data.data(MIME_MOD_ROWS)
-        stream = QDataStream(raw, QIODevice.OpenModeFlag.ReadOnly)
-        source_rows = []
-        while not stream.atEnd():
-            source_rows.append(stream.readInt32())
-        if not source_rows:
-            return False
-
-        # Ziel-Position bestimmen
-        if row >= 0:
-            target = row
-        elif parent.isValid():
-            target = parent.row()
-        else:
-            target = self.rowCount()
-
-        if len(source_rows) == 1:
-            source_row = source_rows[0]
-            if self._rows[source_row].is_separator:
-                return self._move_separator_block(source_row, target)
-            # Group-head: move entire group block
-            if self._rows[source_row].is_group_head and self._rows[source_row].group_name:
-                return self._move_group_block(source_row, target)
-            # Single mod move — update child_counts of affected separators
-            source_sep = self._find_parent_separator(source_row)
-            result = self._move_single_row(source_row, target)
-            if result:
-                # Determine new position of the moved mod
-                new_pos = (target - 1) if source_row < target else target
-                target_sep = self._find_parent_separator(new_pos)
-                # Adjust child counts (skip if same separator)
-                if source_sep != target_sep:
-                    if source_sep:
-                        self._adjust_child_count(source_sep, -1)
-                    if target_sep:
-                        self._adjust_child_count(target_sep, +1)
-            return result
-        else:
-            # Mehrfachauswahl: Separatoren herausfiltern, nur Mods verschieben
-            mod_rows = [r for r in source_rows if not self._rows[r].is_separator]
-            if not mod_rows:
-                return False
-            # Track source separators before move
-            source_sep_counts: dict[str, int] = {}
-            for r in mod_rows:
-                src = self._find_parent_separator(r)
-                if src:
-                    source_sep_counts[src] = source_sep_counts.get(src, 0) + 1
-            result = self._move_multiple_rows(mod_rows, target)
-            if result:
-                # Find target separator at landing position
-                adjusted = target
-                for r in sorted(mod_rows):
-                    if r < target:
-                        adjusted -= 1
-                target_sep = self._find_parent_separator(adjusted)
-                # Adjust child counts
-                for sep_folder, count in source_sep_counts.items():
-                    if sep_folder != (target_sep or ""):
-                        self._adjust_child_count(sep_folder, -count)
-                if target_sep:
-                    gain = len(mod_rows) - source_sep_counts.get(target_sep, 0)
-                    if gain > 0:
-                        self._adjust_child_count(target_sep, gain)
-            return result
-
-    def _find_parent_separator(self, row: int) -> str | None:
-        """Find the folder_name of the separator that owns this row, or None if free zone."""
-        for i in range(row - 1, -1, -1):
-            if self._rows[i].is_separator:
-                # Check if row is within this separator's child_count range
-                if row <= i + self._rows[i].child_count:
-                    return self._rows[i].folder_name
-                return None  # After separator's children = free zone
-        return None
-
-    def _adjust_child_count(self, sep_folder: str, delta: int) -> None:
-        """Adjust child_count of a separator by folder_name."""
-        for r in self._rows:
-            if r.is_separator and r.folder_name == sep_folder:
-                r.child_count = max(0, r.child_count + delta)
-                return
-
-    def _move_single_row(self, source_row: int, target: int) -> bool:
-        """Verschiebt eine einzelne Zeile."""
-        p = QModelIndex()
-        if source_row < target:
-            if not self.beginMoveRows(p, source_row, source_row, p, target):
-                return False
-            row_data = self._rows.pop(source_row)
-            self._rows.insert(target - 1, row_data)
-        else:
-            if not self.beginMoveRows(p, source_row, source_row, p, target):
-                return False
-            row_data = self._rows.pop(source_row)
-            self._rows.insert(target, row_data)
-        self.endMoveRows()
-        self._update_priorities()
-        return True
-
-    def _move_multiple_rows(self, source_rows: list[int], target: int) -> bool:
-        """Verschiebt mehrere nicht-zusammenhängende Zeilen an die Zielposition.
-
-        Die relative Reihenfolge der selektierten Mods bleibt erhalten.
-        Separatoren müssen vorher herausgefiltert worden sein.
-        """
-        if not source_rows:
-            return False
-
-        sorted_rows = sorted(source_rows)
-
-        # Extrahiere die ModRows in Originalreihenfolge
-        extracted = [self._rows[r] for r in sorted_rows]
-
-        self.layoutAboutToBeChanged.emit()
-
-        # Von hinten nach vorne entfernen damit Indizes stabil bleiben
-        for r in reversed(sorted_rows):
-            del self._rows[r]
-
-        # Target-Position anpassen: für jeden entfernten Row < target, eins abziehen
-        adjusted_target = target
-        for r in sorted_rows:
-            if r < target:
-                adjusted_target -= 1
-
-        # An angepasster Position einfügen (Originalreihenfolge)
-        for i, row_data in enumerate(extracted):
-            self._rows.insert(adjusted_target + i, row_data)
-
-        self.layoutChanged.emit()
-        self._update_priorities()
-        return True
-
-    def _move_separator_block(self, source_row: int, target: int) -> bool:
-        """Verschiebt einen Separator mit seinen child_count Mods als Block.
-
-        Der Block umfasst den Separator und genau child_count Mods danach.
-        """
-        children = self._get_separator_children(source_row)
-        end_row = (children[-1] + 1) if children else (source_row + 1)
-        block_size = end_row - source_row
-
-        # Keine Verschiebung nötig wenn Block bereits an Zielposition
-        if target >= source_row and target <= end_row:
-            return False
-
-        p = QModelIndex()
-
-        # Block extrahieren
-        block = self._rows[source_row:end_row]
-
-        if source_row < target:
-            # Nach UNTEN verschieben
-            # Zielposition korrigieren: Nach Entfernen des Blocks verschiebt sich alles
-            adjusted_target = target - block_size
-
-            # beginMoveRows für den gesamten Block
-            if not self.beginMoveRows(p, source_row, end_row - 1, p, target):
-                return False
-
-            # Block entfernen und an neuer Position einfügen
-            del self._rows[source_row:end_row]
-            for i, row_data in enumerate(block):
-                self._rows.insert(adjusted_target + i, row_data)
-        else:
-            # Nach OBEN verschieben
-            if not self.beginMoveRows(p, source_row, end_row - 1, p, target):
-                return False
-
-            # Block entfernen und an neuer Position einfügen
-            del self._rows[source_row:end_row]
-            for i, row_data in enumerate(block):
-                self._rows.insert(target + i, row_data)
-
-        self.endMoveRows()
-        self._update_priorities()
-        return True
-
-    def _get_group_member_rows(self, group_name: str) -> list[int]:
-        """Return sorted list of source row indices for all members of *group_name*."""
-        rows = []
-        for i, r in enumerate(self._rows):
-            if r.group_name == group_name:
-                rows.append(i)
-        return rows
-
-    def _move_group_block(self, source_row: int, target: int) -> bool:
-        """Move a group-head with all group members as a block."""
-        group_name = self._rows[source_row].group_name
-        if not group_name:
-            return self._move_single_row(source_row, target)
-
-        member_rows = self._get_group_member_rows(group_name)
-        if not member_rows:
-            return self._move_single_row(source_row, target)
-
-        first_row = member_rows[0]
-        last_row = member_rows[-1]
-        block_size = last_row - first_row + 1
-
-        if block_size != len(member_rows):
-            return self._move_multiple_rows(member_rows, target)
-
-        if target >= first_row and target <= last_row + 1:
-            return False
-
-        p = QModelIndex()
-        block = self._rows[first_row:last_row + 1]
-
-        if first_row < target:
-            adjusted_target = target - block_size
-            if not self.beginMoveRows(p, first_row, last_row, p, target):
-                return False
-            del self._rows[first_row:last_row + 1]
-            for i, row_data in enumerate(block):
-                self._rows.insert(adjusted_target + i, row_data)
-        else:
-            if not self.beginMoveRows(p, first_row, last_row, p, target):
-                return False
-            del self._rows[first_row:last_row + 1]
-            for i, row_data in enumerate(block):
-                self._rows.insert(target + i, row_data)
-
-        self.endMoveRows()
-        self._update_priorities()
-        return True
-
-    def _update_priorities(self) -> None:
-        """Prioritäten neu durchnummerieren und Signal emittieren."""
-        for i, mod in enumerate(self._rows):
-            mod.priority = i
-        self.dataChanged.emit(
-            self.index(0, COL_PRIORITY),
-            self.index(len(self._rows) - 1, COL_PRIORITY),
-            [Qt.ItemDataRole.DisplayRole],
-        )
-        self._drop_in_progress = True
-        self.mods_reordered.emit()
 
     def removeRows(self, row, count, parent=QModelIndex()):
         """No-Op nach DnD — beginMoveRows hat die Zeile bereits verschoben.
