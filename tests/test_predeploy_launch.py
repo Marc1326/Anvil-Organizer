@@ -459,7 +459,7 @@ class PredeployLaunchTests(unittest.TestCase):
         panel._do_launch = mock.Mock()
 
         with mock.patch(
-            "anvil.widgets.game_panel.QMessageBox.warning"
+            "anvil.widgets._game_panel.launch.QMessageBox.warning"
         ) as warning:
             panel._on_start_clicked()
 
@@ -815,10 +815,10 @@ class SandboxedProcessLookupTests(unittest.TestCase):
         )
 
         with mock.patch(
-            "anvil.widgets.game_panel.QMessageBox.question",
+            "anvil.widgets._game_panel.launch.QMessageBox.question",
             return_value=mock.sentinel.no,
         ), mock.patch(
-            "anvil.widgets.game_panel.QMessageBox.StandardButton"
+            "anvil.widgets._game_panel.launch.QMessageBox.StandardButton"
         ) as buttons:
             buttons.Yes = mock.sentinel.yes
             GamePanel._on_start_clicked(panel)
@@ -1107,10 +1107,10 @@ class SandboxedProcessLookupTests(unittest.TestCase):
         )
 
         with mock.patch(
-            "anvil.widgets.game_panel.QMessageBox.question",
+            "anvil.widgets._game_panel.launch.QMessageBox.question",
             return_value=mock.sentinel.no,
         ) as question, mock.patch(
-            "anvil.widgets.game_panel.QMessageBox.StandardButton"
+            "anvil.widgets._game_panel.launch.QMessageBox.StandardButton"
         ) as buttons:
             buttons.Yes = mock.sentinel.yes
             allowed = panel.confirm_start_while_running()

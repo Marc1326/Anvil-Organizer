@@ -13,7 +13,7 @@ from pathlib import Path
 from anvil.core.mod_deployer import ModDeployer
 from anvil.core.mod_list_io import write_active_mods, write_global_modlist
 
-PANEL = Path("anvil/widgets/game_panel.py").read_text(encoding="utf-8")
+PANEL = Path("anvil/widgets/_game_panel/deploy.py").read_text(encoding="utf-8")
 
 
 # ── Verkabelung ──────────────────────────────────────────────────────

@@ -173,7 +173,7 @@ class GhostReconBreakpointPluginTests(unittest.TestCase):
             ),
         )
 
-        with mock.patch("anvil.widgets.game_panel.QMessageBox.warning") as warning:
+        with mock.patch("anvil.widgets._game_panel.launch.QMessageBox.warning") as warning:
             GamePanel._on_start_clicked(panel)
 
         self.assertEqual(launched, [])

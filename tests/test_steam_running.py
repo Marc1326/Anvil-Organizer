@@ -52,7 +52,7 @@ class EnsureSteamRunningTests(TestCase):
     def test_ein_laufendes_steam_fragt_nichts(self) -> None:
         with mock.patch("anvil.stores.steam_utils.is_steam_running",
                         return_value=True), \
-             mock.patch("anvil.widgets.game_panel.QMessageBox") as box:
+             mock.patch("anvil.widgets._game_panel.launch.QMessageBox") as box:
             result = GamePanel._ensure_steam_running(self._panel(), "/usr/bin/steam")
 
         self.assertTrue(result)
@@ -63,9 +63,9 @@ class EnsureSteamRunningTests(TestCase):
         panel._warte_auf_steam = lambda: warten
         with mock.patch("anvil.stores.steam_utils.is_steam_running",
                         return_value=False), \
-             mock.patch("anvil.widgets.game_panel.QMessageBox") as box, \
+             mock.patch("anvil.widgets._game_panel.launch.QMessageBox") as box, \
              mock.patch("anvil.core.subprocess_env.host_popen", popen), \
-             mock.patch("anvil.widgets.game_panel.clean_subprocess_env",
+             mock.patch("anvil.widgets._game_panel.launch.clean_subprocess_env",
                         return_value={}):
             ergebnis = GamePanel._ensure_steam_running(panel, "/usr/bin/steam")
             return ergebnis, box
