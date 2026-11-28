@@ -16,6 +16,7 @@ AnvilOrganizer.AppDir/
 # IDE
 .idea/
 .vscode/
+.hermes/
 *.swp
 
 # Development files (not for release)

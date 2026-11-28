@@ -48,7 +48,6 @@ anvil = [
     "styles/modern/**/*.svg",
     "styles/icons/**/*.svg",
     "styles/icons/**/*.png",
-    "styles/icons/**/*.zip",
     "resources/*.png",
     "resources/*.svg",
     "assets/icons/**/*.png",
