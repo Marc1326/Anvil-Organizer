@@ -29,8 +29,6 @@ def app():
 @pytest.fixture
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
-    import anvil.styles.dark_theme as dark_theme
-    monkeypatch.setattr(dark_theme, "_current_palette", {})
     return tmp_path
 
 

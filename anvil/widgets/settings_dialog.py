@@ -44,10 +44,8 @@ from PySide6.QtCore import Qt, QSettings, QTimer, QSize
 
 from anvil.plugins.plugin_loader import PluginLoader, ensure_user_plugin_dir
 from anvil.styles.dark_theme import (
-    list_themes, get_styles_dir, default_theme,
-    apply_theme, default_palette, load_overrides, save_overrides, COLOR_ROLES,
-    is_modern_theme, style_prefs, MODERN_THEME_DARK, MODERN_THEME_LIGHT,
-    MODERN_ACCENTS, theme_color,
+    default_theme, apply_theme, is_modern_theme, style_prefs,
+    MODERN_THEME_DARK, MODERN_THEME_LIGHT, MODERN_ACCENTS,
 )
 from anvil.core.base_dir import anvil_base_paths
 from anvil.core.instance_paths import resolve_instance_paths
@@ -90,58 +88,45 @@ class SettingsDialog(QDialog):
         self._on_storage_migration = on_storage_migration
         self._on_locate_storage = on_locate_storage
         self.setWindowTitle(tr("dialog.settings_title"))
-        # Modern: feste Vorlage-Größe, rahmenlos mit eigener Titelleiste,
+        # Feste Vorlage-Größe, rahmenlos mit eigener Titelleiste,
         # Radius 12 + 1px-Rahmen (Fensterecken transparent)
-        self._modern = bool(theme_color("panel2", ""))
         self._backdrop = None
-        if self._modern:
-            self.setObjectName("settingsDlg")
-            self.setFixedSize(1240, 760)
-            self.setWindowFlags(
-                Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
-        else:
-            self.setMinimumSize(1100, 700)
-            self.resize(1240, 760)
+        self.setObjectName("settingsDlg")
+        self.setFixedSize(1240, 760)
+        self.setWindowFlags(
+            Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
 
-        if self._modern:
-            outer = QVBoxLayout(self)
-            outer.setSpacing(0)
-            outer.setContentsMargins(0, 0, 0, 0)
-            frame = QWidget()
-            frame.setObjectName("modalFrame")
-            frame.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-            outer.addWidget(frame)
-            layout = QVBoxLayout(frame)
-        else:
-            layout = QVBoxLayout(self)
-        if self._modern:
-            layout.setSpacing(0)
-            layout.setContentsMargins(1, 1, 1, 1)
-            title_bar = QWidget()
-            title_bar.setObjectName("instTitleBar")
-            title_bar.setAttribute(
-                Qt.WidgetAttribute.WA_StyledBackground, True)
-            title_bar.setFixedHeight(52)
-            tb = QHBoxLayout(title_bar)
-            tb.setContentsMargins(16, 0, 16, 0)
-            t_lbl = QLabel(tr("dialog.settings_title"))
-            t_lbl.setObjectName("instTitleLabel")
-            tb.addWidget(t_lbl)
-            tb.addStretch()
-            x_btn = QPushButton("✕")
-            x_btn.setObjectName("instCloseBtn")
-            x_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            x_btn.clicked.connect(self.reject)
-            tb.addWidget(x_btn)
-            layout.addWidget(title_bar)
-        else:
-            layout.setSpacing(10)
-            layout.setContentsMargins(12, 12, 12, 12)
+        outer = QVBoxLayout(self)
+        outer.setSpacing(0)
+        outer.setContentsMargins(0, 0, 0, 0)
+        frame = QWidget()
+        frame.setObjectName("modalFrame")
+        frame.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        outer.addWidget(frame)
+        layout = QVBoxLayout(frame)
+        layout.setSpacing(0)
+        layout.setContentsMargins(1, 1, 1, 1)
+        title_bar = QWidget()
+        title_bar.setObjectName("instTitleBar")
+        title_bar.setAttribute(
+            Qt.WidgetAttribute.WA_StyledBackground, True)
+        title_bar.setFixedHeight(52)
+        tb = QHBoxLayout(title_bar)
+        tb.setContentsMargins(16, 0, 16, 0)
+        t_lbl = QLabel(tr("dialog.settings_title"))
+        t_lbl.setObjectName("instTitleLabel")
+        tb.addWidget(t_lbl)
+        tb.addStretch()
+        x_btn = QPushButton("✕")
+        x_btn.setObjectName("instCloseBtn")
+        x_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        x_btn.clicked.connect(self.reject)
+        tb.addWidget(x_btn)
+        layout.addWidget(title_bar)
 
         settings = self._settings()
         self._tabs = QTabWidget()
-        if self._modern:
-            self._tabs.setObjectName("settingsTabs")
+        self._tabs.setObjectName("settingsTabs")
 
         # Load instance data (used by multiple tabs)
         self._idata = {}
@@ -195,14 +180,6 @@ class SettingsDialog(QDialog):
         # Gruppe Download Liste
         dl_grp = QGroupBox(tr("settings.download_list"))
         dl_layout = QVBoxLayout(dl_grp)
-        self._cb_show_meta = QCheckBox(tr("settings.show_meta_info"))
-        self._cb_show_meta.setChecked(
-            settings.value("Interface/show_meta_info", False, type=bool))
-        dl_layout.addWidget(self._setting_row(self._cb_show_meta))
-        self._cb_compact_list = QCheckBox(tr("settings.compact_list"))
-        self._cb_compact_list.setChecked(
-            settings.value("Interface/compact_list", False, type=bool))
-        dl_layout.addWidget(self._setting_row(self._cb_compact_list))
         self._cb_hide_downloads = QCheckBox(tr("settings.hide_downloads_after_install"))
         self._cb_hide_downloads.setChecked(
             settings.value("Interface/hide_downloads_after_install", False, type=bool))
@@ -295,7 +272,6 @@ class SettingsDialog(QDialog):
 
         saved_theme = settings.value("style/theme", default_theme())
         saved_accent, saved_density = style_prefs(settings)
-        self._modern_active = is_modern_theme(saved_theme)
         self._previous_theme = saved_theme
         self._previous_accent = saved_accent
         self._previous_density = saved_density
@@ -305,7 +281,7 @@ class SettingsDialog(QDialog):
         # ableiten: checkbare Buttons togglen sich beim Klick selbst, bevor
         # der Handler läuft, und verfälschen jede Vorher/Nachher-Prüfung.
         self._selected_design = (
-            saved_theme if self._modern_active else MODERN_THEME_DARK)
+            saved_theme if is_modern_theme(saved_theme) else MODERN_THEME_DARK)
 
         # ── Design (Anvil Dunkel/Hell, Akzentfarbe, Zeilendichte) ────
         design_grp = QGroupBox(tr("settings.design"))
@@ -313,29 +289,23 @@ class SettingsDialog(QDialog):
 
         variant_row = QHBoxLayout()
         variant_row.setSpacing(10)
-        if self._modern:
-            # Vorlage: Preview-Karten (Skeleton-Miniatur, Label darunter)
-            self._btn_design_dark = QToolButton()
-            self._btn_design_dark.setText(tr("settings.design_dark"))
-            self._btn_design_light = QToolButton()
-            self._btn_design_light.setText(tr("settings.design_light"))
-            for btn, dark in ((self._btn_design_dark, True),
-                              (self._btn_design_light, False)):
-                btn.setObjectName("designCard")
-                btn.setToolButtonStyle(
-                    Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-                btn.setIcon(QIcon(_design_preview_pixmap(dark)))
-                btn.setIconSize(QSize(222, 67))
-                btn.setFixedSize(252, 126)
-                btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        else:
-            self._btn_design_dark = QPushButton(tr("settings.design_dark"))
-            self._btn_design_light = QPushButton(tr("settings.design_light"))
+        # Vorlage: Preview-Karten (Skeleton-Miniatur, Label darunter)
+        self._btn_design_dark = QToolButton()
+        self._btn_design_dark.setText(tr("settings.design_dark"))
+        self._btn_design_light = QToolButton()
+        self._btn_design_light.setText(tr("settings.design_light"))
+        for btn, dark in ((self._btn_design_dark, True),
+                          (self._btn_design_light, False)):
+            btn.setObjectName("designCard")
+            btn.setToolButtonStyle(
+                Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+            btn.setIcon(QIcon(_design_preview_pixmap(dark)))
+            btn.setIconSize(QSize(222, 67))
+            btn.setFixedSize(252, 126)
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
         for btn, name in ((self._btn_design_dark, MODERN_THEME_DARK),
                           (self._btn_design_light, MODERN_THEME_LIGHT)):
             btn.setCheckable(True)
-            if not self._modern:
-                btn.setMinimumSize(120, 36)
             btn.clicked.connect(
                 lambda checked=False, n=name: self._on_design_clicked(n))
             variant_row.addWidget(btn)
@@ -344,13 +314,10 @@ class SettingsDialog(QDialog):
 
         accent_row = QHBoxLayout()
         accent_row.setSpacing(10)
-        if self._modern:
-            hdr = QLabel(tr("settings.accent_color").upper())
-            hdr.setObjectName("sectionMiniHeader")
-            design_layout.addSpacing(6)
-            design_layout.addWidget(hdr)
-        else:
-            accent_row.addWidget(QLabel(tr("settings.accent_color")))
+        hdr = QLabel(tr("settings.accent_color").upper())
+        hdr.setObjectName("sectionMiniHeader")
+        design_layout.addSpacing(6)
+        design_layout.addWidget(hdr)
         self._accent_buttons: dict = {}
         accent_labels = {
             "teal": tr("settings.accent_teal"),
@@ -359,14 +326,12 @@ class SettingsDialog(QDialog):
         }
         for key in MODERN_ACCENTS:
             label_txt = accent_labels.get(key, key)
-            btn = QPushButton(
-                " " + label_txt if self._modern else label_txt)
+            btn = QPushButton(" " + label_txt)
             btn.setCheckable(True)
-            if self._modern:
-                # Vorlage: Farbkreis 22px + Name (Icon malt _update_accent_icons)
-                btn.setObjectName("accentCard")
-                btn.setCursor(Qt.CursorShape.PointingHandCursor)
-                btn.setIconSize(QSize(27, 27))
+            # Vorlage: Farbkreis 22px + Name (Icon malt _update_accent_icons)
+            btn.setObjectName("accentCard")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setIconSize(QSize(27, 27))
             btn.clicked.connect(
                 lambda checked=False, k=key: self._on_accent_clicked(k))
             self._accent_buttons[key] = btn
@@ -375,34 +340,28 @@ class SettingsDialog(QDialog):
         design_layout.addLayout(accent_row)
 
         density_row = QHBoxLayout()
-        if self._modern:
-            hdr = QLabel(tr("settings.row_density").upper())
-            hdr.setObjectName("sectionMiniHeader")
-            design_layout.addSpacing(6)
-            design_layout.addWidget(hdr)
-        else:
-            density_row.addWidget(QLabel(tr("settings.row_density")))
+        hdr = QLabel(tr("settings.row_density").upper())
+        hdr.setObjectName("sectionMiniHeader")
+        design_layout.addSpacing(6)
+        design_layout.addWidget(hdr)
         self._density_buttons: dict = {}
         density_labels = {
             "compact": tr("settings.density_compact"),
             "comfy": tr("settings.density_comfy"),
         }
-        seg_layout = density_row
-        if self._modern:
-            # Vorlage: Segment-Schalter in panel2-Container
-            seg = QWidget()
-            seg.setObjectName("densSegment")
-            seg.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-            seg_layout = QHBoxLayout(seg)
-            seg_layout.setContentsMargins(3, 3, 3, 3)
-            seg_layout.setSpacing(4)
-            density_row.addWidget(seg)
+        # Vorlage: Segment-Schalter in panel2-Container
+        seg = QWidget()
+        seg.setObjectName("densSegment")
+        seg.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        seg_layout = QHBoxLayout(seg)
+        seg_layout.setContentsMargins(3, 3, 3, 3)
+        seg_layout.setSpacing(4)
+        density_row.addWidget(seg)
         for key, label in density_labels.items():
             btn = QPushButton(label)
             btn.setCheckable(True)
-            if self._modern:
-                btn.setObjectName("densBtn")
-                btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setObjectName("densBtn")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(
                 lambda checked=False, k=key: self._on_density_clicked(k))
             self._density_buttons[key] = btn
@@ -411,42 +370,16 @@ class SettingsDialog(QDialog):
         design_layout.addLayout(density_row)
         style_layout.addWidget(design_grp)
 
-        if self._modern_active:
-            self._btn_design_dark.setChecked(saved_theme == MODERN_THEME_DARK)
-            self._btn_design_light.setChecked(saved_theme == MODERN_THEME_LIGHT)
+        self._btn_design_dark.setChecked(
+            self._selected_design == MODERN_THEME_DARK)
+        self._btn_design_light.setChecked(
+            self._selected_design == MODERN_THEME_LIGHT)
         for k, btn in self._accent_buttons.items():
             btn.setChecked(k == saved_accent)
         for k, btn in self._density_buttons.items():
             btn.setChecked(k == saved_density)
 
-        # ── Klassische Themes (QSS-Dateien) ──────────────────────────
-        stil_grp = QGroupBox(tr("settings.classic_themes"))
-        stil_layout = QHBoxLayout(stil_grp)
-        self._stil_combo = QComboBox()
-        # Available themes from anvil/styles/*.qss
-        themes = list_themes()
-        self._stil_combo.addItems(themes)
-        # Gespeichertes klassisches Theme vorauswählen (modern steht nicht im Combo)
-        idx = self._stil_combo.findText(saved_theme)
-        if idx >= 0:
-            self._stil_combo.setCurrentIndex(idx)
-        self._stil_combo.currentTextChanged.connect(self._on_theme_changed)
-        stil_layout.addWidget(self._stil_combo)
-        erkunden_btn = QPushButton(tr("settings.explore"))
-        erkunden_btn.clicked.connect(self._open_styles_folder)
-        stil_layout.addWidget(erkunden_btn)
-        style_layout.addWidget(stil_grp)
-
-        # ── Theme-Farben (anpassbare Rollenfarben, nur klassische Themes) ──
-        self._color_overrides = load_overrides(
-            self._settings(), self._stil_combo.currentText())
-        self._color_swatches: dict = {}
         self._preview_dirty = False
-        self._theme_colors_grp = QGroupBox(tr("settings.theme_colors"))
-        self._theme_colors_layout = QVBoxLayout(self._theme_colors_grp)
-        self._rebuild_color_rows()
-        style_layout.addWidget(self._theme_colors_grp)
-
         farben_grp = QGroupBox(tr("settings.colors"))
         farben_layout = QVBoxLayout(farben_grp)
         color_table = QTableWidget(6, 4)
@@ -474,17 +407,10 @@ class SettingsDialog(QDialog):
             color_table.setItem(row, 3, bg_item)
         farben_layout.addWidget(color_table)
         style_layout.addWidget(farben_grp)
-        reset_row = QHBoxLayout()
-        reset_row.addStretch()
-        reset_btn = QPushButton(tr("settings.reset_colors"))
-        reset_btn.clicked.connect(lambda checked=False: self._on_reset_colors())
-        reset_row.addWidget(reset_btn)
-        reset_row.addStretch()
-        style_layout.addLayout(reset_row)
         style_layout.addStretch()
         style_scroll.setWidget(style_content)
         style_tab_layout.addWidget(style_scroll)
-        self._update_style_states()
+        self._update_accent_icons()
         self._tabs.addTab(style_tab, tr("settings.tab_style"))
 
         # Tab Mod Liste
@@ -1298,51 +1224,41 @@ class SettingsDialog(QDialog):
 
         self._check_overlay_requirements()
 
-        if self._modern:
-            tabs_wrap = QWidget()
-            tw = QVBoxLayout(tabs_wrap)
-            tw.setContentsMargins(20, 14, 20, 0)
-            tw.setSpacing(0)
-            tw.addWidget(self._tabs)
-            layout.addWidget(tabs_wrap, 1)
-        else:
-            layout.addWidget(self._tabs)
+        tabs_wrap = QWidget()
+        tw = QVBoxLayout(tabs_wrap)
+        tw.setContentsMargins(20, 14, 20, 0)
+        tw.setSpacing(0)
+        tw.addWidget(self._tabs)
+        layout.addWidget(tabs_wrap, 1)
 
         # Letzten Tab-Index wiederherstellen
         saved_tab = settings.value("SettingsDialog/tab_index", 0, type=int)
         self._tabs.setCurrentIndex(saved_tab)
 
-        # Unten: OK, Abbrechen (modern: Fußleiste wie Vorlage)
+        # Unten: OK, Abbrechen (Fußleiste wie Vorlage)
         ok_btn = QPushButton(tr("button.ok"))
         ok_btn.clicked.connect(self.accept)
         cancel_btn = QPushButton(tr("button.cancel"))
         cancel_btn.clicked.connect(self.reject)
-        if self._modern:
-            footer = QWidget()
-            footer.setObjectName("instFooter")
-            footer.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-            footer.setFixedHeight(60)
-            fr = QHBoxLayout(footer)
-            fr.setContentsMargins(16, 0, 16, 0)
-            fr.setSpacing(8)
-            fr.addStretch()
-            ok_btn.setObjectName("setOkBtn")
-            ok_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            cancel_btn.setObjectName("setCancelBtn")
-            cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            fr.addWidget(ok_btn)
-            fr.addWidget(cancel_btn)
-            layout.addWidget(footer)
+        footer = QWidget()
+        footer.setObjectName("instFooter")
+        footer.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        footer.setFixedHeight(60)
+        fr = QHBoxLayout(footer)
+        fr.setContentsMargins(16, 0, 16, 0)
+        fr.setSpacing(8)
+        fr.addStretch()
+        ok_btn.setObjectName("setOkBtn")
+        ok_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        cancel_btn.setObjectName("setCancelBtn")
+        cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        fr.addWidget(ok_btn)
+        fr.addWidget(cancel_btn)
+        layout.addWidget(footer)
 
-            # Sektions-Überschriften wie Vorlage: VERSALIEN
-            for grp in self.findChildren(QGroupBox):
-                grp.setTitle(grp.title().upper())
-        else:
-            btn_row = QHBoxLayout()
-            btn_row.addStretch()
-            btn_row.addWidget(ok_btn)
-            btn_row.addWidget(cancel_btn)
-            layout.addLayout(btn_row)
+        # Sektions-Überschriften wie Vorlage: VERSALIEN
+        for grp in self.findChildren(QGroupBox):
+            grp.setTitle(grp.title().upper())
 
         # Scroll-Schutz: Rad über Combo/Spinbox verstellt sonst Werte
         for w in self.findChildren(QComboBox) + self.findChildren(QSpinBox):
@@ -1358,8 +1274,8 @@ class SettingsDialog(QDialog):
         return super().eventFilter(obj, event)
 
     def exec(self):  # noqa: A003
-        """Modern: Hauptfenster abdunkeln, solange der Dialog offen ist."""
-        if self._modern and self.parent() is not None:
+        """Hauptfenster abdunkeln, solange der Dialog offen ist."""
+        if self.parent() is not None:
             from anvil.widgets.modal_backdrop import ModalBackdrop
             backdrop = ModalBackdrop(self.parent().window())
             try:
@@ -1431,10 +1347,8 @@ class SettingsDialog(QDialog):
         self._overlay_locked = True
 
     def _setting_row(self, cb: QCheckBox) -> QWidget:
-        """Modern: Checkbox als Vorlage-Zeile (Text links, Schalter rechts,
-        umrandete Karte). Klassisch: Checkbox unverändert."""
-        if not self._modern:
-            return cb
+        """Checkbox als Vorlage-Zeile (Text links, Schalter rechts,
+        umrandete Karte)."""
         row = QWidget()
         row.setObjectName("settingRow")
         row.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -1719,16 +1633,6 @@ class SettingsDialog(QDialog):
         from anvil.core.secure_storage import delete_api_key
         delete_api_key()
 
-    def _on_theme_changed(self, theme_name: str):
-        """Apply selected theme live as preview (mit Theme-eigenen Farben)."""
-        # Klassisches Theme gewählt → Modern-Design deaktivieren
-        self._modern_active = False
-        self._update_style_states()
-        # Jedes Theme behält seine eigenen gespeicherten Farben.
-        self._color_overrides = load_overrides(self._settings(), theme_name)
-        self._rebuild_color_rows()
-        self._preview_theme()
-
     # ── Modern-Design (Anvil Dunkel/Hell) ─────────────────────────────
     def _selected_modern_theme(self) -> str:
         return self._selected_design or MODERN_THEME_DARK
@@ -1744,13 +1648,11 @@ class SettingsDialog(QDialog):
         self._preview_timer.start()
 
     def _on_design_clicked(self, theme_name: str) -> None:
-        changed = (not self._modern_active
-                   or self._selected_design != theme_name)
-        self._modern_active = True
+        changed = self._selected_design != theme_name
         self._selected_design = theme_name
         self._btn_design_dark.setChecked(theme_name == MODERN_THEME_DARK)
         self._btn_design_light.setChecked(theme_name == MODERN_THEME_LIGHT)
-        self._update_style_states()
+        self._update_accent_icons()
         if changed:
             self._schedule_preview()
 
@@ -1759,7 +1661,7 @@ class SettingsDialog(QDialog):
         self._selected_accent = accent_key
         for key, btn in self._accent_buttons.items():
             btn.setChecked(key == accent_key)
-        if changed and self._modern_active:
+        if changed:
             self._schedule_preview()
 
     def _on_density_clicked(self, density_key: str) -> None:
@@ -1767,143 +1669,46 @@ class SettingsDialog(QDialog):
         self._selected_density = density_key
         for key, btn in self._density_buttons.items():
             btn.setChecked(key == density_key)
-        if changed and self._modern_active:
+        if changed:
             self._schedule_preview()
-
-    def _update_style_states(self) -> None:
-        """Modern aktiv → klassischer Farbeditor aus (und umgekehrt)."""
-        self._theme_colors_grp.setEnabled(not self._modern_active)
-        if not self._modern_active:
-            self._btn_design_dark.setChecked(False)
-            self._btn_design_light.setChecked(False)
-        self._update_accent_icons()
 
     def _update_accent_icons(self) -> None:
         """Farb-Punkte der Akzent-Buttons passend zur gewählten Variante."""
         theme = self._selected_modern_theme()
         for key, btn in self._accent_buttons.items():
-            if self._modern:
-                # Vorlage: 22px-Farbkreis
-                pix = QPixmap(27, 27)
-                pix.fill(Qt.GlobalColor.transparent)
-                p = QPainter(pix)
-                p.setRenderHint(QPainter.RenderHint.Antialiasing)
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(MODERN_ACCENTS[key][theme][0]))
-                p.drawEllipse(0, 0, 27, 27)
-                p.end()
-            else:
-                pix = QPixmap(14, 14)
-                pix.fill(QColor(MODERN_ACCENTS[key][theme][0]))
+            # Vorlage: 22px-Farbkreis
+            pix = QPixmap(27, 27)
+            pix.fill(Qt.GlobalColor.transparent)
+            p = QPainter(pix)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(MODERN_ACCENTS[key][theme][0]))
+            p.drawEllipse(0, 0, 27, 27)
+            p.end()
             btn.setIcon(QIcon(pix))
-
-    # ── Theme-Farben (anpassbare Rollenfarben) ───────────────────────
-    def _current_theme_name(self) -> str:
-        return self._stil_combo.currentText()
-
-    def _effective_color(self, role: str) -> str:
-        """Aktuell wirksame Farbe einer Rolle (Override oder Theme-Default)."""
-        override = self._color_overrides.get(role)
-        if override:
-            return override
-        return default_palette(self._current_theme_name()).get(role, "#000000")
-
-    def _make_swatch(self, hex_color: str) -> QLabel:
-        # Farbfläche als gefülltes Pixmap in einem QLabel — KEIN setStyleSheet.
-        # Pixmap-Inhalt liegt über dem Hintergrund und bleibt vom Theme-QSS
-        # (* { background }) unberührt; QPalette würde davon überschrieben.
-        swatch = QLabel()
-        swatch.setFixedSize(56, 20)
-        swatch.setFrameShape(QFrame.Shape.Box)
-        swatch.setScaledContents(True)
-        self._set_swatch_color(swatch, hex_color)
-        return swatch
-
-    def _set_swatch_color(self, swatch: QLabel, hex_color: str) -> None:
-        pix = QPixmap(56, 20)
-        pix.fill(QColor(hex_color))
-        swatch.setPixmap(pix)
-
-    def _rebuild_color_rows(self) -> None:
-        """Baut die Farbzeilen für das aktuell gewählte Theme neu auf."""
-        layout = self._theme_colors_layout
-        while layout.count():
-            item = layout.takeAt(0)
-            w = item.widget()
-            if w is not None:
-                w.deleteLater()
-        self._color_swatches = {}
-        palette = default_palette(self._current_theme_name())
-        role_labels = {
-            "background": tr("settings.color_role_background"),
-            "text": tr("settings.color_role_text"),
-            "accent": tr("settings.color_role_accent"),
-            "list_background": tr("settings.color_role_list_background"),
-            "hover": tr("settings.color_role_hover"),
-            "disabled_text": tr("settings.color_role_disabled_text"),
-        }
-        for role in COLOR_ROLES:
-            if role not in palette:
-                continue
-            row = QHBoxLayout()
-            row.addWidget(QLabel(role_labels.get(role, role)))
-            row.addStretch()
-            swatch = self._make_swatch(self._effective_color(role))
-            self._color_swatches[role] = swatch
-            row.addWidget(swatch)
-            change_btn = QPushButton(tr("settings.color_change"))
-            change_btn.clicked.connect(
-                lambda checked=False, r=role: self._on_pick_color(r))
-            row.addWidget(change_btn)
-            container = QWidget()
-            container.setLayout(row)
-            layout.addWidget(container)
-
-    def _on_pick_color(self, role: str) -> None:
-        from PySide6.QtWidgets import QColorDialog
-        current = QColor(self._effective_color(role))
-        chosen = QColorDialog.getColor(
-            current, self, tr("settings.color_pick_title"),
-            QColorDialog.ColorDialogOption.DontUseNativeDialog)
-        if not chosen.isValid():
-            return
-        hex_value = chosen.name()
-        self._color_overrides[role] = hex_value
-        swatch = self._color_swatches.get(role)
-        if swatch is not None:
-            self._set_swatch_color(swatch, hex_value)
-        self._preview_theme()
 
     def _preview_theme(self) -> None:
         app = QApplication.instance()
         if not app:
             return
-        if self._modern_active:
-            apply_theme(app, self._selected_modern_theme(), None,
-                        accent=self._selected_accent,
-                        density=self._selected_density)
-        else:
-            apply_theme(app, self._current_theme_name(), self._color_overrides)
+        apply_theme(app, self._selected_modern_theme(),
+                    accent=self._selected_accent,
+                    density=self._selected_density)
         # Bäume cachen Zeilenhöhen — NUR bei geänderter Dichte relayouten,
         # sonst wird jeder Farbwechsel unnötig teuer
         last = getattr(self, "_last_preview_density", None)
-        if self._modern_active and self._selected_density != last:
+        if self._selected_density != last:
             from PySide6.QtWidgets import QTreeView
             for w in app.allWidgets():
                 if isinstance(w, QTreeView):
                     w.doItemsLayout()
-        self._last_preview_density = self._selected_density if self._modern_active else None
+        self._last_preview_density = self._selected_density
         # Theme-abhängige Widget-Details nachziehen (Schalter-Spaltenbreite,
         # Profilleisten-Farben, …) — billig im Vergleich zum App-Restyling
         for w in app.allWidgets():
             if hasattr(w, "apply_theme_metrics"):
                 w.apply_theme_metrics()
         self._preview_dirty = True
-
-    def _on_reset_colors(self) -> None:
-        self._color_overrides = {}
-        self._rebuild_color_rows()
-        self._preview_theme()
 
     def _reset_dialog_options(self):
         """Reset all 'don't show again' dialog choices."""
@@ -1914,21 +1719,10 @@ class SettingsDialog(QDialog):
             self, tr("dialog.settings_title"),
             tr("settings.dialog_reset_done"))
 
-    def _open_styles_folder(self):
-        """Open the styles directory in the file manager."""
-        host_open_path(str(get_styles_dir()))
-
-
     def accept(self):
         """Save all settings, then close."""
         settings = self._settings()
-        if self._modern_active:
-            settings.setValue("style/theme", self._selected_modern_theme())
-        else:
-            settings.setValue("style/theme", self._stil_combo.currentText())
-            # Theme-Farben pro klassischem Theme speichern
-            save_overrides(settings, self._stil_combo.currentText(),
-                           self._color_overrides)
+        settings.setValue("style/theme", self._selected_modern_theme())
         settings.setValue("style/accent", self._selected_accent)
         settings.setValue("style/density", self._selected_density)
         # Sprache speichern
@@ -1941,8 +1735,6 @@ class SettingsDialog(QDialog):
         settings.setValue("Interface/confirm_instance_change", self._cb_confirm_instance.isChecked())
         settings.setValue("Interface/show_menubar_on_alt", self._cb_alt_menubar.isChecked())
         settings.setValue("Interface/shortcut_launch_game", self._cb_shortcut_launch_game.isChecked())
-        settings.setValue("Interface/show_meta_info", self._cb_show_meta.isChecked())
-        settings.setValue("Interface/compact_list", self._cb_compact_list.isChecked())
         settings.setValue("Interface/hide_downloads_after_install", self._cb_hide_downloads.isChecked())
         # Tab Mod Liste
         settings.setValue("ModList/remember_filters", self._cb_remember_filters.isChecked())
@@ -2041,7 +1833,6 @@ class SettingsDialog(QDialog):
             app = QApplication.instance()
             if app:
                 apply_theme(app, self._previous_theme,
-                            load_overrides(self._settings(), self._previous_theme),
                             accent=self._previous_accent,
                             density=self._previous_density)
                 # Spaltenbreiten + Zeilenhöhen an das zurückgesetzte Theme anpassen

@@ -7,14 +7,6 @@ from PySide6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
 )
 
-from anvil.styles.dark_theme import theme_color
-
-
-def is_modern_theme_active() -> bool:
-    """True wenn das moderne Theme (Anvil Dunkel/Hell) aktiv ist."""
-    return bool(theme_color("panel2", ""))
-
-
 def wrap_modal(dialog: QDialog, title: str,
                footer_buttons: list[QPushButton] | None = None,
                *, close_slot=None) -> QVBoxLayout:
@@ -78,9 +70,9 @@ def wrap_modal(dialog: QDialog, title: str,
     return content
 
 
-def exec_with_backdrop(dialog: QDialog, modern: bool):
-    """QDialog.exec mit abgedunkeltem Hauptfenster (nur modern)."""
-    if modern and dialog.parent() is not None:
+def exec_with_backdrop(dialog: QDialog):
+    """QDialog.exec mit abgedunkeltem Hauptfenster."""
+    if dialog.parent() is not None:
         from anvil.widgets.modal_backdrop import ModalBackdrop
         backdrop = ModalBackdrop(dialog.parent().window())
         try:

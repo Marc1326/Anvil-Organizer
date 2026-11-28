@@ -42,7 +42,9 @@ from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence
 
 from anvil.core.subprocess_env import clean_subprocess_env, host_popen, host_open_url, host_open_path
 from anvil.core.ui_helpers import _center_on_parent, get_text_input
-from anvil.styles.dark_theme import apply_theme, load_overrides, default_theme, style_prefs
+from anvil.styles.dark_theme import (
+    apply_theme, default_theme, migrate_theme_settings, style_prefs,
+)
 from anvil.widgets.toolbar import create_toolbar
 from anvil.widgets.profile_bar import ProfileBar
 from anvil.widgets.mod_list import ModListView
@@ -242,10 +244,11 @@ class MainWindow(QMainWindow):
         self.resize(1200, 750)
         # Theme aus QSettings laden — auf QApplication-Ebene, NICHT aufs Fenster:
         # ein Fenster-Stylesheet würde die Live-Vorschau (App-Ebene) überdecken.
+        # Alte Theme-Namen vorher auf Anvil Dunkel umstellen.
+        migrate_theme_settings(self._settings())
         saved_theme = self._settings().value("style/theme", default_theme())
-        overrides = load_overrides(self._settings(), saved_theme)
         accent, density = style_prefs(self._settings())
-        apply_theme(QApplication.instance(), saved_theme, overrides,
+        apply_theme(QApplication.instance(), saved_theme,
                     accent=accent, density=density)
 
         # ── Plugin-System ─────────────────────────────────────────────
@@ -415,13 +418,10 @@ class MainWindow(QMainWindow):
         self._log_panel = LogPanel()
         self._log_panel.setMaximumHeight(204)
 
-        # Klassik-Style mitgeben — die Bar wählt selbst je nach aktivem Theme
         self._log_bar = CollapsibleSectionBar(
             "Log",
             "log",
             self._log_panel,
-            style="QLabel { font-weight: bold; padding: 4px 6px; "
-                  "background: #1a2a3a; border-bottom: 1px solid #333; }",
             container=self._log_container,
             default_collapsed=True,
             max_expanded_height=232,
@@ -751,6 +751,13 @@ class MainWindow(QMainWindow):
 
         hm.addSeparator()
 
+        # Die Pruefung arbeitet ueber git -- in Paketen (Flatpak, AUR, AppImage)
+        # taete der Eintrag nichts
+        from anvil.core.update_checker import is_git_checkout
+        if is_git_checkout():
+            act = hm.addAction(tr("menu.check_updates"))
+            act.triggered.connect(lambda checked=False: self._update_checker.check())
+
         act = hm.addAction(tr("menu.about_anvil"))
         act.triggered.connect(self._on_about)
 
@@ -758,7 +765,7 @@ class MainWindow(QMainWindow):
         act.triggered.connect(self._on_about_qt)
 
         # Titelzeile wie im Handoff: Instanz-Dropdown mittig,
-        # Benachrichtigungen rechts (nur modernes Design)
+        # Benachrichtigungen rechts
         self._instance_dropdown = InstanceDropdown(
             self.instance_manager, self.icon_manager)
         self._instance_dropdown.instance_selected.connect(
@@ -929,16 +936,6 @@ class MainWindow(QMainWindow):
         size = self._ICON_SIZES[idx]
         self._toolbar.setIconSize(size)
 
-    @staticmethod
-    def _toolbar_style_key_and_default() -> tuple:
-        """Settings-Schlüssel + Default für den Toolbar-Stil der aktiven Welt."""
-        from anvil.styles.dark_theme import theme_color
-        if theme_color("panel2", ""):  # modernes Theme
-            return ("view/toolbar_button_style_v2",
-                    Qt.ToolButtonStyle.ToolButtonTextOnly)
-        return ("view/toolbar_button_style",
-                Qt.ToolButtonStyle.ToolButtonIconOnly)
-
     def _set_toolbar_button_style(self, style: Qt.ToolButtonStyle) -> None:
         """Set toolbar button style."""
         self._toolbar.setToolButtonStyle(style)
@@ -1009,12 +1006,10 @@ class MainWindow(QMainWindow):
             saved_theme = self._settings().value("style/theme", default_theme())
             accent, density = style_prefs(self._settings())
             apply_theme(QApplication.instance(), saved_theme,
-                        load_overrides(self._settings(), saved_theme),
                         accent=accent, density=density)
             # Altes Fenster-Stylesheet entfernen — es würde das App-QSS überdecken
             self.setStyleSheet("")
-            # Ansichts-Einstellungen der (evtl. gewechselten) Welt anwenden,
-            # z.B. Toolbar-Stil modern=Text / klassisch=Icons
+            # Ansichts-Einstellungen neu anwenden
             self._restore_view_settings()
             # Apply API counter visibility immediately
             hidden = self._settings().value("Nexus/hide_api_counter", False, type=bool)
@@ -1445,12 +1440,10 @@ class MainWindow(QMainWindow):
         else:
             self._toolbar.setIconSize(self._ICON_SIZES[1])
 
-        # Button style — getrennte Merker pro Welt: modern = Textbuttons
-        # (Handoff-Default), klassisch = Icons. User-Wahl gilt je Welt.
-        key, default_style = self._toolbar_style_key_and_default()
-        raw_style = s.value(key)
+        # Button style — Default Textbuttons (Handoff)
+        raw_style = s.value("view/toolbar_button_style_v2")
         if raw_style is None:
-            self._set_toolbar_button_style(default_style)
+            self._set_toolbar_button_style(Qt.ToolButtonStyle.ToolButtonTextOnly)
         else:
             self._set_toolbar_button_style(Qt.ToolButtonStyle(int(raw_style)))
 
@@ -1483,39 +1476,29 @@ class MainWindow(QMainWindow):
         self._apply_splitter_locks()
 
     def _apply_splitter_locks(self) -> None:
-        """Modern: Filter-Panel-Schieber nicht ziehbar (feste Breite, 1-px-Linie),
-        Seitenleiste ziehbar ab PANEL_MIN_WIDTH, nichts klappt weg;
-        klassisch: beide frei ziehbar in Standard-Breite."""
-        from anvil.styles.dark_theme import theme_color
-        modern = bool(theme_color("panel2", ""))
-        # Klassisch -1 = Breite aus dem Stil. Ein beim Start gemerkter Wert
-        # stammte nach Start im modernen Design aus dessen QSS.
+        """Filter-Panel-Schieber nicht ziehbar (feste Breite, 1-px-Linie),
+        Seitenleiste ziehbar ab PANEL_MIN_WIDTH, nichts klappt weg."""
         fs = self._filter_splitter
-        fs.setHandleWidth(1 if modern else -1)
+        fs.setHandleWidth(1)
         for i in range(1, fs.count()):
             h = fs.handle(i)
             if h is not None:
-                h.setEnabled(not modern)
+                h.setEnabled(False)
         # Muss nach restoreState laufen — der Stand bringt Griffbreite und
         # Zusammenklappbarkeit mit
         ms = self._splitter
-        ms.setHandleWidth(_MAIN_HANDLE_MODERN if modern else -1)
+        ms.setHandleWidth(_MAIN_HANDLE_MODERN)
         for i in range(ms.count()):
             h = ms.handle(i)
             if i > 0 and h is not None:
                 h.setEnabled(True)
-            ms.setCollapsible(i, not modern)
-        # Modern waechst beim Vergroessern nur die Mod-Liste
-        ms.setStretchFactor(0, 1 if modern else 0)
+            ms.setCollapsible(i, False)
+        # Beim Vergroessern waechst nur die Mod-Liste
+        ms.setStretchFactor(0, 1)
         ms.setStretchFactor(1, 0)
-        # Modern: kein Abstand zwischen Splittern und Log-Leiste —
+        # Kein Abstand zwischen Splittern und Log-Leiste —
         # die 1-px-Linien enden direkt an der Leiste (wie in der Vorlage)
-        lay = self.centralWidget().layout()
-        if not hasattr(self, "_default_layout_spacing"):
-            self._default_layout_spacing = lay.spacing()
-        lay.setSpacing(0 if modern else self._default_layout_spacing)
-        if not modern:
-            return
+        self.centralWidget().layout().setSpacing(0)
         # Restaurierte Stände an die feste Filter-Panel-Breite angleichen —
         # der Splitter klemmt das Panel zwar auf min/max, positioniert den
         # Nachbarn aber nach dem alten Stand: die Differenz bleibt als
@@ -1524,7 +1507,7 @@ class MainWindow(QMainWindow):
         total = sum(self._filter_splitter.sizes())
         if total > fp_w:
             self._filter_splitter.setSizes([fp_w, total - fp_w])
-        # Seitenleiste nur nach unten klemmen (alter oder klassischer Stand).
+        # Seitenleiste nur nach unten klemmen (alter Stand).
         # Die Konstante, nicht minimumWidth(): beim Live-Wechsel laeuft das
         # hier vor GamePanel.apply_theme_metrics().
         sizes = ms.sizes()
@@ -4518,52 +4501,49 @@ class MainWindow(QMainWindow):
             mod_name = best
             dest = installer.mods_path / mod_name
 
-            # Modern (Vorlage): Dialog bei JEDER Installation — Name +
-            # Kategorie bestätigen. Klassisch: nur bei Namens-Duplikat.
-            from anvil.styles.dark_theme import theme_color as _tc
-            modern_install = bool(_tc("panel2", ""))
+            # Vorlage: Dialog bei JEDER Installation — Name +
+            # Kategorie bestätigen.
             install_category_id = 0
-            if modern_install or dest.exists():
-                try:
-                    archive_size = Path(archive).stat().st_size
-                except OSError:
-                    archive_size = 0
-                cats = [
-                    (c["id"], c["name"])
-                    for c in self._category_manager.all_categories()
-                ] if modern_install else []
-                while True:
-                    dlg = QuickInstallDialog(
-                        variants, mod_name, self,
-                        archive_name=Path(archive).name,
-                        archive_size=archive_size,
-                        fomod=fomod_xml is not None,
-                        categories=cats,
-                    )
-                    _center_on_parent(dlg)
-                    if dlg.exec() != QDialog.DialogCode.Accepted:
-                        mod_name = None
-                        break
-                    mod_name = dlg.mod_name()
-                    install_category_id = dlg.category_id()
-                    if not mod_name:
-                        continue  # empty name → show dialog again
-                    dest = installer.mods_path / mod_name
-                    if not dest.exists():
-                        break  # neuer Name, kein Konflikt mehr
-                    # Immer noch Duplikat → QueryOverwriteDialog
-                    ovr = QueryOverwriteDialog(mod_name, self)
-                    _center_on_parent(ovr)
-                    if ovr.exec() != QDialog.DialogCode.Accepted:
-                        mod_name = None
-                        break
-                    action = ovr.action()
-                    if action == OverwriteAction.RENAME:
-                        continue  # zurück zum QuickInstallDialog
-                    elif action == OverwriteAction.REPLACE:
-                        shutil.rmtree(dest)
-                    # MERGE: dest bleibt, Dateien werden reingeschrieben
+            try:
+                archive_size = Path(archive).stat().st_size
+            except OSError:
+                archive_size = 0
+            cats = [
+                (c["id"], c["name"])
+                for c in self._category_manager.all_categories()
+            ]
+            while True:
+                dlg = QuickInstallDialog(
+                    variants, mod_name, self,
+                    archive_name=Path(archive).name,
+                    archive_size=archive_size,
+                    fomod=fomod_xml is not None,
+                    categories=cats,
+                )
+                _center_on_parent(dlg)
+                if dlg.exec() != QDialog.DialogCode.Accepted:
+                    mod_name = None
                     break
+                mod_name = dlg.mod_name()
+                install_category_id = dlg.category_id()
+                if not mod_name:
+                    continue  # empty name → show dialog again
+                dest = installer.mods_path / mod_name
+                if not dest.exists():
+                    break  # neuer Name, kein Konflikt mehr
+                # Immer noch Duplikat → QueryOverwriteDialog
+                ovr = QueryOverwriteDialog(mod_name, self)
+                _center_on_parent(ovr)
+                if ovr.exec() != QDialog.DialogCode.Accepted:
+                    mod_name = None
+                    break
+                action = ovr.action()
+                if action == OverwriteAction.RENAME:
+                    continue  # zurück zum QuickInstallDialog
+                elif action == OverwriteAction.REPLACE:
+                    shutil.rmtree(dest)
+                # MERGE: dest bleibt, Dateien werden reingeschrieben
+                break
 
             if not mod_name:
                 shutil.rmtree(temp_dir, ignore_errors=True)
@@ -4913,9 +4893,8 @@ class MainWindow(QMainWindow):
 
         menu = QMenu(self)
 
-        # Vorlage: Mod-Name als Kopfzeile (nur modern, bei Einzelauswahl)
-        from anvil.styles.dark_theme import theme_color as _ctx_tc
-        if single and bool(_ctx_tc("panel2", "")):
+        # Vorlage: Mod-Name als Kopfzeile (bei Einzelauswahl)
+        if single:
             _hdr_name = self._mod_list_view.get_current_mod_name()
             if _hdr_name:
                 _hdr = menu.addAction(_hdr_name)
@@ -4943,7 +4922,7 @@ class MainWindow(QMainWindow):
         # ── Kategorien (Submenus) ─────────────────────────────────
         andere_kat_menu = menu.addMenu(tr("context.other_categories"))
         primaere_kat_menu = menu.addMenu(tr("label.primary_category"))
-        # Kein eigenes Stylesheet - globales Paper Dark.qss greift
+        # Kein eigenes Stylesheet - das globale Theme greift
 
         _cat_buttons = []  # keep refs: (cat_id, QPushButton)
 
@@ -4957,12 +4936,8 @@ class MainWindow(QMainWindow):
 
             def _cat_btn_style(assigned: bool) -> str:
                 from anvil.styles.dark_theme import theme_color
-                if theme_color("panel2", ""):
-                    color = theme_color("accent") if assigned else theme_color("txt")
-                    hover = theme_color("hov")
-                else:
-                    color = "#00d4aa" if assigned else "#e0e0e0"
-                    hover = "#2d2d2d"
+                color = theme_color("accent") if assigned else theme_color("txt")
+                hover = theme_color("hov")
                 weight = "font-weight: bold;" if assigned else ""
                 return f"""
                     QPushButton {{
@@ -8691,8 +8666,8 @@ class MainWindow(QMainWindow):
                 size_idx = i
                 break
         s.setValue("view/toolbar_icon_size", size_idx)
-        style_key, _ = self._toolbar_style_key_and_default()
-        s.setValue(style_key, self._toolbar.toolButtonStyle().value)
+        s.setValue("view/toolbar_button_style_v2",
+                   self._toolbar.toolButtonStyle().value)
         s.sync()
 
     def _restore_ui_state(self) -> None:
@@ -8709,9 +8684,8 @@ class MainWindow(QMainWindow):
         # Modern: Filter-Panel fest, Seitenleiste mindestens PANEL_MIN_WIDTH —
         # ein alter Stand darf keine Lücke hinterlassen
         self._apply_splitter_locks()
-        from anvil.styles.dark_theme import theme_color
-        if not val and theme_color("panel2", ""):
-            # Erststart modern: Seitenleiste in Mindestbreite statt 420
+        if not val:
+            # Erststart: Seitenleiste in Mindestbreite statt 420
             total = sum(self._splitter.sizes())
             if total > PANEL_MIN_WIDTH:
                 self._splitter.setSizes([total - PANEL_MIN_WIDTH, PANEL_MIN_WIDTH])
@@ -9967,14 +9941,11 @@ class MainWindow(QMainWindow):
     def _on_notifications_changed(self) -> None:
         """Aktualisiert den Zähler-Badge am Glocken-Button."""
         count = self._notification_center.unread_count()
-        btn = getattr(self._toolbar, "notifications_btn", None)
-        if btn is not None:
-            btn.set_count(count)
         if hasattr(self, "_title_notif_btn"):
             self._title_notif_btn.set_count(count)
 
     def _on_title_notifications_clicked(self, checked: bool = False) -> None:
-        """Benachrichtigungen-Button in der Titelzeile (modernes Design)."""
+        """Benachrichtigungen-Button in der Titelzeile."""
         panel = NotificationPanel(self._notification_center, self)
         panel.show_under(self._title_notif_btn)
 
@@ -9983,9 +9954,8 @@ class MainWindow(QMainWindow):
         """Button zeigt das ZIEL-Design: dunkel aktiv → „Hell" und umgekehrt."""
         if not hasattr(self, "_title_theme_btn"):
             return
-        from anvil.styles.dark_theme import MODERN_THEME_DARK, is_modern_theme
+        from anvil.styles.dark_theme import MODERN_THEME_DARK
         cur = self._settings().value("style/theme", default_theme())
-        self._title_theme_btn.setVisible(is_modern_theme(cur))
         if cur == MODERN_THEME_DARK:
             self._title_theme_btn.setText(tr("settings.design_light"))
         else:
@@ -9993,19 +9963,16 @@ class MainWindow(QMainWindow):
 
     def _on_title_theme_toggle(self, checked: bool = False) -> None:
         """Wechselt zwischen Anvil Dunkel und Anvil Hell (wie Settings-Accept)."""
-        from anvil.styles.dark_theme import (
-            MODERN_THEME_DARK, MODERN_THEME_LIGHT, is_modern_theme)
+        from anvil.styles.dark_theme import MODERN_THEME_DARK, MODERN_THEME_LIGHT
         s = self._settings()
         cur = s.value("style/theme", default_theme())
-        if not is_modern_theme(cur):
-            return
         new = (MODERN_THEME_LIGHT if cur == MODERN_THEME_DARK
                else MODERN_THEME_DARK)
         s.setValue("style/theme", new)
         s.sync()
         accent, density = style_prefs(s)
         apply_theme(QApplication.instance(), new,
-                    load_overrides(s, new), accent=accent, density=density)
+                    accent=accent, density=density)
         self.setStyleSheet("")
         self._restore_view_settings()
         from PySide6.QtWidgets import QTreeView

@@ -8,8 +8,6 @@ from pathlib import Path
 
 from PySide6.QtWidgets import (
     QDialog,
-    QVBoxLayout,
-    QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -22,9 +20,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal
 
 from anvil.core.translator import tr
-from anvil.widgets.modal_shell import (
-    is_modern_theme_active, wrap_modal, exec_with_backdrop,
-)
+from anvil.widgets.modal_shell import wrap_modal, exec_with_backdrop
 
 
 class ProfileNameDialog(QDialog):
@@ -33,7 +29,6 @@ class ProfileNameDialog(QDialog):
     def __init__(self, parent=None, *, title: str = "",
                  initial: str = "", hint: str = ""):
         super().__init__(parent)
-        self._modern = is_modern_theme_active()
         self.setWindowTitle(title)
 
         ok_btn = QPushButton(tr("button.ok"))
@@ -42,13 +37,10 @@ class ProfileNameDialog(QDialog):
         cancel_btn = QPushButton(tr("button.cancel"))
         cancel_btn.clicked.connect(self.reject)
 
-        if self._modern:
-            self.setFixedWidth(525)
-            ok_btn.setObjectName("setOkBtn")
-            cancel_btn.setObjectName("setCancelBtn")
-            layout = wrap_modal(self, title, [cancel_btn, ok_btn])
-        else:
-            layout = QVBoxLayout(self)
+        self.setFixedWidth(525)
+        ok_btn.setObjectName("setOkBtn")
+        cancel_btn.setObjectName("setCancelBtn")
+        layout = wrap_modal(self, title, [cancel_btn, ok_btn])
 
         lbl = QLabel(tr("profile.name_label"))
         layout.addWidget(lbl)
@@ -61,15 +53,9 @@ class ProfileNameDialog(QDialog):
             hint_lbl.setObjectName("installHint")
             hint_lbl.setWordWrap(True)
             layout.addWidget(hint_lbl)
-        if not self._modern:
-            row = QHBoxLayout()
-            row.addStretch()
-            row.addWidget(ok_btn)
-            row.addWidget(cancel_btn)
-            layout.addLayout(row)
 
     def exec(self):  # noqa: A003
-        return exec_with_backdrop(self, self._modern)
+        return exec_with_backdrop(self)
 
     def name(self) -> str:
         return self._name_edit.text().strip()

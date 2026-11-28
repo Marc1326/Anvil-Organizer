@@ -25,6 +25,17 @@ for _name in ("QT_SCALE_FACTOR", "QT_SCREEN_SCALE_FACTORS", "QT_FONT_DPI",
     os.environ.pop(_name, None)
 
 
+@pytest.fixture(autouse=True)
+def _anvil_dunkel():
+    """Jeder Test startet mit der Palette von „Anvil Dunkel“ wie das Programm.
+
+    Nur die Palette, kein App-Stylesheet: das würde jedes Widget neu stylen.
+    """
+    from anvil.styles import dark_theme
+    dark_theme.load_theme(dark_theme.MODERN_THEME_DARK)
+    yield
+
+
 @pytest.fixture(scope="session")
 def _aufraeum_home(tmp_path_factory):
     return tmp_path_factory.mktemp("qt-aufraeumen")

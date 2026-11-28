@@ -39,7 +39,7 @@ Most mod managers only target Windows — Anvil fills the gap on Linux.
 - **Framework Reverse-Sync** — detects newer framework versions and preserves them
 - **Self-update** — checks GitHub for updates, one-click git pull + restart
 - **7 languages** — DE, EN, FR, ES, IT, PT, RU
-- **Dark theme** — multiple styles included
+- **Dark and light design** — accent color and row density adjustable
 
 ## Supported Games (35)
 
@@ -241,7 +241,7 @@ Anvil-Organizer/
 │   │   ├── game_skyrimse.py
 │   │   └── ...
 │   ├── widgets/            # UI components
-│   ├── styles/             # Dark themes (QSS)
+│   ├── styles/             # Dark/light design (QSS template)
 │   ├── locales/            # Translations (7 languages)
 │   └── assets/icons/       # Game icons and covers
 ```

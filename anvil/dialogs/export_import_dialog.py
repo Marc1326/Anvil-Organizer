@@ -15,86 +15,11 @@ from PySide6.QtCore import Qt
 from anvil.core.translator import tr
 
 
-def _classic_css(css: str) -> str:
-    """Alt-Style nur für klassische Themes — modern erbt das App-QSS."""
-    from anvil.styles.dark_theme import theme_color
-    return "" if theme_color("panel2", "") else css
-
-_CARD_NORMAL = """
-    QFrame {
-        background: #1a1a1a;
-        border: 1px solid #3D3D3D;
-        border-radius: 8px;
-    }
-"""
-_CARD_SELECTED = """
-    QFrame {
-        background: #1a1a1a;
-        border: 1px solid #006868;
-        border-radius: 8px;
-    }
-"""
-_BTN_CANCEL = """
-    QPushButton {
-        background: #3D3D3D;
-        color: #D3D3D3;
-        border: none;
-        border-radius: 6px;
-        padding: 0 20px;
-        font-size: 13px;
-        font-weight: 500;
-    }
-    QPushButton:hover {
-        background: #4D4D4D;
-    }
-"""
-_BTN_PRIMARY = """
-    QPushButton {
-        background: #006868;
-        color: #FFFFFF;
-        border: none;
-        border-radius: 6px;
-        padding: 0 20px;
-        font-size: 13px;
-        font-weight: 500;
-    }
-    QPushButton:hover {
-        background: #007878;
-    }
-"""
-_TAB_NORMAL = """
-    QPushButton {
-        background: transparent;
-        color: #808080;
-        border: none;
-        border-bottom: 2px solid transparent;
-        padding: 8px 16px;
-        font-size: 13px;
-        font-weight: 500;
-    }
-    QPushButton:hover {
-        color: #D3D3D3;
-    }
-"""
-_TAB_ACTIVE = """
-    QPushButton {
-        background: transparent;
-        color: #D3D3D3;
-        border: none;
-        border-bottom: 2px solid #006868;
-        padding: 8px 16px;
-        font-size: 13px;
-        font-weight: 600;
-    }
-"""
-
-
 class _OptionCard(QFrame):
     """Klickbare Karte fuer eine Auswahloption."""
 
     def __init__(self, title: str, description: str, parent=None):
         super().__init__(parent)
-        self.setStyleSheet(_classic_css(_CARD_NORMAL))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._selected = False
 
@@ -103,17 +28,14 @@ class _OptionCard(QFrame):
         layout.setSpacing(6)
 
         self._title = QLabel(title)
-        self._title.setStyleSheet(_classic_css("font-size: 13px; font-weight: 600; color: #D3D3D3; background: transparent; border: none;"))
         layout.addWidget(self._title)
 
         self._desc = QLabel(description)
-        self._desc.setStyleSheet(_classic_css("font-size: 11px; color: #808080; background: transparent; border: none;"))
         self._desc.setWordWrap(True)
         layout.addWidget(self._desc)
 
     def set_selected(self, selected: bool) -> None:
         self._selected = selected
-        self.setStyleSheet(_classic_css(_CARD_SELECTED if selected else _CARD_NORMAL))
 
     def mousePressEvent(self, event):
         # Dialog finden (kann mehrere Parent-Ebenen hoch sein)
@@ -139,8 +61,6 @@ class ExportImportDialog(QDialog):
             & ~Qt.WindowType.WindowContextHelpButtonHint
         )
 
-        self.setStyleSheet(_classic_css("QDialog { background: #242424; }"))
-
         self._current_tab = "export"
         self._selected_format = "csv"
         self._selected_backup = "create"
@@ -151,7 +71,6 @@ class ExportImportDialog(QDialog):
 
         # -- Titel --
         title = QLabel(tr("export_import.title"))
-        title.setStyleSheet(_classic_css("font-size: 18px; font-weight: 600; color: #D3D3D3; background: transparent;"))
         layout.addWidget(title)
 
         # -- Tab-Leiste --
@@ -165,10 +84,6 @@ class ExportImportDialog(QDialog):
         for btn in (self._tab_export, self._tab_import, self._tab_backup):
             btn.setFixedHeight(36)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
-
-        self._tab_export.setStyleSheet(_classic_css(_TAB_ACTIVE))
-        self._tab_import.setStyleSheet(_classic_css(_TAB_NORMAL))
-        self._tab_backup.setStyleSheet(_classic_css(_TAB_NORMAL))
 
         self._tab_export.clicked.connect(lambda: self._switch_tab("export"))
         self._tab_import.clicked.connect(lambda: self._switch_tab("import"))
@@ -184,12 +99,10 @@ class ExportImportDialog(QDialog):
         # -- Trennlinie --
         sep = QFrame()
         sep.setFixedHeight(1)
-        sep.setStyleSheet(_classic_css("background: #3D3D3D;"))
         layout.addWidget(sep)
 
         # -- Format-Cards --
         self._format_container = QFrame()
-        self._format_container.setStyleSheet(_classic_css("background: transparent; border: none;"))
         fmt_layout = QVBoxLayout(self._format_container)
         fmt_layout.setContentsMargins(0, 0, 0, 0)
         fmt_layout.setSpacing(12)
@@ -214,7 +127,6 @@ class ExportImportDialog(QDialog):
 
         # -- Backup-Cards --
         self._backup_container = QFrame()
-        self._backup_container.setStyleSheet(_classic_css("background: transparent; border: none;"))
         bak_layout = QVBoxLayout(self._backup_container)
         bak_layout.setContentsMargins(0, 0, 0, 0)
         bak_layout.setSpacing(12)
@@ -249,14 +161,12 @@ class ExportImportDialog(QDialog):
         btn_cancel = QPushButton(tr("button.cancel"))
         btn_cancel.setFixedHeight(36)
         btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_cancel.setStyleSheet(_classic_css(_BTN_CANCEL))
         btn_cancel.clicked.connect(self.reject)
         btn_layout.addWidget(btn_cancel)
 
         btn_next = QPushButton(tr("export_import.next_button"))
         btn_next.setFixedHeight(36)
         btn_next.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_next.setStyleSheet(_classic_css(_BTN_PRIMARY))
         btn_next.clicked.connect(self.accept)
         btn_layout.addWidget(btn_next)
 
@@ -266,9 +176,6 @@ class ExportImportDialog(QDialog):
 
     def _switch_tab(self, tab: str) -> None:
         self._current_tab = tab
-        self._tab_export.setStyleSheet(_classic_css(_TAB_ACTIVE if tab == "export" else _TAB_NORMAL))
-        self._tab_import.setStyleSheet(_classic_css(_TAB_ACTIVE if tab == "import" else _TAB_NORMAL))
-        self._tab_backup.setStyleSheet(_classic_css(_TAB_ACTIVE if tab == "backup" else _TAB_NORMAL))
         self._format_container.setVisible(tab != "backup")
         self._backup_container.setVisible(tab == "backup")
 

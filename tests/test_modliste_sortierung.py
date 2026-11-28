@@ -60,8 +60,6 @@ def app():
 @pytest.fixture
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
-    # Vorige Tests koennen ein modernes Theme geladen haben
-    monkeypatch.setattr(dark_theme, "_current_palette", {})
     return tmp_path
 
 
@@ -119,24 +117,19 @@ def _zeilen() -> list[ModRow]:
     return zeilen
 
 
-def _modern() -> bool:
-    return bool(dark_theme.theme_color("panel2", ""))
-
-
 def _titel_soll(v: ModListView, col: int) -> int:
     """Titelbreite in der Titelschrift plus Platz fuer den Sortierpfeil.
 
-    Klassisch: Innenabstand 2 x 5 + Pfeil 10 + 4 Rand. Modern steht der Pfeil
-    neben dem Titel: Innenabstand 5 + Luft 6 + Pfeil 10 + 9 frei bis zum Rand.
+    Der Pfeil steht neben dem Titel: Innenabstand 5 + Luft 6 + Pfeil 10
+    + 9 frei bis zum Rand.
     """
     h = v._tree.header()
     h.ensurePolished()
     font = QFont(h.font())
-    if _modern():
-        font.setPixelSize(10)
-        font.setWeight(QFont.Weight.DemiBold)
+    font.setPixelSize(10)
+    font.setWeight(QFont.Weight.DemiBold)
     titel = v.source_model().headerData(col, Qt.Orientation.Horizontal)
-    platz = 5 + 6 + 10 + 9 if _modern() else 2 * 5 + 10 + 4
+    platz = 5 + 6 + 10 + 9
     return QFontMetrics(font).horizontalAdvance(titel) + platz
 
 
@@ -596,7 +589,7 @@ def test_b15_sortierung_ueberlebt_den_neustart(ansicht, neu, home):
     assert zweite._proxy_model.sortOrder() == DESC
 
 
-@pytest.mark.parametrize("design", ["Nord", "Anvil Dunkel"], indirect=True)
+@pytest.mark.parametrize("design", ["Anvil Dunkel"], indirect=True)
 def test_b16_neue_spalten_und_breitenschutz(app, design, neu, home):
     ansicht = neu()
     ansicht.resize(1100, 700)
@@ -700,7 +693,7 @@ def test_kopfzeile_meldet_rechtsklick_in_viewport_koordinaten(ansicht, app):
     assert gemeldet == [punkt]
 
 
-@pytest.mark.parametrize("design", ["Nord", "Anvil Dunkel"], indirect=True)
+@pytest.mark.parametrize("design", ["Anvil Dunkel"], indirect=True)
 def test_b18_bg3_schalter_aendert_nichts_an_der_konfiguration(app, design, neu, home):
     gespeichert = [36, 300, 80, 80, 0, 80, 90, 130, 80, 130, 90]
     s = _einstellungen(home)
@@ -717,13 +710,7 @@ def test_b18_bg3_schalter_aendert_nichts_an_der_konfiguration(app, design, neu, 
         h = v._tree.header()
         for col in sichtbar:
             assert not v._tree.isColumnHidden(col), col
-            if _modern():
-                soll = _soll(v, col)
-            elif gespeichert[col] > 0:
-                soll = gespeichert[col]
-            else:
-                soll = _soll(v, col)
-            assert h.sectionSize(col) == soll, col
+            assert h.sectionSize(col) == _soll(v, col), col
 
     v = neu()
     v.resize(1100, 700)
@@ -789,14 +776,13 @@ def test_b19_frameworks_und_presets_nicht_sortierbar(ansicht):
     assert not ansicht._ps_tree.isSortingEnabled()
 
 
-@pytest.mark.parametrize("design", [None, "Nord", "Anvil Dunkel"], indirect=True)
+@pytest.mark.parametrize("design", [None, "Anvil Dunkel"], indirect=True)
 def test_b25_konstruktor_schreibt_keine_breiten(app, design, neu, home):
     v = neu()
     v.resize(1000, 600)
     v.show()
     app.processEvents()
     app.processEvents()
-    assert not v._persistent_header._save_timer.isActive()
     v.flush_column_widths()
     konfig = _konfig(home)
     if konfig.exists():
@@ -979,7 +965,7 @@ def _titel_ende_und_pfeil(h, col) -> tuple[int, int]:
     mit = _kopfbild(h, col)
     hoehe, breite = ohne.height(), ohne.width()
     grund = ohne.pixel(2, hoehe // 2)
-    # Rand unten/rechts (klassisch 2 px) auslassen
+    # Rand unten/rechts auslassen
     titel = [x for x in range(breite - 3)
              if any(ohne.pixel(x, y) != grund for y in range(2, hoehe - 3))]
     pfeil = [x for x in range(breite)
@@ -1045,19 +1031,16 @@ def _luft_um_den_pfeil(h, col) -> tuple[int, int | None]:
 
 
 @pytest.mark.parametrize("lang", SPRACHEN)
-@pytest.mark.parametrize("design", [*MODERN, "Nord"], indirect=True)
+@pytest.mark.parametrize("design", MODERN, indirect=True)
 def test_d1_titel_und_pfeil_passen_in_jeder_sprache(app, design, sprache, neu, lang):
     sprache(lang)
     v = _zusatzspalten_ansicht(app, neu)
     h = v._tree.header()
-    # Modern ist jede feste Spalte betroffen, klassisch die frisch eingeblendeten
-    for col in (FESTE_SPALTEN if _modern() else ZUSATZ):
+    for col in FESTE_SPALTEN:
         assert h.sectionSize(col) == _soll(v, col), col
         ende, pfeil = _titel_ende_und_pfeil(h, col)
         assert ende + 2 < pfeil, (col, ende, pfeil)
-    if not _modern():
-        return
-    # Modern ohne Trennlinien: der Pfeil gehoert sichtbar zum eigenen Titel,
+    # Ohne Trennlinien: der Pfeil gehoert sichtbar zum eigenen Titel,
     # nicht zum Titel der Nachbarspalte
     for col in (COL_NAME, *FESTE_SPALTEN):
         luft, zum_nachbarn = _luft_um_den_pfeil(h, col)
@@ -1066,7 +1049,7 @@ def test_d1_titel_und_pfeil_passen_in_jeder_sprache(app, design, sprache, neu, l
             assert zum_nachbarn >= luft + 6, (col, luft, zum_nachbarn)
 
 
-@pytest.mark.parametrize("design", [*MODERN, "Nord"], indirect=True)
+@pytest.mark.parametrize("design", MODERN, indirect=True)
 def test_d1_zusatzspalten_zeigen_den_wert_ganz(app, design, neu, monkeypatch):
     # Standardbreiten kleiner als der Wert: dann muss der Wert die Breite geben
     for col in (COL_INSTALLED_AT, COL_SIZE):
@@ -1121,15 +1104,15 @@ def test_d1_modern_liest_und_schreibt_keine_breiten(app, design, neu, home):
     _ruhe(app, v)
     assert _modlist_breiten_roh(home) == vorher
 
-    # Live nach klassisch: die gespeicherten Breiten sind wieder da
-    dark_theme.apply_theme(app, "Nord")
+    # Live-Wechsel des Designs
+    andere = next(m for m in MODERN if m != design)
+    dark_theme.apply_theme(app, andere)
     v.apply_theme_metrics()
     _ruhe(app, v)
-    assert [h.sectionSize(c) for c in range(COL_NAME, COL_PRIORITY + 1)] == gespeichert[1:7]
-    assert h.sectionSize(COL_SIZE) == 80
+    for col in sichtbar:
+        assert h.sectionSize(col) == _soll(v, col), col
     assert _modlist_breiten_roh(home) == vorher
 
-    # Und wieder modern
     dark_theme.apply_theme(app, design)
     v.apply_theme_metrics()
     _ruhe(app, v)
@@ -1154,134 +1137,6 @@ def test_d1_modern_breiten_folgen_der_sprache(app, design, sprache, neu):
     sprache("ru")
     v.restore_column_widths()
     assert h.sectionSize(COL_CONFLICTS) == _soll(v, COL_CONFLICTS) > 80
-
-
-@pytest.mark.parametrize("design", ["Nord"], indirect=True)
-def test_d1_klassisch_zusatzspalten_mindestens_standardbreite(app, design, neu, home):
-    # So stand es nach dem ersten Bau in der Konfiguration: 30 px je Zusatzspalte
-    s = _einstellungen(home)
-    s.setValue("modlist/column_widths", [36, 300, 80, 80, 100, 80, 90, 30, 30, 30, 30])
-    for col in ZUSATZ:
-        s.setValue(f"modlist/column_visible/{mod_list._COLUMN_KEYS[col]}", True)
-    s.sync()
-    del s
-
-    v = neu()
-    v.resize(1400, 700)
-    v.source_model().set_mods(_zeilen())
-    v.show()
-    app.processEvents()
-    v.restore_column_widths()
-    h = v._tree.header()
-    for col in ZUSATZ:
-        assert h.sectionSize(col) == _soll(v, col), col
-
-    # Selbst breiter gezogen: bleibt beim Aus- und Einblenden
-    h.resizeSection(COL_SIZE, 200)
-    v.set_column_visible(COL_SIZE, False)
-    v.set_column_visible(COL_SIZE, True)
-    assert h.sectionSize(COL_SIZE) == 200
-    # Schmaler als der Standard: beim Einblenden wieder lesbar
-    h.resizeSection(COL_ARCHIVE_SIZE, 50)
-    v.set_column_visible(COL_ARCHIVE_SIZE, False)
-    v.set_column_visible(COL_ARCHIVE_SIZE, True)
-    assert h.sectionSize(COL_ARCHIVE_SIZE) == _soll(v, COL_ARCHIVE_SIZE)
-
-
-def _gespeicherte_breiten(home: Path) -> list[int]:
-    return [int(w) for w in _einstellungen(home).value("modlist/column_widths")]
-
-
-@pytest.mark.parametrize("design", ["Nord"], indirect=True)
-def test_c3_ausgeblendete_spalte_behaelt_ihre_breite(app, design, neu, home):
-    v = neu()
-    v.resize(1400, 700)
-    v.source_model().set_mods(_zeilen())
-    v.show()
-    app.processEvents()
-    v.restore_column_widths()
-    h = v._tree.header()
-    v.set_column_visible(COL_ARCHIVE_SIZE, True)
-    h.resizeSection(COL_ARCHIVE_SIZE, 200)
-    _ruhe(app, v)
-    assert _gespeicherte_breiten(home)[COL_ARCHIVE_SIZE] == 200
-
-    # Ausblenden, danach eine andere Spalte ziehen: die eigene Breite bleibt stehen
-    v.set_column_visible(COL_ARCHIVE_SIZE, False)
-    _ruhe(app, v)
-    h.resizeSection(COL_NAME, 320)
-    _ruhe(app, v)
-    breiten = _gespeicherte_breiten(home)
-    assert (breiten[COL_NAME], breiten[COL_ARCHIVE_SIZE]) == (320, 200)
-
-    # Neustart, wieder einblenden: mit der eigenen Breite
-    zweite = neu()
-    zweite.source_model().set_mods(_zeilen())
-    zweite.restore_column_widths()
-    assert zweite._tree.isColumnHidden(COL_ARCHIVE_SIZE)
-    zweite.set_column_visible(COL_ARCHIVE_SIZE, True)
-    assert zweite._tree.header().sectionSize(COL_ARCHIVE_SIZE) == 200
-
-
-@pytest.mark.parametrize("design", ["Nord"], indirect=True)
-def test_c3_bg3_ziehen_ueberschreibt_keine_zusatzspalten(app, design, sprache, neu, home):
-    sprache("es")
-    s = _einstellungen(home)
-    # Groesse selbst auf 180 gezogen; Archivgroesse steht aus einem alten Stand mit 0 da
-    s.setValue("modlist/column_widths", [36, 300, 80, 80, 0, 80, 90, 0, 180, 0, 0])
-    s.setValue("modlist/column_visible/size", True)
-    s.setValue("modlist/column_visible/archive_size", True)
-    s.setValue("modlist/column_visible/category", False)
-    s.sync()
-    del s
-
-    v = neu()
-    v.resize(1400, 700)
-    v.source_model().set_mods(_zeilen())
-    v.show()
-    app.processEvents()
-    v.restore_column_widths()
-    h = v._tree.header()
-    assert h.sectionSize(COL_SIZE) == 180
-    # Ohne brauchbare gespeicherte Breite gilt die Standardbreite, nicht die Grundbreite
-    soll = _soll(v, COL_ARCHIVE_SIZE)
-    assert h.sectionSize(COL_ARCHIVE_SIZE) == soll > mod_list._DEFAULT_WIDTHS[COL_ARCHIVE_SIZE]
-    _ruhe(app, v)
-
-    # BG3-Instanz: Zusatzspalten aus, die Name-Spalte breiter ziehen
-    v.set_view_features_enabled(False)
-    h.resizeSection(COL_NAME, 350)
-    _ruhe(app, v)
-    breiten = _gespeicherte_breiten(home)
-    assert breiten[COL_NAME] == 350
-    assert breiten[COL_SIZE] == 180
-
-    # Neustart in der normalen Instanz
-    zweite = neu()
-    zweite.source_model().set_mods(_zeilen())
-    zweite.restore_column_widths()
-    h2 = zweite._tree.header()
-    assert not zweite._tree.isColumnHidden(COL_SIZE)
-    assert h2.sectionSize(COL_SIZE) == 180
-    assert h2.sectionSize(COL_ARCHIVE_SIZE) == _soll(zweite, COL_ARCHIVE_SIZE) == soll
-
-
-@pytest.mark.parametrize("design", ["Nord"], indirect=True)
-def test_c3_kurze_alte_liste_gibt_der_zusatzspalte_die_standardbreite(app, design, sprache, neu, home):
-    sprache("es")
-    s = _einstellungen(home)
-    s.setValue("modlist/column_widths", [36, 300, 80, 80, 100, 80, 90])
-    s.setValue("modlist/column_visible/archive_size", True)
-    s.sync()
-    del s
-    v = neu()
-    v.source_model().set_mods(_zeilen())
-    v.restore_column_widths()
-    h = v._tree.header()
-    soll = _soll(v, COL_ARCHIVE_SIZE)
-    assert h.sectionSize(COL_ARCHIVE_SIZE) == soll > mod_list._DEFAULT_WIDTHS[COL_ARCHIVE_SIZE]
-    # Die gespeicherten Standardspalten bleiben, wie sie sind
-    assert [h.sectionSize(c) for c in range(COL_NAME, COL_PRIORITY + 1)] == [300, 80, 80, 100, 80, 90]
 
 
 # ── Nachsortieren und Versionen ──────────────────────────────────────

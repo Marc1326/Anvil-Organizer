@@ -38,160 +38,19 @@ from anvil.core.translator import tr
 from anvil.core import _todo
 from anvil.widgets.flow_layout import FlowLayout
 
-_MOD_DETAIL_DIALOG_STYLE = """
-QDialog, QWidget { background: #1C1C1C; color: #D3D3D3; border: none; }
-QTabWidget { padding: 0; margin: 0; }
-QTabWidget::pane {
-    background: #1C1C1C;
-    border: 1px solid #3D3D3D;
-    border-radius: 2px;
-    margin-top: 0;
-    padding: 0;
-    border-top: none;
-}
-QTabBar::tab { background: #242424; color: #D3D3D3; padding: 8px 16px; margin-right: 2px; }
-QTabBar::tab:selected { background: #006868; color: #D3D3D3; }
-QTabBar::tab:hover:!selected { background: #3D3D3D; }
-QPushButton {
-    background: #1C1C1C;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 2px;
-    padding: 6px 12px;
-}
-QPushButton:hover { background: #3D3D3D; }
-QPushButton:pressed { background: #006868; }
-QLabel { color: #D3D3D3; }
-
-/* Textdateien-Tab */
-#textFileList {
-    background: #1C1C1C;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 4px;
-    padding: 4px;
-}
-#textFileList::item { padding: 6px 8px; }
-#textFileList::item:selected { background: #3D3D3D; }
-#textFileList::item:hover:!selected { background: #2A2A2A; }
-#textFileEditor {
-    background: #1C1C1C;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 4px;
-    padding: 8px;
-    font-family: "Fira Code", "Source Code Pro", monospace;
-}
-#lineNumberArea {
-    background: #252525;
-    color: #808080;
-    border: none;
-    border-right: 1px solid #3D3D3D;
-    padding: 8px 4px;
-}
-#textFileToolbar {
-    background: #1C1C1C;
-    border: none;
-    border-bottom: 1px solid #3D3D3D;
-    max-height: 35px;
-}
-/* Toolbar-Icon-Buttons: Icons weiss auf transparent, nicht einfärben/invertieren */
-#textFileToolbar #toolbarIconBtn:hover { background: #3D3D3D; }
-#textFileToolbar #toolbarIconBtn:pressed { background: #006868; }
-
-/* Verzeichnisbaum-Tab */
-#filetreeView {
-    background: #1C1C1C;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 2px;
-    alternate-background-color: #222222;
-}
-#filetreeView::item { padding: 2px 0; }
-#filetreeView::item:selected { background: #3D3D3D; }
-#filetreeView::item:hover:!selected { background: #2A2A2A; }
-#filetreeView::branch:has-children:closed { image: none; }
-#filetreeView::branch:has-children:open { image: none; }
-#filetreeView QHeaderView::section {
-    background: #242424;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    padding: 4px 8px;
-}
-
-/* Konflikte-Tab */
-#conflictTree {
-    background: #1C1C1C;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 2px;
-    alternate-background-color: #222222;
-}
-#conflictTree::item { padding: 2px 0; }
-#conflictTree::item:selected { background: #3D3D3D; }
-#conflictTree::item:hover:!selected { background: #2A2A2A; }
-#conflictTree QHeaderView::section {
-    background: #242424;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    padding: 4px 8px;
-}
-
-/* Bilder-Tab */
-#imagesThumbnailList {
-    background: #1C1C1C;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 4px;
-    padding: 4px;
-}
-#imagesThumbnailList::item { padding: 4px; }
-#imagesThumbnailList::item:selected { background: #3D3D3D; }
-#imagesThumbnailList::item:hover:!selected { background: #2A2A2A; }
-#imagesPreview {
-    background: #1C1C1C;
-    border: 1px solid #3D3D3D;
-    border-radius: 4px;
-}
-#imagesInfoLabel { color: #808080; padding: 4px; }
-
-/* Nexus-Info-Tab */
-#nexusInfoGrid QLabel { color: #D3D3D3; padding: 2px 4px; }
-#nexusInfoGrid #nexusValueLabel { color: #A0D0D0; }
-#nexusInfoGrid #nexusLinkLabel { color: #00AAAA; }
-#nexusInfoGrid #nexusLinkLabel:hover { color: #00CCCC; }
-#nexusDescription {
-    background: #1C1C1C;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 4px;
-    padding: 8px;
-}
-"""
-
-
-def _is_modern() -> bool:
-    from anvil.styles.dark_theme import theme_color
-    return bool(theme_color("panel2", ""))
-
 
 def _path_edit_style(state: str = "dim") -> str:
-    """Pfadzeilen-Style (dim/ok/error): modern = Palette, klassisch = dunkel."""
+    """Pfadzeilen-Style (dim/ok/error) aus der Palette."""
     from anvil.styles.dark_theme import theme_color
-    if _is_modern():
-        colors = {"dim": theme_color("txt3"), "ok": theme_color("ok"),
-                  "error": "#F44336"}
-        return f"color: {colors[state]}; background: transparent; border: none;"
-    colors = {"dim": "#808080", "ok": "#4CAF50", "error": "#F44336"}
-    return f"color: {colors[state]}; background: #1C1C1C; border: none;"
+    colors = {"dim": theme_color("txt3"), "ok": theme_color("ok"),
+              "error": "#F44336"}
+    return f"color: {colors[state]}; background: transparent; border: none;"
 
 
 def _dim_info_style() -> str:
     """Kleiner grauer Hinweistext."""
-    if _is_modern():
-        from anvil.styles.dark_theme import theme_color
-        return f"color: {theme_color('txt3')}; font-size: 11px;"
-    return "color: #808080; font-size: 11px;"
+    from anvil.styles.dark_theme import theme_color
+    return f"color: {theme_color('txt3')}; font-size: 11px;"
 
 
 def _icon_path(name):
@@ -1404,16 +1263,10 @@ def _build_conflicts_tab(
 
     # --- Gewinnt Konflikte (oben) ---
     from anvil.styles.dark_theme import theme_color as _tc
-    _modern = bool(_tc("panel2", ""))
-    if _modern:
-        # Vorlage: Gewinner-Karte (ok-Farbe, VERSALIEN)
-        win_label = QLabel(
-            "↑ " + tr("mod_detail.wins_conflicts", count=len(wins)).upper())
-        win_label.setObjectName("conflictWinHeader")
-    else:
-        win_label = QLabel(tr("mod_detail.wins_conflicts", count=len(wins)))
-        win_label.setStyleSheet(
-            "color: #4CAF50; font-weight: bold; font-size: 12px;")
+    # Vorlage: Gewinner-Karte (ok-Farbe, VERSALIEN)
+    win_label = QLabel(
+        "↑ " + tr("mod_detail.wins_conflicts", count=len(wins)).upper())
+    win_label.setObjectName("conflictWinHeader")
     layout.addWidget(win_label)
 
     win_tree = QTreeWidget()
@@ -1435,17 +1288,11 @@ def _build_conflicts_tab(
     layout.addWidget(win_tree, 1)
 
     # --- Verliert Konflikte (unten) ---
-    if _modern:
-        # Vorlage: Verlierer-Karte (warn-Farbe, VERSALIEN)
-        lose_label = QLabel(
-            "↓ " + tr("mod_detail.loses_conflicts",
-                      count=len(losses)).upper())
-        lose_label.setObjectName("conflictLossHeader")
-    else:
-        lose_label = QLabel(
-            tr("mod_detail.loses_conflicts", count=len(losses)))
-        lose_label.setStyleSheet(
-            "color: #F44336; font-weight: bold; font-size: 12px;")
+    # Vorlage: Verlierer-Karte (warn-Farbe, VERSALIEN)
+    lose_label = QLabel(
+        "↓ " + tr("mod_detail.loses_conflicts",
+                  count=len(losses)).upper())
+    lose_label.setObjectName("conflictLossHeader")
     layout.addWidget(lose_label)
 
     lose_tree = QTreeWidget()
@@ -1468,12 +1315,8 @@ def _build_conflicts_tab(
 
     # --- Konflikte in gepackten Archiven ---
     if archiv_treffer:
-        if _modern:
-            arch_label = QLabel(tr("mod_detail.archive_conflicts").upper())
-            arch_label.setObjectName("conflictWinHeader")
-        else:
-            arch_label = QLabel(tr("mod_detail.archive_conflicts"))
-            arch_label.setStyleSheet("font-weight: bold; font-size: 12px;")
+        arch_label = QLabel(tr("mod_detail.archive_conflicts").upper())
+        arch_label.setObjectName("conflictWinHeader")
         layout.addWidget(arch_label)
 
         arch_tree = QTreeWidget()
@@ -1539,66 +1382,8 @@ def _build_conflicts_tab(
 
 
 # Chip-Stylesheet für Kategorien-Tab (wie FilterPanel)
-_CATEGORY_CHIP_STYLE = """
-QPushButton#catChip {
-    background: #363636;
-    color: #b0b0b0;
-    border: 1px solid #505050;
-    border-radius: 13px;
-    padding: 4px 12px;
-    font-size: 12px;
-}
-QPushButton#catChip:hover {
-    background: #454545;
-    color: #d0d0d0;
-    border-color: #606060;
-}
-QPushButton#catChip:checked {
-    background: #006868;
-    color: #ffffff;
-    border-color: #008888;
-}
-QPushButton#catChip:checked:hover {
-    background: #008888;
-}
-/* Primary-Markierung */
-QPushButton#catChipPrimary {
-    background: #006868;
-    color: #ffffff;
-    border: 2px solid #00aaaa;
-    border-radius: 13px;
-    padding: 4px 12px;
-    font-size: 12px;
-    font-weight: bold;
-}
-QPushButton#catChipPrimary:hover {
-    background: #008888;
-}
-"""
-
-_CATEGORY_TAB_CONTEXT_MENU_STYLE = """
-QMenu {
-    background: #2b2b2b;
-    border: 1px solid #3a3a3a;
-    border-radius: 4px;
-    padding: 4px 0;
-}
-QMenu::item {
-    background: transparent;
-    padding: 6px 20px;
-    color: #e0e0e0;
-}
-QMenu::item:selected {
-    background: #4de0d0;
-    color: #1a1a1a;
-}
-"""
-
-
 def _category_chip_style() -> str:
-    """Chip-Style des Kategorien-Tabs: modern = Palette, klassisch = alt."""
-    if not _is_modern():
-        return _CATEGORY_CHIP_STYLE
+    """Chip-Style des Kategorien-Tabs aus der Palette."""
     from anvil.styles.dark_theme import theme_color
     panel2 = theme_color("panel2")
     line = theme_color("line")
@@ -1750,8 +1535,6 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
         if not chip.isChecked():
             return  # Nur für aktive Chips
         menu = QMenu(chip)
-        menu.setStyleSheet(
-            "" if _is_modern() else _CATEGORY_TAB_CONTEXT_MENU_STYLE)
         act = menu.addAction("★ Als Primär setzen")
         act.setEnabled(cat_id != primary_id)
         action = menu.exec(chip.mapToGlobal(pos))
@@ -1807,45 +1590,19 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
     # Separator
     sep = QFrame()
     sep.setFrameShape(QFrame.Shape.HLine)
-    if _is_modern():
-        from anvil.styles.dark_theme import theme_color
-        sep.setStyleSheet(f"background: {theme_color('line')};")
-    else:
-        sep.setStyleSheet("background: #3a3a3a;")
+    from anvil.styles.dark_theme import theme_color
+    sep.setStyleSheet(f"background: {theme_color('line')};")
     layout.addWidget(sep)
 
     # Primär-ComboBox
     primary_row = QHBoxLayout()
     primary_label = QLabel(tr("mod_detail.primary_category"))
-    if _is_modern():
-        primary_label.setStyleSheet(
-            f"color: {theme_color('txt2')}; font-size: 12px;")
-    else:
-        primary_label.setStyleSheet("color: #aaaaaa; font-size: 12px;")
+    primary_label.setStyleSheet(
+        f"color: {theme_color('txt2')}; font-size: 12px;")
     primary_row.addWidget(primary_label)
 
     primary_combo = QComboBox()
     primary_combo.setMinimumWidth(200)
-    if not _is_modern():
-        primary_combo.setStyleSheet("""
-            QComboBox {
-                background: #2b2b2b;
-                color: #e0e0e0;
-                border: 1px solid #3a3a3a;
-                border-radius: 4px;
-                padding: 6px 12px;
-            }
-            QComboBox:hover { border-color: #006868; }
-            QComboBox::drop-down {
-                border: none;
-                width: 20px;
-            }
-            QComboBox QAbstractItemView {
-                background: #2b2b2b;
-                color: #e0e0e0;
-                selection-background-color: #006868;
-            }
-        """)
     primary_combo.currentIndexChanged.connect(on_primary_changed)
     primary_row.addWidget(primary_combo)
     primary_row.addStretch()
@@ -1879,62 +1636,52 @@ class ModDetailDialog(QDialog):
         # mod_name ist der Ordnername; im Titel steht der Anzeigename
         title = getattr(mod_entry, "display_name", "") or mod_name
         self.setWindowTitle(title or tr("dialog.mod_details"))
-        from anvil.styles.dark_theme import theme_color
-        self._modern = bool(theme_color("panel2", ""))
         self.setMinimumSize(1280, 720)
         self.resize(1300, 750)
-        if self._modern:
-            # Vorlage-Modal: rahmenlos, eigene Titelleiste; erbt App-QSS
-            self.setWindowFlags(
-                Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
-        else:
-            self.setStyleSheet(_MOD_DETAIL_DIALOG_STYLE)
+        # Vorlage-Modal: rahmenlos, eigene Titelleiste; erbt App-QSS
+        self.setWindowFlags(
+            Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
 
-        if self._modern:
-            outer = QVBoxLayout(self)
-            outer.setSpacing(0)
-            outer.setContentsMargins(0, 0, 0, 0)
-            frame = QWidget()
-            frame.setObjectName("modalFrame")
-            frame.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-            outer.addWidget(frame)
-            shell = QVBoxLayout(frame)
-            shell.setSpacing(0)
-            shell.setContentsMargins(1, 1, 1, 1)
+        outer = QVBoxLayout(self)
+        outer.setSpacing(0)
+        outer.setContentsMargins(0, 0, 0, 0)
+        frame = QWidget()
+        frame.setObjectName("modalFrame")
+        frame.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        outer.addWidget(frame)
+        shell = QVBoxLayout(frame)
+        shell.setSpacing(0)
+        shell.setContentsMargins(1, 1, 1, 1)
 
-            title_bar = QWidget()
-            title_bar.setObjectName("instTitleBar")
-            title_bar.setAttribute(
-                Qt.WidgetAttribute.WA_StyledBackground, True)
-            title_bar.setFixedHeight(52)
-            tb = QHBoxLayout(title_bar)
-            tb.setContentsMargins(16, 0, 16, 0)
-            tb.setSpacing(10)
-            t_lbl = QLabel(title or tr("dialog.mod_details"))
-            t_lbl.setObjectName("instTitleLabel")
-            tb.addWidget(t_lbl)
-            version = getattr(mod_entry, "version", "") if mod_entry else ""
-            if version:
-                v_badge = QLabel(f"v{version}" if version[:1].isdigit()
-                                 else version)
-                v_badge.setObjectName("modVersionBadge")
-                tb.addWidget(v_badge, 0, Qt.AlignmentFlag.AlignVCenter)
-            tb.addStretch()
-            x_btn = QPushButton("✕")
-            x_btn.setObjectName("instCloseBtn")
-            x_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            x_btn.clicked.connect(self.accept)
-            tb.addWidget(x_btn)
-            shell.addWidget(title_bar)
+        title_bar = QWidget()
+        title_bar.setObjectName("instTitleBar")
+        title_bar.setAttribute(
+            Qt.WidgetAttribute.WA_StyledBackground, True)
+        title_bar.setFixedHeight(52)
+        tb = QHBoxLayout(title_bar)
+        tb.setContentsMargins(16, 0, 16, 0)
+        tb.setSpacing(10)
+        t_lbl = QLabel(title or tr("dialog.mod_details"))
+        t_lbl.setObjectName("instTitleLabel")
+        tb.addWidget(t_lbl)
+        version = getattr(mod_entry, "version", "") if mod_entry else ""
+        if version:
+            v_badge = QLabel(f"v{version}" if version[:1].isdigit()
+                             else version)
+            v_badge.setObjectName("modVersionBadge")
+            tb.addWidget(v_badge, 0, Qt.AlignmentFlag.AlignVCenter)
+        tb.addStretch()
+        x_btn = QPushButton("✕")
+        x_btn.setObjectName("instCloseBtn")
+        x_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        x_btn.clicked.connect(self.accept)
+        tb.addWidget(x_btn)
+        shell.addWidget(title_bar)
 
-            body = QWidget()
-            layout = QVBoxLayout(body)
-            layout.setSpacing(0)
-            layout.setContentsMargins(20, 12, 20, 12)
-        else:
-            layout = QVBoxLayout(self)
-            layout.setSpacing(0)
-            layout.setContentsMargins(12, 12, 12, 12)
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        layout.setSpacing(0)
+        layout.setContentsMargins(20, 12, 20, 12)
 
         self.tab_widget = QTabWidget()
 
@@ -1987,17 +1734,13 @@ class ModDetailDialog(QDialog):
         tab_bar.setParent(None)
 
         tab_bar_container = QHBoxLayout()
-        if not self._modern:
-            # Klassisch: Tab-Leiste mittig; modern linksbündig (Vorlage)
-            tab_bar_container.addStretch(1)
         tab_bar_container.addWidget(tab_bar)
         tab_bar_container.addStretch(1)
         tab_bar_container.setContentsMargins(0, 0, 0, 0)
         tab_bar_container.setSpacing(0)
 
         layout.addLayout(tab_bar_container)
-        if self._modern:
-            layout.addSpacing(8)
+        layout.addSpacing(8)
         layout.addWidget(self.tab_widget)
 
         # Unten: Zurück/Weiter links, Schliessen rechts
@@ -2008,37 +1751,28 @@ class ModDetailDialog(QDialog):
         btn_close = QPushButton(tr("button.close"))
         btn_close.clicked.connect(self.accept)
 
-        if self._modern:
-            shell.addWidget(body, 1)
-            footer = QWidget()
-            footer.setObjectName("instFooter")
-            footer.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-            footer.setFixedHeight(60)
-            fr = QHBoxLayout(footer)
-            fr.setContentsMargins(16, 0, 16, 0)
-            fr.setSpacing(8)
-            btn_back.setObjectName("setCancelBtn")
-            btn_next.setObjectName("setCancelBtn")
-            btn_close.setObjectName("setOkBtn")
-            for b in (btn_back, btn_next, btn_close):
-                b.setCursor(Qt.CursorShape.PointingHandCursor)
-            fr.addWidget(btn_back)
-            fr.addWidget(btn_next)
-            fr.addStretch()
-            fr.addWidget(btn_close)
-            shell.addWidget(footer)
-        else:
-            layout.addSpacing(10)
-            btn_row = QHBoxLayout()
-            btn_row.addWidget(btn_back)
-            btn_row.addWidget(btn_next)
-            btn_row.addStretch()
-            btn_row.addWidget(btn_close)
-            layout.addLayout(btn_row)
+        shell.addWidget(body, 1)
+        footer = QWidget()
+        footer.setObjectName("instFooter")
+        footer.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        footer.setFixedHeight(60)
+        fr = QHBoxLayout(footer)
+        fr.setContentsMargins(16, 0, 16, 0)
+        fr.setSpacing(8)
+        btn_back.setObjectName("setCancelBtn")
+        btn_next.setObjectName("setCancelBtn")
+        btn_close.setObjectName("setOkBtn")
+        for b in (btn_back, btn_next, btn_close):
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+        fr.addWidget(btn_back)
+        fr.addWidget(btn_next)
+        fr.addStretch()
+        fr.addWidget(btn_close)
+        shell.addWidget(footer)
 
     def exec(self):  # noqa: A003
         """Modern: Hauptfenster abdunkeln, solange der Dialog offen ist."""
-        if self._modern and self.parent() is not None:
+        if self.parent() is not None:
             from anvil.widgets.modal_backdrop import ModalBackdrop
             backdrop = ModalBackdrop(self.parent().window())
             try:

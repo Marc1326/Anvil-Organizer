@@ -34,7 +34,7 @@ def _git(*args: str, cwd: Path = _PROJECT_ROOT) -> subprocess.CompletedProcess:
     )
 
 
-def _is_git_repo() -> bool:
+def is_git_checkout() -> bool:
     """Return True if the project root contains a .git directory."""
     return (_PROJECT_ROOT / ".git").is_dir()
 
@@ -57,7 +57,7 @@ class _GitCheckWorker(QThread):
 
     def run(self) -> None:
         try:
-            if not _is_git_repo():
+            if not is_git_checkout():
                 self.finished.emit(0, "")
                 return
 
@@ -96,7 +96,7 @@ class _GitPullWorker(QThread):
 
     def run(self) -> None:
         try:
-            if not _is_git_repo():
+            if not is_git_checkout():
                 self.finished.emit(False, False)
                 return
 
@@ -186,7 +186,7 @@ class UpdateChecker(QObject):
 
     def check(self) -> None:
         """Start background check for new commits on origin/main."""
-        if not _is_git_repo():
+        if not is_git_checkout():
             return
         if self._check_worker is not None and self._check_worker.isRunning():
             return
@@ -208,7 +208,7 @@ class UpdateChecker(QObject):
 
     def apply_update(self) -> None:
         """Start background git pull to apply the update."""
-        if not _is_git_repo():
+        if not is_git_checkout():
             return
         if self._pull_worker is not None and self._pull_worker.isRunning():
             return

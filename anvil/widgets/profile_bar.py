@@ -33,15 +33,9 @@ ICON_DIR = str(get_anvil_base() / "styles" / "icons" / "files")
 INLINE_INPUT_WIDTH = 200
 
 
-# Styles als Funktionen: modernes Theme baut aus der Palette,
-# klassische Themes behalten EXAKT die alte dunkle Optik.
-def _modern() -> bool:
-    return bool(theme_color("panel2", ""))
-
-
+# Styles als Funktionen, damit sie die aktuelle Palette lesen.
 def _button_style() -> str:
-    if _modern():
-        return f"""
+    return f"""
     QToolButton {{
         background: {theme_color('panel2', '#2a2a2a')};
         border: 1px solid {theme_color('line', '#3D3D3D')};
@@ -60,29 +54,10 @@ def _button_style() -> str:
         width: 12px;
     }}
 """
-    return """
-    QToolButton {
-        background: #2a2a2a;
-        border: 1px solid #3D3D3D;
-        border-radius: 3px;
-        color: #D3D3D3;
-        font-size: 16px;
-        font-weight: bold;
-        padding: 2px 6px;
-    }
-    QToolButton:hover {
-        background: #3D3D3D;
-    }
-    QToolButton::menu-indicator {
-        subcontrol-position: right center;
-        width: 12px;
-    }
-"""
 
 
 def _tab_style_normal() -> str:
-    if _modern():
-        return f"""
+    return f"""
     QPushButton#profileTab {{
         background: transparent;
         color: {theme_color('txt2', '#888888')};
@@ -97,25 +72,10 @@ def _tab_style_normal() -> str:
         color: {theme_color('txt', '#D3D3D3')};
     }}
 """
-    return """
-    QPushButton#profileTab {
-        background: transparent;
-        color: #888888;
-        border: none;
-        border-radius: 6px;
-        padding: 6px 16px;
-        font-size: 13px;
-        font-weight: normal;
-    }
-    QPushButton#profileTab:hover {
-        background: rgba(255, 255, 255, 0.05);
-    }
-"""
 
 
 def _tab_style_selected() -> str:
-    if _modern():
-        return f"""
+    return f"""
     QPushButton#profileTab {{
         background: {theme_color('accent', '#006868')};
         color: {theme_color('accent_text', '#FFFFFF')};
@@ -126,22 +86,10 @@ def _tab_style_selected() -> str:
         font-weight: 600;
     }}
 """
-    return """
-    QPushButton#profileTab {
-        background: #006868;
-        color: #FFFFFF;
-        border: none;
-        border-radius: 6px;
-        padding: 6px 16px;
-        font-size: 13px;
-        font-weight: 600;
-    }
-"""
 
 
 def _tab_style_default_selected() -> str:
-    if _modern():
-        return f"""
+    return f"""
     QPushButton#profileTab {{
         background: {theme_color('accent_pressed', '#004d4d')};
         color: {theme_color('accent_text', '#FFFFFF')};
@@ -152,22 +100,10 @@ def _tab_style_default_selected() -> str:
         font-weight: 600;
     }}
 """
-    return """
-    QPushButton#profileTab {
-        background: #004d4d;
-        color: #FFFFFF;
-        border: none;
-        border-radius: 6px;
-        padding: 6px 16px;
-        font-size: 13px;
-        font-weight: 600;
-    }
-"""
 
 
 def _add_button_style() -> str:
-    if _modern():
-        return f"""
+    return f"""
     #profileAddButton {{
         background: transparent;
         color: {theme_color('txt3', '#888888')};
@@ -181,39 +117,15 @@ def _add_button_style() -> str:
         color: {theme_color('txt', '#E8E8E8')};
     }}
 """
-    return """
-    #profileAddButton {
-        background: #242424;
-        color: #888888;
-        border: 1px solid #3D3D3D;
-        border-radius: 6px;
-        font-size: 22px;
-        font-weight: 300;
-        font-family: "Noto Sans", "Arial", sans-serif;
-    }
-    #profileAddButton:hover {
-        background: #006868;
-        border-color: #006868;
-        color: #FFFFFF;
-    }
-"""
 
 
 def _tab_container_style() -> str:
-    if _modern():
-        return (f"QFrame {{ background: {theme_color('panel2', '#141414')}; "
-                f"border-radius: 8px; }}")
-    return """
-            QFrame {
-                background: #141414;
-                border-radius: 8px;
-            }
-        """
+    return (f"QFrame {{ background: {theme_color('panel2', '#141414')}; "
+            f"border-radius: 8px; }}")
 
 
 def _inline_input_style() -> str:
-    if _modern():
-        return f"""
+    return f"""
             QLineEdit#profileInlineInput {{
                 background: {theme_color('panel2', '#141414')};
                 border: 1px solid {theme_color('accent', '#006868')};
@@ -222,16 +134,6 @@ def _inline_input_style() -> str:
                 padding: 6px 12px;
                 font-size: 13px;
             }}
-        """
-    return """
-            QLineEdit#profileInlineInput {
-                background: #141414;
-                border: 1px solid #006868;
-                border-radius: 6px;
-                color: #D3D3D3;
-                padding: 6px 12px;
-                font-size: 13px;
-            }
         """
 
 
@@ -341,19 +243,14 @@ class ProfileBar(QWidget):
         self._drag_timer.timeout.connect(self._on_drag_timer_timeout)
         self._drag_ready = False  # Timer abgelaufen, bereit zum Drag
 
-        from anvil.widgets.modal_shell import is_modern_theme_active
-        # Vorlage: Pill-Gruppe nur so breit wie ihr Inhalt, "+" wandert mit
-        self._plus_inline = is_modern_theme_active()
-
         layout = QHBoxLayout(self)
         layout.setContentsMargins(8, 4, 8, 4)
         layout.setSpacing(6)
 
-        if self._plus_inline:
-            # Vorlage: graues "Profil"-Label vor der Pill-Gruppe
-            bar_label = QLabel(tr("profile.bar_label"))
-            bar_label.setObjectName("profileBarLabel")
-            layout.addWidget(bar_label)
+        # Vorlage: graues "Profil"-Label vor der Pill-Gruppe
+        bar_label = QLabel(tr("profile.bar_label"))
+        bar_label.setObjectName("profileBarLabel")
+        layout.addWidget(bar_label)
 
         # ── Tab Container ─────────────────────────────────────────────
         self._tab_container = QFrame()
@@ -394,39 +291,30 @@ class ProfileBar(QWidget):
         self._fade_right.hide()
 
         layout.addWidget(self._tab_container, 1)
-        if self._plus_inline:
-            # Gruppe wächst bis zur Inhaltsbreite (max), Rest nimmt der Stretch
-            layout.addStretch(1)
+        # Gruppe wächst bis zur Inhaltsbreite (max), Rest nimmt der Stretch
+        layout.addStretch(1)
 
         # ── Add Profile Button ────────────────────────────────────────
         self._btn_add = QPushButton()
         self._btn_add.setObjectName("profileAddButton")
         self._btn_add.setFixedSize(30, 30)
         self._btn_add.setCursor(Qt.CursorShape.PointingHandCursor)
-        if self._plus_inline:
-            # Gezeichnetes Plus (Font-Zeichen wirkt wie ein dünnes Kreuz)
-            pix = QPixmap(18, 18)
-            pix.fill(Qt.GlobalColor.transparent)
-            painter = QPainter(pix)
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            pen = QPen(QColor(theme_color("txt3", "#888888")), 2.4)
-            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-            painter.setPen(pen)
-            painter.drawLine(9, 5, 9, 13)
-            painter.drawLine(5, 9, 13, 9)
-            painter.end()
-            self._btn_add.setIcon(QIcon(pix))
-            self._btn_add.setIconSize(QSize(18, 18))
-        else:
-            _plus_path = os.path.join(ICON_DIR, "plus.png")
-            if os.path.exists(_plus_path):
-                self._btn_add.setIcon(QIcon(_plus_path))
-                self._btn_add.setIconSize(QSize(20, 20))
+        # Gezeichnetes Plus (Font-Zeichen wirkt wie ein dünnes Kreuz)
+        pix = QPixmap(18, 18)
+        pix.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pix)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(QColor(theme_color("txt3", "#888888")), 2.4)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        painter.drawLine(9, 5, 9, 13)
+        painter.drawLine(5, 9, 13, 9)
+        painter.end()
+        self._btn_add.setIcon(QIcon(pix))
+        self._btn_add.setIconSize(QSize(18, 18))
         self._btn_add.setStyleSheet(_add_button_style())
         self._btn_add.setToolTip(tr("tooltip.new_profile"))
         self._btn_add.clicked.connect(self._start_inline_create)
-        if not self._plus_inline:
-            layout.addWidget(self._btn_add)
 
         # ── Action Buttons ────────────────────────────────────────────
         def _set_icon(btn, filename):
@@ -462,48 +350,9 @@ class ProfileBar(QWidget):
         btn_menu.setMenu(menu1)
         btn_menu.setFixedSize(48, 32)
 
-        menu2 = QMenu(self)
-        menu2.addAction(QAction(tr("toolbar.open_game_folder"), self, triggered=lambda checked: self.open_game_requested.emit()))
-        menu2.addAction(QAction(tr("toolbar.open_mygames_folder"), self, triggered=lambda checked: self.open_mygames_requested.emit()))
-        menu2.addAction(QAction(tr("toolbar.open_ini_folder"), self, triggered=lambda checked: self.open_ini_requested.emit()))
-        menu2.addAction(QAction(tr("toolbar.open_instance_folder"), self, triggered=lambda checked: self.open_instance_requested.emit()))
-        menu2.addAction(QAction(tr("toolbar.open_mods_folder"), self, triggered=lambda checked: self.open_mods_requested.emit()))
-        menu2.addAction(QAction(tr("toolbar.open_profile_folder"), self, triggered=lambda checked: self.open_profile_requested.emit()))
-        menu2.addAction(QAction(tr("toolbar.open_downloads_folder"), self, triggered=lambda checked: self.open_downloads_requested.emit()))
-        menu2.addSeparator()
-        menu2.addAction(QAction(tr("toolbar.open_ao_install_folder"), self, triggered=lambda checked: self.open_ao_install_requested.emit()))
-        menu2.addAction(QAction(tr("toolbar.open_ao_plugins_folder"), self, triggered=lambda checked: self.open_ao_plugins_requested.emit()))
-        menu2.addAction(QAction(tr("toolbar.open_ao_styles_folder"), self, triggered=lambda checked: self.open_ao_styles_requested.emit()))
-        menu2.addAction(QAction(tr("toolbar.open_ao_logs_folder"), self, triggered=lambda checked: self.open_ao_logs_requested.emit()))
-
-        btn_view = QToolButton(self)
-        _set_icon(btn_view, "archives.png")
-        btn_view.setToolTip(tr("tooltip.view"))
-        btn_view.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        btn_view.setMenu(menu2)
-        btn_view.setFixedSize(48, 32)
-
-        btn_restore = QToolButton(self)
-        _set_icon(btn_restore, "restore.png")
-        btn_restore.setToolTip(tr("tooltip.restore_backup"))
-        btn_restore.setFixedSize(36, 32)
-        btn_restore.clicked.connect(lambda: self.restore_requested.emit())
-
-        btn_backup = QToolButton(self)
-        _set_icon(btn_backup, "backup.png")
-        btn_backup.setToolTip(tr("tooltip.create_backup"))
-        btn_backup.setFixedSize(36, 32)
-        btn_backup.clicked.connect(lambda: self.backup_requested.emit())
-
-        if self._plus_inline:
-            # Modern: Sicherung/Wiederherstellen/Ansicht stecken in der
-            # Werkzeug-Zeile — hier bleibt nur das Menü, ganz rechts außen.
-            btn_view.setVisible(False)
-            btn_restore.setVisible(False)
-            btn_backup.setVisible(False)
-            self._action_btns = [btn_menu]
-        else:
-            self._action_btns = [btn_menu, btn_view, btn_restore, btn_backup]
+        # Ordner, Sicherung und Wiederherstellen stecken in der Werkzeug-Zeile
+        # — hier bleibt nur das Menü, ganz rechts außen.
+        self._action_btns = [btn_menu]
         for btn in self._action_btns:
             btn.setStyleSheet(_button_style())
             layout.addWidget(btn)
@@ -511,10 +360,6 @@ class ProfileBar(QWidget):
         # ── Active Badge ──────────────────────────────────────────────
         self._active = QLabel("<b>0</b>")
         self._active.setObjectName("activeCount")
-        if not self._plus_inline:
-            # Modern wandert der Zähler in die Werkzeug-Zeile (Vorlage)
-            layout.addWidget(QLabel(tr("label.active")))
-            layout.addWidget(self._active)
 
         # Connect scroll for fade updates
         self._scroll_area.horizontalScrollBar().valueChanged.connect(self._update_fade_visibility)
@@ -631,8 +476,7 @@ class ProfileBar(QWidget):
             self._tabs_layout.addWidget(tab)
             self._tabs.append(tab)
 
-        if self._plus_inline:
-            self._tabs_layout.addWidget(self._btn_add)
+        self._tabs_layout.addWidget(self._btn_add)
         self._tabs_layout.addStretch()
 
         # Select active profile AFTER layout is computed
@@ -725,8 +569,6 @@ class ProfileBar(QWidget):
 
     def _update_container_width(self) -> None:
         """Vorlage: Pill-Gruppe nur so breit wie ihr Inhalt."""
-        if not self._plus_inline:
-            return
         self._tabs_widget.adjustSize()
         w = self._tabs_widget.sizeHint().width() + 8  # Container-Padding
         self._tab_container.setMaximumWidth(max(60, w))
@@ -750,11 +592,8 @@ class ProfileBar(QWidget):
         edit.setFixedWidth(INLINE_INPUT_WIDTH)
         edit.setStyleSheet(_inline_input_style())
 
-        # Vor dem "+" einfügen (modern) bzw. vor dem Stretch (klassisch)
-        if self._plus_inline:
-            insert_index = self._tabs_layout.indexOf(self._btn_add)
-        else:
-            insert_index = self._tabs_layout.count() - 1
+        # Vor dem "+" einfügen
+        insert_index = self._tabs_layout.indexOf(self._btn_add)
         self._tabs_layout.insertWidget(insert_index, edit)
         edit.show()  # unsichtbar zählt es im sizeHint nicht mit
         self._update_container_width()
@@ -1055,8 +894,7 @@ class ProfileBar(QWidget):
             # Tabs in neuer Reihenfolge einfügen
             for t in self._tabs:
                 self._tabs_layout.addWidget(t)
-            if self._plus_inline:
-                self._tabs_layout.addWidget(self._btn_add)
+            self._tabs_layout.addWidget(self._btn_add)
             self._tabs_layout.addStretch()
 
             self._update_container_width()

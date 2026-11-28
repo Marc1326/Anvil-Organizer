@@ -6,7 +6,7 @@ Sections:
 
 Signals:
   filter_changed() — emitted whenever any chip or the text field changes.
-  panel_toggled(bool) — emitted when the toggle bar is clicked (True=open, False=close).
+  panel_toggled(bool) — True=open, False=close.
 """
 
 from __future__ import annotations
@@ -24,7 +24,6 @@ from PySide6.QtWidgets import (
     QDialog,
 )
 from PySide6.QtCore import Signal, Qt
-from PySide6.QtGui import QPainter, QFontMetrics
 
 from anvil.widgets.flow_layout import FlowLayout
 from anvil.widgets.filter_chip import FilterChip
@@ -57,10 +56,8 @@ def _get_property_chips():
 class FilterPanel(QWidget):
     """Sidebar panel with chip-based filter controls.
 
-    Layout: HBox [ _content_widget | FilterToggleBar ]
-
-    Closed: content hidden, panel is ~20px wide (only toggle bar visible).
-    Open: content + bar visible, width controlled by parent splitter.
+    Closed: panel fully hidden (width 0).
+    Open: content visible, fixed width 224 px.
     """
 
     filter_changed = Signal()
@@ -73,13 +70,12 @@ class FilterPanel(QWidget):
         self._category_manager = category_manager
         self._open = False
         self._splitter = None          # set via set_splitter()
-        self._saved_sizes: list[int] | None = None
 
         outer = QHBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        # ── Content area (everything except the toggle bar) ────────
+        # ── Content area ──────────────────────────────────────────
         self._content_widget = QWidget()
         self._content_widget.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
         content_layout = QVBoxLayout(self._content_widget)
@@ -107,23 +103,19 @@ class FilterPanel(QWidget):
         lbl_props.setStyleSheet(
             "QLabel { font-weight: bold; padding: 2px 0; }"
         )
-        from anvil.styles.dark_theme import theme_color as _tc
-        if _tc("panel2", ""):
-            # Wie Kategorien: „Bearbeiten"-Link rechts neben dem Header
-            props_header = QHBoxLayout()
-            props_header.setContentsMargins(0, 0, 0, 0)
-            props_header.addWidget(lbl_props)
-            props_header.addStretch()
-            prop_edit_link = QPushButton(tr("filter.edit_categories"))
-            prop_edit_link.setObjectName("catEditLink")
-            prop_edit_link.setFlat(True)
-            prop_edit_link.setCursor(Qt.CursorShape.PointingHandCursor)
-            prop_edit_link.clicked.connect(
-                lambda checked=False: self._add_property())
-            props_header.addWidget(prop_edit_link)
-            self._inner_layout.addLayout(props_header)
-        else:
-            self._inner_layout.addWidget(lbl_props)
+        # Wie Kategorien: „Bearbeiten"-Link rechts neben dem Header
+        props_header = QHBoxLayout()
+        props_header.setContentsMargins(0, 0, 0, 0)
+        props_header.addWidget(lbl_props)
+        props_header.addStretch()
+        prop_edit_link = QPushButton(tr("filter.edit_categories"))
+        prop_edit_link.setObjectName("catEditLink")
+        prop_edit_link.setFlat(True)
+        prop_edit_link.setCursor(Qt.CursorShape.PointingHandCursor)
+        prop_edit_link.clicked.connect(
+            lambda checked=False: self._add_property())
+        props_header.addWidget(prop_edit_link)
+        self._inner_layout.addLayout(props_header)
 
         self._prop_flow = FlowLayout(h_spacing=4, v_spacing=4)
         prop_container = QWidget()
@@ -151,23 +143,19 @@ class FilterPanel(QWidget):
         lbl_cats.setStyleSheet(
             "QLabel { font-weight: bold; padding: 2px 0; }"
         )
-        from anvil.styles.dark_theme import theme_color
-        if theme_color("panel2", ""):
-            # Vorlage: „Bearbeiten"-Link rechts neben dem Header (Akzentfarbe)
-            cats_header = QHBoxLayout()
-            cats_header.setContentsMargins(0, 0, 0, 0)
-            cats_header.addWidget(lbl_cats)
-            cats_header.addStretch()
-            edit_link = QPushButton(tr("filter.edit_categories"))
-            edit_link.setObjectName("catEditLink")
-            edit_link.setFlat(True)
-            edit_link.setCursor(Qt.CursorShape.PointingHandCursor)
-            edit_link.clicked.connect(
-                lambda checked=False: self._add_category())
-            cats_header.addWidget(edit_link)
-            self._inner_layout.addLayout(cats_header)
-        else:
-            self._inner_layout.addWidget(lbl_cats)
+        # Vorlage: „Bearbeiten"-Link rechts neben dem Header (Akzentfarbe)
+        cats_header = QHBoxLayout()
+        cats_header.setContentsMargins(0, 0, 0, 0)
+        cats_header.addWidget(lbl_cats)
+        cats_header.addStretch()
+        edit_link = QPushButton(tr("filter.edit_categories"))
+        edit_link.setObjectName("catEditLink")
+        edit_link.setFlat(True)
+        edit_link.setCursor(Qt.CursorShape.PointingHandCursor)
+        edit_link.clicked.connect(
+            lambda checked=False: self._add_category())
+        cats_header.addWidget(edit_link)
+        self._inner_layout.addLayout(cats_header)
 
         self._cat_flow = FlowLayout(h_spacing=4, v_spacing=4)
         self._cat_container = QWidget()
@@ -218,11 +206,6 @@ class FilterPanel(QWidget):
         content_layout.addLayout(btn_row)
 
         outer.addWidget(self._content_widget, 1)
-
-        # ── Toggle bar at right edge ──────────────────────────────
-        self._toggle_bar = FilterToggleBar()
-        self._toggle_bar.clicked.connect(self._on_bar_clicked)
-        outer.addWidget(self._toggle_bar)
 
         # Start closed
         self._apply_state()
@@ -384,7 +367,7 @@ class FilterPanel(QWidget):
 
         try:
             from PySide6.QtWidgets import QApplication
-            from anvil.widgets.filter_chip import FilterChip, context_menu_style
+            from anvil.widgets.filter_chip import FilterChip
 
             global_pos = self._cat_container.mapToGlobal(pos)
             widget = QApplication.widgetAt(global_pos)
@@ -401,7 +384,6 @@ class FilterPanel(QWidget):
                 w = w.parent()
 
             menu = QMenu(self)
-            menu.setStyleSheet(context_menu_style())
 
             if chip:
                 # Chip-Menü: Umbenennen | Löschen
@@ -430,10 +412,8 @@ class FilterPanel(QWidget):
 
         if pos.y() > cat_container_bottom:
             # Klick ist unterhalb der Chips - zeige "Hinzufügen" Menü
-            from anvil.widgets.filter_chip import context_menu_style
             global_pos = self._inner.mapToGlobal(pos)
             menu = QMenu(self)
-            menu.setStyleSheet(context_menu_style())
             menu.addAction(tr("context.add"), self._add_category)
             menu.exec(global_pos)
 
@@ -503,7 +483,6 @@ class FilterPanel(QWidget):
         if self._property_manager is None:
             return
         from PySide6.QtWidgets import QApplication
-        from anvil.widgets.filter_chip import context_menu_style
 
         global_pos = self._prop_container.mapToGlobal(pos)
         widget = QApplication.widgetAt(global_pos)
@@ -520,7 +499,6 @@ class FilterPanel(QWidget):
             w = w.parent()
 
         menu = QMenu(self)
-        menu.setStyleSheet(context_menu_style())
         act_add = menu.addAction(tr("context.add"))
         act_rename = act_delete = None
         if chip is not None:
@@ -597,114 +575,28 @@ class FilterPanel(QWidget):
     def _on_changed(self):
         self.filter_changed.emit()
 
-    def _on_bar_clicked(self):
-        new_state = not self._open
-        self._open = new_state
-        self._apply_state()
-        self.panel_toggled.emit(new_state)
-
     def apply_theme_metrics(self) -> None:
         """Breiten-Regeln an das aktive Theme anpassen (Live-Theme-Wechsel)."""
         self._apply_state()
 
     def _apply_state(self):
-        """Show/hide content, update toggle bar arrow, sync splitter sizes."""
-        from anvil.styles.dark_theme import theme_color
-        modern = bool(theme_color("panel2", ""))
-        bar_w = FilterToggleBar._WIDTH
+        """Show/hide content, sync splitter sizes."""
         self._content_widget.setVisible(self._open)
-        # Klappleiste nur im klassischen Design — die Vorlage kennt sie nicht;
-        # modern läuft das Ein-/Ausblenden über Ansicht → Filter Panel
-        self._toggle_bar.setVisible(not modern)
-        self._toggle_bar.set_open(self._open)
         if self._open:
-            if modern:
-                # Fest 224 px (Prototyp-Maß: 200 Inhalt + 2×12 Rand)
-                self._content_layout.setContentsMargins(12, 12, 12, 12)
-                self.setMinimumWidth(224)
-                self.setMaximumWidth(224)
-                # Splitter-Stand hart angleichen — ein alter Stand (>224)
-                # bleibt sonst als unsichtbare Lücke neben dem Panel stehen
-                if self._splitter:
-                    total = sum(self._splitter.sizes())
-                    if total > 224:
-                        self._splitter.setSizes([224, total - 224])
-            else:
-                self._content_layout.setContentsMargins(4, 4, 4, 4)
-                self.setMinimumWidth(180)
-                self.setMaximumWidth(16777215)  # QWIDGETSIZE_MAX
-                if self._splitter and self._saved_sizes:
-                    self._splitter.setSizes(self._saved_sizes)
-        else:
+            # Fest 224 px (Prototyp-Maß: 200 Inhalt + 2×12 Rand)
+            self._content_layout.setContentsMargins(12, 12, 12, 12)
+            self.setMinimumWidth(224)
+            self.setMaximumWidth(224)
+            # Splitter-Stand hart angleichen — ein alter Stand (>224)
+            # bleibt sonst als unsichtbare Lücke neben dem Panel stehen
             if self._splitter:
-                self._saved_sizes = self._splitter.sizes()
-            # Constraints first, then splitter sizes
-            if modern:
-                # Ohne Klappleiste komplett ausblenden
-                self.setMinimumWidth(0)
-                self.setMaximumWidth(0)
-                if self._splitter:
-                    total = sum(self._splitter.sizes())
-                    self._splitter.setSizes([0, total])
-            else:
-                self.setMinimumWidth(bar_w)
-                self.setMaximumWidth(bar_w)
-                if self._splitter:
-                    total = sum(self._splitter.sizes())
-                    self._splitter.setSizes([bar_w, total - bar_w])
-
-
-class FilterToggleBar(QWidget):
-    """Narrow vertical bar at the right edge of FilterPanel.
-
-    Always visible. Displays rotated text with directional arrow:
-      - Closed: 'Filter ▶'  (click to open)
-      - Open:   '◀ Filter'  (click to close)
-
-    Styled via QSS ``#filterToggleBar``.
-    """
-
-    clicked = Signal()
-
-    _WIDTH = 20
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setObjectName("filterToggleBar")
-        self.setFixedWidth(self._WIDTH)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._open = False
-
-    def set_open(self, open_: bool) -> None:
-        self._open = open_
-        self.update()
-
-    def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton:
-            self.clicked.emit()
+                total = sum(self._splitter.sizes())
+                if total > 224:
+                    self._splitter.setSizes([224, total - 224])
         else:
-            super().mousePressEvent(event)
-
-    def paintEvent(self, event):
-        from PySide6.QtWidgets import QStyleOption, QStyle
-        opt = QStyleOption()
-        opt.initFrom(self)
-        painter = QPainter(self)
-        self.style().drawPrimitive(QStyle.PrimitiveElement.PE_Widget, opt, painter, self)
-
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-
-        label = f"\u25c0 {tr('label.filter')}" if self._open else f"{tr('label.filter')} \u25b6"
-
-        font = painter.font()
-        font.setPointSize(9)
-        font.setBold(True)
-        painter.setFont(font)
-
-        painter.setPen(self.palette().windowText().color())
-
-        painter.save()
-        painter.translate(self._WIDTH - 3, self.height() // 2 + QFontMetrics(font).horizontalAdvance(label) // 2)
-        painter.rotate(-90)
-        painter.drawText(0, 0, label)
-        painter.restore()
+            # Constraints first, then splitter sizes
+            self.setMinimumWidth(0)
+            self.setMaximumWidth(0)
+            if self._splitter:
+                total = sum(self._splitter.sizes())
+                self._splitter.setSizes([0, total])

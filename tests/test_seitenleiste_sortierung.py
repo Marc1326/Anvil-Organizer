@@ -24,7 +24,6 @@ from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QHeaderView, QTreeWidget,
 )
 
-import anvil.styles.dark_theme as dark_theme
 from anvil.core.download_manager import DownloadTask
 from anvil.core.translator import Translator, tr
 from anvil.styles.dark_theme import apply_theme
@@ -43,8 +42,6 @@ def app():
 @pytest.fixture
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
-    # Vorige Tests koennen ein modernes Theme geladen haben
-    monkeypatch.setattr(dark_theme, "_current_palette", {})
     return tmp_path
 
 
@@ -763,8 +760,7 @@ def _feste_spalten_pruefen(app, p: GamePanel, ort: tuple) -> int:
 
 
 def _pfeil_neben_dem_titel_pruefen(app, p: GamePanel, ort: tuple) -> int:
-    """Modern steht der Pfeil hinter dem eigenen Titel, klassisch am Spaltenrand."""
-    modern = bool(dark_theme.theme_color("panel2", ""))
+    """Der Pfeil steht hinter dem eigenen Titel."""
     geprueft = 0
     for tab, view in ((0, p._plugins_tree), (1, p._data_tree), (2, p._saves_tree), (3, p._dl_table)):
         p._tabs.setCurrentIndex(tab)
@@ -777,20 +773,17 @@ def _pfeil_neben_dem_titel_pruefen(app, p: GamePanel, ort: tuple) -> int:
             text, pfeil = _titel_und_pfeil(view, header, col)
             wo = (*ort, type(view).__name__, col, breite)
             assert text and pfeil and x + breite <= header.viewport().width(), wo
-            if modern:
-                luft = min(pfeil) - max(text) - 1
-                assert 2 <= luft <= 8, (wo, luft)
-                assert breite - 1 - max(pfeil) >= 3, wo
-                rechts = [c for c in sichtbar if c > col]
-                # Ziehbare Spalten (Daten-Tab) behalten ihre Breite -- ist es dort
-                # eng, rueckt der Pfeil an den Rand statt auf den Titel
-                if rechts and header.sectionResizeMode(col) != QHeaderView.ResizeMode.Interactive:
-                    nachbar, _ = _titel_und_pfeil(view, header, rechts[0])
-                    zum_nachbarn = (header.sectionViewportPosition(rechts[0]) + min(nachbar)
-                                    - (x + max(pfeil)) - 1)
-                    assert zum_nachbarn >= luft + 6, (wo, luft, zum_nachbarn)
-            else:
-                assert breite - 1 - max(pfeil) <= 5, wo
+            luft = min(pfeil) - max(text) - 1
+            assert 2 <= luft <= 8, (wo, luft)
+            assert breite - 1 - max(pfeil) >= 3, wo
+            rechts = [c for c in sichtbar if c > col]
+            # Ziehbare Spalten (Daten-Tab) behalten ihre Breite -- ist es dort
+            # eng, rueckt der Pfeil an den Rand statt auf den Titel
+            if rechts and header.sectionResizeMode(col) != QHeaderView.ResizeMode.Interactive:
+                nachbar, _ = _titel_und_pfeil(view, header, rechts[0])
+                zum_nachbarn = (header.sectionViewportPosition(rechts[0]) + min(nachbar)
+                                - (x + max(pfeil)) - 1)
+                assert zum_nachbarn >= luft + 6, (wo, luft, zum_nachbarn)
             geprueft += 1
     return geprueft
 
@@ -816,7 +809,7 @@ def _langer_mittiger_titel_pruefen(app, p: GamePanel, ort: tuple) -> None:
     assert breite - 1 - max(pfeil) >= 9, wo
 
 
-@pytest.mark.parametrize("theme", ["Anvil Dunkel", "Anvil Hell", "Nord"])
+@pytest.mark.parametrize("theme", ["Anvil Dunkel", "Anvil Hell"])
 def test_c11_feste_spalten_zeigen_titel_und_pfeil(app, home, monkeypatch, theme):
     vorher = app.styleSheet()
     monkeypatch.setattr(Translator, "_instance", None)
@@ -841,8 +834,7 @@ def test_c11_feste_spalten_zeigen_titel_und_pfeil(app, home, monkeypatch, theme)
                 p.restore_tab_column_widths(0)
                 geprueft += _feste_spalten_pruefen(app, p, (theme, sprache, "Stand"))
                 neben += _pfeil_neben_dem_titel_pruefen(app, p, (theme, sprache))
-                if theme != "Nord":
-                    _langer_mittiger_titel_pruefen(app, p, (theme, sprache))
+                _langer_mittiger_titel_pruefen(app, p, (theme, sprache))
             finally:
                 p.flush_column_widths()
                 p.close()
@@ -851,7 +843,7 @@ def test_c11_feste_spalten_zeigen_titel_und_pfeil(app, home, monkeypatch, theme)
                 QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     finally:
         app.setStyleSheet(vorher)
-    # modern: Typ, Index, Datum, Status -- klassisch nur Typ und Index; je zweimal
-    assert geprueft == 2 * len(SPRACHEN) * (2 if theme == "Nord" else 4)
+    # Typ, Index, Datum, Status; je zweimal
+    assert geprueft == 2 * len(SPRACHEN) * 4
     # alle sichtbaren Spalten: Plugins 3, Daten 5, Spielstaende 2/3, Downloads 2
-    assert neben == len(SPRACHEN) * (13 if theme == "Nord" else 12)
+    assert neben == len(SPRACHEN) * 12

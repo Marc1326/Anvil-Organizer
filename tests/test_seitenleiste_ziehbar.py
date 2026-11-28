@@ -38,7 +38,6 @@ def app():
 @pytest.fixture
 def home(app, tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setattr(dark_theme, "_current_palette", {})
     vorher = app.styleSheet()
     yield tmp_path
     app.setStyleSheet(vorher)
@@ -149,19 +148,6 @@ def _zustand_modern(f: _Fenster) -> None:
     assert f._game_panel.width() >= PANEL_MIN_WIDTH
 
 
-def _zustand_klassisch(f: _Fenster) -> None:
-    ms, fs = f._splitter, f._filter_splitter
-    stil = ms.style().pixelMetric(ms.style().PixelMetric.PM_SplitterWidth, None, ms)
-    assert ms.handle(1).isEnabled()
-    assert fs.handle(1).isEnabled()
-    assert ms.handleWidth() == stil
-    assert fs.handleWidth() == stil
-    assert ms.isCollapsible(0) is True
-    assert ms.isCollapsible(1) is True
-    assert f._game_panel.minimumWidth() == 0
-    assert f._game_panel.maximumWidth() == QWIDGETSIZE_MAX
-
-
 def _ziehen(app, griff: QWidget, dx: int) -> None:
     start = griff.mapToGlobal(QPoint(griff.width() // 2, 5))
     lokal = QPointF(griff.width() // 2, 5)
@@ -242,35 +228,13 @@ def test_a3_gespeicherte_breite_bleibt(app, fenster):
     assert _luecken(f) == (6, 0)
 
 
-def test_a4_schmaler_stand_wird_auf_mindestbreite_geklemmt(app, fenster):
-    # Stand aus einem klassischen Theme, schmaler als die Mindestbreite
-    f = fenster("Nord")
-    f._apply_splitter_locks()
+def test_a4_schmaler_stand_beim_start_ohne_luecke(app, fenster):
+    # Alter Stand, schmaler als die Mindestbreite
+    f = fenster("Anvil Dunkel")
+    f._game_panel.setMinimumWidth(0)
     f._splitter.setSizes([1300, 100])
     app.processEvents()
     assert f._splitter.sizes()[1] < PANEL_MIN_WIDTH
-    stand = f._splitter.saveState()
-
-    # Live-Wechsel: die Sperre laeuft vor apply_theme_metrics, das Panel hat
-    # dort noch keine Mindestbreite -- die Klemme muss es selbst tun
-    apply_theme(app, "Anvil Dunkel")
-    f._splitter.restoreState(stand)
-    f._apply_splitter_locks()
-    assert f._game_panel.minimumWidth() == 0
-    assert f._splitter.sizes()[1] == PANEL_MIN_WIDTH
-    f._game_panel.apply_theme_metrics()
-    app.processEvents()
-    assert f._game_panel.width() == PANEL_MIN_WIDTH
-    links, rechts = _luecken(f)
-    assert f._left.geometry().right() + 1 + f._splitter.handleWidth() == f._game_panel.x()
-    assert (links, rechts) == (6, 0)
-
-
-def test_a4_schmaler_stand_beim_start_ohne_luecke(app, fenster):
-    f = fenster("Nord")
-    f._apply_splitter_locks()
-    f._splitter.setSizes([1300, 100])
-    app.processEvents()
     stand = f._splitter.saveState()
 
     g = fenster("Anvil Dunkel", zeigen=False)
@@ -284,7 +248,7 @@ def test_a4_schmaler_stand_beim_start_ohne_luecke(app, fenster):
 
 def test_a5_nichts_klappt_weg(app, fenster):
     f = fenster("Anvil Dunkel")
-    # Ein klassischer Stand bringt "zusammenklappbar" mit
+    # Ein alter Stand bringt "zusammenklappbar" mit
     f._splitter.setChildrenCollapsible(True)
     f._apply_splitter_locks()
     assert f._splitter.isCollapsible(0) is False
@@ -381,31 +345,7 @@ def test_k2_gespeicherte_breite_ueberlebt_den_neustart(app, fenster, home):
     assert _luecken(g) == (6, 0)
 
 
-def test_klassisch_erststart_bleibt_wie_bisher(app, fenster):
-    f = fenster("Nord", zeigen=False)
-    f.restore_ui_state()
-    f.show()
-    app.processEvents()
-    assert f._game_panel.width() > PANEL_MIN_WIDTH
-
-
-# ── Klassisch und Live-Wechsel ───────────────────────────────────────
-
-
-def test_a6_klassisch_wie_bisher(app, fenster):
-    f = fenster("Nord")
-    f._apply_splitter_locks()
-    app.processEvents()
-    _zustand_klassisch(f)
-    start_klassisch = (f._splitter.handleWidth(), _luecken(f)[0])
-
-    # Start modern, dann klassisch: gleiche Griffbreite wie beim Start klassisch
-    g = fenster("Anvil Dunkel")
-    g._apply_splitter_locks()
-    app.processEvents()
-    _wechsel(app, g, "Nord")
-    _zustand_klassisch(g)
-    assert (g._splitter.handleWidth(), _luecken(g)[0]) == start_klassisch
+# ── Live-Wechsel ─────────────────────────────────────────────────────
 
 
 def test_a7_live_wechsel_hin_und_zurueck(app, fenster):
@@ -413,8 +353,6 @@ def test_a7_live_wechsel_hin_und_zurueck(app, fenster):
     f._apply_splitter_locks()
     app.processEvents()
     _zustand_modern(f)
-    _wechsel(app, f, "Nord")
-    _zustand_klassisch(f)
     _wechsel(app, f, "Anvil Hell")
     _zustand_modern(f)
     assert _luecken(f) == (6, 0)

@@ -38,21 +38,8 @@ from anvil.models.mod_list_model import (
 )
 
 
-def _modern_active() -> bool:
-    """True wenn ein modernes Theme (Anvil Dunkel/Hell) geladen ist."""
-    return bool(theme_color("panel2", ""))
-
-
 # Standard-Balkenfarbe für Separatoren ohne eigene Farbe (Handoff: Violett)
 _SEP_BAR_DEFAULT = "#6f63b8"
-
-# Klassik-Stil der Abschnittsleisten unter der Mod-Liste. Das moderne Theme
-# wirft ihn weg und greift über #sectionBar aus dem QSS.
-_SECTION_BAR_STYLE = (
-    "QLabel { font-weight: bold; padding: 4px 6px; "
-    "background: #1a2a3a; border-bottom: 1px solid #333; }"
-)
-
 
 # Hoehe der Leisten unter der Mod-Liste. Hoeher als der Standard, damit
 # Text und Schalter nicht am Rand kleben.
@@ -124,9 +111,6 @@ _SAMPLE_VALUES = {
     COL_DOWNLOAD_DATE: "2026-09-14 21:27",
     COL_ARCHIVE_SIZE: "1023.99 MB",
 }
-# Kopf klassisch: Innenabstand 2 x 5 px und Sortierpfeil 10 px mit 4 px Rand
-# (modern rechnet title_arrow_width, der Pfeil steht dort neben dem Titel)
-_HEADER_TITLE_EXTRA = 24
 
 
 def _view_settings() -> QSettings:
@@ -135,10 +119,8 @@ def _view_settings() -> QSettings:
 
 
 def _check_col_width(with_grip: bool = True) -> int:
-    """Breite der Schalter-Spalte: modern (Schalter+Griff) vs. klassisch (Kreis)."""
-    if _modern_active():
-        return 62 if with_grip else 46
-    return 36
+    """Breite der Schalter-Spalte (Schalter + optionaler Griff)."""
+    return 62 if with_grip else 46
 
 
 class SeparatorMarkingScrollBar(QScrollBar):
@@ -246,10 +228,6 @@ class CheckboxDelegate(QStyledItemDelegate):
     mit Knopf rechts, AUS = Rahmenfarben-Track mit Knopf links.
     """
 
-    _COLOR_ON = QColor("#4CAF50")    # Fallback klassische Themes ohne Akzent
-    _COLOR_OFF = QColor("#666666")
-    _COLOR_SEP = QColor("#D3D3D3")
-
     _TRACK_W = 34
     _TRACK_H = 18
     _KNOB = 14
@@ -318,15 +296,12 @@ class CheckboxDelegate(QStyledItemDelegate):
             except (TypeError, ValueError):
                 enabled = cs == Qt.CheckState.Checked
 
-            if _modern_active():
-                self._paint_switch(painter, option, enabled)
-            else:
-                self._paint_circle(painter, option, enabled)
+            self._paint_switch(painter, option, enabled)
 
         painter.restore()
 
     def _paint_switch(self, painter: QPainter, option, enabled: bool) -> None:
-        """Modernes Theme: Schiebeschalter (+ Drag-Griff links)."""
+        """Schiebeschalter (+ Drag-Griff links)."""
         rect = option.rect
         cy = rect.y() + rect.height() // 2
 
@@ -361,30 +336,8 @@ class CheckboxDelegate(QStyledItemDelegate):
         painter.setBrush(QBrush(QColor("#FFFFFF")))
         painter.drawEllipse(QRect(kx, ky, self._KNOB, self._KNOB))
 
-    def _paint_circle(self, painter: QPainter, option, enabled: bool) -> None:
-        """Klassische Themes: grüner Kreis mit Haken / grauer Kreis (alte Optik)."""
-        size = 16
-        x = option.rect.x() + (option.rect.width() - size) // 2
-        y = option.rect.y() + (option.rect.height() - size) // 2
-        rect = QRect(x, y, size, size)
-
-        if enabled:
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QBrush(self._COLOR_ON))
-            painter.drawEllipse(rect)
-            painter.setPen(QPen(QColor("#FFFFFF"), 2.0))
-            painter.drawLine(x + 3, y + 8, x + 6, y + 12)
-            painter.drawLine(x + 6, y + 12, x + 12, y + 4)
-        else:
-            painter.setPen(QPen(self._COLOR_OFF, 1.5))
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawEllipse(rect)
-
     def sizeHint(self, option, index):
-        if _modern_active():
-            w = 62 if self._show_grip else 46
-        else:
-            w = 36
+        w = 62 if self._show_grip else 46
         try:
             h = int(theme_color("row_height", "28"))
         except ValueError:
@@ -448,13 +401,13 @@ class GroupNameDelegate(QStyledItemDelegate):
         is_head = index.data(ROLE_IS_GROUP_HEAD)
         is_sep = index.data(ROLE_IS_SEPARATOR)
 
-        if is_sep and _modern_active():
-            # Moderner Separator: Farbbalken (3×14, r=2) + linksbündiger Name
+        if is_sep:
+            # Separator: Farbbalken (3×14, r=2) + linksbündiger Name
             self._paint_separator_modern(painter, option, index)
             return
 
-        if is_sep or not group_name:
-            # Normal separator or non-grouped mod — default painting
+        if not group_name:
+            # Non-grouped mod — default painting
             super().paint(painter, option, index)
             return
 
@@ -580,12 +533,11 @@ class GroupNameDelegate(QStyledItemDelegate):
 
 
 class ConflictBadgeDelegate(QStyledItemDelegate):
-    """COL_CONFLICTS: Badge „△ gewinnt" (ok) / „△ verliert" (warn) im modernen
-    Theme; klassische Themes behalten die bisherigen Icons (Default-Painting)."""
+    """COL_CONFLICTS: Badge „△ gewinnt" (ok) / „△ verliert" (warn)."""
 
     def paint(self, painter: QPainter, option, index):
         ctype = index.data(ROLE_CONFLICT_TYPE) or ""
-        if not _modern_active() or index.data(ROLE_IS_SEPARATOR) or not ctype:
+        if index.data(ROLE_IS_SEPARATOR) or not ctype:
             super().paint(painter, option, index)
             return
 
@@ -633,11 +585,11 @@ class ConflictBadgeDelegate(QStyledItemDelegate):
 
 
 class CategoryPillDelegate(QStyledItemDelegate):
-    """COL_CATEGORY: Kategorie als Pill (panel2, r=10, txt2) im modernen Theme."""
+    """COL_CATEGORY: Kategorie als Pill (panel2, r=10, txt2)."""
 
     def paint(self, painter: QPainter, option, index):
         text = index.data(Qt.ItemDataRole.DisplayRole) or ""
-        if not _modern_active() or index.data(ROLE_IS_SEPARATOR) or not text:
+        if index.data(ROLE_IS_SEPARATOR) or not text:
             super().paint(painter, option, index)
             return
 
@@ -1590,7 +1542,7 @@ class ModListView(QWidget):
         # Custom delegate for name column (group indentation + color bar)
         self._name_delegate = GroupNameDelegate(self._tree)
         self._tree.setItemDelegateForColumn(COL_NAME, self._name_delegate)
-        # Konflikt-Badges + Kategorie-Pills (modernes Theme)
+        # Konflikt-Badges + Kategorie-Pills
         self._conflict_delegate = ConflictBadgeDelegate(self._tree)
         self._tree.setItemDelegateForColumn(COL_CONFLICTS, self._conflict_delegate)
         self._category_delegate = CategoryPillDelegate(self._tree)
@@ -1605,13 +1557,8 @@ class ModListView(QWidget):
         self._tree.setColumnWidth(COL_CHECK, _check_col_width())
         for col, width in _DEFAULT_WIDTHS.items():
             self._tree.setColumnWidth(col, width)
-        # Vor dem PersistentHeader ausblenden -- sonst speichert schon der
-        # Konstruktor Breiten.
         for col in _EXTRA_COLUMNS:
             self._tree.setColumnHidden(col, True)
-        self._persistent_header = PersistentHeader(
-            header, "modlist", fixed_columns=frozenset({COL_CHECK}),
-        )
 
         # ── Frameworks section (below mod list) ──────────────────
         fw_container = QWidget()
@@ -1621,10 +1568,8 @@ class ModListView(QWidget):
 
         self._fw_tree = _DropFrameworkTree()
 
-        # Klassik-Style mitgeben — die Bar wählt selbst je nach aktivem Theme
         self._fw_label = CollapsibleSectionBar(
             tr("label.type_framework") + "s", "frameworks", self._fw_tree,
-            style=_SECTION_BAR_STYLE,
             container=fw_container,
             default_collapsed=True,
             bar_height=_SECTION_BAR_HEIGHT,
@@ -1680,7 +1625,6 @@ class ModListView(QWidget):
         self._ps_tree = QTreeWidget(ps_container)
         self._ps_label = CollapsibleSectionBar(
             tr("label.presets"), "presets", self._ps_tree,
-            style=_SECTION_BAR_STYLE,
             container=ps_container,
             default_collapsed=True,
             bar_height=_SECTION_BAR_HEIGHT,
@@ -1994,9 +1938,7 @@ class ModListView(QWidget):
         return self._tree.header()
 
     def restore_column_widths(self) -> None:
-        """Restore saved column widths (call after data is populated)."""
-        self._persistent_header.restore()
-        # Fixe Schalter-Spalte immer erzwingen (theme-abhängige Breite)
+        """Spaltenbreiten und gespeicherte Ansicht anwenden (nach dem Befüllen)."""
         self._tree.setColumnWidth(COL_CHECK, _check_col_width())
         self._widen_visible_columns()
         self._apply_saved_view_state()
@@ -2006,10 +1948,7 @@ class ModListView(QWidget):
         title = self._source_model.headerData(col, Qt.Orientation.Horizontal) or ""
         header = self._tree.header()
         text_width = QFontMetrics(header_title_font(header)).horizontalAdvance(title)
-        if _modern_active():
-            width = title_arrow_width(text_width, header.defaultAlignment())
-        else:
-            width = text_width + _HEADER_TITLE_EXTRA
+        width = title_arrow_width(text_width, header.defaultAlignment())
         width = max(_DEFAULT_WIDTHS[col], width)
         sample = _SAMPLE_VALUES.get(col)
         if sample:
@@ -2024,36 +1963,13 @@ class ModListView(QWidget):
             width = max(width, cell.width())
         return width
 
-    def _apply_modern_widths(self) -> None:
-        # Modern sind die Spalten fest und nicht ziehbar: jede bekommt ihre
-        # Standardbreite in der aktiven Sprache. Nur Anzeige -- modern wird
+    def _widen_visible_columns(self) -> None:
+        # Die Spalten sind fest und nicht ziehbar: jede bekommt ihre
+        # Standardbreite in der aktiven Sprache. Nur Anzeige -- es wird
         # nichts gespeichert.
-        if not _modern_active():
-            return
         for col in _DEFAULT_WIDTHS:
             if col != COL_NAME:
                 self._tree.setColumnWidth(col, self._standard_width(col))
-
-    def _widen_visible_columns(self) -> None:
-        if _modern_active():
-            self._apply_modern_widths()
-            return
-        # Ohne brauchbare gespeicherte Breite (0 = war ausgeblendet, fehlt in
-        # einer aelteren Liste) mindestens die Standardbreite; die Mindestbreite
-        # liesse die Spalte unlesbar schmal.
-        header = self._tree.header()
-        gespeichert = self._persistent_header.saved_widths()
-        with self._persistent_header.silenced():
-            for col in _DEFAULT_WIDTHS:
-                if self._tree.isColumnHidden(col):
-                    continue
-                breite = header.sectionSize(col)
-                ohne_wert = bool(gespeichert) and (
-                    col >= len(gespeichert) or gespeichert[col] <= 0)
-                if breite <= header.minimumSectionSize() or ohne_wert:
-                    standard = self._standard_width(col)
-                    if breite < standard:
-                        self._tree.setColumnWidth(col, standard)
 
     # ── Sortierung und Spaltenwahl ────────────────────────────────
 
@@ -2116,13 +2032,12 @@ class ModListView(QWidget):
         header = self._tree.header()
         self._restoring = True
         try:
-            with self._persistent_header.silenced():
-                for col, key in _COLUMN_KEYS.items():
-                    visible = col < COL_INSTALLED_AT
-                    name = f"modlist/column_visible/{key}"
-                    if col not in _NOT_HIDEABLE and s.contains(name):
-                        visible = s.value(name, visible, type=bool)
-                    self._tree.setColumnHidden(col, not visible)
+            for col, key in _COLUMN_KEYS.items():
+                visible = col < COL_INSTALLED_AT
+                name = f"modlist/column_visible/{key}"
+                if col not in _NOT_HIDEABLE and s.contains(name):
+                    visible = s.value(name, visible, type=bool)
+                self._tree.setColumnHidden(col, not visible)
             self._widen_visible_columns()
 
             col = _KEY_COLUMNS.get(str(s.value("modlist/sort_column", "priority")), COL_PRIORITY)
@@ -2156,15 +2071,14 @@ class ModListView(QWidget):
             return
         vorher = self._tree._collapse_allowed()
         self._view_features = False
-        with self._persistent_header.silenced():
-            self._set_indicator_quietly(COL_PRIORITY, Qt.SortOrder.AscendingOrder)
-            self._sort_indicator = (COL_PRIORITY, Qt.SortOrder.AscendingOrder)
-            self._proxy_model.sort(-1)
-            header.setSectionsClickable(False)
-            header.setSortIndicatorShown(False)
-            header.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
-            for col in range(COL_NAME, COL_COUNT):
-                self._tree.setColumnHidden(col, col in _EXTRA_COLUMNS)
+        self._set_indicator_quietly(COL_PRIORITY, Qt.SortOrder.AscendingOrder)
+        self._sort_indicator = (COL_PRIORITY, Qt.SortOrder.AscendingOrder)
+        self._proxy_model.sort(-1)
+        header.setSectionsClickable(False)
+        header.setSortIndicatorShown(False)
+        header.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
+        for col in range(COL_NAME, COL_COUNT):
+            self._tree.setColumnHidden(col, col in _EXTRA_COLUMNS)
         self._widen_visible_columns()
         if self._tree._collapse_allowed() != vorher:
             self._tree._apply_separator_filter()
@@ -2201,53 +2115,31 @@ class ModListView(QWidget):
 
     def apply_theme_metrics(self) -> None:
         """Theme-abhängige Maße nachziehen (Live-Theme-Wechsel):
-        Schalter-Spalte 62/36 px, Name-Spalte füllt modern die Restbreite."""
-        ph = self._persistent_header
-        if _modern_active() and ph.enabled:
-            # Modern ist die Breite reine Anzeige: vor der ersten Aenderung
-            # abschalten, eine offene klassische Breite noch schreiben
-            ph.flush()
-            ph.enabled = False
-        # Modern: Sortierpfeil neben dem Titel statt am Spaltenrand
+        Schalter-Spalte, Name-Spalte füllt die Restbreite."""
+        # Sortierpfeil neben dem Titel statt am Spaltenrand
         apply_header_arrow_style((self._tree.header(),))
         self._tree.setColumnWidth(COL_CHECK, _check_col_width())
         self._fw_tree.setColumnWidth(0, _check_col_width(with_grip=False))
         self._ps_tree.setColumnWidth(0, _check_col_width(with_grip=False))
-        # Modern: ALLE Spalten verriegelt (nicht ziehbar), Name- bzw.
+        # ALLE Spalten verriegelt (nicht ziehbar), Name- bzw.
         # Beschreibungs-Spalte dehnt sich als Füller bis zur Panelkante
-        # (Vorlage: Name = 1fr). Klassisch: alles frei wie bisher.
+        # (Vorlage: Name = 1fr).
         header = self._tree.header()
         fw_hdr = self._fw_tree.header()
         ps_hdr = self._ps_tree.header()
-        if _modern_active():
-            for col in range(header.count()):
-                header.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
-            header.setSectionResizeMode(COL_NAME, QHeaderView.ResizeMode.Stretch)
-            for col in range(fw_hdr.count()):
-                fw_hdr.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
-            fw_hdr.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-            for col in range(ps_hdr.count()):
-                ps_hdr.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
-            ps_hdr.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-            self._apply_modern_widths()
-        else:
-            header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-            header.setSectionResizeMode(COL_CHECK, QHeaderView.ResizeMode.Fixed)
-            fw_hdr.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-            fw_hdr.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
-            ps_hdr.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-            ps_hdr.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
-            war_modern = not ph.enabled
-            ph.enabled = True
-            if war_modern:
-                # Zurueck zu den klassisch gespeicherten Breiten
-                ph.restore()
-                self._tree.setColumnWidth(COL_CHECK, _check_col_width())
-                self._widen_visible_columns()
+        for col in range(header.count()):
+            header.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
+        header.setSectionResizeMode(COL_NAME, QHeaderView.ResizeMode.Stretch)
+        for col in range(fw_hdr.count()):
+            fw_hdr.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
+        fw_hdr.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        for col in range(ps_hdr.count()):
+            ps_hdr.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
+        ps_hdr.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self._widen_visible_columns()
 
     def flush_column_widths(self) -> None:
         """Flush any pending debounced column-width write."""
-        self._persistent_header.flush()
         self._ph_frameworks.flush()
         self._ph_presets.flush()
 
@@ -2267,18 +2159,14 @@ class ModListView(QWidget):
 
         self._fw_container.setVisible(True)
         self._fw_label.set_count(len(frameworks))
-        # Status-Text wie in der Vorlage („alle installiert" / „x von n") —
-        # nur im modernen Design, Klassik bleibt unverändert
-        if _modern_active():
-            installed = sum(1 for fw in frameworks if fw.get("installed"))
-            if installed == len(frameworks):
-                self._fw_label.set_status(tr("label.fw_all_installed"))
-            else:
-                self._fw_label.set_status(tr(
-                    "label.fw_installed_count",
-                    x=installed, n=len(frameworks)))
+        # Status-Text wie in der Vorlage („alle installiert" / „x von n")
+        installed = sum(1 for fw in frameworks if fw.get("installed"))
+        if installed == len(frameworks):
+            self._fw_label.set_status(tr("label.fw_all_installed"))
         else:
-            self._fw_label.set_status("")
+            self._fw_label.set_status(tr(
+                "label.fw_installed_count",
+                x=installed, n=len(frameworks)))
 
         self._fw_tree.blockSignals(True)
         try:

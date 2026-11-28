@@ -1,4 +1,4 @@
-"""Toolbar — Paper Dark SVG-Icons, Separatoren, rechte Status-Icons."""
+"""Toolbar — Knöpfe links, Installieren und Mod-Zähler rechts."""
 
 import os
 import subprocess
@@ -9,9 +9,6 @@ from PySide6.QtWidgets import QToolBar, QToolButton, QWidget, QSizePolicy, QMenu
 from PySide6.QtCore import Qt, QSize
 
 from anvil.widgets.instance_manager_dialog import InstanceManagerDialog
-from anvil.widgets.executables_dialog import ExecutablesDialog
-from anvil.widgets.donate_dialog import DonateDialog
-from anvil.widgets.notification_panel import NotificationButton, NotificationPanel
 from anvil.core.translator import tr
 from anvil.core.resource_path import get_anvil_base
 
@@ -39,9 +36,6 @@ def create_toolbar(parent=None):
         bar.addWidget(btn)
         return btn
 
-    from anvil.widgets.modal_shell import is_modern_theme_active
-    modern = is_modern_theme_active()
-
     def _open_instance_manager():
         win = bar.window()
         dlg = InstanceManagerDialog(
@@ -59,74 +53,46 @@ def create_toolbar(parent=None):
         if win and hasattr(win, method_name):
             getattr(win, method_name)()
 
-    # Links: Buttons (modern = Vorlage-Reihenfolge, deutsch)
-    instances_btn = _add_btn(
-        "instances.svg",
-        tr("toolbar.instances") if modern else "Instances/Game")
+    # Links: Buttons in Vorlage-Reihenfolge
+    instances_btn = _add_btn("instances.svg", tr("toolbar.instances"))
     instances_btn.clicked.connect(_open_instance_manager)
 
-    if modern:
-        # Vorlage: Instanzen · Ordner · Profile · Plugins ·
-        #          Aktualisieren · Sicherung · Einstellungen
-        folder_btn_m = _add_btn("archives.svg", tr("toolbar.folders") + " ▾")
-        folder_btn_m.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        folder_menu_m = QMenu(bar)
-        folder_menu_m.addAction(tr("toolbar.open_game_folder"), lambda: _call_win("_open_game_folder"))
-        folder_menu_m.addAction(tr("toolbar.open_mygames_folder"), lambda: _call_win("_open_mygames_folder"))
-        folder_menu_m.addAction(tr("toolbar.open_saves_folder"), lambda: _call_win("_open_saves_folder"))
-        folder_menu_m.addAction(tr("toolbar.open_ini_folder"), lambda: _call_win("_open_ini_folder"))
-        folder_menu_m.addAction(tr("toolbar.open_instance_folder"), lambda: _call_win("_open_instance_folder"))
-        folder_menu_m.addAction(tr("toolbar.open_mods_folder"), lambda: _call_win("_open_mods_folder"))
-        folder_menu_m.addAction(tr("toolbar.open_profile_folder"), lambda: _call_win("_open_profile_folder"))
-        folder_menu_m.addAction(tr("toolbar.open_downloads_folder"), lambda: _call_win("_open_downloads_folder"))
-        folder_menu_m.addSeparator()
-        folder_menu_m.addAction(tr("toolbar.open_ao_install_folder"), lambda: _call_win("_open_ao_install_folder"))
-        folder_menu_m.addAction(tr("toolbar.open_ao_plugins_folder"), lambda: _call_win("_open_ao_plugins_folder"))
-        folder_menu_m.addAction(tr("toolbar.open_ao_styles_folder"), lambda: _call_win("_open_ao_styles_folder"))
-        folder_menu_m.addAction(tr("toolbar.open_ao_logs_folder"), lambda: _call_win("_open_ao_logs_folder"))
-        folder_btn_m.setMenu(folder_menu_m)
+    # Vorlage: Instanzen · Ordner · Profile · Plugins ·
+    #          Aktualisieren · Sicherung · Einstellungen
+    folder_btn = _add_btn("archives.svg", tr("toolbar.folders") + " ▾")
+    folder_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+    folder_menu = QMenu(bar)
+    folder_menu.addAction(tr("toolbar.open_game_folder"), lambda: _call_win("_open_game_folder"))
+    folder_menu.addAction(tr("toolbar.open_mygames_folder"), lambda: _call_win("_open_mygames_folder"))
+    folder_menu.addAction(tr("toolbar.open_saves_folder"), lambda: _call_win("_open_saves_folder"))
+    folder_menu.addAction(tr("toolbar.open_ini_folder"), lambda: _call_win("_open_ini_folder"))
+    folder_menu.addAction(tr("toolbar.open_instance_folder"), lambda: _call_win("_open_instance_folder"))
+    folder_menu.addAction(tr("toolbar.open_mods_folder"), lambda: _call_win("_open_mods_folder"))
+    folder_menu.addAction(tr("toolbar.open_profile_folder"), lambda: _call_win("_open_profile_folder"))
+    folder_menu.addAction(tr("toolbar.open_downloads_folder"), lambda: _call_win("_open_downloads_folder"))
+    folder_menu.addSeparator()
+    folder_menu.addAction(tr("toolbar.open_ao_install_folder"), lambda: _call_win("_open_ao_install_folder"))
+    folder_menu.addAction(tr("toolbar.open_ao_plugins_folder"), lambda: _call_win("_open_ao_plugins_folder"))
+    folder_menu.addAction(tr("toolbar.open_ao_styles_folder"), lambda: _call_win("_open_ao_styles_folder"))
+    folder_menu.addAction(tr("toolbar.open_ao_logs_folder"), lambda: _call_win("_open_ao_logs_folder"))
+    folder_btn.setMenu(folder_menu)
 
-        profiles_btn = _add_btn("profiles.svg", tr("toolbar.profiles"))
-        def _profiles_hint():
-            win = bar.window()
-            if win is not None:
-                from anvil.widgets.toast import Toast
-                Toast(win, tr("toast.profiles_hint"))
-        profiles_btn.clicked.connect(_profiles_hint)
+    profiles_btn = _add_btn("profiles.svg", tr("toolbar.profiles"))
+    def _profiles_hint():
+        win = bar.window()
+        if win is not None:
+            from anvil.widgets.toast import Toast
+            Toast(win, tr("toast.profiles_hint"))
+    profiles_btn.clicked.connect(_profiles_hint)
 
-    plugin_btn = _add_btn(
-        "plugin.svg",
-        tr("toolbar.plugins") + " ▾" if modern else tr("menu.plugin_menu"))
+    plugin_btn = _add_btn("plugin.svg", tr("toolbar.plugins") + " ▾")
     plugin_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
     plugin_menu = QMenu(bar)
     plugin_menu.addAction(tr("menu.create_plugin"), lambda: _call_win("_on_create_plugin"))
     plugin_menu.addAction(tr("menu.edit_plugin"), lambda: _call_win("_on_edit_plugin"))
     plugin_btn.setMenu(plugin_menu)
 
-    if not modern:
-        folder_btn = _add_btn("archives.svg", "Folders")
-        folder_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        folder_menu = QMenu(bar)
-        folder_menu.addAction(tr("toolbar.open_game_folder"), lambda: _call_win("_open_game_folder"))
-        folder_menu.addAction(tr("toolbar.open_mygames_folder"), lambda: _call_win("_open_mygames_folder"))
-        folder_menu.addAction(tr("toolbar.open_saves_folder"), lambda: _call_win("_open_saves_folder"))
-        folder_menu.addAction(tr("toolbar.open_ini_folder"), lambda: _call_win("_open_ini_folder"))
-        folder_menu.addAction(tr("toolbar.open_instance_folder"), lambda: _call_win("_open_instance_folder"))
-        folder_menu.addAction(tr("toolbar.open_mods_folder"), lambda: _call_win("_open_mods_folder"))
-        folder_menu.addAction(tr("toolbar.open_profile_folder"), lambda: _call_win("_open_profile_folder"))
-        folder_menu.addAction(tr("toolbar.open_downloads_folder"), lambda: _call_win("_open_downloads_folder"))
-        folder_menu.addSeparator()
-        folder_menu.addAction(tr("toolbar.open_ao_install_folder"), lambda: _call_win("_open_ao_install_folder"))
-        folder_menu.addAction(tr("toolbar.open_ao_plugins_folder"), lambda: _call_win("_open_ao_plugins_folder"))
-        folder_menu.addAction(tr("toolbar.open_ao_styles_folder"), lambda: _call_win("_open_ao_styles_folder"))
-        folder_menu.addAction(tr("toolbar.open_ao_logs_folder"), lambda: _call_win("_open_ao_logs_folder"))
-        folder_btn.setMenu(folder_menu)
-
-        bar.addSeparator()
-
-    refresh_btn = _add_btn(
-        "refresh.svg",
-        tr("toolbar.refresh") if modern else tr("menu.reload"))
+    refresh_btn = _add_btn("refresh.svg", tr("toolbar.refresh"))
     def _on_refresh():
         win = bar.window()
         if win and hasattr(win, "_on_menu_refresh"):
@@ -134,40 +100,21 @@ def create_toolbar(parent=None):
 
     refresh_btn.clicked.connect(_on_refresh)
 
-    if modern:
-        # Vorlage: Sicherung ▾ (Erstellen / Wiederherstellen)
-        backup_btn = _add_btn("backup.svg", tr("toolbar.backup_menu") + " ▾")
-        backup_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        backup_menu = QMenu(bar)
-        backup_menu.addAction(
-            tr("tooltip.create_backup"), lambda: _call_win("_create_backup"))
-        backup_menu.addAction(
-            tr("tooltip.restore_backup"), lambda: _call_win("_restore_backup"))
-        backup_menu.addSeparator()
-        backup_menu.addAction(
-            tr("storage.action"), lambda: _call_win("_on_storage_migration"))
-        backup_btn.setMenu(backup_menu)
-
-    if not modern:
-        exec_btn = _add_btn("executables.svg", "Executables")
-        exec_btn.clicked.connect(lambda: ExecutablesDialog(bar.window()).exec())
-
-    if not modern:
-        tools_btn = _add_btn("tools.svg", "Tools")
-        tools_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        tools_menu = QMenu(bar)
-        tools_menu.addAction(tr("menu.executables"), lambda: _call_win("_on_menu_executables"))
-        tools_menu.addSeparator()
-        tools_menu.addAction(tr("menu.reshade_wizard"), lambda: _call_win("_on_reshade_wizard"))
-        tools_menu.addAction(tr("storage.action"), lambda: _call_win("_on_storage_migration"))
-        tools_menu.addSeparator()
-        tools_menu.addAction(tr("menu.settings"), lambda: _call_win("_on_menu_settings"))
-        tools_btn.setMenu(tools_menu)
+    # Vorlage: Sicherung ▾ (Erstellen / Wiederherstellen)
+    backup_btn = _add_btn("backup.svg", tr("toolbar.backup_menu") + " ▾")
+    backup_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+    backup_menu = QMenu(bar)
+    backup_menu.addAction(
+        tr("tooltip.create_backup"), lambda: _call_win("_create_backup"))
+    backup_menu.addAction(
+        tr("tooltip.restore_backup"), lambda: _call_win("_restore_backup"))
+    backup_menu.addSeparator()
+    backup_menu.addAction(
+        tr("storage.action"), lambda: _call_win("_on_storage_migration"))
+    backup_btn.setMenu(backup_menu)
 
     settings_btn = _add_btn(
-        "settings.svg",
-        tr("menu.settings").rstrip(".\u2026") if modern
-        else tr("menu.settings"))
+        "settings.svg", tr("menu.settings").rstrip(".\u2026"))
 
     def _on_settings():
         win = bar.window()
@@ -274,47 +221,14 @@ def create_toolbar(parent=None):
     bar.addWidget(install_btn)
     bar.install_btn = install_btn
 
-    # Rechts: Status-Icons (Herz/Update/Info nur klassisch — modern
-    # stecken die Funktionen im Hilfe-Menü, Vorlage zeigt nur den Zähler)
-    if not modern:
-        donate_btn = _add_btn("endorse.svg", "Support / Donate")
-        donate_btn.clicked.connect(lambda: DonateDialog(bar.window()).exec())
-
-    notifications_btn = NotificationButton(bar)
-    notifications_btn.setIcon(_icon("problems.svg"))
-    notifications_btn.setToolTip(tr("status.notifications"))
-    notifications_btn.setText(tr("status.notifications"))
-    bar.notifications_action = bar.addWidget(notifications_btn)
-
-    def _on_notifications_clicked(checked=False):
-        win = bar.window()
-        if win and hasattr(win, "_notification_center"):
-            panel = NotificationPanel(win._notification_center, win)
-            panel.show_under(notifications_btn)
-
-    notifications_btn.clicked.connect(_on_notifications_clicked)
-    bar.notifications_btn = notifications_btn
-
-    if not modern:
-        update_btn = _add_btn("update.svg", "Update")
-        def _on_update_check():
-            win = bar.window()
-            if win and hasattr(win, "_update_checker"):
-                win._update_checker.check()
-        update_btn.clicked.connect(_on_update_check)
-
-        info_btn = _add_btn("help.svg", "Info")
-        info_btn.clicked.connect(lambda: _call_win("_on_about"))
-
-    if modern:
-        # Vorlage: Mod-Zähler rechts außen ("Aktiv:  x / y")
-        from PySide6.QtWidgets import QLabel
-        prefix = QLabel(tr("label.active"))
-        prefix.setObjectName("toolbarActiveLabel")
-        bar.addWidget(prefix)
-        value = QLabel("0")
-        value.setObjectName("toolbarActiveValue")
-        bar.addWidget(value)
-        bar.active_label = value
+    # Vorlage: Mod-Zähler rechts außen ("Aktiv:  x / y")
+    from PySide6.QtWidgets import QLabel
+    prefix = QLabel(tr("label.active"))
+    prefix.setObjectName("toolbarActiveLabel")
+    bar.addWidget(prefix)
+    value = QLabel("0")
+    value.setObjectName("toolbarActiveValue")
+    bar.addWidget(value)
+    bar.active_label = value
 
     return bar

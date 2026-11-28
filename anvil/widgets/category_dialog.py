@@ -4,13 +4,11 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import (
     QDialog,
-    QHBoxLayout,
-    QVBoxLayout,
     QPushButton,
 )
 
 from anvil.core.translator import tr
-from anvil.widgets.modal_shell import is_modern_theme_active, wrap_modal
+from anvil.widgets.modal_shell import wrap_modal
 
 
 class CategoryNameDialog(QDialog):
@@ -25,7 +23,6 @@ class CategoryNameDialog(QDialog):
         initial_text: str = "",
     ):
         super().__init__(parent)
-        self._modern = is_modern_theme_active()
         self.setWindowTitle(title)
         self.setModal(True)
 
@@ -40,14 +37,10 @@ class CategoryNameDialog(QDialog):
         self._ok_btn.setDefault(True)
         self._ok_btn.clicked.connect(self.accept)
 
-        if self._modern:
-            self.setFixedWidth(525)
-            self._ok_btn.setObjectName("setOkBtn")
-            self._cancel_btn.setObjectName("setCancelBtn")
-            layout = wrap_modal(self, title, [self._cancel_btn, self._ok_btn])
-        else:
-            self.setMinimumWidth(300)
-            layout = QVBoxLayout(self)
+        self.setFixedWidth(525)
+        self._ok_btn.setObjectName("setOkBtn")
+        self._cancel_btn.setObjectName("setCancelBtn")
+        layout = wrap_modal(self, title, [self._cancel_btn, self._ok_btn])
 
         # Label
         lbl = QLabel(label_text)
@@ -64,16 +57,6 @@ class CategoryNameDialog(QDialog):
         self._hint_label.setObjectName("dialogHintLabel")
         self._hint_label.setVisible(False)
         layout.addWidget(self._hint_label)
-
-        # Buttons (klassisch unten; modern in der Fußleiste)
-        btn_layout = QHBoxLayout()
-        if not self._modern:
-            self._ok_btn.setObjectName("createBtn")  # Teal-Farbe aus QSS
-            btn_layout.addStretch(1)
-            btn_layout.addWidget(self._cancel_btn)
-            btn_layout.addWidget(self._ok_btn)
-
-        layout.addLayout(btn_layout)
 
         # Initial validation
         self._on_text_changed(initial_text)

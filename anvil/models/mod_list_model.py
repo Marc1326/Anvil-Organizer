@@ -14,11 +14,6 @@ from anvil.core.resource_path import get_anvil_base
 from anvil.styles.dark_theme import theme_color
 
 
-def _is_modern() -> bool:
-    """True wenn ein modernes Theme (Anvil Dunkel/Hell) aktiv ist."""
-    return bool(theme_color("panel2", ""))
-
-
 def _tinted(hex_color: str, alpha: int) -> QBrush:
     c = QColor(hex_color)
     c.setAlpha(alpha)
@@ -201,13 +196,10 @@ class ModListModel(QAbstractItemModel):
 
         # ── Highlighting for "Konflikte VON Trenner" (Setting 6) ──
         self._highlighted_rows: set[int] = set()       # Source row indices to highlight
-        self._highlight_color: QColor = QColor("#3a2a14")  # Warm orange-brown tint
 
         # ── Conflict highlighting for selected mod ──
         self._conflict_win_rows: set[int] = set()       # Green (selected wins)
         self._conflict_lose_rows: set[int] = set()      # Red (selected loses)
-        self._conflict_win_color = QColor("#1a3a1a")
-        self._conflict_lose_color = QColor("#3a1a1a")
 
         # ── Collapsed separators reference (set by view) ──
         self._collapsed_separators: set[str] = set()
@@ -496,12 +488,10 @@ class ModListModel(QAbstractItemModel):
             if r.is_separator and c == COL_NAME:
                 font = QFont()
                 font.setBold(True)
-                # Modern: kein Kursiv — Handoff zeigt aufrechte Separator-Namen
-                font.setItalic(not _is_modern())
                 return font
         if role == Qt.ItemDataRole.ForegroundRole:
             # Deaktivierte Mods gedämpft (Handoff: txt3)
-            if _is_modern() and c == COL_NAME and not r.is_separator and not r.enabled:
+            if c == COL_NAME and not r.is_separator and not r.enabled:
                 return QBrush(QColor(theme_color("txt3", "#666d78")))
         if role == Qt.ItemDataRole.ToolTipRole:
             if c == COL_CONFLICTS:
@@ -538,45 +528,31 @@ class ModListModel(QAbstractItemModel):
                 return f"Deploy \u2192 {r.deploy_path}"
         if role == Qt.ItemDataRole.BackgroundRole:
             row_idx = index.row()
-            modern = _is_modern()
             # Conflict highlighting (highest priority for temp highlights)
             # Lose (rot/warn) hat Vorrang vor Win (grün/ok) — Warnung > Erfolg
             if row_idx in self._conflict_lose_rows:
-                if modern:
-                    return _tinted(theme_color("warn", "#b8923f"), 50)
-                return QBrush(self._conflict_lose_color)
+                return _tinted(theme_color("warn", "#b8923f"), 50)
             if row_idx in self._conflict_win_rows:
-                if modern:
-                    return _tinted(theme_color("ok", "#4cae7d"), 45)
-                return QBrush(self._conflict_win_color)
+                return _tinted(theme_color("ok", "#4cae7d"), 45)
             # Setting 6: Highlight mods that conflict with selected separator's children
             if row_idx in self._highlighted_rows:
-                if modern:
-                    return _tinted(theme_color("warn", "#b8923f"), 32)
-                return QBrush(self._highlight_color)
-            # Separator: neutrale panel2-Zeile (modern) bzw. gedämpfte Custom-Farbe
+                return _tinted(theme_color("warn", "#b8923f"), 32)
+            # Separator: neutrale panel2-Zeile bzw. gedämpfte Custom-Farbe
             if r.is_separator:
                 if r.color:
                     c = QColor(r.color)
                     if c.isValid():
-                        c.setAlpha(60 if modern else 80)
+                        c.setAlpha(60)
                         return QBrush(c)
-                if modern:
-                    return QBrush(QColor(theme_color("panel2", "#20242a")))
+                return QBrush(QColor(theme_color("panel2", "#20242a")))
             if r.is_error:
-                if modern:
-                    return _tinted(theme_color("warn", "#b8923f"), 60)
-                return QBrush(QColor("#3a1414"))
+                return _tinted(theme_color("warn", "#b8923f"), 60)
             if r.is_framework:
-                if modern:
-                    return _tinted(theme_color("ok", "#4cae7d"), 28)
-                return QBrush(QColor("#143a14"))
+                return _tinted(theme_color("ok", "#4cae7d"), 28)
             # Fremde Mods gehoeren Anvil nicht -- sie sollen sich auch so
             # lesen und nicht mit den verwalteten verschwimmen.
             if getattr(r, "is_foreign", False):
-                if modern:
-                    return _tinted(theme_color("warn", "#b8923f"), 40)
-                return QBrush(QColor("#3a2e14"))
+                return _tinted(theme_color("warn", "#b8923f"), 40)
         if role == ROLE_IS_SEPARATOR:
             return r.is_separator
         if role == ROLE_FOLDER_NAME:
@@ -958,10 +934,8 @@ class ModListModel(QAbstractItemModel):
             tr("label.header_archive_size"),
         ]
         if 0 <= section < len(headers):
-            # Modern: Spaltenköpfe in VERSALIEN (Handoff-Typografie)
-            if _is_modern():
-                return headers[section].upper()
-            return headers[section]
+            # Spaltenköpfe in VERSALIEN (Handoff-Typografie)
+            return headers[section].upper()
         return None
 
     def _resolve_category_name(self, raw_category: str) -> str:

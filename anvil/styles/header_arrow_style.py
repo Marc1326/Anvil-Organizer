@@ -8,8 +8,6 @@ from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import QHeaderView, QProxyStyle, QStyle, QStyleOptionHeader
 
-from anvil.styles.dark_theme import theme_color
-
 # Innenabstand wie QHeaderView::section in anvil-modern.qss
 _PADDING = 5
 _ARROW = 10
@@ -22,18 +20,13 @@ _MARGIN = 9
 _EDGE = 2
 
 
-def _modern_active() -> bool:
-    return bool(theme_color("panel2", ""))
-
-
 def header_title_font(header: QHeaderView) -> QFont:
     """Schrift, in der die Spaltentitel gezeichnet werden."""
     header.ensurePolished()
     font = QFont(header.font())
-    if _modern_active():
-        # wie QHeaderView::section in anvil-modern.qss
-        font.setPixelSize(10)
-        font.setWeight(QFont.Weight.DemiBold)
+    # wie QHeaderView::section in anvil-modern.qss
+    font.setPixelSize(10)
+    font.setWeight(QFont.Weight.DemiBold)
     return font
 
 
@@ -61,7 +54,6 @@ class HeaderArrowStyle(QProxyStyle):
 
     def subElementRect(self, element, option, widget=None):
         if (element == QStyle.SubElement.SE_HeaderArrow
-                and _modern_active()
                 and isinstance(widget, QHeaderView)
                 and isinstance(option, QStyleOptionHeader)
                 and option.orientation == Qt.Orientation.Horizontal
@@ -74,13 +66,9 @@ class HeaderArrowStyle(QProxyStyle):
 
 
 def apply_header_arrow_style(headers) -> None:
-    """Modern den Pfeil-Stil an die Köpfe hängen, klassisch wieder abnehmen."""
-    modern = _modern_active()
+    """Den Pfeil-Stil an die Köpfe hängen."""
     for header in headers:
-        if header.testAttribute(Qt.WidgetAttribute.WA_SetStyle) == modern:
-            continue
-        if not modern:
-            header.setStyle(None)
+        if header.testAttribute(Qt.WidgetAttribute.WA_SetStyle):
             continue
         style = header.findChild(HeaderArrowStyle, "",
                                  Qt.FindChildOption.FindDirectChildrenOnly)

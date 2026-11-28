@@ -131,50 +131,6 @@ class _InstanceListDelegate(QStyledItemDelegate):
         return QSize(width, 42)
 
 
-_DIALOG_STYLE = """
-QDialog { background: #1C1C1C; }
-QWidget { background: #1C1C1C; color: #D3D3D3; }
-QLineEdit, QPushButton {
-    background: #1C1C1C;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 2px;
-    padding: 4px;
-}
-QListView {
-    background: #141414;
-    alternate-background-color: #1C1C1C;
-    border-radius: 6px;
-    border: none;
-    color: #D3D3D3;
-}
-QListView::item { padding: 4px; }
-QListView::item:selected { background: #3D3D3D; color: #D3D3D3; }
-QPushButton#deleteInstance { background: #5a2020; color: #D3D3D3; }
-QPushButton#deleteInstance:hover { background: #7a2828; }
-QPushButton#exploreBtn {
-    background: transparent;
-    border: none;
-    padding: 2px;
-    min-width: 32px;
-    max-width: 32px;
-    min-height: 32px;
-    max-height: 32px;
-    font-size: 18px;
-    color: #E8B84B;
-}
-QPushButton#exploreBtn:hover { background: #3D3D3D; }
-QSplitter::handle { background: #3D3D3D; }
-QSplitter::handle:horizontal { width: 3px; }
-QPushButton#createBtn {
-    background: #006868;
-    color: #FFF;
-    font-weight: bold;
-}
-QPushButton#createBtn:hover { background: #008585; }
-"""
-
-
 class InstanceManagerDialog(QDialog):
     """Dialog zur Verwaltung von Game-Instanzen."""
 
@@ -197,24 +153,16 @@ class InstanceManagerDialog(QDialog):
         self.switched_to = None
 
         self.setWindowTitle(tr("instance.manager_title"))
-        self._modern = bool(theme_color("panel2", ""))
-        # Modern: Vorlage-Maße ×1,25 wie der Einstellungs-Dialog
-        if self._modern:
-            self.setFixedSize(1075, 700)
-        else:
-            self.setFixedSize(860, 560)
+        # Vorlage-Maße ×1,25 wie der Einstellungs-Dialog
+        self.setFixedSize(1075, 700)
         self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
-
-        if not self._modern:
-            # Klassisch: alte Dialog-Optik; modern erbt das App-QSS
-            self.setStyleSheet(_DIALOG_STYLE)
 
         self._setup_ui()
         self._refresh_list()
 
     def exec(self):  # noqa: A003
-        """Modern: Hauptfenster abdunkeln, solange der Dialog offen ist."""
-        if self._modern and self.parent() is not None:
+        """Hauptfenster abdunkeln, solange der Dialog offen ist."""
+        if self.parent() is not None:
             from anvil.widgets.modal_backdrop import ModalBackdrop
             backdrop = ModalBackdrop(self.parent().window())
             try:
@@ -228,11 +176,11 @@ class InstanceManagerDialog(QDialog):
         root.setSpacing(0)
         root.setContentsMargins(0, 0, 0, 0)
 
-        # ── Titelleiste (44px) ───────────────────────────────────────
+        # ── Titelleiste (52px) ───────────────────────────────────────
         title_bar = QWidget()
         title_bar.setObjectName("instTitleBar")
         title_bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        title_bar.setFixedHeight(52 if self._modern else 44)
+        title_bar.setFixedHeight(52)
         tb = QHBoxLayout(title_bar)
         tb.setContentsMargins(16, 0, 16, 0)
         tb.setSpacing(0)
@@ -247,7 +195,7 @@ class InstanceManagerDialog(QDialog):
         tb.addWidget(close_btn)
         root.addWidget(title_bar)
 
-        # ── Body (linke Spalte 300px · rechte Spalte flex) ──────────
+        # ── Body (linke Spalte 375px · rechte Spalte flex) ──────────
         body = QWidget()
         body_l = QHBoxLayout(body)
         body_l.setSpacing(0)
@@ -257,7 +205,7 @@ class InstanceManagerDialog(QDialog):
         left_panel = QWidget()
         left_panel.setObjectName("instLeftPanel")
         left_panel.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        left_panel.setFixedWidth(375 if self._modern else 300)
+        left_panel.setFixedWidth(375)
         lp = QVBoxLayout(left_panel)
         lp.setSpacing(0)
         lp.setContentsMargins(0, 0, 0, 0)
@@ -449,11 +397,11 @@ class InstanceManagerDialog(QDialog):
 
         root.addWidget(body, 1)
 
-        # ── Fußleiste (52px, Panel-BG, border-top) ──────────────────
+        # ── Fußleiste (60px, Panel-BG, border-top) ──────────────────
         footer = QWidget()
         footer.setObjectName("instFooter")
         footer.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        footer.setFixedHeight(60 if self._modern else 52)
+        footer.setFixedHeight(60)
         ft = QHBoxLayout(footer)
         ft.setContentsMargins(16, 0, 16, 0)
         ft.setSpacing(8)

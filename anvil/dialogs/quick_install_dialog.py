@@ -2,7 +2,6 @@
 
 Modern (Vorlage Screen "Mod installieren"): Titelleiste mit FOMOD-Badge,
 Archiv-Zeile, Mod-Name + Kategorie, Fußleiste Abbrechen/Installieren.
-Klassisch: alte kompakte Optik unverändert.
 """
 
 from PySide6.QtWidgets import (
@@ -20,49 +19,6 @@ from PySide6.QtCore import Qt
 from pathlib import Path
 
 from anvil.core.translator import tr
-from anvil.core.resource_path import get_anvil_base
-from anvil.styles.dark_theme import theme_color
-
-_ARROW_SVG = str(get_anvil_base() / "resources" / "arrow_down.svg").replace("\\", "/")
-
-_STYLE = f"""
-QDialog {{ background: #1C1C1C; color: #D3D3D3; }}
-QLabel {{ color: #D3D3D3; }}
-QComboBox {{
-    background: #242424;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 2px;
-    padding: 4px 6px;
-    selection-background-color: #006868;
-}}
-QComboBox::drop-down {{
-    border: none;
-    width: 20px;
-}}
-QComboBox::down-arrow {{
-    image: url({_ARROW_SVG});
-    width: 10px;
-    height: 6px;
-}}
-QComboBox QAbstractItemView {{
-    background: #242424;
-    color: #D3D3D3;
-    selection-background-color: #006868;
-    border: 1px solid #3D3D3D;
-}}
-QPushButton {{
-    background: #1C1C1C;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 2px;
-    padding: 6px 16px;
-    min-width: 70px;
-}}
-QPushButton:hover {{ background: #3D3D3D; }}
-QPushButton:pressed {{ background: #006868; }}
-QPushButton:disabled {{ color: #666666; border-color: #2A2A2A; }}
-"""
 
 
 def _format_size(num_bytes: int) -> str:
@@ -107,21 +63,15 @@ class QuickInstallDialog(QDialog):
             categories: (id, name)-Paare für die Kategorie-Auswahl.
         """
         super().__init__(parent)
-        self._modern = bool(theme_color("panel2", ""))
         self._category_combo: QComboBox | None = None
         self.setWindowTitle(tr("dialog.quick_install"))
         self.setWindowFlags(
             self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint
         )
 
-        if self._modern:
-            self._setup_modern(
-                variants, selected, archive_name, archive_size,
-                fomod, categories or [])
-        else:
-            self.setMinimumWidth(420)
-            self.setStyleSheet(_STYLE)
-            self._setup_classic(variants, selected)
+        self._setup_modern(
+            variants, selected, archive_name, archive_size,
+            fomod, categories or [])
 
     # ── Modern (Vorlage) ──────────────────────────────────────────────
 
@@ -248,53 +198,6 @@ class QuickInstallDialog(QDialog):
         fr.addWidget(install_btn)
         root.addWidget(footer)
 
-    # ── Klassisch (unverändert) ───────────────────────────────────────
-
-    def _setup_classic(self, variants, selected) -> None:
-        layout = QVBoxLayout(self)
-        layout.setSpacing(0)
-        layout.setContentsMargins(0, 0, 0, 0)
-
-        # Name-Zeile: Label "Name" + editierbare ComboBox
-        name_row = QHBoxLayout()
-        name_row.setContentsMargins(7, 7, 7, 7)
-        name_row.setSpacing(6)
-        label = QLabel(tr("label.name"))
-        name_row.addWidget(label)
-
-        self._name_combo = QComboBox()
-        self._name_combo.setEditable(True)
-        self._name_combo.setSizeAdjustPolicy(
-            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
-        )
-        self._name_combo.setMinimumContentsLength(30)
-        self._fill_names(variants, selected)
-        name_row.addWidget(self._name_combo, 1)
-        layout.addLayout(name_row)
-
-        # Buttons: Manual | Spacer | OK | Cancel
-        btn_row = QHBoxLayout()
-        btn_row.setContentsMargins(7, 7, 7, 7)
-        btn_row.setSpacing(6)
-
-        btn_manual = QPushButton(tr("button.manual"))
-        btn_manual.setEnabled(False)
-        btn_manual.setToolTip(tr("tooltip.manual_install"))
-        btn_row.addWidget(btn_manual)
-
-        btn_row.addStretch()
-
-        btn_ok = QPushButton(tr("button.ok"))
-        btn_ok.setDefault(True)
-        btn_ok.clicked.connect(self.accept)
-        btn_row.addWidget(btn_ok)
-
-        btn_cancel = QPushButton(tr("button.cancel"))
-        btn_cancel.clicked.connect(self.reject)
-        btn_row.addWidget(btn_cancel)
-
-        layout.addLayout(btn_row)
-
     # ── Gemeinsame Helfer ─────────────────────────────────────────────
 
     def _fill_names(self, variants, selected) -> None:
@@ -314,7 +217,7 @@ class QuickInstallDialog(QDialog):
 
     def exec(self):  # noqa: A003
         """Modern: Hauptfenster abdunkeln, solange der Dialog offen ist."""
-        if self._modern and self.parent() is not None:
+        if self.parent() is not None:
             from anvil.widgets.modal_backdrop import ModalBackdrop
             backdrop = ModalBackdrop(self.parent().window())
             try:

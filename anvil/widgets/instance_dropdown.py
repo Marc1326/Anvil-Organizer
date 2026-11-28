@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
 )
 
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import theme_color
 
 # Platzhalterfarben aus dem Design-Handoff (Spiele ohne Icon)
 _CHIP_COLORS = ["#3d4a52", "#4a4238", "#3a3f4a", "#443c4a", "#464040", "#3c4644"]
@@ -252,8 +251,7 @@ class TitleBarSpan(QWidget):
     QMenuBar-Layout und bricht die Leiste zweizeilig um).
 
     Layout wie im Handoff: Instanz-Dropdown mittig im freien Bereich,
-    Benachrichtigungen-Button rechts. Nur im modernen Theme sichtbar;
-    klassisch bleibt die Glocke in der Toolbar.
+    Benachrichtigungen-Button rechts.
     """
 
     def __init__(self, menubar, dropdown: QWidget, notif_btn: QWidget,
@@ -273,16 +271,8 @@ class TitleBarSpan(QWidget):
         self.apply_theme_metrics()
 
     def apply_theme_metrics(self) -> None:
-        """Modern: sichtbar, Toolbar-Glocke aus; klassisch umgekehrt."""
-        modern = bool(theme_color("panel2", ""))
-        self.setVisible(modern)
-        win = self.window()
-        toolbar = getattr(win, "_toolbar", None)
-        action = getattr(toolbar, "notifications_action", None)
-        if action is not None:
-            action.setVisible(not modern)
-        if modern:
-            self._sync_geometry()
+        self.setVisible(True)
+        self._sync_geometry()
 
     def eventFilter(self, obj, event):  # noqa: N802
         if obj is self._menubar and event.type() in (
@@ -382,11 +372,9 @@ class InstanceDropdown(QWidget):
     # ── Theme ─────────────────────────────────────────────────────────
 
     def apply_theme_metrics(self) -> None:
-        """Nur im modernen Theme sichtbar; Chip-Farben neu zeichnen."""
-        modern = bool(theme_color("panel2", ""))
-        self.setVisible(modern)
-        if modern:
-            self.refresh_current()
+        """Chip-Farben neu zeichnen."""
+        self.setVisible(True)
+        self.refresh_current()
 
     # ── Popup ─────────────────────────────────────────────────────────
 

@@ -15,33 +15,6 @@ from PySide6.QtCore import Qt
 from anvil.core.translator import tr
 
 
-def _classic_css(css: str) -> str:
-    """Alt-Style nur für klassische Themes — modern erbt das App-QSS."""
-    from anvil.styles.dark_theme import theme_color
-    return "" if theme_color("panel2", "") else css
-
-_STYLE = """
-QDialog { background: #1C1C1C; color: #D3D3D3; }
-QLabel { color: #D3D3D3; }
-QFrame#contentFrame {
-    background: #242424;
-    border: 1px solid #3D3D3D;
-    border-radius: 2px;
-}
-QPushButton {
-    background: #1C1C1C;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 2px;
-    padding: 6px 16px;
-    min-width: 90px;
-}
-QPushButton:hover { background: #3D3D3D; }
-QPushButton:pressed { background: #006868; }
-QPushButton#renameBtn { border-color: #006868; }
-"""
-
-
 class OverwriteAction(Enum):
     NONE = 0
     MERGE = 1
@@ -56,7 +29,6 @@ class QueryOverwriteDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(tr("dialog.mod_exists"))
         self.setMinimumWidth(460)
-        self.setStyleSheet(_classic_css(_STYLE))
         self._action = OverwriteAction.NONE
 
         layout = QVBoxLayout(self)

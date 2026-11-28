@@ -40,7 +40,7 @@ class CollapsibleSectionBar(QWidget):
         title: str,
         settings_key: str,
         target: QWidget,
-        style: str,
+        style: str = "",
         container: QWidget | None = None,
         parent: QWidget | None = None,
         default_collapsed: bool = False,
@@ -65,13 +65,12 @@ class CollapsibleSectionBar(QWidget):
         hlayout.setSpacing(0)
 
         self._label = QLabel()
-        # Modern: Optik aus Theme-QSS über objectName; klassisch: Inline-Style.
+        # Optik aus Theme-QSS über objectName (``style`` wird ignoriert).
         # Ohne WA_StyledBackground malt Qt background/border aus dem QSS
         # auf eigenen QWidget-Subklassen nicht.
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setObjectName("sectionBar")
         self._label.setObjectName("sectionBarLabel")
-        self._classic_style = style
         self.apply_theme_metrics()
         self._label.setCursor(Qt.CursorShape.PointingHandCursor)
         hlayout.addWidget(self._label, 1)
@@ -91,14 +90,9 @@ class CollapsibleSectionBar(QWidget):
 
     def apply_theme_metrics(self) -> None:
         """Leisten-Optik an das aktive Theme anpassen (Live-Theme-Wechsel)."""
-        from anvil.styles.dark_theme import theme_color
-        if theme_color("panel2", ""):
-            # Modernes Theme: Inline-Style entfernen, #sectionBar-QSS greift
-            self._label.setStyleSheet("")
-            self.setStyleSheet("")
-        elif self._classic_style:
-            self._label.setStyleSheet(self._classic_style)
-            self.setStyleSheet(self._classic_style)
+        # Inline-Style entfernen, #sectionBar-QSS greift
+        self._label.setStyleSheet("")
+        self.setStyleSheet("")
 
     def add_action_button(self, text: str, tooltip: str = "") -> QPushButton:
         """Add a small action button on the right side of the header bar.

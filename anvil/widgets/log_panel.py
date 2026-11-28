@@ -46,10 +46,6 @@ def normalize_level(level: str) -> str:
     return level if level in LEVEL_CONFIG else "info"
 
 
-def _modern() -> bool:
-    return bool(theme_color("panel2", ""))
-
-
 class LogEntry(QFrame):
     """Single log entry widget."""
 
@@ -60,8 +56,7 @@ class LogEntry(QFrame):
         self.timestamp = timestamp
 
         config = LEVEL_CONFIG[level]
-        modern = _modern()
-        hover = theme_color("hov") if modern else "#3D3D3D"
+        hover = theme_color("hov")
 
         self.setStyleSheet(f"""
             QFrame {{
@@ -92,7 +87,7 @@ class LogEntry(QFrame):
         if level == "error":
             text_color = config["color"]
         else:
-            text_color = theme_color("txt2") if modern else "#D3D3D3"
+            text_color = theme_color("txt2")
         msg_label.setStyleSheet(f"""
             color: {text_color};
             font-size: 12px;
@@ -103,7 +98,7 @@ class LogEntry(QFrame):
 
         # Timestamp
         time_label = QLabel(timestamp)
-        time_color = theme_color("txt3") if modern else "#555555"
+        time_color = theme_color("txt3")
         time_label.setStyleSheet(f"""
             color: {time_color};
             font-size: 10px;
@@ -136,12 +131,8 @@ class LevelBadge(QPushButton):
         self._update_style()
 
     def _update_style(self):
-        if _modern():
-            idle_bg = theme_color("hov")
-            hover_bg = theme_color("panel2")
-        else:
-            idle_bg = "rgba(255,255,255,0.05)"
-            hover_bg = "rgba(255,255,255,0.1)"
+        idle_bg = theme_color("hov")
+        hover_bg = theme_color("panel2")
         if self.isChecked():
             self.setStyleSheet(f"""
                 QPushButton {{
@@ -191,12 +182,8 @@ class LogPanel(QWidget):
         # Header
         self._header = QWidget()
         self._header.setFixedHeight(32)
-        if _modern():
-            header_bg = theme_color("panel2")
-            header_line = theme_color("line")
-        else:
-            header_bg = "#242424"
-            header_line = "#333333"
+        header_bg = theme_color("panel2")
+        header_line = theme_color("line")
         self._header.setStyleSheet(f"""
             QWidget {{
                 background: {header_bg};
@@ -225,14 +212,9 @@ class LogPanel(QWidget):
         self._scroll_area.setWidgetResizable(True)
         self._scroll_area.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        if _modern():
-            area_bg = theme_color("panel")
-            handle = theme_color("line")
-            handle_hover = theme_color("accent")
-        else:
-            area_bg = "#1a1a1a"
-            handle = "#3D3D3D"
-            handle_hover = "#006868"
+        area_bg = theme_color("panel")
+        handle = theme_color("line")
+        handle_hover = theme_color("accent")
         self._scroll_area.setStyleSheet(f"""
             QScrollArea {{
                 background: {area_bg};

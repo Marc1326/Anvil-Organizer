@@ -124,70 +124,6 @@ class _GameTileDelegate(QStyledItemDelegate):
         # Platz für Scrollbar + Spacing lassen, sonst bricht das 2er-Grid um
         return QSize(max(100, width // 2 - 12), self.TILE_H)
 
-# ── Style ─────────────────────────────────────────────────────────────
-
-_WIZARD_STYLE = """
-QDialog, QWidget {
-    background: #1C1C1C;
-    color: #D3D3D3;
-}
-QLabel { background: transparent; }
-QLineEdit, QListView {
-    background: #1C1C1C;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 2px;
-    padding: 4px;
-}
-QListView::item { padding: 6px 4px; }
-QListView::item:selected { background: #3D3D3D; color: #D3D3D3; }
-QListView::item:hover { background: #2A2A2A; }
-QPushButton {
-    background: #1C1C1C;
-    color: #D3D3D3;
-    border: 1px solid #3D3D3D;
-    border-radius: 2px;
-    padding: 6px 16px;
-}
-QPushButton:hover { background: #2A2A2A; }
-QPushButton:disabled { color: #606060; }
-QPushButton#createBtn {
-    background: #006868;
-    color: #FFF;
-    font-weight: bold;
-}
-QPushButton#createBtn:hover { background: #008585; }
-QPushButton#exploreBtn {
-    background: transparent;
-    border: none;
-    padding: 2px;
-    min-width: 32px;
-    max-width: 32px;
-    min-height: 32px;
-    max-height: 32px;
-    font-size: 18px;
-    color: #E8B84B;
-}
-QPushButton#exploreBtn:hover { background: #3D3D3D; }
-QCheckBox, QRadioButton { background: transparent; spacing: 6px; }
-QCheckBox::indicator, QRadioButton::indicator {
-    width: 16px; height: 16px;
-    border: 1px solid #3D3D3D;
-    border-radius: 2px;
-    background: #1C1C1C;
-}
-QRadioButton::indicator { border-radius: 8px; }
-QCheckBox::indicator:checked, QRadioButton::indicator:checked { background: #4FC3F7; }
-QFrame#pageTitle {
-    background: #141414;
-    border-bottom: 1px solid #3D3D3D;
-    padding: 12px;
-}
-QFrame#navBar {
-    background: #141414;
-    border-top: 1px solid #3D3D3D;
-}
-"""
 
 # Page indices
 PAGE_INTRO = 0
@@ -228,15 +164,10 @@ class CreateInstanceWizard(QDialog):
         self.created_instance = None
 
         self.setWindowTitle(tr("wizard.title"))
-        self._modern = bool(theme_color("panel2", ""))
-        if self._modern:
-            self.setObjectName("wizardDlg")
-            self.setFixedSize(800, 520)
-            self.setWindowFlags(
-                Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
-        else:
-            self.setMinimumSize(700, 550)
-            self.setStyleSheet(_WIZARD_STYLE)
+        self.setObjectName("wizardDlg")
+        self.setFixedSize(800, 520)
+        self.setWindowFlags(
+            Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
 
         self._current_page = PAGE_INTRO
         self._skip_intro = False
@@ -247,43 +178,38 @@ class CreateInstanceWizard(QDialog):
 
     def _setup_ui(self) -> None:
         """Build the wizard UI."""
-        if self._modern:
-            outer = QVBoxLayout(self)
-            outer.setSpacing(0)
-            outer.setContentsMargins(0, 0, 0, 0)
-            frame = QWidget()
-            frame.setObjectName("modalFrame")
-            frame.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-            outer.addWidget(frame)
-            layout = QVBoxLayout(frame)
-            layout.setSpacing(0)
-            layout.setContentsMargins(1, 1, 1, 1)
+        outer = QVBoxLayout(self)
+        outer.setSpacing(0)
+        outer.setContentsMargins(0, 0, 0, 0)
+        frame = QWidget()
+        frame.setObjectName("modalFrame")
+        frame.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        outer.addWidget(frame)
+        layout = QVBoxLayout(frame)
+        layout.setSpacing(0)
+        layout.setContentsMargins(1, 1, 1, 1)
 
-            title_bar = QWidget()
-            title_bar.setObjectName("instTitleBar")
-            title_bar.setAttribute(
-                Qt.WidgetAttribute.WA_StyledBackground, True)
-            title_bar.setFixedHeight(52)
-            tb = QHBoxLayout(title_bar)
-            tb.setContentsMargins(16, 0, 16, 0)
-            tb.setSpacing(10)
-            t_lbl = QLabel(tr("wizard.title"))
-            t_lbl.setObjectName("instTitleLabel")
-            tb.addWidget(t_lbl)
-            self._step_label = QLabel()
-            self._step_label.setObjectName("wizStepLabel")
-            tb.addWidget(self._step_label, 0, Qt.AlignmentFlag.AlignVCenter)
-            tb.addStretch()
-            x_btn = QPushButton("✕")
-            x_btn.setObjectName("instCloseBtn")
-            x_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            x_btn.clicked.connect(self.reject)
-            tb.addWidget(x_btn)
-            layout.addWidget(title_bar)
-        else:
-            layout = QVBoxLayout(self)
-            layout.setSpacing(0)
-            layout.setContentsMargins(0, 0, 0, 0)
+        title_bar = QWidget()
+        title_bar.setObjectName("instTitleBar")
+        title_bar.setAttribute(
+            Qt.WidgetAttribute.WA_StyledBackground, True)
+        title_bar.setFixedHeight(52)
+        tb = QHBoxLayout(title_bar)
+        tb.setContentsMargins(16, 0, 16, 0)
+        tb.setSpacing(10)
+        t_lbl = QLabel(tr("wizard.title"))
+        t_lbl.setObjectName("instTitleLabel")
+        tb.addWidget(t_lbl)
+        self._step_label = QLabel()
+        self._step_label.setObjectName("wizStepLabel")
+        tb.addWidget(self._step_label, 0, Qt.AlignmentFlag.AlignVCenter)
+        tb.addStretch()
+        x_btn = QPushButton("✕")
+        x_btn.setObjectName("instCloseBtn")
+        x_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        x_btn.clicked.connect(self.reject)
+        tb.addWidget(x_btn)
+        layout.addWidget(title_bar)
 
         # Page title bar
         self._title_frame = QFrame()
@@ -291,17 +217,8 @@ class CreateInstanceWizard(QDialog):
         title_layout = QVBoxLayout(self._title_frame)
         title_layout.setContentsMargins(16, 12, 16, 12)
 
-        self._page_title = QLabel()
         self._page_subtitle = QLabel()
-        if self._modern:
-            self._page_title.setVisible(False)
-            self._page_subtitle.setObjectName("wizSubtitle")
-        else:
-            self._page_title.setStyleSheet(
-                "font-size: 16px; font-weight: bold;")
-            self._page_subtitle.setStyleSheet(
-                "font-size: 12px; color: #808080;")
-        title_layout.addWidget(self._page_title)
+        self._page_subtitle.setObjectName("wizSubtitle")
         self._page_subtitle.setWordWrap(True)
         title_layout.addWidget(self._page_subtitle)
 
@@ -321,17 +238,14 @@ class CreateInstanceWizard(QDialog):
         self._create_paths_page()
         self._create_confirm_page()
 
-        # Navigation bar (modern: Vorlage-Fußleiste)
+        # Navigation bar (Vorlage-Fußleiste)
         self._nav_frame = QFrame()
-        self._nav_frame.setObjectName(
-            "instFooter" if self._modern else "navBar")
-        if self._modern:
-            self._nav_frame.setAttribute(
-                Qt.WidgetAttribute.WA_StyledBackground, True)
-            self._nav_frame.setFixedHeight(60)
+        self._nav_frame.setObjectName("instFooter")
+        self._nav_frame.setAttribute(
+            Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._nav_frame.setFixedHeight(60)
         nav_layout = QHBoxLayout(self._nav_frame)
-        nav_layout.setContentsMargins(
-            *((16, 0, 16, 0) if self._modern else (16, 12, 16, 12)))
+        nav_layout.setContentsMargins(16, 0, 16, 0)
         nav_layout.setSpacing(8)
 
         self._back_btn = QPushButton(tr("wizard.btn_back"))
@@ -343,27 +257,18 @@ class CreateInstanceWizard(QDialog):
         self._create_btn = QPushButton(tr("wizard.btn_create"))
         self._create_btn.clicked.connect(self._on_create)
 
-        if self._modern:
-            self._cancel_btn.setObjectName("wizCancelBtn")
-            self._back_btn.setObjectName("setCancelBtn")
-            self._next_btn.setObjectName("setOkBtn")
-            self._create_btn.setObjectName("setOkBtn")
-            for b in (self._cancel_btn, self._back_btn,
-                      self._next_btn, self._create_btn):
-                b.setCursor(Qt.CursorShape.PointingHandCursor)
-            nav_layout.addWidget(self._cancel_btn)
-            nav_layout.addStretch()
-            nav_layout.addWidget(self._back_btn)
-            nav_layout.addWidget(self._next_btn)
-            nav_layout.addWidget(self._create_btn)
-        else:
-            self._next_btn.setObjectName("createBtn")
-            self._create_btn.setObjectName("createBtn")
-            nav_layout.addWidget(self._back_btn)
-            nav_layout.addStretch()
-            nav_layout.addWidget(self._cancel_btn)
-            nav_layout.addWidget(self._next_btn)
-            nav_layout.addWidget(self._create_btn)
+        self._cancel_btn.setObjectName("wizCancelBtn")
+        self._back_btn.setObjectName("setCancelBtn")
+        self._next_btn.setObjectName("setOkBtn")
+        self._create_btn.setObjectName("setOkBtn")
+        for b in (self._cancel_btn, self._back_btn,
+                  self._next_btn, self._create_btn):
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+        nav_layout.addWidget(self._cancel_btn)
+        nav_layout.addStretch()
+        nav_layout.addWidget(self._back_btn)
+        nav_layout.addWidget(self._next_btn)
+        nav_layout.addWidget(self._create_btn)
 
         layout.addWidget(self._nav_frame)
 
@@ -371,8 +276,8 @@ class CreateInstanceWizard(QDialog):
         self._show_page(PAGE_INTRO)
 
     def exec(self):  # noqa: A003
-        """Modern: Hauptfenster abdunkeln, solange der Dialog offen ist."""
-        if self._modern and self.parent() is not None:
+        """Hauptfenster abdunkeln, solange der Dialog offen ist."""
+        if self.parent() is not None:
             from anvil.widgets.modal_backdrop import ModalBackdrop
             backdrop = ModalBackdrop(self.parent().window())
             try:
@@ -444,13 +349,6 @@ class CreateInstanceWizard(QDialog):
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(12)
 
-        hint = QLabel(tr("wizard.game_hint"))
-        hint.setWordWrap(True)
-        if self._modern:
-            # Untertitel in der Titelzeile sagt es schon
-            hint.setVisible(False)
-        layout.addWidget(hint)
-
         self._game_filter = QLineEdit()
         self._game_filter.setPlaceholderText(tr("wizard.game_filter_placeholder"))
         self._game_filter.textChanged.connect(self._on_game_filter_changed)
@@ -466,19 +364,18 @@ class CreateInstanceWizard(QDialog):
         self._game_list.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._game_list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self._game_list.doubleClicked.connect(self._on_next)
-        if self._modern:
-            # Vorlage: 2-Spalten-Kachelgrid statt Liste
-            self._game_list.setObjectName("wizGameGrid")
-            self._game_list.setViewMode(QListView.ViewMode.IconMode)
-            self._game_list.setFlow(QListView.Flow.LeftToRight)
-            self._game_list.setWrapping(True)
-            self._game_list.setResizeMode(QListView.ResizeMode.Adjust)
-            self._game_list.setUniformItemSizes(True)
-            self._game_list.setSpacing(2)
-            self._game_list.setHorizontalScrollBarPolicy(
-                Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            self._game_list.setItemDelegate(
-                _GameTileDelegate(self._game_list))
+        # Vorlage: 2-Spalten-Kachelgrid statt Liste
+        self._game_list.setObjectName("wizGameGrid")
+        self._game_list.setViewMode(QListView.ViewMode.IconMode)
+        self._game_list.setFlow(QListView.Flow.LeftToRight)
+        self._game_list.setWrapping(True)
+        self._game_list.setResizeMode(QListView.ResizeMode.Adjust)
+        self._game_list.setUniformItemSizes(True)
+        self._game_list.setSpacing(2)
+        self._game_list.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._game_list.setItemDelegate(
+            _GameTileDelegate(self._game_list))
         layout.addWidget(self._game_list, 1)
 
         self._stack.addWidget(page)
@@ -704,13 +601,11 @@ class CreateInstanceWizard(QDialog):
         }
 
         title, subtitle = titles.get(page_idx, ("", ""))
-        self._page_title.setText(title)
         self._page_subtitle.setText(subtitle)
-        if self._modern:
-            self._step_label.setText(tr(
-                "wizard.step_label",
-                current=page_idx + 1, total=self._stack.count(),
-                title=title))
+        self._step_label.setText(tr(
+            "wizard.step_label",
+            current=page_idx + 1, total=self._stack.count(),
+            title=title))
 
         # Initialize page-specific content
         if page_idx == PAGE_GAME:
@@ -901,10 +796,7 @@ class CreateInstanceWizard(QDialog):
             store = plugin.detectedStore() or ""
             detail = f"{store}  \u2014  {gd}" if gd else store
             beta = " [Beta]" if not getattr(plugin, "Tested", True) else ""
-            if self._modern:
-                text = f"{plugin.GameName}{beta}"
-            else:
-                text = f"{plugin.GameName}{beta}  \u2014  {detail}"
+            text = f"{plugin.GameName}{beta}"
 
             item = QStandardItem(text)
             item.setData(plugin.GameShortName, Qt.ItemDataRole.UserRole)

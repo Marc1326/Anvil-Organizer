@@ -44,13 +44,11 @@ anvil-organizer = "anvil.__main__:main"
 
 [tool.setuptools.package-data]
 anvil = [
-    "styles/*.qss",
     "styles/modern/*.qss",
     "styles/modern/**/*.svg",
     "styles/icons/**/*.svg",
     "styles/icons/**/*.png",
     "styles/icons/**/*.zip",
-    "styles/Paper/**/*.svg",
     "resources/*.png",
     "resources/*.svg",
     "assets/icons/**/*.png",

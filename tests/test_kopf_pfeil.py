@@ -1,8 +1,7 @@
 """Sortierpfeil im modernen Design neben dem Spaltentitel (#111).
 
 Modern haben die Spaltenköpfe keine Trennlinien. Am Spaltenrand las sich der
-Pfeil als Pfeil der Nachbarspalte. Klassische Themes und Dialoge behalten
-den Pfeil am Rand.
+Pfeil als Pfeil der Nachbarspalte. Dialoge behalten den Pfeil am Rand.
 """
 
 from __future__ import annotations
@@ -35,7 +34,6 @@ def app():
 @pytest.fixture
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setattr(dark_theme, "_current_palette", {})
     return tmp_path
 
 
@@ -193,23 +191,13 @@ def test_dialoge_und_zu_schmale_spalten_behalten_die_alte_stelle(app, theme, wid
     assert 2 <= min(pfeil) - max(text) - 1 <= 8
 
 
-def _kopfbilder(app, panel, koepfe) -> list[bytes]:
-    bilder = []
-    for tab, header in koepfe:
-        if tab is not None:
-            panel._tabs.setCurrentIndex(tab)
-        header.setSortIndicator(1, DESC)
-        bilder.append(_bild(header)[0])
-    return bilder
-
-
-def test_live_wechsel_haengt_den_stil_an_und_ab(app, home, widgets):
+def test_live_wechsel_behaelt_genau_einen_stil(app, home, widgets):
     from anvil.widgets.game_panel import GamePanel
     from anvil.widgets.mod_list import ModListView
 
     vorher = app.styleSheet()
     try:
-        dark_theme.apply_theme(app, "Nord")
+        dark_theme.apply_theme(app, MODERN[0])
         ansicht = widgets(ModListView())
         ansicht.setGeometry(100, 100, 1200, 300)
         ansicht.source_model().set_mods([ModRow(True, "Alpha", folder_name="a", version="1.0")])
@@ -221,32 +209,19 @@ def test_live_wechsel_haengt_den_stil_an_und_ab(app, home, widgets):
         panel.show()
         app.processEvents()
         ansicht.restore_column_widths()
-        koepfe = [(None, ansicht._tree.header()), *enumerate(panel._sort_headers())]
-        assert not any(h.testAttribute(Qt.WidgetAttribute.WA_SetStyle) for _, h in koepfe)
-        breiten = [[h.sectionSize(c) for c in range(h.count())] for _, h in koepfe]
-        klassisch = _kopfbilder(app, panel, koepfe)
+        koepfe = [ansicht._tree.header(), *panel._sort_headers()]
 
-        for runde, modern in enumerate(MODERN):
+        for runde, modern in enumerate((*MODERN, *MODERN)):
             dark_theme.apply_theme(app, modern)
             ansicht.apply_theme_metrics()
             panel.apply_theme_metrics()
-            for _, h in koepfe:
+            for h in koepfe:
                 assert h.testAttribute(Qt.WidgetAttribute.WA_SetStyle)
                 # genau ein Stil, als Kind des Kopfes: er darf ihn nicht ueberleben
                 stile = h.findChildren(HeaderArrowStyle)
                 assert len(stile) == 1 and stile[0].parent() is h
             text, pfeil = _titel_und_pfeil(ansicht._tree.header(), COL_VERSION)
             assert 2 <= min(pfeil) - max(text) - 1 <= 8, runde
-
-            dark_theme.apply_theme(app, "Nord")
-            ansicht.apply_theme_metrics()
-            panel.apply_theme_metrics()
-            assert not any(h.testAttribute(Qt.WidgetAttribute.WA_SetStyle) for _, h in koepfe)
-            # mit den Breiten von vorher muss jeder Kopf pixelgleich sein
-            for (_, h), liste in zip(koepfe, breiten):
-                for c, breite in enumerate(liste):
-                    h.resizeSection(c, breite)
-            assert _kopfbilder(app, panel, koepfe) == klassisch, runde
     finally:
         app.setStyleSheet(vorher)
 
@@ -261,12 +236,3 @@ def test_koepfe_haben_den_stil_schon_beim_start(app, theme, widgets):
     for header in koepfe:
         assert header.testAttribute(Qt.WidgetAttribute.WA_SetStyle)
         assert len(header.findChildren(HeaderArrowStyle)) == 1
-
-
-def test_ohne_modernes_design_bleibt_der_kopf_unberuehrt(app, home, widgets):
-    tree = widgets(QTreeWidget())
-    tree.setColumnCount(2)
-    tree.show()
-    apply_header_arrow_style((tree.header(),))
-    assert not tree.header().testAttribute(Qt.WidgetAttribute.WA_SetStyle)
-    assert tree.header().findChildren(HeaderArrowStyle) == []
