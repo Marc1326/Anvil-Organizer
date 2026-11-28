@@ -165,6 +165,12 @@ def main():
 
     w.showMaximized()
     exit_code = app.exec()
+    # „Jetzt neu starten" (anderer Aufbau): erst den Socket freigeben, dann
+    # den Prozess ersetzen — kehrt nur zurück, wenn das scheitert
+    from anvil.core import restart
+    if restart.restart_requested():
+        single.release()
+        restart.exec_restart()
     # Auf manchen Distros segfaultet der Qt/xcb-Teardown in libxkbcommon (#90, #86).
     # closeEvent hat zu diesem Zeitpunkt bereits gepurged und den UI-State gespeichert,
     # daher den Prozess hart beenden statt den crashenden Python/Qt-Teardown zu durchlaufen.

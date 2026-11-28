@@ -54,6 +54,14 @@ class SingleInstance(QObject):
 
         return False
 
+    def release(self) -> None:
+        """Socket freigeben — vor einem Neustart, sonst hielte der neue
+        Start den alten Prozess für eine laufende Instanz."""
+        if self._server is not None:
+            self._server.close()
+            self._server = None
+        QLocalServer.removeServer(SERVER_NAME)
+
     @staticmethod
     def send_message(message: str, timeout_ms: int = 3000) -> bool:
         """Send a message to the running primary instance.
