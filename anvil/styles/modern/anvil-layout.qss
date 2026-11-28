@@ -61,7 +61,7 @@ QSplitter#layoutVSplitter::handle:vertical {
 
 /* ── Profil-Karten ─────────────────────────────────────────── */
 
-#profileCardsScroll, #profileCardsInner {
+#profileCardsScroll, #profileCardsInner, #profileCardsActions {
   background: transparent; }
 
 #profileCard {

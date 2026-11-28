@@ -28,7 +28,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from anvil._mainwindow.helpers import _CenteredClearLineEdit
+from anvil._mainwindow.helpers import (
+    LAYOUT_GAP,
+    PROFILE_MIN_WIDTH,
+    TOP_DEFAULT_HEIGHT,
+    _CenteredClearLineEdit,
+)
 from anvil.core.translator import tr
 from anvil.models.mod_list_model import ROLE_IS_SEPARATOR
 from anvil.widgets.collapsible_bar import CollapsibleSectionBar
@@ -41,10 +46,6 @@ from anvil.widgets.mod_list import ModListView
 from anvil.widgets.panel_box import PanelBox
 from anvil.widgets.profile_cards import ProfileCards
 
-# Abstand zwischen den Kästen = Breite der Splitter-Griffe
-LAYOUT_GAP = 6
-PROFILE_MIN_WIDTH = 200
-TOP_DEFAULT_HEIGHT = 200
 
 
 def _with_shortcut(text: str, seq: str) -> str:
@@ -326,12 +327,19 @@ class _LayoutMixin:
         # ihr Kategorien-Reiter würde sonst einen gelöschten Ordner anlegen.
         proxy = self._mod_list_view._proxy_model
         proxy.modelReset.connect(self._reset_mod_details)
-        # Filtern, Sortieren, Zuklappen: nur nachsehen, ob die Mod noch da ist
+        # Filtern und Sortieren: nur nachsehen, ob die Mod noch da ist
         proxy.layoutChanged.connect(lambda *_: self._details_timer.start())
         proxy.rowsRemoved.connect(lambda *_: self._details_timer.start())
         self._mod_list_view.view_features_changed.connect(self._sort_btn.setEnabled)
 
     def _reset_mod_details(self, *_args) -> None:
+        """Modell neu (Neu laden, Trenner klappen): alte Daten sofort weg.
+
+        Gibt es die Mod danach noch, zeigt der Kasten sie frisch wieder —
+        auch wenn Qt dabei die Auswahl verloren hat.
+        """
+        shown = self._details_panel.current_folder()
+        self._details_keep = (shown, self._current_instance_path) if shown else None
         self._details_panel.show_mod(None)
         self._details_timer.start()
 
@@ -350,6 +358,10 @@ class _LayoutMixin:
         if current.isValid() and not current.data(ROLE_IS_SEPARATOR):
             name = (view.get_current_folder_name() if self._bg3_installer is None
                     else view.get_current_mod_name())
+        keep, self._details_keep = getattr(self, "_details_keep", None), None
+        if (not current.isValid() and keep is not None
+                and keep[1] == self._current_instance_path):
+            name = keep[0]
         if not self._current_instance_path or (name and self._details_args(name) is None):
             name = None
         if name != self._details_panel.current_folder():

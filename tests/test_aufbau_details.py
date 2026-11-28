@@ -113,12 +113,19 @@ fenster._mod_search.setText("Bet")
 warten()
 ergebnis["gleich"] = panel._pages[0].layout().itemAt(0).widget() is vorher
 ergebnis["mod"] = panel.current_folder()
+fenster._mod_search.setText("")
+warten()
+# Trenner zuklappen setzt das Modell zurück und leert die Auswahl —
+# die Details bleiben bei der Mod
+fenster._collapse_all_separators()
+warten()
+ergebnis["nach_klappen"] = panel.current_folder()
 fenster._mod_list_view.set_view_features_enabled(False)
 ergebnis["sortieren_aus"] = not fenster._sort_btn.isEnabled()
 fenster._mod_list_view.set_view_features_enabled(True)
 ergebnis["sortieren_an"] = fenster._sort_btn.isEnabled()
 """)
-    assert ergebnis == {"gleich": True, "mod": "Beta",
+    assert ergebnis == {"gleich": True, "mod": "Beta", "nach_klappen": "Beta",
                         "sortieren_aus": True, "sortieren_an": True}
 
 

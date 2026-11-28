@@ -27,6 +27,10 @@ class _DragMixin:
                 self._rename_input.clearFocus()
                 return False
 
+        # Karten oder Eingabefeld dazu/weg: Höhe der Liste nachziehen
+        if obj is self._tabs_widget and event.type() == QEvent.Type.LayoutRequest:
+            self._fit_scroll_height()
+
         # Pos1/Ende auf den Karten: an den Anfang bzw. das Ende springen
         if (event.type() == QEvent.Type.KeyPress
                 and self._is_own_scroll_target(obj)

@@ -21,6 +21,11 @@ _PRESET_SEP_COLOR = "#ffd700"
 _NUR_BEIWERK = {".txt", ".md", ".pdf", ".url", ".nfo", ".ds_store"}
 _NUR_BEIWERK_NAMEN = {"thumbs.db", ".ds_store", "desktop.ini"}
 
+# Aufbau (layout.py): Abstand zwischen den Kästen = Breite der Splitter-Griffe
+LAYOUT_GAP = 6
+PROFILE_MIN_WIDTH = 200
+TOP_DEFAULT_HEIGHT = 200
+
 
 def _has_installable_content(root: Path) -> bool:
     """True, wenn unter *root* noch etwas liegt, das eine Mod ergibt.

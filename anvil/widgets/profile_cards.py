@@ -89,10 +89,14 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         self._tabs_layout.addWidget(self._btn_add)
         self._tabs_layout.addStretch()
         self._scroll_area.setWidget(self._tabs_widget)
+        # Die Liste ist so hoch wie ihre Karten, höchstens so hoch wie Platz da ist
         layout.addWidget(self._scroll_area, 1)
 
-        actions = QHBoxLayout()
-        actions.setContentsMargins(0, 0, 0, 0)
+        # Direkt unter den Karten; bei wenig Platz schrumpft zuerst die Liste
+        self._actions_row = QWidget()
+        self._actions_row.setObjectName("profileCardsActions")
+        actions = QHBoxLayout(self._actions_row)
+        actions.setContentsMargins(0, 2, 0, 0)
         actions.setSpacing(4)
         self._new_btn = self._action_button("+ " + tr("profile.new"))
         self._new_btn.setToolTip(tr("tooltip.new_profile"))
@@ -104,7 +108,8 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         for btn in (self._new_btn, self._rename_btn, self._delete_btn):
             actions.addWidget(btn)
         actions.addStretch(1)
-        layout.addLayout(actions)
+        layout.addWidget(self._actions_row)
+        layout.addStretch(0)
         self._update_action_buttons()
 
         # Klick irgendwo schließt ein offenes Eingabefeld
@@ -169,6 +174,10 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
             self._tabs_layout.addWidget(card)
         self._tabs_layout.addWidget(self._btn_add)
         self._tabs_layout.addStretch()
+
+    def _fit_scroll_height(self) -> None:
+        self._scroll_area.setMaximumHeight(
+            self._tabs_widget.sizeHint().height() + 2 * self._scroll_area.frameWidth())
 
     def _refresh_counts(self) -> None:
         for card in self._tabs:

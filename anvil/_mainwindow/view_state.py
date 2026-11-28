@@ -8,7 +8,7 @@ import json
 
 from PySide6.QtWidgets import QMenu, QSplitter
 from PySide6.QtCore import Qt, QSettings
-from anvil._mainwindow.layout import LAYOUT_GAP
+from anvil._mainwindow.helpers import LAYOUT_GAP
 
 
 class _ViewStateMixin:

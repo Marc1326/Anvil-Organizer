@@ -363,6 +363,7 @@ class _MenusMixin:
             self.setStyleSheet("")
             # Ansichts-Einstellungen neu anwenden
             self._restore_view_settings()
+            self._update_title_theme_btn()
             # Apply API counter visibility immediately
             hidden = self._settings().value("Nexus/hide_api_counter", False, type=bool)
             self._status_bar.set_api_counter_visible(not hidden)
