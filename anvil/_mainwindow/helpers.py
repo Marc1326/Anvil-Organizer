@@ -21,6 +21,10 @@ _PRESET_SEP_COLOR = "#ffd700"
 _NUR_BEIWERK = {".txt", ".md", ".pdf", ".url", ".nfo", ".ds_store"}
 _NUR_BEIWERK_NAMEN = {"thumbs.db", ".ds_store", "desktop.ini"}
 
+# Gewohnter Aufbau: Greiffläche zwischen Mod-Liste und Seitenleiste
+# (sichtbar bleibt 1 px)
+_MAIN_HANDLE_MODERN = 6
+
 # Aufbau (layout.py): Abstand zwischen den Kästen = Breite der Splitter-Griffe
 LAYOUT_GAP = 6
 PROFILE_MIN_WIDTH = 200

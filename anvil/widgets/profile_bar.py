@@ -1,0 +1,418 @@
+"""Profil-Leiste: Segmented Tabs mit Horizontal Scroll, Action-Buttons, Aktiv-Badge."""
+
+import os
+
+from PySide6.QtGui import QIcon, QAction, QPainter, QColor, QPixmap, QPen, QKeyEvent
+from PySide6.QtWidgets import (
+    QWidget,
+    QHBoxLayout,
+    QLabel,
+    QToolButton,
+    QPushButton,
+    QMenu,
+    QScrollArea,
+    QFrame,
+    QButtonGroup,
+    QLineEdit,
+)
+from PySide6.QtCore import QSize, Signal, Qt, QTimer, QPoint
+
+from anvil.core.translator import tr
+from anvil.styles.dark_theme import theme_color
+from anvil.widgets._profile_bar.styles import (  # noqa: F401
+    _add_button_style,
+    _button_style,
+    ICON_DIR,
+    _inline_input_style,
+    INLINE_INPUT_WIDTH,
+    _tab_container_style,
+    _tab_style_default_selected,
+    _tab_style_normal,
+    _tab_style_selected,
+)
+from anvil.widgets._profile_bar.widgets import FadeEdge, _FocusOutLineEdit  # noqa: F401
+from anvil.widgets._profile_bar.inline_edit import _InlineEditMixin
+from anvil.widgets._profile_bar.drag import _DragMixin
+
+
+class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
+    # Existing signals
+    collapse_all_requested = Signal()
+    expand_all_requested = Signal()
+    reload_requested = Signal()
+    export_import_requested = Signal()
+    install_mod_requested = Signal()
+    create_separator_requested = Signal()
+    enable_all_requested = Signal()
+    disable_all_requested = Signal()
+
+    # New signals for tabs
+    profile_changed = Signal(str)
+    profile_create_confirmed = Signal(str)  # Emits profile name
+    profile_create_rejected = Signal(str, str)  # Übersetzungsschlüssel, Name
+    profile_renamed = Signal(str, str)  # (old_name, new_name)
+    profile_delete_requested = Signal(str)  # Profilname
+    profiles_reordered = Signal(list)  # Neue Reihenfolge
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("profileBar")
+        self.setFixedHeight(44)
+
+        self._tabs: list[QPushButton] = []
+        self._active_profile: str = ""
+        self._button_group = QButtonGroup(self)
+        self._button_group.setExclusive(True)
+        self._inline_input: QLineEdit | None = None
+        self._scroll_before_input = 0
+        self._inline_confirmed = False
+        self._rename_input: QLineEdit | None = None
+        self._rename_tab: QPushButton | None = None
+        self._rename_confirmed = False
+
+        # Double-click handling: delay single click to detect double-click
+        self._pending_click_profile: str | None = None
+        self._click_timer = QTimer(self)
+        self._click_timer.setSingleShot(True)
+        self._click_timer.setInterval(200)  # ms to wait for double-click
+        self._click_timer.timeout.connect(self._on_click_timer_timeout)
+
+        # Drag & Drop state
+        self._drag_active = False
+        self._drag_tab: QPushButton | None = None
+        self._drag_start_pos: QPoint | None = None
+        self._drag_start_index = -1
+        self._drag_timer = QTimer(self)
+        self._drag_timer.setSingleShot(True)
+        self._drag_timer.setInterval(200)
+        self._drag_timer.timeout.connect(self._on_drag_timer_timeout)
+        self._drag_ready = False  # Timer abgelaufen, bereit zum Drag
+
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(8, 4, 8, 4)
+        layout.setSpacing(6)
+
+        # Vorlage: graues "Profil"-Label vor der Pill-Gruppe
+        bar_label = QLabel(tr("profile.bar_label"))
+        bar_label.setObjectName("profileBarLabel")
+        layout.addWidget(bar_label)
+
+        # ── Tab Container ─────────────────────────────────────────────
+        self._tab_container = QFrame()
+        self._tab_container.setStyleSheet(_tab_container_style())
+        self._tab_container.setFixedHeight(36)
+
+        container_layout = QHBoxLayout(self._tab_container)
+        container_layout.setContentsMargins(3, 3, 3, 3)
+        container_layout.setSpacing(0)
+
+        # Scroll area for tabs
+        self._scroll_area = QScrollArea()
+        self._scroll_area.setWidgetResizable(True)
+        self._scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._scroll_area.setStyleSheet("background: transparent;")
+        self._scroll_area.viewport().setAutoFillBackground(False)
+
+        # Inner widget for tabs
+        self._tabs_widget = QWidget()
+        self._tabs_widget.setStyleSheet("background: transparent;")
+        self._tabs_layout = QHBoxLayout(self._tabs_widget)
+        self._tabs_layout.setContentsMargins(0, 0, 0, 0)
+        self._tabs_layout.setSpacing(4)
+        self._tabs_layout.addStretch()
+
+        self._scroll_area.setWidget(self._tabs_widget)
+        self._tabs_widget.installEventFilter(self)
+        self._tab_container.installEventFilter(self)
+        self._scroll_area.viewport().installEventFilter(self)
+        container_layout.addWidget(self._scroll_area)
+
+        # Fade edges
+        self._fade_left = FadeEdge(self._tab_container, "left")
+        self._fade_right = FadeEdge(self._tab_container, "right")
+        self._fade_left.hide()
+        self._fade_right.hide()
+
+        layout.addWidget(self._tab_container, 1)
+        # Gruppe wächst bis zur Inhaltsbreite (max), Rest nimmt der Stretch
+        layout.addStretch(1)
+
+        # ── Add Profile Button ────────────────────────────────────────
+        self._btn_add = QPushButton()
+        self._btn_add.setObjectName("profileAddButton")
+        self._btn_add.setFixedSize(30, 30)
+        self._btn_add.setCursor(Qt.CursorShape.PointingHandCursor)
+        # Gezeichnetes Plus (Font-Zeichen wirkt wie ein dünnes Kreuz)
+        pix = QPixmap(18, 18)
+        pix.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pix)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(QColor(theme_color("txt3", "#888888")), 2.4)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        painter.drawLine(9, 5, 9, 13)
+        painter.drawLine(5, 9, 13, 9)
+        painter.end()
+        self._btn_add.setIcon(QIcon(pix))
+        self._btn_add.setIconSize(QSize(18, 18))
+        self._btn_add.setStyleSheet(_add_button_style())
+        self._btn_add.setToolTip(tr("tooltip.new_profile"))
+        self._btn_add.clicked.connect(self._start_inline_create)
+
+        # ── Action Buttons ────────────────────────────────────────────
+        def _set_icon(btn, filename):
+            path = os.path.join(ICON_DIR, filename)
+            if os.path.exists(path):
+                btn.setIcon(QIcon(path))
+                btn.setIconSize(QSize(20, 20))
+
+        menu1 = QMenu(self)
+        menu1.addAction(QAction(tr("context.install_mod"), self, triggered=lambda checked: self.install_mod_requested.emit()))
+        menu1.addAction(QAction(tr("context.create_separator"), self, triggered=lambda checked: self.create_separator_requested.emit()))
+        menu1.addSeparator()
+        menu1.addAction(QAction(tr("context.collapse_all"), self, triggered=lambda checked: self.collapse_all_requested.emit()))
+        menu1.addAction(QAction(tr("context.expand_all"), self, triggered=lambda checked: self.expand_all_requested.emit()))
+        menu1.addSeparator()
+        menu1.addAction(QAction(tr("context.enable_all"), self, triggered=lambda checked: self.enable_all_requested.emit()))
+        menu1.addAction(QAction(tr("context.disable_all"), self, triggered=lambda checked: self.disable_all_requested.emit()))
+        menu1.addSeparator()
+        menu1.addAction(QAction(tr("context.reload"), self, triggered=lambda checked: self.reload_requested.emit()))
+        menu1.addSeparator()
+        menu1.addAction(QAction(tr("export_import.menu_entry"), self, triggered=lambda checked: self.export_import_requested.emit()))
+
+        btn_menu = QToolButton(self)
+        _set_icon(btn_menu, "dots.png")
+        btn_menu.setToolTip(tr("tooltip.menu"))
+        btn_menu.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        btn_menu.setMenu(menu1)
+        btn_menu.setFixedSize(48, 32)
+
+        # Ordner, Sicherung und Wiederherstellen stecken in der Werkzeug-Zeile
+        # — hier bleibt nur das Menü, ganz rechts außen.
+        self._action_btns = [btn_menu]
+        for btn in self._action_btns:
+            btn.setStyleSheet(_button_style())
+            layout.addWidget(btn)
+
+        # ── Active Badge ──────────────────────────────────────────────
+        self._active = QLabel("<b>0</b>")
+        self._active.setObjectName("activeCount")
+
+        # Connect scroll for fade updates
+        self._scroll_area.horizontalScrollBar().valueChanged.connect(self._update_fade_visibility)
+
+        # Application-wide click detection: close inline input on click anywhere
+        from PySide6.QtWidgets import QApplication
+        QApplication.instance().installEventFilter(self)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._position_fade_edges()
+        self._update_fade_visibility()
+        field = self._inline_input or self._rename_input
+        if field is not None:
+            self._reveal_input(field)
+
+    def _is_own_scroll_target(self, obj) -> bool:
+        """Whether *obj* is the scrollable tab strip or the "+" next to it.
+
+        The event filter also runs application-wide, so this has to stay
+        strict — otherwise any wheel event anywhere would scroll the bar.
+        """
+        return (
+            obj is self._tabs_widget
+            or obj is self._tab_container
+            or obj is self._scroll_area
+            or obj is self._scroll_area.viewport()
+            or obj is self._btn_add
+            or obj in self._tabs
+        )
+
+    def _handle_scroll_key(self, event: QKeyEvent) -> bool:
+        """Pos1/Ende springen an den Anfang bzw. das Ende der Leiste."""
+        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        if modifiers != Qt.KeyboardModifier.NoModifier:
+            return False
+        if self._inline_input is not None or self._rename_input is not None:
+            return False
+
+        scrollbar = self._scroll_area.horizontalScrollBar()
+        if event.key() == Qt.Key.Key_Home:
+            scrollbar.setValue(scrollbar.minimum())
+        elif event.key() == Qt.Key.Key_End:
+            scrollbar.setValue(scrollbar.maximum())
+        else:
+            return False
+        event.accept()
+        return True
+
+    def wheelEvent(self, event):
+        """Handle mouse wheel for horizontal scrolling."""
+        scrollbar = self._scroll_area.horizontalScrollBar()
+        # Touchpads and tilt wheels report on x, regular wheels on y.
+        delta = event.angleDelta().y() or event.angleDelta().x()
+        scrollbar.setValue(scrollbar.value() - delta)
+        event.accept()
+
+    def _position_fade_edges(self):
+        """Position fade edges at container edges."""
+        h = self._tab_container.height() - 6
+        self._fade_left.setFixedHeight(h)
+        self._fade_right.setFixedHeight(h)
+        self._fade_left.move(3, 3)
+        self._fade_right.move(self._tab_container.width() - 35, 3)
+
+    def _update_fade_visibility(self):
+        """Show/hide fade edges based on scroll position."""
+        scrollbar = self._scroll_area.horizontalScrollBar()
+        at_start = scrollbar.value() <= scrollbar.minimum()
+        at_end = scrollbar.value() >= scrollbar.maximum()
+
+        self._fade_left.setVisible(not at_start and scrollbar.maximum() > 0)
+        self._fade_right.setVisible(not at_end and scrollbar.maximum() > 0)
+
+    def set_profiles(self, profiles: list[str], active: str = ""):
+        """Set available profiles and optionally select one."""
+        # Vor den Tabs aufräumen: ein Feld ohne Layout-Platz legt den
+        # "+"-Knopf lahm, und tab.show() träfe sonst ein totes Objekt.
+        for field in (self._inline_input, self._rename_input):
+            if field is not None:
+                field.setParent(None)
+                field.deleteLater()
+        self._inline_input = None
+        self._rename_input = None
+        self._rename_tab = None
+
+        # Clear existing tabs
+        for tab in self._tabs:
+            self._button_group.removeButton(tab)
+            tab.deleteLater()
+        self._tabs.clear()
+
+        # Remove stretch
+        while self._tabs_layout.count():
+            item = self._tabs_layout.takeAt(0)
+            if item.widget():
+                pass  # Already deleted above
+
+        # Create new tabs
+        for profile in profiles:
+            tab = QPushButton(profile)
+            tab.setObjectName("profileTab")
+            tab.setCheckable(True)
+            tab.setCursor(Qt.CursorShape.PointingHandCursor)
+            tab.setStyleSheet(_tab_style_normal())
+            tab.clicked.connect(lambda checked, p=profile: self._on_tab_clicked(p))
+            tab.mouseDoubleClickEvent = lambda event, t=tab: self._start_inline_rename(t)
+            tab.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            tab.customContextMenuRequested.connect(
+                lambda pos, t=tab: self._show_tab_context_menu(t, pos)
+            )
+            tab.installEventFilter(self)  # Für Drag & Drop
+            self._button_group.addButton(tab)
+            self._tabs_layout.addWidget(tab)
+            self._tabs.append(tab)
+
+        self._tabs_layout.addWidget(self._btn_add)
+        self._tabs_layout.addStretch()
+
+        # Select active profile AFTER layout is computed
+        def _delayed_select():
+            if active and active in profiles:
+                self._select_profile(active, animate=False)
+            elif profiles:
+                self._select_profile(profiles[0], animate=False)
+            self._update_fade_visibility()
+            self._update_container_width()
+
+        QTimer.singleShot(100, _delayed_select)
+
+    def _on_tab_clicked(self, profile_name: str):
+        """Handle tab click - delayed to allow double-click detection."""
+        if profile_name != self._active_profile:
+            # Delay profile switch to detect double-click for rename
+            self._pending_click_profile = profile_name
+            self._click_timer.start()
+
+    def _on_click_timer_timeout(self):
+        """Timer expired - no double-click detected, perform profile switch."""
+        if self._pending_click_profile:
+            profile_name = self._pending_click_profile
+            self._pending_click_profile = None
+            self._select_profile(profile_name, animate=True)
+            self.profile_changed.emit(profile_name)
+
+    def _show_tab_context_menu(self, tab: QPushButton, pos):
+        """Show context menu for profile tab."""
+        if tab.text() == "Default":
+            return  # Default-Profil nicht löschbar
+        if len(self._tabs) <= 1:
+            return  # Letztes Profil nicht löschbar
+        menu = QMenu(self)
+        delete_action = menu.addAction(tr("context.delete_profile"))
+        action = menu.exec(tab.mapToGlobal(pos))
+        if action == delete_action:
+            self.profile_delete_requested.emit(tab.text())
+
+    def _select_profile(self, profile_name: str, animate: bool = True):
+        """Select a profile tab."""
+        self._active_profile = profile_name
+
+        for tab in self._tabs:
+            if tab.text() == profile_name:
+                tab.setChecked(True)
+                # Default-Profil bekommt dunkleres Teal
+                if profile_name == "Default":
+                    tab.setStyleSheet(_tab_style_default_selected())
+                else:
+                    tab.setStyleSheet(_tab_style_selected())
+                self._scroll_to_tab(tab)
+            else:
+                tab.setChecked(False)
+                tab.setStyleSheet(_tab_style_normal())
+
+    def apply_theme_metrics(self) -> None:
+        """Farben an das aktive Theme anpassen (Live-Theme-Wechsel)."""
+        self._tab_container.setStyleSheet(_tab_container_style())
+        self._btn_add.setStyleSheet(_add_button_style())
+        for btn in self._action_btns:
+            btn.setStyleSheet(_button_style())
+        for tab in self._tabs:
+            if tab.text() == self._active_profile:
+                tab.setStyleSheet(
+                    _tab_style_default_selected() if tab.text() == "Default"
+                    else _tab_style_selected())
+            else:
+                tab.setStyleSheet(_tab_style_normal())
+        self._fade_left.update()
+        self._fade_right.update()
+
+    def _scroll_to_tab(self, tab: QPushButton):
+        """Ensure tab is visible in scroll area."""
+        if self._inline_input is not None or self._rename_input is not None:
+            return  # ein offenes Feld gehört ins Bild, nicht der Tab
+        self._scroll_area.ensureWidgetVisible(tab, 50, 0)
+
+    def update_active_count(self, active: int, total: int | None = None) -> None:
+        """Update the active mod counter badge."""
+        if total is not None:
+            self._active.setText(f"<b>{active} / {total}</b>")
+        else:
+            self._active.setText(f"<b>{active}</b>")
+
+    def current_profile(self) -> str:
+        """Return the currently selected profile name."""
+        return self._active_profile
+
+    def _update_container_width(self) -> None:
+        """Vorlage: Pill-Gruppe nur so breit wie ihr Inhalt."""
+        self._tabs_widget.adjustSize()
+        w = self._tabs_widget.sizeHint().width() + 8  # Container-Padding
+        self._tab_container.setMaximumWidth(max(60, w))
+
+        # Mit der Breite wandert das Sichtfenster.
+        field = self._inline_input or self._rename_input
+        if field is not None:
+            self._reveal_input(field)

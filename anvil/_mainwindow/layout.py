@@ -1,4 +1,4 @@
-"""Hauptfenster: Aufbau der Kästen (Entwurf A).
+"""Hauptfenster: Aufbau mit Kästen (Entwurf A, Design Anvil Cyberpunk).
 
     ┌ Downloads · Spielstände · Daten · Plugins ┐┌ Frameworks ┐
     ├ Profile ┐┌Filter┐┌ Mods ────────────────────┐┌ Mod-Details ┐
@@ -9,6 +9,7 @@
 
 Das GamePanel bleibt das Steuerobjekt für Spiel, Downloads und Start;
 seine Reiter und der Start-Knopf ziehen nur in die neuen Kästen um.
+Der gewohnte Aufbau (Anvil Dunkel/Hell) steht in layout_classic.py.
 """
 
 from __future__ import annotations
@@ -64,7 +65,7 @@ class _LayoutMixin:
 
         # Steuerobjekt bleibt unsichtbar im Fenster: Dialoge finden darüber
         # das Hauptfenster, die Teile wandern in die Kästen
-        self._game_panel = GamePanel(central)
+        self._game_panel = GamePanel(central, classic=False)
         self._game_panel.hide()
 
         self._build_profiles_box()
@@ -195,15 +196,20 @@ class _LayoutMixin:
 
     # ── Filter-Leiste ────────────────────────────────────────────────
 
-    def _build_filter(self) -> None:
+    def _build_filter_panel(self) -> None:
         self._filter_panel = FilterPanel()
         self._filter_panel.filter_changed.connect(self._on_filter_changed)
         self._filter_panel.nexus_load_requested.connect(self._on_nexus_load_requested)
+
+    def _build_filter(self) -> None:
+        self._build_filter_panel()
         self._filter_strip = FilterStrip(self._filter_panel)
         self._filter_strip.toggle_requested.connect(self._on_toggle_filter_panel)
 
     def _sync_filter_controls(self) -> None:
         """Filter-Leiste und Filter-Knopf an das Panel angleichen."""
+        if self._classic_layout:
+            return
         offen = self._filter_panel.is_open()
         self._filter_strip.sync()
         self._filter_btn.blockSignals(True)
@@ -395,7 +401,7 @@ class _LayoutMixin:
         self._lock_overlay.setVisible(False)
         self._lock_overlay.raise_()
 
-    def _build_log(self, main_layout: QVBoxLayout) -> None:
+    def _build_log(self, main_layout: QVBoxLayout, gap: int = LAYOUT_GAP) -> None:
         self._log_container = QWidget()
         self._log_container.setMinimumHeight(28)
         self._log_container.setMaximumHeight(232)  # 28 bar + 204 LogPanel
@@ -415,5 +421,6 @@ class _LayoutMixin:
         self._log_bar.toggled.connect(self._on_log_bar_toggled)
         log_layout.addWidget(self._log_bar)
         log_layout.addWidget(self._log_panel)
-        main_layout.addSpacing(LAYOUT_GAP)
+        if gap:
+            main_layout.addSpacing(gap)
         main_layout.addWidget(self._log_container)

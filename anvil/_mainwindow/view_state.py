@@ -17,6 +17,8 @@ class _ViewStateMixin:
     def _restore_view_settings(self) -> None:
         """Restore toolbar button style and visibility from QSettings."""
         s = self._settings()
+        if self._classic_layout:
+            self._restore_classic_icon_size(s)
 
         # Button style — Default Textbuttons (Handoff)
         raw_style = s.value("view/toolbar_button_style_v2")
@@ -25,10 +27,15 @@ class _ViewStateMixin:
         else:
             self._set_toolbar_button_style(Qt.ToolButtonStyle(int(raw_style)))
 
-        # Statusleiste (Werkzeugleiste bleibt immer sichtbar — dort sitzt ☰)
+        if self._classic_layout:
+            self._restore_classic_bars(s)
         if s.value("view/statusbar_visible") is not None:
             self._status_bar.setVisible(s.value("view/statusbar_visible", True, type=bool))
-        self._toolbar.setVisible(True)
+        if self._classic_layout:
+            self._classic_safety_net()
+        else:
+            # Werkzeugleiste bleibt immer sichtbar — dort sitzt ☰
+            self._toolbar.setVisible(True)
 
         # Filter panel
         fp_open = s.value("view/filter_panel_open", False, type=bool)
@@ -45,7 +52,13 @@ class _ViewStateMixin:
         self._apply_splitter_locks()
 
     def _layout_splitters(self) -> dict[str, QSplitter]:
-        """Gespeicherte Splitter des Aufbaus: Schlüssel → Splitter."""
+        """Gespeicherte Splitter des Aufbaus: Schlüssel → Splitter.
+
+        Jeder Aufbau hat eigene Schlüssel — wer das Design wechselt,
+        findet beim Zurückwechseln seine alten Größen wieder.
+        """
+        if self._classic_layout:
+            return {"splitter/state": self._splitter}
         return {
             "layout/main_splitter": self._splitter,
             "layout/v_splitter": self._v_splitter,
@@ -53,8 +66,8 @@ class _ViewStateMixin:
         }
 
     def _apply_splitter_locks(self) -> None:
-        """Filter-Panel-Schieber fest (1-px-Linie), alle Kästen ziehbar,
-        nichts klappt weg."""
+        """Filter-Panel-Schieber fest (1-px-Linie), alle Kästen bzw. die
+        Seitenleiste ziehbar, nichts klappt weg."""
         fs = self._filter_splitter
         fs.setHandleWidth(1)
         for i in range(1, fs.count()):
@@ -63,6 +76,22 @@ class _ViewStateMixin:
                 h.setEnabled(False)
         # Muss nach restoreState laufen — der Stand bringt Griffbreite und
         # Zusammenklappbarkeit mit
+        if self._classic_layout:
+            self._apply_classic_splitter_locks()
+        else:
+            self._apply_box_splitter_locks()
+        # Restaurierte Stände an die feste Filter-Panel-Breite angleichen —
+        # der Splitter klemmt das Panel zwar auf min/max, positioniert den
+        # Nachbarn aber nach dem alten Stand: die Differenz bliebe als
+        # unsichtbare Lücke stehen (gleiche Hintergrundfarbe).
+        fp_w = self._filter_panel.maximumWidth()
+        total = sum(self._filter_splitter.sizes())
+        if total > fp_w:
+            self._filter_splitter.setSizes([fp_w, total - fp_w])
+        if self._classic_layout:
+            self._clamp_classic_side_panel()
+
+    def _apply_box_splitter_locks(self) -> None:
         for sp in self._layout_splitters().values():
             sp.setHandleWidth(LAYOUT_GAP)
             for i in range(sp.count()):
@@ -78,14 +107,6 @@ class _ViewStateMixin:
         self._v_splitter.setStretchFactor(1, 1)
         self._top_splitter.setStretchFactor(0, 1)
         self._top_splitter.setStretchFactor(1, 1)
-        # Restaurierte Stände an die feste Filter-Panel-Breite angleichen —
-        # der Splitter klemmt das Panel zwar auf min/max, positioniert den
-        # Nachbarn aber nach dem alten Stand: die Differenz bliebe als
-        # unsichtbare Lücke stehen (gleiche Hintergrundfarbe).
-        fp_w = self._filter_panel.maximumWidth()
-        total = sum(self._filter_splitter.sizes())
-        if total > fp_w:
-            self._filter_splitter.setSizes([fp_w, total - fp_w])
 
     # ── Mod-Liste Settings (Backend-Logik) ──────────────────────────
 
@@ -139,7 +160,10 @@ class _ViewStateMixin:
             "ModList/symbol_version", True, type=bool)
 
     def _show_view_recovery_menu(self, global_pos) -> None:
-        """Rechtsklick auf die Werkzeugleiste: Ansicht-Menü und Log."""
+        """Rechtsklick auf die Werkzeugleiste: Ansicht-Menü und Log.
+
+        Im gewohnten Aufbau holt das auch die ausgeblendete Menüleiste zurück.
+        """
         menu = QMenu(self)
         for action in self._tb_menu.actions():
             menu.addAction(action)
@@ -160,6 +184,9 @@ class _ViewStateMixin:
                 return True
             # FilterPanel und Chips handlen ihre Kontextmenüs selbst
             # via CustomContextMenu + customContextMenuRequested Signal
+
+        if self._classic_layout and self._classic_alt_toggles_menubar(obj, event):
+            return True
 
         return super().eventFilter(obj, event)
 
@@ -186,6 +213,8 @@ class _ViewStateMixin:
         s = self._settings()
         for key, sp in self._layout_splitters().items():
             s.setValue(key, sp.saveState())
+        if self._classic_layout:
+            self._save_classic_bars(s)
         s.setValue("view/statusbar_visible", self._status_bar.isVisible())
         # Log state is persisted by CollapsibleSectionBar (log/collapsed)
         s.setValue("view/filter_panel_open", self._filter_panel.is_open())
@@ -215,6 +244,8 @@ class _ViewStateMixin:
             s.remove("ModList/saved_filter_cats")
             s.remove("ModList/saved_filter_nexus_cats")
 
+        if self._classic_layout:
+            self._save_classic_icon_size(s)
         s.setValue("view/toolbar_button_style_v2",
                    self._toolbar.toolButtonStyle().value)
         s.sync()
@@ -227,13 +258,17 @@ class _ViewStateMixin:
         for the first time (hidden widgets may not layout correctly).
         """
         s = self._settings()
+        restored = False
         for key, sp in self._layout_splitters().items():
             val = s.value(key)
             if val:
                 sp.restoreState(val)
+                restored = True
         # Alles ziehbar, nichts klappt weg — ein alter Stand darf das nicht
         # aufheben
         self._apply_splitter_locks()
+        if self._classic_layout and not restored:
+            self._classic_first_start_sizes()
 
         # Standard mod list — always visible
         self._mod_list_view.restore_column_widths()

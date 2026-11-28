@@ -5,7 +5,9 @@ ist in die Kästen oben und links gewandert. Geblieben ist die Regel:
 Griffe ziehbar, Filter-Panel-Griff fest, nichts klappt weg, und die
 Größen überleben einen Neustart.
 
-Jeder Test läuft in einem eigenen Prozess mit Temp-HOME.
+Jeder Test läuft in einem eigenen Prozess mit Temp-HOME, im Design Anvil
+Cyberpunk (nur dort gibt es diesen Aufbau). Der gewohnte Aufbau steht in
+test_seitenleiste_ziehbar.py.
 """
 
 from __future__ import annotations
@@ -15,7 +17,18 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 import anvil.styles.dark_theme as dark_theme
+from anvil.styles import layout_mode
+
+
+@pytest.fixture
+def hauptfenster_prozess(hauptfenster_prozess):
+    """Der Aufbau mit Kästen gehört zum Design Anvil Cyberpunk."""
+    def ausfuehren(code: str) -> dict:
+        return hauptfenster_prozess(code, design="Anvil Cyberpunk")
+    return ausfuehren
 
 
 def test_kaesten_sitzen_an_ihrem_platz(hauptfenster_prozess):
@@ -138,6 +151,9 @@ def test_groessen_ueberleben_den_neustart(hauptfenster_prozess):
 
 
 def test_griffe_haben_qss_regeln_in_allen_designs():
+    # Nach einem Live-Wechsel von Cyberpunk zu Dunkel/Hell bleibt der Aufbau
+    # mit Kästen bis zum Neustart stehen — seine Regeln gelten in jedem Design
+    layout_mode.set_active_layout(layout_mode.LAYOUT_BOXES)
     for theme in (dark_theme.MODERN_THEME_DARK, dark_theme.MODERN_THEME_LIGHT,
                   dark_theme.MODERN_THEME_CYBER):
         qss = dark_theme.load_theme(theme)

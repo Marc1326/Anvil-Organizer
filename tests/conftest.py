@@ -31,9 +31,13 @@ def _anvil_dunkel():
 
     Nur die Palette, kein App-Stylesheet: das würde jedes Widget neu stylen.
     """
-    from anvil.styles import dark_theme
+    from anvil.styles import dark_theme, layout_mode
+    # Gewohnter Aufbau wie beim Start mit Anvil Dunkel — ein Hauptfenster im
+    # Cyberpunk-Design darf den Aufbau mit Kästen nicht weiterreichen
+    layout_mode.set_active_layout(layout_mode.LAYOUT_CLASSIC)
     dark_theme.load_theme(dark_theme.MODERN_THEME_DARK)
     yield
+    layout_mode.set_active_layout(layout_mode.LAYOUT_CLASSIC)
 
 
 @pytest.fixture(scope="session")
@@ -75,6 +79,13 @@ import json, os
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 app = QApplication([])
+if DESIGN:
+    from pathlib import Path
+    from PySide6.QtCore import QSettings
+    _conf = Path.home() / ".config" / "AnvilOrganizer" / "AnvilOrganizer.conf"
+    _s = QSettings(str(_conf), QSettings.Format.IniFormat)
+    _s.setValue("style/theme", DESIGN)
+    _s.sync()
 from anvil.core.translator import tr
 from anvil.mainwindow import MainWindow
 MainWindow._check_first_start = lambda self: None  # Assistent wartet auf Eingaben
@@ -89,10 +100,12 @@ def hauptfenster_prozess(tmp_path):
 
     HOME und XDG zeigen dort von Anfang an ins Temp-Verzeichnis, D-Bus ist aus
     (kein Schluesselbund). Der Code fuellt das Dict ``ergebnis``.
+    ``design`` legt das gespeicherte Design vor dem Start fest — und damit den
+    Aufbau (Anvil Cyberpunk: Kästen, sonst der gewohnte).
     """
     repo = Path(__file__).resolve().parents[1]
 
-    def ausfuehren(code: str) -> dict:
+    def ausfuehren(code: str, design: str = "") -> dict:
         heim = tmp_path / "hauptfenster-heim"
         heim.mkdir(exist_ok=True)
         env = dict(os.environ)
@@ -105,7 +118,7 @@ def hauptfenster_prozess(tmp_path):
             QT_QPA_PLATFORM="offscreen",
             PYTHONPATH=os.pathsep.join(filter(None, [str(repo), env.get("PYTHONPATH")])),
         )
-        skript = (_HAUPTFENSTER_VORSPANN + textwrap.dedent(code)
+        skript = (f"DESIGN = {design!r}\n" + _HAUPTFENSTER_VORSPANN + textwrap.dedent(code)
                   + '\nprint("ERGEBNIS " + json.dumps(ergebnis), flush=True)\nos._exit(0)\n')
         lauf = subprocess.run([sys.executable, "-c", skript], cwd=repo, env=env,
                               capture_output=True, text=True, timeout=120)

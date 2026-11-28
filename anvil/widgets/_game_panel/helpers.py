@@ -21,7 +21,8 @@ GAME_UNKNOWN = "unknown"
 # Schmaler geht die Seitenleiste nicht (deutsche Knopftexte)
 PANEL_MIN_WIDTH = 340
 
-# Reiter-Reihenfolge im Kasten oben links
+# Reiter-Reihenfolge im Kasten oben links (Aufbau mit Kästen); die
+# Seitenleiste des gewohnten Aufbaus hat Plugins zuerst (GamePanel.tab_*)
 TAB_DOWNLOADS, TAB_SAVES, TAB_DATA, TAB_PLUGINS = range(4)
 
 # Wie lange die letzte Messung des Watchers als aktuell gilt.

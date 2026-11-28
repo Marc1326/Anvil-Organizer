@@ -13,7 +13,12 @@
     "edit_plugin": "Modifica Plugin di Gioco...",
     "quit": "Esci",
     "reload": "Ricarica",
+    "menubar": "Barra dei menu",
+    "toolbar": "Barra degli strumenti",
     "statusbar": "Barra di stato",
+    "small_icons": "Icone piccole",
+    "medium_icons": "Icone medie",
+    "large_icons": "Icone grandi",
     "icons_only": "Solo icone",
     "text_only": "Solo testo",
     "icons_and_text": "Icone e testo",
@@ -135,6 +140,7 @@
     "plugin_sort": "Ordina plugin (Anvil)",
     "instances": "Istanze",
     "folders": "Cartelle",
+    "profiles": "Profili",
     "backup_menu": "Backup",
     "plugins": "Plugin",
     "refresh": "Aggiorna"
@@ -459,7 +465,8 @@
     "profile_deleted": "Profilo '{name}' eliminato",
     "delete_error": "Errore durante l'eliminazione: {error}",
     "game_path_missing": "Percorso del gioco non trovato — modificalo nelle impostazioni.",
-    "storage_path_unavailable": "Percorso di archiviazione non disponibile: {path}"
+    "storage_path_unavailable": "Percorso di archiviazione non disponibile: {path}",
+    "profiles_hint": "I profili si gestiscono nella barra dei profili sopra l'elenco delle mod."
   },
   "error": {
     "install_failed_title": "Installazione fallita",
@@ -620,6 +627,7 @@
     "misc": "Varie",
     "center_dialogs": "Centra sempre le finestre di dialogo",
     "confirm_instance_change": "Mostra conferma quando si cambia istanza",
+    "alt_shows_menubar": "Mostra barra menu premendo ALT",
     "reset_dialog_options": "Ripristina opzioni dialogo",
     "dialog_reset_done": "Tutte le opzioni di dialogo sono state ripristinate.",
     "tab_general": "Generale",
@@ -1150,6 +1158,7 @@
     "deploy_hint": "La mod viene distribuita automaticamente dopo l'installazione."
   },
   "profile": {
+    "bar_label": "Profilo",
     "cards_title": "Profili",
     "active_badge": "ATTIVO",
     "mods_on": "{count} mod attive",
@@ -1310,5 +1319,12 @@
     "tab_overview": "Panoramica",
     "tab_files": "File",
     "nexus_id": "Nexus {id}"
+  },
+  "layout_switch": {
+    "title": "Layout diverso",
+    "text_boxes": "I colori di «Anvil Cyberpunk» sono già applicati.\nIl layout a riquadri (schede profilo, dettagli della mod a destra) compare dopo il riavvio di Anvil.",
+    "text_classic": "I colori sono già applicati.\nIl layout classico con barra dei menu e barra laterale del gioco compare dopo il riavvio di Anvil.",
+    "restart_now": "Riavvia ora",
+    "later": "Più tardi"
   }
 }

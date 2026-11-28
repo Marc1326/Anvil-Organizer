@@ -13,7 +13,12 @@
     "edit_plugin": "Edit Game Plugin...",
     "quit": "Quit",
     "reload": "Reload",
+    "menubar": "Menu Bar",
+    "toolbar": "Toolbar",
     "statusbar": "Status Bar",
+    "small_icons": "Small Icons",
+    "medium_icons": "Medium Icons",
+    "large_icons": "Large Icons",
     "icons_only": "Icons Only",
     "text_only": "Text Only",
     "icons_and_text": "Icons and Text",
@@ -135,6 +140,7 @@
     "plugin_sort": "Sort Plugins (Anvil)",
     "instances": "Instances",
     "folders": "Folders",
+    "profiles": "Profiles",
     "backup_menu": "Backup",
     "plugins": "Plugins",
     "refresh": "Refresh"
@@ -459,7 +465,8 @@
     "profile_deleted": "Profile '{name}' deleted",
     "delete_error": "Error deleting: {error}",
     "game_path_missing": "Game path not found — please update it in settings.",
-    "storage_path_unavailable": "Storage location unavailable: {path}"
+    "storage_path_unavailable": "Storage location unavailable: {path}",
+    "profiles_hint": "Profiles are managed in the profile bar above the mod list."
   },
   "error": {
     "install_failed_title": "Installation Failed",
@@ -620,6 +627,7 @@
     "misc": "Miscellaneous",
     "center_dialogs": "Always center dialogs",
     "confirm_instance_change": "Show confirmation when changing instance",
+    "alt_shows_menubar": "Show menu bar when pressing ALT",
     "reset_dialog_options": "Reset Dialog Options",
     "dialog_reset_done": "All dialog options have been reset.",
     "tab_general": "General",
@@ -1150,6 +1158,7 @@
     "deploy_hint": "The mod is deployed automatically after installation."
   },
   "profile": {
+    "bar_label": "Profile",
     "cards_title": "Profiles",
     "active_badge": "ACTIVE",
     "mods_on": "{count} mods on",
@@ -1310,5 +1319,12 @@
     "tab_overview": "Overview",
     "tab_files": "Files",
     "nexus_id": "Nexus {id}"
+  },
+  "layout_switch": {
+    "title": "Different layout",
+    "text_boxes": "The colors of “Anvil Cyberpunk” are already applied.\nThe panel layout (profile cards, mod details on the right) appears after restarting Anvil.",
+    "text_classic": "The colors are already applied.\nThe classic layout with menu bar and game sidebar appears after restarting Anvil.",
+    "restart_now": "Restart now",
+    "later": "Later"
   }
 }

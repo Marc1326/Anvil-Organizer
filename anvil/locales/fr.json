@@ -13,7 +13,12 @@
     "edit_plugin": "Modifier le Plugin de Jeu...",
     "quit": "Quitter",
     "reload": "Recharger",
+    "menubar": "Barre de menu",
+    "toolbar": "Barre d'outils",
     "statusbar": "Barre d'état",
+    "small_icons": "Petites icônes",
+    "medium_icons": "Icônes moyennes",
+    "large_icons": "Grandes icônes",
     "icons_only": "Icônes uniquement",
     "text_only": "Texte uniquement",
     "icons_and_text": "Icônes et texte",
@@ -135,6 +140,7 @@
     "plugin_sort": "Trier les plugins (Anvil)",
     "instances": "Instances",
     "folders": "Dossiers",
+    "profiles": "Profils",
     "backup_menu": "Sauvegarde",
     "plugins": "Plugins",
     "refresh": "Actualiser"
@@ -459,7 +465,8 @@
     "profile_deleted": "Profil '{name}' supprimé",
     "delete_error": "Erreur lors de la suppression : {error}",
     "game_path_missing": "Chemin du jeu introuvable — modifiez-le dans les paramètres.",
-    "storage_path_unavailable": "Emplacement de stockage indisponible : {path}"
+    "storage_path_unavailable": "Emplacement de stockage indisponible : {path}",
+    "profiles_hint": "Les profils se gèrent dans la barre de profils au-dessus de la liste des mods."
   },
   "error": {
     "install_failed_title": "Installation échouée",
@@ -620,6 +627,7 @@
     "misc": "Divers",
     "center_dialogs": "Toujours centrer les dialogues",
     "confirm_instance_change": "Afficher confirmation lors du changement d'instance",
+    "alt_shows_menubar": "Afficher la barre de menu en appuyant sur ALT",
     "reset_dialog_options": "Réinitialiser les options de dialogue",
     "dialog_reset_done": "Toutes les options de dialogue ont été réinitialisées.",
     "tab_general": "Général",
@@ -1150,6 +1158,7 @@
     "deploy_hint": "Le mod est déployé automatiquement après l'installation."
   },
   "profile": {
+    "bar_label": "Profil",
     "cards_title": "Profils",
     "active_badge": "ACTIF",
     "mods_on": "{count} mods actifs",
@@ -1310,5 +1319,12 @@
     "tab_overview": "Aperçu",
     "tab_files": "Fichiers",
     "nexus_id": "Nexus {id}"
+  },
+  "layout_switch": {
+    "title": "Autre disposition",
+    "text_boxes": "Les couleurs de « Anvil Cyberpunk » sont déjà appliquées.\nLa disposition en panneaux (cartes de profil, détails du mod à droite) apparaît après le redémarrage d’Anvil.",
+    "text_classic": "Les couleurs sont déjà appliquées.\nLa disposition classique avec barre de menus et panneau latéral du jeu apparaît après le redémarrage d’Anvil.",
+    "restart_now": "Redémarrer maintenant",
+    "later": "Plus tard"
   }
 }

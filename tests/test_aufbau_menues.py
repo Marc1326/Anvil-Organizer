@@ -1,4 +1,4 @@
-"""Menüleiste weg → ☰ und ? (Entwurf A).
+"""Menüleiste weg → ☰ und ? (Entwurf A, nur im Design Anvil Cyberpunk).
 
 Jede Aktion der früheren Menüleiste muss über ☰ oder ? erreichbar sein,
 und alle Tastenkürzel wirken weiter — sie hängen am Fenster, nicht an
@@ -7,6 +7,8 @@ Funktion fällt weg.
 """
 
 from __future__ import annotations
+
+import pytest
 
 # Alle Einträge der alten Menüleiste (Datei · Ansicht · Werkzeuge · Hilfe).
 # Entfallen: Menü-/Hauptleiste an/aus (☰ sitzt in der Hauptleiste) und die
@@ -26,6 +28,14 @@ KUERZEL = {
     "Ctrl+E": "menu.executables", "Ctrl+S": "menu.settings",
     "Ctrl+H": "menu.help_item",
 }
+
+
+@pytest.fixture
+def hauptfenster_prozess(hauptfenster_prozess):
+    """Der Aufbau mit Kästen gehört zum Design Anvil Cyberpunk."""
+    def ausfuehren(code: str) -> dict:
+        return hauptfenster_prozess(code, design="Anvil Cyberpunk")
+    return ausfuehren
 
 
 def test_keine_menueleiste_aber_alles_in_hauptmenue_und_hilfe(hauptfenster_prozess):

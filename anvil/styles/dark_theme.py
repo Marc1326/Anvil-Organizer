@@ -7,6 +7,7 @@ from pathlib import Path
 
 
 from anvil.core.resource_path import get_anvil_base
+from anvil.styles.layout_mode import boxes_active
 
 
 def themed_icon(path):
@@ -298,11 +299,12 @@ def _load_modern_theme(name: str, accent: str | None, density: str | None,
     _current_palette["row_height"] = tokens["row_height"]
     if not template.is_file():
         return ""
-    # Der Aufbau des Hauptfensters (Kästen, Karten) steht in einer eigenen
-    # Datei — gleiche Selektoren dort gewinnen
+    # Der Aufbau mit Kästen (Karten, Mod-Details) steht in einer eigenen
+    # Datei — gleiche Selektoren dort gewinnen. Der gewohnte Aufbau braucht
+    # sie nicht, ihre Regeln für Starten und Filter-Panel würden ihn ändern.
     raw = template.read_text(encoding="utf-8")
     layout = _STYLES_DIR / "modern" / "anvil-layout.qss"
-    if layout.is_file():
+    if boxes_active() and layout.is_file():
         raw += "\n" + layout.read_text(encoding="utf-8")
     content = _replace_tokens(raw, tokens)
     if name == MODERN_THEME_CYBER:
@@ -312,6 +314,11 @@ def _load_modern_theme(name: str, accent: str | None, density: str | None,
         if extra.is_file():
             content += "\n" + _replace_tokens(
                 extra.read_text(encoding="utf-8"), tokens)
+        # Kästen-Zusätze nur im Aufbau mit Kästen (Starten-Knopf u. a.)
+        extra_layout = _STYLES_DIR / "modern" / "anvil-cyberpunk-layout.qss"
+        if boxes_active() and extra_layout.is_file():
+            content += "\n" + _replace_tokens(
+                extra_layout.read_text(encoding="utf-8"), tokens)
     return content
 
 

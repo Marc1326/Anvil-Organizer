@@ -1,11 +1,14 @@
 """Werkzeugleiste — Knöpfe links.
 
-☰, Instanz-Auswahl, Hell/Dunkel, Glocke und ? setzt das Hauptfenster dazu,
-der Mod-Zähler steht im Kopf der Mod-Liste.
+Gewohnter Aufbau (classic): dazu Profile und Einstellungen, rechts
+„Mod installieren" und der Mod-Zähler.
+Aufbau mit Kästen: ☰, Instanz-Auswahl, Hell/Dunkel, Glocke und ? setzt das
+Hauptfenster dazu, der Mod-Zähler steht im Kopf der Mod-Liste.
 """
 
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QToolBar, QToolButton, QWidget, QSizePolicy, QMenu
+from PySide6.QtCore import Qt
 
 from anvil.widgets.instance_manager_dialog import InstanceManagerDialog
 from anvil.core.translator import tr
@@ -21,7 +24,7 @@ def _icon(name: str) -> QIcon:
     return themed_icon(_ICONS_DIR / name)
 
 
-def create_toolbar(parent=None):
+def create_toolbar(parent=None, classic: bool = True):
     bar = QToolBar(parent)
     bar.setObjectName("mainToolBar")
     bar.setMovable(False)
@@ -56,8 +59,10 @@ def create_toolbar(parent=None):
     instances_btn = _add_btn("instances.svg", tr("toolbar.instances"))
     instances_btn.clicked.connect(_open_instance_manager)
 
-    # Instanzen · Ordner · Plugins · Aktualisieren · Sicherung
-    # (Profile, Einstellungen und Mod installieren sitzen im Fenster)
+    # Vorlage: Instanzen · Ordner · Profile · Plugins ·
+    #          Aktualisieren · Sicherung · Einstellungen
+    # (Aufbau mit Kästen: Profile, Einstellungen und Mod installieren
+    # sitzen im Fenster)
     folder_btn = _add_btn("archives.svg", tr("toolbar.folders") + " ▾")
     folder_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
     folder_menu = QMenu(bar)
@@ -74,6 +79,15 @@ def create_toolbar(parent=None):
     folder_menu.addAction(tr("toolbar.open_ao_plugins_folder"), lambda: _call_win("_open_ao_plugins_folder"))
     folder_menu.addAction(tr("toolbar.open_ao_logs_folder"), lambda: _call_win("_open_ao_logs_folder"))
     folder_btn.setMenu(folder_menu)
+
+    if classic:
+        profiles_btn = _add_btn("profiles.svg", tr("toolbar.profiles"))
+        def _profiles_hint():
+            win = bar.window()
+            if win is not None:
+                from anvil.widgets.toast import Toast
+                Toast(win, tr("toast.profiles_hint"))
+        profiles_btn.clicked.connect(_profiles_hint)
 
     plugin_btn = _add_btn("plugin.svg", tr("toolbar.plugins") + " ▾")
     plugin_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
@@ -102,6 +116,17 @@ def create_toolbar(parent=None):
     backup_menu.addAction(
         tr("storage.action"), lambda: _call_win("_on_storage_migration"))
     backup_btn.setMenu(backup_menu)
+
+    if classic:
+        settings_btn = _add_btn(
+            "settings.svg", tr("menu.settings").rstrip(".\u2026"))
+
+        def _on_settings():
+            win = bar.window()
+            if win and hasattr(win, "_on_menu_settings"):
+                win._on_menu_settings()
+
+        settings_btn.clicked.connect(_on_settings)
 
     # Proton Tools — externes Tool im Proton-Prefix starten (nur Steam)
     proton_btn = QToolButton(bar)
@@ -191,5 +216,26 @@ def create_toolbar(parent=None):
     spacer.setObjectName("toolbarSpacer")
     spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
     bar.addWidget(spacer)
+
+    if classic:
+        # „＋ Mod installieren" — prominenter Akzent-Button (immer Text)
+        install_btn = QToolButton(bar)
+        install_btn.setObjectName("installModBtn")
+        install_btn.setText("＋ " + tr("menu.install_mod").rstrip("."))
+        install_btn.setToolTip(tr("menu.install_mod"))
+        install_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        install_btn.clicked.connect(lambda checked=False: _call_win("_on_install_mod"))
+        bar.addWidget(install_btn)
+        bar.install_btn = install_btn
+
+        # Vorlage: Mod-Zähler rechts außen ("Aktiv:  x / y")
+        from PySide6.QtWidgets import QLabel
+        prefix = QLabel(tr("label.active"))
+        prefix.setObjectName("toolbarActiveLabel")
+        bar.addWidget(prefix)
+        value = QLabel("0")
+        value.setObjectName("toolbarActiveValue")
+        bar.addWidget(value)
+        bar.active_label = value
 
     return bar

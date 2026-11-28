@@ -59,10 +59,25 @@ def test_hilfe_menue_sucht_nach_updates(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess("""
         aufrufe = []
         fenster._update_checker.check = lambda: aufrufe.append(1)
-        hilfe = fenster._help_menu_btn.menu()
+        from PySide6.QtWidgets import QMenu
+        hilfe = next(m for m in fenster.menuBar().findChildren(QMenu)
+                     if m.title() == tr("menu.help"))
         eintrag = next(a for a in hilfe.actions() if a.text() == tr("menu.check_updates"))
         eintrag.trigger()
         ergebnis["aufrufe"] = len(aufrufe)
         ergebnis["theme"] = fenster._settings().value("style/theme", "")
     """)
     assert ergebnis == {"aufrufe": 1, "theme": ""}
+
+
+def test_hilfe_knopf_sucht_nach_updates_im_cyberpunk(hauptfenster_prozess):
+    """Aufbau mit Kästen: das Hilfe-Menü sitzt am „?“-Knopf."""
+    ergebnis = hauptfenster_prozess("""
+        aufrufe = []
+        fenster._update_checker.check = lambda: aufrufe.append(1)
+        hilfe = fenster._help_menu_btn.menu()
+        eintrag = next(a for a in hilfe.actions() if a.text() == tr("menu.check_updates"))
+        eintrag.trigger()
+        ergebnis["aufrufe"] = len(aufrufe)
+    """, design="Anvil Cyberpunk")
+    assert ergebnis == {"aufrufe": 1}

@@ -264,9 +264,11 @@ class PredeployLaunchTests(unittest.TestCase):
             _game_panel=panel,
             _game_running=True,
             _lock_overlay=_Widget(),
-            _v_splitter=_Widget(),
+            _splitter=_Widget(),
+            _classic_layout=True,
             _log_container=_Widget(),
             _toolbar=_Widget(),
+            menuBar=lambda: _Widget(),
             _log_game_dir_state=lambda _phase: None,
             keeps_mods_deployed=lambda: False,
         )
@@ -289,7 +291,36 @@ class PredeployLaunchTests(unittest.TestCase):
             _game_panel=panel,
             _game_running=True,
             _lock_overlay=_Widget(),
-            _v_splitter=_Widget(),
+            _splitter=_Widget(),
+            _classic_layout=True,
+            _log_container=_Widget(),
+            _toolbar=_Widget(),
+            menuBar=lambda: _Widget(),
+            _log_game_dir_state=lambda _phase: None,
+            keeps_mods_deployed=lambda: False,
+        )
+
+        MainWindow._unlock_ui(_bind_unlock_helpers(window))
+
+        self.assertEqual(calls, ["purge"])
+
+    def test_unlock_in_the_box_layout(self) -> None:
+        """Aufbau mit Kästen (Cyberpunk): Kästen und Kürzel werden frei."""
+        calls: list[str] = []
+        panel = SimpleNamespace(
+            is_game_running=lambda: False,
+            game_state=lambda: "stopped",
+            silent_purge=lambda: (
+                calls.append("purge"), SimpleNamespace(success=True, errors=[])
+            )[1],
+        )
+        kasten = _Widget()
+        window: Any = SimpleNamespace(
+            _game_panel=panel,
+            _game_running=True,
+            _lock_overlay=_Widget(),
+            _v_splitter=kasten,
+            _classic_layout=False,
             _log_container=_Widget(),
             _toolbar=_Widget(),
             _log_game_dir_state=lambda _phase: None,
@@ -299,6 +330,8 @@ class PredeployLaunchTests(unittest.TestCase):
         MainWindow._unlock_ui(_bind_unlock_helpers(window))
 
         self.assertEqual(calls, ["purge"])
+        self.assertIs(window._game_running, False)
+        self.assertTrue(kasten.enabled)
 
     def test_full_cycle_against_a_stand_in_process(self) -> None:
         """Drive the whole cycle against a process that looks like the game.
@@ -344,9 +377,11 @@ class PredeployLaunchTests(unittest.TestCase):
                 ),
                 _game_running=True,
                 _lock_overlay=_Widget(),
-                _v_splitter=_Widget(),
+                _splitter=_Widget(),
+                _classic_layout=True,
                 _log_container=_Widget(),
                 _toolbar=_Widget(),
+                menuBar=lambda: _Widget(),
                 _log_game_dir_state=lambda _phase: None,
                 keeps_mods_deployed=lambda: False,
             )
@@ -554,9 +589,11 @@ class SandboxedProcessLookupTests(unittest.TestCase):
             ),
             _game_running=True,
             _lock_overlay=_Widget(),
-            _v_splitter=_Widget(),
+            _splitter=_Widget(),
+            _classic_layout=True,
             _log_container=_Widget(),
             _toolbar=_Widget(),
+            menuBar=lambda: _Widget(),
             _log_game_dir_state=lambda _phase: None,
             keeps_mods_deployed=lambda: False,
         )

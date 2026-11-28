@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 from anvil.core.download_manager import DownloadTask
 from anvil.core.translator import Translator, tr
 from anvil.styles.dark_theme import apply_theme
-from anvil.widgets.game_panel import TAB_DATA, TAB_DOWNLOADS, TAB_PLUGINS, TAB_SAVES, GamePanel
+from anvil.widgets.game_panel import GamePanel
 
 ASC = Qt.SortOrder.AscendingOrder
 DESC = Qt.SortOrder.DescendingOrder
@@ -526,7 +526,7 @@ def plugins(panel, tmp_path):
     profil.write_text(
         "".join(f"*{n}\n" for n in PRIMAER)
         + "*Zeta.esp\n*Alpha.esp\n*Mitte.esp\nBeta.esp\n", encoding="utf-8")
-    panel._tabs.setTabVisible(TAB_PLUGINS, True)  # wie bei einem Bethesda-Spiel
+    panel._tabs.setTabVisible(0, True)  # wie bei einem Bethesda-Spiel
     panel._current_plugin = _Skyrim(extern)
     panel._current_game_path = spiel
     panel._instance_path = instanz
@@ -734,7 +734,8 @@ def _titel_und_pfeil(view, header: QHeaderView, col: int) -> tuple[list[int], li
 
 def _feste_spalten_pruefen(app, p: GamePanel, ort: tuple) -> int:
     geprueft = 0
-    for tab, view in ((TAB_PLUGINS, p._plugins_tree), (TAB_SAVES, p._saves_tree), (TAB_DOWNLOADS, p._dl_table)):
+    for tab, view in ((p.tab_plugins, p._plugins_tree), (p.tab_saves, p._saves_tree),
+                      (p.tab_downloads, p._dl_table)):
         p._tabs.setCurrentIndex(tab)
         app.processEvents()
         header = view.header() if isinstance(view, QTreeWidget) else view.horizontalHeader()
@@ -762,7 +763,8 @@ def _feste_spalten_pruefen(app, p: GamePanel, ort: tuple) -> int:
 def _pfeil_neben_dem_titel_pruefen(app, p: GamePanel, ort: tuple) -> int:
     """Der Pfeil steht hinter dem eigenen Titel."""
     geprueft = 0
-    for tab, view in ((TAB_PLUGINS, p._plugins_tree), (TAB_DATA, p._data_tree), (TAB_SAVES, p._saves_tree), (TAB_DOWNLOADS, p._dl_table)):
+    for tab, view in ((p.tab_plugins, p._plugins_tree), (p.tab_data, p._data_tree),
+                      (p.tab_saves, p._saves_tree), (p.tab_downloads, p._dl_table)):
         p._tabs.setCurrentIndex(tab)
         app.processEvents()
         header = view.header() if isinstance(view, QTreeWidget) else view.horizontalHeader()
@@ -792,7 +794,7 @@ def _langer_mittiger_titel_pruefen(app, p: GamePanel, ort: tuple) -> None:
     # Mittig ausgerichtet braucht der Pfeil rechts neben dem Titel mehr Platz
     table = p._dl_table
     header = table.horizontalHeader()
-    p._tabs.setCurrentIndex(TAB_DOWNLOADS)
+    p._tabs.setCurrentIndex(p.tab_downloads)
     table.horizontalHeaderItem(2).setText("Statusstatusstatus")
     p._fit_sort_titles()
     header.setSortIndicator(2, ASC)
@@ -809,8 +811,10 @@ def _langer_mittiger_titel_pruefen(app, p: GamePanel, ort: tuple) -> None:
     assert breite - 1 - max(pfeil) >= 9, wo
 
 
+# classic: Seitenleiste (Dunkel/Hell); sonst Kasten oben links (Cyberpunk)
+@pytest.mark.parametrize("classic", [True, False])
 @pytest.mark.parametrize("theme", ["Anvil Dunkel", "Anvil Hell"])
-def test_c11_feste_spalten_zeigen_titel_und_pfeil(app, home, monkeypatch, theme):
+def test_c11_feste_spalten_zeigen_titel_und_pfeil(app, home, monkeypatch, theme, classic):
     vorher = app.styleSheet()
     monkeypatch.setattr(Translator, "_instance", None)
     apply_theme(app, theme)
@@ -818,12 +822,12 @@ def test_c11_feste_spalten_zeigen_titel_und_pfeil(app, home, monkeypatch, theme)
     try:
         for sprache in SPRACHEN:
             Translator.instance().load(sprache)
-            p = GamePanel()
+            p = GamePanel(classic=classic)
             try:
                 # Breit genug, dass auch die 400-px-Vergleichsspalte ganz sichtbar ist
                 p.resize(1000, 700)
                 p.apply_theme_metrics()
-                p._tabs.setTabVisible(TAB_PLUGINS, True)
+                p._tabs.setTabVisible(p.tab_plugins, True)
                 p.show()
                 app.processEvents()
                 geprueft += _feste_spalten_pruefen(app, p, (theme, sprache, "Theme"))
@@ -831,7 +835,7 @@ def test_c11_feste_spalten_zeigen_titel_und_pfeil(app, home, monkeypatch, theme)
                 QSettings(str(home / ".config" / "AnvilOrganizer" / "AnvilOrganizer.conf"),
                           QSettings.Format.IniFormat).setValue(
                     "plugins/column_widths", [200, 80, 60])
-                p.restore_tab_column_widths(0)
+                p.restore_tab_column_widths(p.tab_plugins)
                 geprueft += _feste_spalten_pruefen(app, p, (theme, sprache, "Stand"))
                 neben += _pfeil_neben_dem_titel_pruefen(app, p, (theme, sprache))
                 _langer_mittiger_titel_pruefen(app, p, (theme, sprache))

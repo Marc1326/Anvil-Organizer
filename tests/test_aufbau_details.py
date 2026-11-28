@@ -1,4 +1,5 @@
-"""Mod-Details rechts und Frameworks-Kasten oben rechts (Entwurf A)."""
+"""Mod-Details rechts und Frameworks-Kasten oben rechts (Entwurf A, Design
+Anvil Cyberpunk)."""
 
 from __future__ import annotations
 
@@ -37,6 +38,14 @@ im.set_current_instance("Test")
 fenster.switch_instance("Test")
 app.processEvents()
 """
+
+
+@pytest.fixture
+def hauptfenster_prozess(hauptfenster_prozess):
+    """Der Aufbau mit Kästen gehört zum Design Anvil Cyberpunk."""
+    def ausfuehren(code: str) -> dict:
+        return hauptfenster_prozess(code, design="Anvil Cyberpunk")
+    return ausfuehren
 
 
 @pytest.fixture

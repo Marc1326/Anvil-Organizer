@@ -191,9 +191,9 @@ def test_dialoge_und_zu_schmale_spalten_behalten_die_alte_stelle(app, theme, wid
     assert 2 <= min(pfeil) - max(text) - 1 <= 8
 
 
-def test_live_wechsel_behaelt_genau_einen_stil(app, home, widgets):
+@pytest.mark.parametrize("classic", [True, False])
+def test_live_wechsel_behaelt_genau_einen_stil(app, home, widgets, classic):
     from anvil.widgets.game_panel import GamePanel
-    from anvil.widgets.game_panel import TAB_PLUGINS
     from anvil.widgets.mod_list import ModListView
 
     vorher = app.styleSheet()
@@ -203,10 +203,10 @@ def test_live_wechsel_behaelt_genau_einen_stil(app, home, widgets):
         ansicht.setGeometry(100, 100, 1200, 300)
         ansicht.source_model().set_mods([ModRow(True, "Alpha", folder_name="a", version="1.0")])
         ansicht.show()
-        panel = widgets(GamePanel())
+        panel = widgets(GamePanel(classic=classic))
         panel.setGeometry(100, 100, 1000, 600)
         panel.apply_theme_metrics()
-        panel._tabs.setTabVisible(TAB_PLUGINS, True)
+        panel._tabs.setTabVisible(panel.tab_plugins, True)
         panel.show()
         app.processEvents()
         ansicht.restore_column_widths()

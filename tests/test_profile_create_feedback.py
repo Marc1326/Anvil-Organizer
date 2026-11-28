@@ -7,6 +7,8 @@ nothing happen and had no way to tell why.
 import json
 from pathlib import Path
 
+import pytest
+
 from anvil.core.profile_name import is_valid_profile_name
 
 LOCALES = Path(__file__).resolve().parent.parent / "anvil" / "locales"
@@ -65,22 +67,28 @@ def test_rejected_names_are_the_ones_the_bar_reports() -> None:
         assert as_the_bar_sees_it(good), f"{good!r} should be accepted"
 
 
-def test_profile_bar_emits_a_rejection_signal() -> None:
-    """The bar must expose the signal MainWindow connects to."""
+def _bar_classes():
+    # Profil-Reiter (Anvil Dunkel/Hell) und Profil-Karten (Anvil Cyberpunk)
+    from anvil.widgets.profile_bar import ProfileBar
     from anvil.widgets.profile_cards import ProfileCards
+    return [ProfileBar, ProfileCards]
 
-    assert hasattr(ProfileCards, "profile_create_rejected")
+
+@pytest.mark.parametrize("bar_cls", _bar_classes())
+def test_profile_bar_emits_a_rejection_signal(bar_cls) -> None:
+    """The bar must expose the signal MainWindow connects to."""
+    assert hasattr(bar_cls, "profile_create_rejected")
 
 
-def test_the_rejection_carries_the_name_the_message_needs() -> None:
+@pytest.mark.parametrize("bar_cls", _bar_classes())
+def test_the_rejection_carries_the_name_the_message_needs(bar_cls) -> None:
     """Without it the toast reads a literal '{name}' back to the user."""
     from PySide6.QtWidgets import QApplication
 
     from anvil.core.translator import tr
-    from anvil.widgets.profile_cards import ProfileCards
 
     QApplication.instance() or QApplication([])
-    bar = ProfileCards()
+    bar = bar_cls()
     bar.set_profiles(["Default", "Vanilla"], active="Default")
     seen = []
     bar.profile_create_rejected.connect(lambda key, name: seen.append((key, name)))

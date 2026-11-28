@@ -227,7 +227,19 @@ def test_versionen_und_prioritaet_in_monospace(app):
     assert model.data(model.index(0, COL_VERSION), Qt.ItemDataRole.FontRole) is None
 
 
+def test_profilleiste_eckig_im_cyberpunk():
+    from anvil.widgets._profile_bar import styles
+    dark_theme.load_theme(CYBER)
+    assert "border-radius: 7px" not in styles._button_style()
+    assert "border-radius: 0" in styles._tab_style_selected()
+    dark_theme.load_theme(MODERN_THEME_DARK)
+    assert "border-radius: 7px" in styles._button_style()
+
+
 def test_profilkarten_eckig_im_cyberpunk():
+    from anvil.styles import layout_mode
+    layout_mode.set_active_layout(layout_mode.LAYOUT_BOXES)
+
     def karte(qss):
         return re.search(r"#profileCard \{[^}]*\}", qss).group(0)
     assert "border-radius: 0" in karte(dark_theme.load_theme(CYBER))

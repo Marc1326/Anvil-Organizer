@@ -235,6 +235,8 @@ class SettingsDialog(
         settings.setValue("General/check_for_updates", self._cb_check_updates.isChecked())
         settings.setValue("Interface/center_dialogs", self._cb_center_dialogs.isChecked())
         settings.setValue("Interface/confirm_instance_change", self._cb_confirm_instance.isChecked())
+        if self._cb_alt_menubar is not None:
+            settings.setValue("Interface/show_menubar_on_alt", self._cb_alt_menubar.isChecked())
         settings.setValue("Interface/shortcut_launch_game", self._cb_shortcut_launch_game.isChecked())
         settings.setValue("Interface/hide_downloads_after_install", self._cb_hide_downloads.isChecked())
         # Tab Mod Liste

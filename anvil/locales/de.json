@@ -13,7 +13,12 @@
     "edit_plugin": "Game Plugin ändern...",
     "quit": "Beenden",
     "reload": "Neu laden",
+    "menubar": "Menüleiste",
+    "toolbar": "Hauptleiste",
     "statusbar": "Statusleiste",
+    "small_icons": "Kleine Icons",
+    "medium_icons": "Mittlere Icons",
+    "large_icons": "Große Icons",
     "icons_only": "Nur Icons",
     "text_only": "Nur Text",
     "icons_and_text": "Icons und Text",
@@ -135,6 +140,7 @@
     "plugin_sort": "Plugins sortieren (Anvil)",
     "instances": "Instanzen",
     "folders": "Ordner",
+    "profiles": "Profile",
     "backup_menu": "Sicherung",
     "plugins": "Plugins",
     "refresh": "Aktualisieren"
@@ -459,7 +465,8 @@
     "profile_deleted": "Profil '{name}' gelöscht",
     "delete_error": "Fehler beim Löschen: {error}",
     "game_path_missing": "Spielpfad nicht gefunden — bitte in den Einstellungen anpassen.",
-    "storage_path_unavailable": "Speicherort nicht verfügbar: {path}"
+    "storage_path_unavailable": "Speicherort nicht verfügbar: {path}",
+    "profiles_hint": "Profile werden in der Profil-Leiste über der Mod-Liste verwaltet."
   },
   "error": {
     "install_failed_title": "Installation fehlgeschlagen",
@@ -620,6 +627,7 @@
     "misc": "Sonstiges",
     "center_dialogs": "Dialoge immer zentrieren",
     "confirm_instance_change": "Bestätigung beim Ändern der Instanz anzeigen",
+    "alt_shows_menubar": "Zeigt beim drücken von ALT die Menüleiste",
     "reset_dialog_options": "Dialogoptionen zurücksetzen",
     "dialog_reset_done": "Alle Dialogoptionen wurden zurückgesetzt.",
     "tab_general": "Allgemein",
@@ -1150,6 +1158,7 @@
     "deploy_hint": "Nach der Installation wird der Mod automatisch deployt."
   },
   "profile": {
+    "bar_label": "Profil",
     "cards_title": "Profile",
     "active_badge": "AKTIV",
     "mods_on": "{count} Mods an",
@@ -1310,5 +1319,12 @@
     "tab_overview": "Übersicht",
     "tab_files": "Dateien",
     "nexus_id": "Nexus {id}"
+  },
+  "layout_switch": {
+    "title": "Anderer Aufbau",
+    "text_boxes": "Die Farben von „Anvil Cyberpunk“ sind schon übernommen.\nDer Aufbau mit Kästen (Profil-Karten, Mod-Details rechts) kommt nach einem Neustart von Anvil.",
+    "text_classic": "Die Farben sind schon übernommen.\nDer gewohnte Aufbau mit Menüleiste und Spiel-Seitenleiste kommt nach einem Neustart von Anvil.",
+    "restart_now": "Jetzt neu starten",
+    "later": "Später"
   }
 }

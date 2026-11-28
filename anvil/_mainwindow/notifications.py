@@ -39,8 +39,8 @@ class _NotificationsMixin:
         hell aktiv → „Dunkel"."""
         if not hasattr(self, "_title_theme_btn"):
             return
-        # Die Glocke in der Textfarbe des neuen Designs
-        if hasattr(self, "_title_notif_btn"):
+        # Die Glocke (Aufbau mit Kästen) in der Textfarbe des neuen Designs
+        if not self._classic_layout and hasattr(self, "_title_notif_btn"):
             from anvil.core.resource_path import get_anvil_base
             from anvil.styles.dark_theme import themed_icon
             self._title_notif_btn.setIcon(themed_icon(
@@ -75,6 +75,7 @@ class _NotificationsMixin:
         if self.instance_manager.current_instance():
             self.switch_instance(self.instance_manager.current_instance())
         self._update_title_theme_btn()
+        self._offer_layout_restart()
 
     def _on_deploy_gaps(self, luecken: list) -> None:
         """Meldet Mods, die nicht vollstaendig im Spiel gelandet sind.

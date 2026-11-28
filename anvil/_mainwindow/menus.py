@@ -1,4 +1,8 @@
-"""Hauptfenster: Aktionen mit Tastenkürzeln, Menüs ☰ und ?, Ansicht-Schalter."""
+"""Hauptfenster: Menü-Aktionen, Ansicht-Schalter; im Aufbau mit Kästen die
+Menüs ☰ und ? mit den Tastenkürzeln am Fenster.
+
+Die Menüleiste des gewohnten Aufbaus steht in menus_classic.py.
+"""
 
 from __future__ import annotations
 
@@ -303,15 +307,20 @@ class _MenusMixin:
         self._toolbar.setToolButtonStyle(style)
         # Qt propagiert den Stil nur auf addAction()-Buttons — unsere
         # Buttons kommen per addWidget() und brauchen ihn einzeln.
-        # ☰, ?, Hell/Dunkel und die Glocke haben kein Symbol: immer Text.
+        # ☰, ?, Hell/Dunkel und die Glocke haben kein Symbol: immer Text,
+        # ebenso „Mod installieren" im gewohnten Aufbau.
+        install_btn = getattr(self._toolbar, "install_btn", None)
         for btn in self._toolbar.findChildren(QToolButton):
-            if (btn.objectName() in _TEXT_ONLY_BUTTONS
+            if (btn is install_btn
+                    or btn.objectName() in _TEXT_ONLY_BUTTONS
                     or btn.objectName().startswith("qt_")):
                 continue
             btn.setToolButtonStyle(style)
 
     def _update_toolbar_menu(self) -> None:
         """Sync checkmarks with actual widget state."""
+        if self._classic_layout:
+            self._update_classic_toolbar_menu()
         self._act_statusbar.setChecked(self._status_bar.isVisible())
 
         cur_style = self._toolbar.toolButtonStyle()
@@ -370,6 +379,8 @@ class _MenusMixin:
             # Reload current instance to apply changed paths
             if self.instance_manager.current_instance():
                 self.switch_instance(self.instance_manager.current_instance())
+            # Anderes Design mit anderem Aufbau: der wechselt erst beim Neustart
+            self._offer_layout_restart()
 
     def _on_menu_help(self) -> None:
         """Hilfe → Hilfe (Strg+H)."""

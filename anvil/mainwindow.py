@@ -1,4 +1,10 @@
-"""Hauptfenster: Werkzeugleiste mit ☰/?, Kästen nach Entwurf A, Statusleiste."""
+"""Hauptfenster: Werkzeugleiste, Aufbau je nach Design, Statusleiste.
+
+Anvil Dunkel/Hell: gewohnter Aufbau mit Menüleiste, Profil-Reiter und
+Spiel-Seitenleiste (layout_classic.py). Anvil Cyberpunk: Aufbau mit Kästen
+nach Entwurf A (layout.py). Gewählt wird beim Start nach dem gespeicherten
+Design.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +17,7 @@ from PySide6.QtGui import QIcon
 from anvil.styles.dark_theme import (
     apply_theme, default_theme, migrate_theme_settings, pair_pref, style_prefs,
 )
+from anvil.styles.layout_mode import LAYOUT_CLASSIC, layout_for_theme, set_active_layout
 from anvil.widgets.toolbar import create_toolbar
 from anvil.widgets.status_bar import StatusBarWidget
 from anvil.plugins.plugin_loader import PluginLoader
@@ -40,7 +47,10 @@ from anvil._mainwindow.helpers import (  # noqa: F401
     _first_unavailable_storage,
 )
 from anvil._mainwindow.menus import _MenusMixin
+from anvil._mainwindow.menus_classic import _ClassicMenusMixin
 from anvil._mainwindow.layout import _LayoutMixin
+from anvil._mainwindow.layout_classic import _ClassicLayoutMixin
+from anvil._mainwindow.layout_switch import _LayoutSwitchMixin
 from anvil._mainwindow.storage import _StorageMixin
 from anvil._mainwindow.tools import _ToolsMixin
 from anvil._mainwindow.view_state import _ViewStateMixin
@@ -69,7 +79,10 @@ from anvil._mainwindow.notifications import _NotificationsMixin
 
 class MainWindow(
     _MenusMixin,
+    _ClassicMenusMixin,
     _LayoutMixin,
+    _ClassicLayoutMixin,
+    _LayoutSwitchMixin,
     _StorageMixin,
     _ToolsMixin,
     _ViewStateMixin,
@@ -109,6 +122,10 @@ class MainWindow(
         # Alte Theme-Namen vorher auf Anvil Dunkel umstellen.
         migrate_theme_settings(self._settings())
         saved_theme = self._settings().value("style/theme", default_theme())
+        # Der Aufbau gilt bis zum nächsten Start, die Farben wechseln live
+        self._layout_mode = layout_for_theme(saved_theme)
+        self._classic_layout = self._layout_mode == LAYOUT_CLASSIC
+        set_active_layout(self._layout_mode)
         accent, density = style_prefs(self._settings())
         apply_theme(QApplication.instance(), saved_theme,
                     accent=accent, density=density,
@@ -122,13 +139,17 @@ class MainWindow(
         self.instance_manager = InstanceManager()
         self.icon_manager = IconManager()
 
-        self._toolbar = create_toolbar(self)
+        self._toolbar = create_toolbar(self, classic=self._classic_layout)
         self.addToolBar(Qt.ToolBarArea.TopToolBarArea, self._toolbar)
         self._toolbar.installEventFilter(self)
-        self._build_menu_bar()
-
-        # Kästen nach Entwurf A (layout.py)
-        self._build_layout()
+        if self._classic_layout:
+            self.installEventFilter(self)  # Alt-key recovery for menubar
+            self._build_classic_menu_bar()
+            self._build_classic_layout()
+        else:
+            self._build_menu_bar()
+            # Kästen nach Entwurf A (layout.py)
+            self._build_layout()
 
         # BG3 mod list (lazy-created when needed)
         self._bg3_mod_list: None = None  # BG3ModListView, created on demand
@@ -221,7 +242,8 @@ class MainWindow(
         self._game_panel.set_predeploy_hook(self._predeploy_for_launch)
 
         self._game_panel.dl_query_info_requested.connect(self._on_dl_query_info)
-        self._connect_details_panel()
+        if not self._classic_layout:
+            self._connect_details_panel()
 
         # ── Deferred tab column restore ───────────────────────────────
         self._restored_tabs: set[int] = set()
