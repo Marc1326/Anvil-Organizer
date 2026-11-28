@@ -23,9 +23,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QFrame,
-    QTableWidget,
-    QTableWidgetItem,
-    QHeaderView,
     QAbstractItemView,
     QLabel,
     QMessageBox,
@@ -140,12 +137,6 @@ class SettingsDialog(QDialog):
             "true", "1"
         )
 
-        # Helper: Widget deaktivieren + Tooltip setzen
-        def _disabled(w):
-            w.setEnabled(False)
-            w.setToolTip(tr("settings.coming_soon"))
-            return w
-
         # Tab Allgemein
         allgemein = QWidget()
         ag_layout = QVBoxLayout(allgemein)
@@ -207,7 +198,6 @@ class SettingsDialog(QDialog):
         self._cb_local_saves.setChecked(
             str(self._idata.get("local_saves", "false")).lower() in ("true", "1"))
         prof_layout.addWidget(self._setting_row(self._cb_local_saves))
-        prof_layout.addWidget(self._setting_row(_disabled(QCheckBox(tr("settings.auto_archive_invalidation")))))
 
         scroll_layout.addWidget(prof_grp)
 
@@ -237,10 +227,6 @@ class SettingsDialog(QDialog):
         self._cb_alt_menubar.setChecked(
             settings.value("Interface/show_menubar_on_alt", True, type=bool))
         misc_layout.addWidget(self._setting_row(self._cb_alt_menubar))
-        cb_preview = QCheckBox(tr("settings.open_preview_dblclick"))
-        cb_preview.setChecked(True)
-        _disabled(cb_preview)
-        misc_layout.addWidget(self._setting_row(cb_preview))
         self._cb_shortcut_launch_game = QCheckBox(tr("settings.shortcut_launch_game"))
         self._cb_shortcut_launch_game.setChecked(
             settings.value("Interface/shortcut_launch_game", True, type=bool))
@@ -251,7 +237,6 @@ class SettingsDialog(QDialog):
         btn_reset_dialogs = QPushButton(tr("settings.reset_dialog_options"))
         btn_reset_dialogs.clicked.connect(lambda checked=False: self._reset_dialog_options())
         misc_btn_row.addWidget(btn_reset_dialogs)
-        misc_btn_row.addWidget(_disabled(QPushButton(tr("settings.edit_categories"))))
         misc_btn_row.addStretch()
         scroll_layout.addLayout(misc_btn_row)
 
@@ -380,33 +365,6 @@ class SettingsDialog(QDialog):
             btn.setChecked(k == saved_density)
 
         self._preview_dirty = False
-        farben_grp = QGroupBox(tr("settings.colors"))
-        farben_layout = QVBoxLayout(farben_grp)
-        color_table = QTableWidget(6, 4)
-        color_table.setHorizontalHeaderLabels([
-            tr("settings.color_description"),
-            tr("settings.color_text_button"),
-            tr("settings.color_icons"),
-            tr("settings.color_background"),
-        ])
-        color_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        _rows = [
-            (tr("settings.color_overwritten_loose"), "#2d5a2d"),
-            (tr("settings.color_overwrites_loose"), "#5a2020"),
-            (tr("settings.color_overwritten_archive"), "#006868"),
-            (tr("settings.color_overwrites_archive"), "#5a2020"),
-            (tr("settings.color_mod_contains_plugin"), "#4a2d5a"),
-            (tr("settings.color_plugin_in_mod"), "#1a3a5a"),
-        ]
-        for row, (desc, bg_hex) in enumerate(_rows):
-            color_table.setItem(row, 0, QTableWidgetItem(desc))
-            color_table.setCellWidget(row, 1, _disabled(QPushButton(tr("settings.color_text"))))
-            color_table.setItem(row, 2, QTableWidgetItem(""))
-            bg_item = QTableWidgetItem("")
-            bg_item.setBackground(QColor(bg_hex))
-            color_table.setItem(row, 3, bg_item)
-        farben_layout.addWidget(color_table)
-        style_layout.addWidget(farben_grp)
         style_layout.addStretch()
         style_scroll.setWidget(style_content)
         style_tab_layout.addWidget(style_scroll)
@@ -716,7 +674,6 @@ class SettingsDialog(QDialog):
         self._btn_nxm_link = QPushButton(tr("settings.nexus_link_nxm"))
         self._btn_nxm_link.clicked.connect(self._nx_register_nxm_handler)
         opt_right.addWidget(self._btn_nxm_link)
-        opt_right.addWidget(_disabled(QPushButton(tr("settings.nexus_clear_cache"))))
         opt_right.addStretch()
         opt_layout.addLayout(opt_right)
         nx_content_layout.addWidget(opt_grp)
@@ -861,10 +818,6 @@ class SettingsDialog(QDialog):
         self._pl_prefix = QLineEdit()
         self._pl_prefix.setReadOnly(True)
         self._pl_detail.addRow(tr("settings.plugins_proton_prefix"), self._pl_prefix)
-        self._pl_cb_active = QCheckBox(tr("settings.plugins_enabled"))
-        self._pl_cb_active.setChecked(True)
-        _disabled(self._pl_cb_active)
-        self._pl_detail.addRow(self._pl_cb_active)
         pl_right.addLayout(self._pl_detail)
 
         # Nexus + Support Info
@@ -893,62 +846,6 @@ class SettingsDialog(QDialog):
             first_child = games_root.child(0)
             if first_child:
                 self._pl_tree.setCurrentItem(first_child)
-
-        # Tab Workarounds
-        workarounds_tab = QWidget()
-        wa_layout = QVBoxLayout(workarounds_tab)
-        wa_scroll = QScrollArea()
-        wa_scroll.setWidgetResizable(True)
-        wa_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        wa_content = QWidget()
-        wa_content_layout = QVBoxLayout(wa_content)
-        opt_wa_grp = QGroupBox(tr("settings.options"))
-        opt_wa_layout = QVBoxLayout(opt_wa_grp)
-        cb_load = QCheckBox(tr("settings.wa_force_load_game_files"))
-        cb_load.setChecked(True)
-        _disabled(cb_load)
-        opt_wa_layout.addWidget(cb_load)
-        cb_arch = QCheckBox(tr("settings.wa_archive_parsing"))
-        cb_arch.setChecked(False)
-        _disabled(cb_arch)
-        opt_wa_layout.addWidget(cb_arch)
-        cb_lock = QCheckBox(tr("settings.wa_lock_gui"))
-        cb_lock.setChecked(True)
-        _disabled(cb_lock)
-        opt_wa_layout.addWidget(cb_lock)
-        wa_content_layout.addWidget(opt_wa_grp)
-        steam_grp = QGroupBox("Steam")
-        steam_layout = QFormLayout(steam_grp)
-        steam_layout.addRow(tr("settings.wa_steam_appid"), _disabled(QLineEdit("1091500")))
-        steam_layout.addRow(tr("settings.wa_steam_username"), _disabled(QLineEdit()))
-        steam_layout.addRow(tr("settings.wa_steam_password"), _disabled(QLineEdit()))
-        wa_content_layout.addWidget(steam_grp)
-        net_grp = QGroupBox(tr("settings.wa_network"))
-        net_layout = QVBoxLayout(net_grp)
-        net_layout.addWidget(_disabled(QCheckBox(tr("settings.wa_offline_mode"))))
-        net_layout.addWidget(_disabled(QCheckBox(tr("settings.wa_system_proxy"))))
-        browser_row = QHBoxLayout()
-        cb_browser = QCheckBox(tr("settings.wa_custom_browser"))
-        cb_browser.setChecked(False)
-        _disabled(cb_browser)
-        browser_row.addWidget(cb_browser)
-        browser_row.addWidget(_disabled(QLineEdit()))
-        browser_row.addWidget(_disabled(QPushButton("...")))
-        net_layout.addLayout(browser_row)
-        wa_content_layout.addWidget(net_grp)
-        btn_row_wa = QHBoxLayout()
-        btn_row_wa.addWidget(_disabled(QPushButton(tr("settings.wa_reset_geometry"))))
-        btn_row_wa.addWidget(_disabled(QPushButton(tr("settings.wa_backdate_bsa"))))
-        btn_row_wa.addWidget(_disabled(QPushButton(tr("settings.wa_app_blocklist"))))
-        btn_row_wa.addWidget(_disabled(QPushButton(tr("settings.wa_skip_extensions"))))
-        btn_row_wa.addWidget(_disabled(QPushButton(tr("settings.wa_skip_directories"))))
-
-        wa_content_layout.addLayout(btn_row_wa)
-        wa_content_layout.addStretch()
-        wa_content_layout.addWidget(QLabel(tr("label.workarounds_hint")))
-        wa_scroll.setWidget(wa_content)
-        wa_layout.addWidget(wa_scroll)
-        # self._tabs.addTab(workarounds_tab, tr("settings.tab_workarounds"))
 
         # Tab Diagnose (#23)
         diagnose_tab = QWidget()
@@ -1378,7 +1275,6 @@ class SettingsDialog(QDialog):
         self._pl_path.setText(str(gd) if gd else "—")
         pp = plugin.protonPrefix()
         self._pl_prefix.setText(str(pp) if pp else "—")
-        self._pl_cb_active.setChecked(plugin.isInstalled())
 
         nexus_id = getattr(plugin, "GameNexusName", "") or getattr(plugin, "GameShortName", "")
         if nexus_id:

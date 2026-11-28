@@ -673,11 +673,6 @@ class MainWindow(QMainWindow):
         self._act_log.setChecked(False)  # default_collapsed=True
         self._act_log.triggered.connect(self._on_toggle_log)
 
-        vm.addSeparator()
-
-        act = vm.addAction(tr("menu.notifications"))
-        act.setEnabled(False)
-
         # ════════════════════════════════════════════════════════════════
         # 3. WERKZEUGE
         # ════════════════════════════════════════════════════════════════
@@ -688,10 +683,6 @@ class MainWindow(QMainWindow):
         act.triggered.connect(self._on_menu_executables)
 
         tm.addSeparator()
-
-        act = tm.addAction(tr("menu.tool_plugins"))
-        act.setShortcut(QKeySequence("Ctrl+I"))
-        act.setEnabled(False)
 
         self._act_reshade = tm.addAction(tr("menu.reshade_wizard"))
         self._act_reshade.triggered.connect(self._on_reshade_wizard)
@@ -711,24 +702,15 @@ class MainWindow(QMainWindow):
         act.setShortcut(QKeySequence("Ctrl+H"))
         act.triggered.connect(self._on_menu_help)
 
-        act = hm.addAction(tr("menu.ui_help"))
-        act.setEnabled(False)
-
         act = hm.addAction(tr("menu.documentation"))
         act.triggered.connect(
             lambda: host_open_url("https://github.com/Marc1326/Anvil-Organizer/wiki")
         )
 
-        act = hm.addAction(tr("menu.discord"))
-        act.setEnabled(False)
-
         act = hm.addAction(tr("menu.report_issue"))
         act.triggered.connect(
             lambda: host_open_url("https://github.com/Marc1326/Anvil-Organizer/issues")
         )
-
-        tutorials_menu = hm.addMenu("Tutorials")
-        tutorials_menu.setEnabled(False)
 
         hm.addSeparator()
 
@@ -4251,7 +4233,6 @@ class MainWindow(QMainWindow):
         _prev_inserted_name: str | None = None  # Track last inserted mod for multi-DnD
 
         for archive in archives:
-            print(f"DEBUG _install_archives: archive={archive.name}", flush=True)
             # 1. Extract to temp
             temp_dir = installer.extract_to_temp(archive)
             if temp_dir is None:
@@ -4266,7 +4247,6 @@ class MainWindow(QMainWindow):
                     tr("error.extract_failed_detail", name=archive.name),
                 )
                 continue
-            print(f"DEBUG _install_archives: temp_dir={temp_dir}", flush=True)
 
             # 1b. Charakter-Presets: keine gewoehnliche Mod, sondern eine
             # Einstellungsdatei. Aus jeder wird eine eigene kleine Mod mit
@@ -4283,12 +4263,9 @@ class MainWindow(QMainWindow):
                     str(f.relative_to(temp_dir))
                     for f in temp_dir.rglob("*") if f.is_file()
                 ]
-                print(f"DEBUG _install_archives: file_list={file_list[:10]}", flush=True)
                 fw = self._current_plugin.is_framework_mod(file_list)
-                print(f"DEBUG _install_archives: fw={fw}", flush=True)
                 if fw is not None:
                     game_path = self._current_game_path
-                    print(f"DEBUG _install_archives: game_path={game_path}", flush=True)
                     if game_path:
                         # Check if framework is already installed
                         already_installed = any(
@@ -4372,7 +4349,6 @@ class MainWindow(QMainWindow):
             fomod_flags_for_save = None
             fomod_xml = detect_fomod(temp_dir)
             if fomod_xml is not None:
-                print(f"DEBUG _install_archives: FOMOD detected: {fomod_xml}", flush=True)
                 config = parse_fomod(fomod_xml)
                 if config is not None and config.install_steps:
                     # FOMOD Selection Memory: try to load previous choices
@@ -4857,8 +4833,6 @@ class MainWindow(QMainWindow):
         all_mods_menu.addSeparator()
         act_enable_all = all_mods_menu.addAction(tr("context.enable_all"))
         act_disable_all = all_mods_menu.addAction(tr("context.disable_all"))
-        act = all_mods_menu.addAction(tr("context.check_updates"))
-        act.setEnabled(False)
         act_reload = all_mods_menu.addAction(tr("context.reload"))
         act_export_csv = all_mods_menu.addAction(tr("context.export_csv"))
 
@@ -5021,11 +4995,7 @@ class MainWindow(QMainWindow):
                 props_menu.setEnabled(False)
         menu.addSeparator()
 
-        # ── Updates / Aktivieren ──────────────────────────────────
-        act = menu.addAction(tr("context.force_update_check"))
-        act.setEnabled(False)
-        act = menu.addAction(tr("context.ignore_update"))
-        act.setEnabled(False)
+        # ── Aktivieren ────────────────────────────────────────────
         act_enable = menu.addAction(tr("context.enable_selected"))
         act_enable.setEnabled(has_selection)
         act_disable = menu.addAction(tr("context.disable_selected"))
@@ -5083,9 +5053,7 @@ class MainWindow(QMainWindow):
 
         menu.addSeparator()
 
-        # ── Senden / Mod-Aktionen ────────────────────────────────
-        send_to_menu = menu.addMenu(tr("context.send_to"))
-        send_to_menu.setEnabled(False)
+        # ── Mod-Aktionen ──────────────────────────────────────────
         move_to_sep_menu = menu.addMenu(tr("context.move_to_separator"))
         separators = self._mod_list_view.source_model().get_all_separators()
         sort_locked = not self._mod_list_view.is_priority_order()
@@ -5148,8 +5116,6 @@ class MainWindow(QMainWindow):
             and self._nexus_api.has_api_key()
         )
 
-        act = menu.addAction(tr("context.start_tracking"))
-        act.setEnabled(False)
         nexus_info_menu = menu.addMenu(tr("context.nexus_info_menu"))
         nexus_info_menu.setEnabled(self._nexus_api.has_api_key())
         act_nexus_query = nexus_info_menu.addAction(tr("context.nexus_query"))
@@ -5725,9 +5691,7 @@ class MainWindow(QMainWindow):
 
     def _open_profile_folder(self) -> None:
         """Open the profile folder in file manager."""
-        print(f"DEBUG _open_profile_folder: profile={self._current_profile_path}")
         if not self._current_profile_path:
-            print("DEBUG _open_profile_folder: No profile path, returning")
             return
         if self._current_profile_path.is_dir():
             host_open_path(str(self._current_profile_path))
@@ -7706,7 +7670,6 @@ class MainWindow(QMainWindow):
         if not entry:
             return
         downloads_path = _active_instance_paths(self).downloads
-        print(f"DEBUG reinstall: _current_downloads_path={self._current_downloads_path}, downloads_path={downloads_path}", flush=True)
 
         if not downloads_path.is_dir():
             QMessageBox.warning(

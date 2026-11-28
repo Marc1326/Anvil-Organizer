@@ -18,7 +18,6 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import QSize, Signal, Qt, QTimer, QPoint, QEvent
 
-from anvil.core import _todo
 from anvil.core.translator import tr
 from anvil.core.resource_path import get_anvil_base
 from anvil.core.profile_name import is_valid_profile_name
@@ -318,9 +317,6 @@ class ProfileBar(QWidget):
         menu1.addAction(QAction(tr("context.enable_all"), self, triggered=lambda checked: self.enable_all_requested.emit()))
         menu1.addAction(QAction(tr("context.disable_all"), self, triggered=lambda checked: self.disable_all_requested.emit()))
         menu1.addSeparator()
-        act_updates = QAction(tr("context.check_updates"), self, triggered=_todo("check_updates"))
-        act_updates.setEnabled(False)
-        menu1.addAction(act_updates)
         menu1.addAction(QAction(tr("context.reload"), self, triggered=lambda checked: self.reload_requested.emit()))
         menu1.addSeparator()
         menu1.addAction(QAction(tr("export_import.menu_entry"), self, triggered=lambda checked: self.export_import_requested.emit()))

@@ -35,7 +35,6 @@ from PySide6.QtGui import QPainter, QColor, QFont, QFontDatabase, QIcon, QPixmap
 from anvil.core.conflict_scanner import ConflictScanner
 from anvil.core.mod_metadata import write_meta_ini
 from anvil.core.translator import tr
-from anvil.core import _todo
 from anvil.widgets.flow_layout import FlowLayout
 
 
@@ -395,7 +394,7 @@ def _build_images_tab(mod_path: str):
 
 
 def _build_textfiles_tab(mod_path: str):
-    """Textdateien-Tab: Splitter; links Label + Liste + Filter, rechts Toolbar + Editor."""
+    """Textdateien-Tab: Splitter; links Label + Liste, rechts Toolbar + Editor."""
     page = QWidget()
     page.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
     layout = QVBoxLayout(page)
@@ -405,7 +404,7 @@ def _build_textfiles_tab(mod_path: str):
     splitter = QSplitter(Qt.Orientation.Horizontal)
     splitter.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-    # LINKS: Label "Textdateien", QListWidget, Filter-Feld
+    # LINKS: Label "Textdateien", QListWidget
     left_pane = QWidget()
     left_layout = QVBoxLayout(left_pane)
     left_layout.setContentsMargins(0, 0, 0, 0)
@@ -420,17 +419,10 @@ def _build_textfiles_tab(mod_path: str):
         for name in sorted(os.listdir(mod_path)):
             if name.endswith(".txt"):
                 file_list.addItem(QListWidgetItem(name))
-    if file_list.count() == 0:
-        for name in ("readme.txt", "changelog.txt", "license.txt"):
-            file_list.addItem(QListWidgetItem(name))
     if file_list.count() > 0:
         file_list.setCurrentRow(0)
 
     left_layout.addWidget(file_list)
-    filter_edit = QLineEdit()
-    filter_edit.setPlaceholderText(tr("placeholder.filter"))
-    filter_edit.textChanged.connect(lambda t: _todo("Textdateien-Filter")())
-    left_layout.addWidget(filter_edit)
     splitter.addWidget(left_pane)
 
     # RECHTS: Toolbar-Zeile oben, darunter Editor mit Zeilennummern

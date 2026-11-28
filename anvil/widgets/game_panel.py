@@ -23,8 +23,6 @@ from anvil.core.game_process import (
 from anvil.widgets.proton_tools_dialog import load_proton_tools, ProtonToolsDialog
 from anvil.core.tool_paths import resolve_tool_entry
 
-_DEPLOY_LOG = Path("/tmp/anvil-deploy.log")
-
 GAME_RUNNING = "running"
 GAME_STOPPED = "stopped"
 GAME_UNKNOWN = "unknown"
@@ -51,9 +49,7 @@ def _state_of(pid: int | None, reliable: bool) -> str:
 
 
 def _dlog(msg: str) -> None:
-    """Append a debug line to the deploy log file."""
-    with open(_DEPLOY_LOG, "a", encoding="utf-8") as f:
-        f.write(msg + "\n")
+    """Deploy-Ablauf ins normale Log (logs/debug.log)."""
     print(msg, flush=True)
 
 from PySide6.QtWidgets import (
