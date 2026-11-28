@@ -77,7 +77,7 @@ def test_raeumt_nichts_auf(fenster) -> None:
 
 def test_fragt_nicht(fenster) -> None:
     """Entsperren ist eine bewusste Handlung -- keine zweite Rueckfrage."""
-    with mock.patch("anvil.mainwindow.QMessageBox") as box:
+    with mock.patch("anvil._mainwindow.game_start.QMessageBox") as box:
         fenster._on_unlock_clicked()
     box.question.assert_not_called()
     box.assert_not_called()

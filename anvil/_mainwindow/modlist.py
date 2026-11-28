@@ -1,0 +1,475 @@
+"""Hauptfenster: Mod-Liste: Reihenfolge, Hinweise, Speichern, Redeploy."""
+
+from __future__ import annotations
+
+from PySide6.QtWidgets import QMessageBox
+from anvil.core.mod_list_io import (
+    write_active_mods,
+    write_global_modlist,
+    merge_hidden_order,
+)
+from anvil.core.translator import tr
+from anvil._mainwindow.helpers import _active_instance_paths
+
+
+class _ModlistMixin:
+    def _entry_for_row(self, source_row: int):
+        """Resolve a source-model row to the matching ModEntry by folder name.
+
+        Returns None if the row is out of range or no match is found.
+        """
+        model = self._mod_list_view.source_model()
+        if 0 <= source_row < len(model._rows):
+            folder = model._rows[source_row].folder_name
+            for entry in self._current_mod_entries:
+                if entry.name == folder:
+                    return entry
+        return None
+
+    def _sync_separator_deploy_paths(self) -> None:
+        """Extract custom deploy paths from separator ModEntries and sync to GamePanel."""
+        paths: dict[str, str] = {}
+        for entry in self._current_mod_entries:
+            if entry.is_separator and entry.deploy_path:
+                paths[entry.name] = entry.deploy_path
+        self._game_panel.set_separator_deploy_paths(paths)
+
+    def _sync_keep_file_name_mods(self) -> None:
+        """Sammelt die Mods, die von der Nummerierung ausgenommen sind."""
+        namen = {
+            entry.name for entry in self._current_mod_entries
+            if not entry.is_separator and entry.keep_file_names
+        }
+        self._game_panel.set_keep_file_name_mods(namen)
+
+    def _order_hint_key(self) -> str:
+        kurz = getattr(self._current_plugin, "GameShortName", "") or "?"
+        return f"ModList/order_hint_hidden/{kurz}"
+
+    def _hide_order_hint(self) -> None:
+        """Weggeklickt bleibt weggeklickt -- pro Spiel."""
+        self._settings().setValue(self._order_hint_key(), True)
+        self._order_hint.setVisible(False)
+
+    def _update_order_hint(self) -> None:
+        """Zeigt den Hinweis nur, wo die Reihenfolge wirklich nicht ankommt."""
+        hinweis = getattr(self, "_order_hint", None)
+        if hinweis is None:
+            return
+        from anvil.core.load_order_scope import scope_for, scope_saetze
+
+        scope = scope_for(self._current_plugin)
+        if scope.archive_folgen_der_liste:
+            hinweis.setVisible(False)
+            return
+        if self._settings().value(self._order_hint_key(), False, type=bool):
+            hinweis.setVisible(False)
+            return
+        # Kein eigener Stil: das Zeichen macht die Zeile in allen neun
+        # Themes als Hinweis erkennbar, ohne dass Farben geraten werden.
+        self._order_hint_label.setText("ℹ  " + " ".join(scope_saetze(scope)))
+        hinweis.setVisible(True)
+
+    def _game_numbers_archives(self) -> bool:
+        """True, wenn das aktive Spiel die Archive durchnummeriert.
+
+        Muss dieselbe Bedingung sein wie im Deployer -- sonst zeigt das
+        Menue etwas anderes an, als tatsaechlich passiert.
+        """
+        plugin = self._current_plugin
+        if plugin is None:
+            return False
+        return bool(
+            getattr(plugin, "GamePakLoadOrderDirs", [])
+            or getattr(plugin, "GamePakLoadOrderPrefix", False)
+        )
+
+    def _toggle_keep_file_names(self, mod_names, an: bool) -> None:
+        """Nimmt Mods von der Durchnummerierung aus -- oder zurueck."""
+        if isinstance(mod_names, str):
+            mod_names = [mod_names]
+        namen = [n for n in (mod_names or []) if n]
+        if not namen or not self._current_instance_path:
+            return
+        from anvil.core.mod_metadata import read_meta_ini, write_meta_ini
+
+        # Nicht ".mods" annehmen -- der Ordner kann pro Instanz verlegt sein.
+        mods_dir = _active_instance_paths(self).mods
+        geaendert: list[str] = []
+        for mod_name in namen:
+            mod_dir = mods_dir / mod_name
+            if not mod_dir.is_dir():
+                self._log_panel.add_log(
+                    "warning", tr("log.keep_file_names_failed", name=mod_name),
+                )
+                continue
+            write_meta_ini(mod_dir, {"keep_file_names": "1" if an else "0"})
+            # write_meta_ini meldet Schreibfehler nur auf stderr. Ohne
+            # Nachlesen wuerde das Log Erfolg behaupten, obwohl der
+            # Ordner schreibgeschuetzt ist.
+            gelesen = str(
+                read_meta_ini(mod_dir).get("keep_file_names", ""),
+            ).strip().lower() in ("1", "true", "yes")
+            if gelesen != an:
+                self._log_panel.add_log(
+                    "warning", tr("log.keep_file_names_failed", name=mod_name),
+                )
+                continue
+            geaendert.append(mod_name)
+
+        if not geaendert:
+            return
+        self._reload_mod_list()
+        # _reload_mod_list liest die Eintraege neu ein, gibt sie aber
+        # nicht an den Deployer weiter -- das macht sonst nur
+        # _apply_instance.
+        self._sync_keep_file_name_mods()
+        schluessel = ("log.keep_file_names_on" if an
+                      else "log.keep_file_names_off")
+        for mod_name in geaendert:
+            self._log_panel.add_log("info", tr(schluessel, name=mod_name))
+
+    # ── Mod list persistence ─────────────────────────────────────────
+
+    def _write_current_modlist(self) -> None:
+        """Write mod order globally and active state to profile.
+
+        - Global modlist.txt in .profiles/ contains load order only
+        - Profile-specific active_mods.json contains enabled mod names
+        """
+        if self._current_profile_path is None or self._current_instance_path is None:
+            return
+
+        profiles_dir = _active_instance_paths(self).profiles
+
+        # Fremde Eintraege liegen ausserhalb von .mods/ und werden ueber
+        # ihren Dateinamen geschaltet. Kaemen sie hier mit hinein, wuerde
+        # Anvil Mods verwalten wollen, die es gar nicht besitzt.
+        eigene = [e for e in self._current_mod_entries if not e.is_foreign]
+
+        # 1. Write global load order (all mod names)
+        mod_names = [e.name for e in eigene]
+        write_global_modlist(profiles_dir, mod_names)
+
+        # 2. Write active mods to current profile
+        active_mods = {e.name for e in eigene if e.enabled}
+        write_active_mods(self._current_profile_path, active_mods)
+
+    def _on_mod_toggled(self, row: int, enabled: bool) -> None:
+        """A mod checkbox was toggled — update entries and persist."""
+        model = self._mod_list_view.source_model()
+        if not (0 <= row < len(model._rows)):
+            return
+        row_data = model._rows[row]
+
+        # ── BG3-Weiche: Toggle + Installer-State updaten ──
+        if self._bg3_installer is not None:
+            uuid = row_data.folder_name  # folder_name = UUID bei BG3
+            if not uuid or row_data.is_separator:
+                return
+            # Nur .pak-Mods: modsettings.lsx aktualisieren
+            if not row_data.is_data_override and not row_data.is_framework:
+                if enabled:
+                    self._bg3_installer.activate_mod(uuid)
+                else:
+                    self._bg3_installer.deactivate_mod(uuid)
+            for entry in self._current_mod_entries:
+                if entry.name == uuid:
+                    entry.enabled = enabled
+                    break
+            self._update_active_count()
+            # Recompute conflicts (enabled state changed → conflicts may differ)
+            conflict_data = self._compute_conflict_data()
+            for mod_row in model._rows:
+                mod_row.conflicts = conflict_data.get(mod_row.folder_name, "")
+            model.dataChanged.emit(
+                model.index(0, 0),
+                model.index(model.rowCount() - 1, model.columnCount() - 1),
+            )
+            return
+
+        # ── Fremde Mods: nicht speichern, sondern umbenennen ──
+        if getattr(row_data, "is_foreign", False):
+            self._toggle_foreign_mod(row_data, enabled)
+            return
+
+        # ── Standard path ──
+        # Find matching entry by unique folder name
+        for entry in self._current_mod_entries:
+            if entry.name == row_data.folder_name:
+                entry.enabled = enabled
+                break
+
+        # Frameworks werden unabhaengig von active_mods ausgerollt -- ueber
+        # sie entscheidet allein der Schalter im Framework-Zustand. Ohne
+        # diesen Abgleich waere der Haken in der Liste wirkungslos.
+        self._sync_framework_active(row_data.folder_name, enabled)
+
+        self._write_current_modlist()
+        self._update_active_count()
+        self._schedule_redeploy()
+        # ── Konflikte neu berechnen ──
+        conflict_data = self._compute_conflict_data()
+        for mod_row in model._rows:
+            folder = mod_row.folder_name
+            mod_row.conflicts = conflict_data.get(folder, "")
+        model.dataChanged.emit(
+            model.index(0, 0),
+            model.index(model.rowCount() - 1, model.columnCount() - 1),
+        )
+
+    def _on_mods_reordered(self) -> None:
+        """Mods were reordered via drag & drop — sync entries and persist."""
+        model = self._mod_list_view.source_model()
+
+        # ── BG3-Weiche: Reihenfolge über Installer speichern ──
+        if self._bg3_installer is not None:
+            # Only include ACTIVE mod UUIDs — inactive mods must stay out
+            # of mod_order, otherwise their .pak in .disabled/ causes BG3
+            # to reset modsettings.lsx (can't find referenced paks).
+            bg3_active_uuids = {
+                m["uuid"].lower()
+                for m in (self._bg3_installer.get_mod_list().get("mods", []))
+                if m.get("enabled", False)
+            }
+            uuid_order = [
+                r.folder_name for r in model._rows
+                if not r.is_separator and r.folder_name
+                and r.folder_name.lower() in bg3_active_uuids
+            ]
+            self._bg3_installer.reorder_mods(uuid_order)
+            # Save separator positions
+            self._bg3_save_separators(model)
+            # Rebuild _current_mod_entries in new order (needed for correct
+            # conflict winners — ConflictScanner uses list order as priority)
+            new_entries = []
+            for row_data in model._rows:
+                for entry in self._current_mod_entries:
+                    if entry.name == row_data.folder_name and entry not in new_entries:
+                        entry.priority = len(new_entries)
+                        new_entries.append(entry)
+                        break
+            self._current_mod_entries = new_entries
+            # Recompute conflicts (priority changed → winner may differ)
+            conflict_data = self._compute_conflict_data()
+            for row_data in model._rows:
+                row_data.conflicts = conflict_data.get(row_data.folder_name, "")
+            model.dataChanged.emit(
+                model.index(0, 0),
+                model.index(model.rowCount() - 1, model.columnCount() - 1),
+            )
+            return
+
+        # ── Standard path ──
+        # Clear stale conflict highlights (row indices changed)
+        model.set_conflict_highlight(set(), set())
+        # Rebuild visible entries from the model's new order
+        new_entries = []
+        for i in range(model.rowCount()):
+            row_data = model._rows[i]
+            # Find matching entry by unique folder name
+            for entry in self._current_mod_entries:
+                if entry.name == row_data.folder_name and entry not in new_entries:
+                    entry.priority = i
+                    new_entries.append(entry)
+                    break
+        # Der Filter liest die Eintraege ueber die Quellzeile -- sie muessen
+        # der neuen Reihenfolge folgen.
+        self._mod_list_view._proxy_model.set_mod_entries(new_entries)
+        # Alles retten, was nicht in der Liste steht -- gesperrte Frameworks
+        # und Presets. Wuerde es hier wegfallen, verschwaende es beim
+        # naechsten Schreiben auch aus der modlist.txt und damit aus dem Spiel.
+        # Anhaengen reicht nicht: ein Preset wuerde unter den letzten Trenner
+        # rutschen. Es muss an seinen alten Platz zurueck.
+        gerettet = {id(e) for e in new_entries}
+        versteckt = {e.name for e in self._current_mod_entries
+                     if id(e) not in gerettet}
+        reihenfolge = merge_hidden_order(
+            [e.name for e in new_entries],
+            [e.name for e in self._current_mod_entries],
+            versteckt,
+        )
+        # Nach Namen gruppiert, damit zwei gleichnamige Eintraege nicht
+        # zu einem verschmelzen -- fruehe Rettung war objektweise.
+        nach_name: dict[str, list] = {}
+        for e in self._current_mod_entries:
+            nach_name.setdefault(e.name, []).append(e)
+        sortiert = []
+        for n in reihenfolge:
+            gruppe = nach_name.get(n)
+            if gruppe:
+                sortiert.append(gruppe.pop(0))
+        self._current_mod_entries = sortiert
+        for platz, eintrag in enumerate(self._current_mod_entries):
+            eintrag.priority = platz
+        self._write_current_modlist()
+        self._update_active_count()
+        # Recompute conflict icons (priorities changed → winner may differ)
+        conflict_data = self._compute_conflict_data()
+        for row_data in model._rows:
+            folder = row_data.folder_name
+            row_data.conflicts = conflict_data.get(folder, "")
+        model.dataChanged.emit(
+            model.index(0, 0),
+            model.index(model.rowCount() - 1, model.columnCount() - 1),
+        )
+        # Check group consistency after DnD
+        self._check_group_consistency_after_reorder(model)
+        self._mod_list_view._tree._apply_separator_filter()
+        self._schedule_redeploy()
+
+    def _check_group_consistency_after_reorder(self, model) -> None:
+        """After DnD, check if any group members were moved out of their group.
+
+        If a single member is no longer contiguous with its group, remove it.
+        If a member crossed a separator boundary, remove it from the group.
+        """
+        changed = False
+        for gname in list(self._group_manager.all_groups().keys()):
+            members = self._group_manager.get_members(gname)
+            if not members:
+                continue
+
+            # Find rows for each member
+            member_rows: dict[str, int] = {}
+            for i, r in enumerate(model._rows):
+                if r.folder_name in members:
+                    member_rows[r.folder_name] = i
+
+            # Find separator for each member
+            member_seps: dict[str, str] = {}
+            for folder_name, row_idx in member_rows.items():
+                sep = ""
+                for j in range(row_idx, -1, -1):
+                    if j < len(model._rows) and model._rows[j].is_separator:
+                        sep = model._rows[j].folder_name
+                        break
+                member_seps[folder_name] = sep
+
+            # All members must be in the same separator
+            seps = set(member_seps.values())
+            if len(seps) > 1:
+                from collections import Counter
+                sep_counts = Counter(member_seps.values())
+                main_sep = sep_counts.most_common(1)[0][0]
+                for folder_name, sep in member_seps.items():
+                    if sep != main_sep:
+                        self._group_manager.remove_member(folder_name)
+                        changed = True
+
+            # Check contiguity
+            rows_list = sorted(member_rows.values())
+            if len(rows_list) >= 2:
+                expected_span = rows_list[-1] - rows_list[0] + 1
+                if expected_span != len(rows_list):
+                    blocks: list[list[int]] = []
+                    current_block = [rows_list[0]]
+                    for ri in range(1, len(rows_list)):
+                        if rows_list[ri] == current_block[-1] + 1:
+                            current_block.append(rows_list[ri])
+                        else:
+                            blocks.append(current_block)
+                            current_block = [rows_list[ri]]
+                    blocks.append(current_block)
+
+                    largest = max(blocks, key=len)
+                    largest_set = set(largest)
+
+                    row_to_folder = {v: k for k, v in member_rows.items()}
+                    for row_idx in rows_list:
+                        if row_idx not in largest_set:
+                            folder = row_to_folder.get(row_idx, "")
+                            if folder:
+                                self._group_manager.remove_member(folder)
+                                changed = True
+
+        if changed:
+            conflict_data = self._compute_conflict_data()
+            for i, r in enumerate(model._rows):
+                gname = self._group_manager.get_group_for_mod(r.folder_name)
+                r.group_name = gname
+                r.is_group_head = bool(gname and self._group_manager.is_group_head(r.folder_name))
+            model.dataChanged.emit(
+                model.index(0, 0),
+                model.index(model.rowCount() - 1, model.columnCount() - 1),
+            )
+
+    def _update_active_count(self) -> None:
+        """Update the active mod counter in the profile bar."""
+        mods = [e for e in self._current_mod_entries if not e.is_separator]
+        active = sum(1 for e in mods if e.enabled)
+        self._profile_bar.update_active_count(active, len(mods))
+        bar_value = getattr(self._toolbar, "active_label", None)
+        if bar_value is not None:
+            bar_value.setText(f"{active} / {len(mods)}")
+
+    # ── Auto-redeploy helpers ────────────────────────────────────────
+
+    def _schedule_redeploy(self) -> None:
+        """Schedule the debounced cleanup after a mod list change (500ms)."""
+        if not self._current_instance_path:
+            return
+        self.statusBar().showMessage(tr("status.pending_launch"), 3000)
+        self._redeploy_timer.start()
+
+    def _do_redeploy(self) -> bool:
+        """Clean up any leftover deployment.
+
+        Mods go into the game directory on game start, so nothing is
+        deployed here — this only removes what an earlier run left
+        behind.  The exception is keep-deployed: there the game directory
+        has to follow every change right away, because the user may never
+        launch through Anvil again.
+        """
+        self._redeploy_timer.stop()
+        if not self._current_instance_path:
+            return False
+        # BG3: kein Symlink-Deploy — Auto-Deploy läuft über den Installer
+        if self._bg3_installer is not None:
+            return True
+        keep = self.keeps_mods_deployed()
+        if not keep and not self._game_panel.has_deployment():
+            return True
+        if self._game_running or self._game_panel.is_game_running():
+            print("[PURGE] game may still be running — leftover kept",
+                  flush=True)
+            return True
+        print("[PURGE] Cleaning up leftover deployment", flush=True)
+        purge_result = self._game_panel.silent_purge()
+        if keep and (purge_result is None
+                     or getattr(purge_result, "success", False)):
+            print("[PURGE] keep-deployed is on — putting the mods back out",
+                  flush=True)
+            deploy_result = self._game_panel.silent_deploy()
+            if deploy_result is not None and not getattr(
+                    deploy_result, "success", False):
+                errors = getattr(deploy_result, "errors", [])
+                QMessageBox.warning(
+                    self,
+                    tr("error.deploy_failed_title"),
+                    tr("error.deploy_failed_message",
+                       details="\n".join(str(e) for e in errors[:5])),
+                )
+                return False
+        if purge_result is not None and not getattr(purge_result, "success", False):
+            errors = getattr(purge_result, "errors", [])
+            details = "\n".join(str(error) for error in errors[:5])
+            QMessageBox.warning(
+                self,
+                tr("error.deploy_failed_title"),
+                tr("error.deploy_failed_message", details=details),
+            )
+            return False
+        return True
+
+    def _on_filter_changed(self) -> None:
+        """Mod search or FilterPanel chip changed — update proxy filter."""
+        text = self._mod_search.text().strip()
+        # BG3 nutzt jetzt das normale ModListView — kein Sonderpfad nötig
+        proxy = self._mod_list_view._proxy_model
+        proxy.set_filter_state(
+            text.lower(),
+            self._filter_panel.active_property_ids(),
+            self._filter_panel.active_category_ids(),
+            self._filter_panel.active_nexus_category_ids(),
+        )

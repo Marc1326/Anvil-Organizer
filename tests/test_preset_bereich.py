@@ -154,7 +154,7 @@ def test_mehrere_versteckte_behalten_ihre_reihenfolge():
 
 # ── Verdrahtung im Fenster ───────────────────────────────────────────
 
-QUELLE = (WURZEL / "anvil" / "mainwindow.py").read_text(encoding="utf-8")
+QUELLE = "\n".join(p.read_text(encoding="utf-8") for p in [WURZEL / "anvil" / "mainwindow.py", *sorted((WURZEL / "anvil" / "_mainwindow").glob("*.py"))])
 
 
 def _block(name: str) -> str:

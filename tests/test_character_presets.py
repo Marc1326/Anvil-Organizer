@@ -166,7 +166,7 @@ def test_spiel_ohne_presets_liefert_leere_liste() -> None:
 
 # ── Einbau ins Hauptfenster ──────────────────────────────────────────
 
-QUELLE = Path("anvil/mainwindow.py").read_text(encoding="utf-8")
+QUELLE = "\n".join(p.read_text(encoding="utf-8") for p in [Path("anvil/mainwindow.py"), *sorted(Path("anvil/_mainwindow").glob("*.py"))])
 
 
 def test_presets_werden_vor_dem_gewoehnlichen_weg_abgefangen() -> None:

@@ -11,7 +11,7 @@ es fuer sie ueberhaupt keinen Weg zu diesen Funktionen, offen oder nicht.
 import re
 from pathlib import Path
 
-QUELLE = Path("anvil/mainwindow.py").read_text(encoding="utf-8")
+QUELLE = "\n".join(p.read_text(encoding="utf-8") for p in [Path("anvil/mainwindow.py"), *sorted(Path("anvil/_mainwindow").glob("*.py"))])
 
 
 def test_frameworks_sind_nicht_mehr_pauschal_ausgeblendet() -> None:

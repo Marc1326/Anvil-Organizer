@@ -54,7 +54,7 @@ class LaunchFailureMessageTests(TestCase):
             lambda result: MainWindow._report_predeploy_failure(window, result)
         )
 
-        with mock.patch("anvil.mainwindow.host_popen"), mock.patch(
+        with mock.patch("anvil._mainwindow.game_start.host_popen"), mock.patch(
             "anvil.mainwindow.QMessageBox.warning"
         ) as warning:
             MainWindow._on_start_game(window, "/game/Game.exe", "/game")

@@ -819,7 +819,7 @@ def test_umbenennen_im_fenster_zieht_den_marker_mit(tmp_path, monkeypatch):
     fenster, _, _ = _wechsel_fenster(tmp_path, dateien, purge=None)
     alt = fenster._current_profile_path
     switch_profile_settings(dateien, None, alt)
-    monkeypatch.setattr("anvil.mainwindow.Toast", lambda *_a, **_k: None)
+    monkeypatch.setattr("anvil._mainwindow.profiles.Toast", lambda *_a, **_k: None)
     MainWindow._on_profile_renamed(fenster, "Default", "Haupt")
     assert read_owner(dateien) == (alt.parent / "Haupt").resolve()
 

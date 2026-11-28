@@ -1227,7 +1227,7 @@ def test_active_profile_rename_updates_game_panel_and_instance_metadata(
         def _profile_settings_files(self):
             return []
 
-    monkeypatch.setattr("anvil.mainwindow.Toast", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr("anvil._mainwindow.profiles.Toast", lambda *_args, **_kwargs: None)
     window = FakeWindow()
     bar = ProfileBar()
     bar.set_profiles(["Default", "Old"], active="Old")
@@ -1408,7 +1408,7 @@ def test_profile_delete_rejects_path_traversal(tmp_path: Path, monkeypatch) -> N
         _current_profile_path = default_path
         _profile_bar = FakeBar()
 
-    monkeypatch.setattr("anvil.mainwindow.Toast", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr("anvil._mainwindow.profiles.Toast", lambda *_args, **_kwargs: None)
 
     MainWindow._on_profile_deleted(cast(Any, FakeWindow()), "../victim")
 
@@ -1456,7 +1456,7 @@ def test_profile_rename_collision_rolls_back_ui_and_metadata(
         _profile_bar = bar
 
     warnings: list[str] = []
-    monkeypatch.setattr("anvil.mainwindow.Toast", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr("anvil._mainwindow.profiles.Toast", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(
         QMessageBox,
         "warning",

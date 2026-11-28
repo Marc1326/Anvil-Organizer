@@ -359,7 +359,7 @@ def _schalter(instanz: Path, mods: Path, eintraege=()):
 
 def _mit_pfaden(f, mods: Path):
     """Setzt _active_instance_paths fuer die Dauer eines Aufrufs."""
-    import anvil.mainwindow as mw
+    import anvil._mainwindow.modlist as mw
 
     class _Pfade:
         def __init__(self, m):
@@ -376,7 +376,7 @@ def test_umschalten_schreibt_die_meta_ini(tmp_path: Path) -> None:
     _liste(profile, ["Loader"])
     f, _ = _schalter(instanz, mods)
 
-    import anvil.mainwindow as mw
+    import anvil._mainwindow.modlist as mw
     alt = _mit_pfaden(f, mods)
     try:
         f._toggle_keep_file_names("Loader", True)
@@ -395,7 +395,7 @@ def test_umschalten_nimmt_auch_zurueck(tmp_path: Path) -> None:
     write_meta_ini(mods / "Loader", {"keep_file_names": "1"})
     f, _ = _schalter(instanz, mods)
 
-    import anvil.mainwindow as mw
+    import anvil._mainwindow.modlist as mw
     alt = _mit_pfaden(f, mods)
     try:
         f._toggle_keep_file_names("Loader", False)
@@ -413,7 +413,7 @@ def test_mehrere_mods_auf_einmal(tmp_path: Path) -> None:
     _liste(profile, ["A", "B", "C"])
     f, _ = _schalter(instanz, mods)
 
-    import anvil.mainwindow as mw
+    import anvil._mainwindow.modlist as mw
     alt = _mit_pfaden(f, mods)
     try:
         f._toggle_keep_file_names(["A", "C"], True)
@@ -438,7 +438,7 @@ def test_verlegter_mod_ordner_wird_gefunden(tmp_path: Path) -> None:
     (woanders / "Loader").mkdir(parents=True)
     f, _ = _schalter(instanz, woanders)
 
-    import anvil.mainwindow as mw
+    import anvil._mainwindow.modlist as mw
     alt = _mit_pfaden(f, woanders)
     try:
         f._toggle_keep_file_names("Loader", True)
@@ -455,7 +455,7 @@ def test_verschwundener_ordner_wird_gemeldet(tmp_path: Path) -> None:
     instanz, _spiel, mods, _profile = _welt(tmp_path)
     f, _ = _schalter(instanz, mods)
 
-    import anvil.mainwindow as mw
+    import anvil._mainwindow.modlist as mw
     alt = _mit_pfaden(f, mods)
     try:
         f._toggle_keep_file_names("GibtEsNicht", True)
@@ -479,7 +479,7 @@ def test_schreibgeschuetzter_ordner_meldet_fehler(tmp_path: Path) -> None:
     f, _ = _schalter(instanz, mods)
 
     os.chmod(mods / "Loader", 0o500)
-    import anvil.mainwindow as mw
+    import anvil._mainwindow.modlist as mw
     alt = _mit_pfaden(f, mods)
     try:
         f._toggle_keep_file_names("Loader", True)

@@ -1,0 +1,131 @@
+"""Kleine Hilfen des Hauptfensters."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtWidgets import QLineEdit
+from anvil.core.case_paths import CaseIndex
+from anvil.core.instance_paths import (
+    InstancePaths,
+    StorageComponentStatus,
+    resolve_instance_paths,
+    unavailable_configured_storage,
+)
+
+
+# Farbe des Trenners, den Anvil beim ersten Preset selbst anlegt.
+_PRESET_SEP_COLOR = "#ffd700"
+
+# Beipack, aus dem allein keine Mod wird.
+_NUR_BEIWERK = {".txt", ".md", ".pdf", ".url", ".nfo", ".ds_store"}
+_NUR_BEIWERK_NAMEN = {"thumbs.db", ".ds_store", "desktop.ini"}
+
+# Greiffläche zwischen Mod-Liste und Seitenleiste (sichtbar bleibt 1 px)
+_MAIN_HANDLE_MODERN = 6
+
+
+def _has_installable_content(root: Path) -> bool:
+    """True, wenn unter *root* noch etwas liegt, das eine Mod ergibt.
+
+    Nach dem Herausloesen der Presets bleiben oft nur noch Liesmich-Dateien
+    uebrig. Daraus eine leere Mod zu bauen waere nur Ballast.
+    """
+    for pfad in root.rglob("*"):
+        if not pfad.is_file():
+            continue
+        if pfad.name.lower() in _NUR_BEIWERK_NAMEN:
+            continue
+        if pfad.suffix.lower() in _NUR_BEIWERK:
+            continue
+        return True
+    return False
+
+
+def _path_matches(base: Path, rel: str) -> bool:
+    """True wenn *rel* unter *base* existiert — mit Wildcard-Support.
+
+    Die Schreibweise darf abweichen: die Muster sind an Windows-Pfaden
+    abgeschrieben, im Spielordner steht aber, was das Archiv mitgebracht hat.
+    """
+    if any(c in rel for c in "*?["):
+        try:
+            if any(base.glob(rel)):
+                return True
+        except (ValueError, OSError, NotImplementedError):
+            return False
+        # Der Platzhalter steht meist im Dateinamen, der Ordner davor ist
+        # das, was sich in der Schreibweise unterscheidet.
+        ordner, _, muster = rel.replace("\\", "/").rstrip("/").rpartition("/")
+        if not ordner or not muster:
+            return False
+        try:
+            return any((base / CaseIndex(base).resolve(ordner)).glob(muster))
+        except (ValueError, OSError, NotImplementedError):
+            return False
+    if (base / rel).exists():
+        return True
+    return (base / CaseIndex(base).resolve(rel)).exists()
+
+
+def _ensure_list(val) -> list:
+    """QSettings gibt bei 1 Element einen String statt Liste zurück."""
+    if val is None:
+        return []
+    if isinstance(val, list):
+        return val
+    if isinstance(val, str):
+        return [val]
+    return list(val)
+
+
+def _server_id(entry: dict) -> str:
+    """Stabiler Bezeichner für einen Nexus-CDN-Server-Eintrag.
+
+    Bevorzugt short_name/name. Fällt auf den URL-Host zurück (die URI trägt
+    pro Download key/expires-Query, daher nur der Hostname für Stabilität).
+    """
+    if not isinstance(entry, dict):
+        return ""
+    sid = entry.get("short_name") or entry.get("name")
+    if sid:
+        return str(sid)
+    uri = entry.get("URI", "")
+    if uri:
+        from urllib.parse import urlparse
+        host = urlparse(str(uri)).hostname
+        if host:
+            return host
+    return ""
+
+
+class _CenteredClearLineEdit(QLineEdit):
+    """QLineEdit that vertically centers the built-in clear button."""
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        from PySide6.QtWidgets import QToolButton
+        for btn in self.findChildren(QToolButton):
+            g = btn.geometry()
+            centered_y = (self.height() - g.height()) // 2
+            if g.y() != centered_y:
+                btn.setGeometry(g.x(), centered_y, g.width(), g.height())
+
+
+def _first_unavailable_storage(
+    paths: InstancePaths,
+    instance_data: dict,
+) -> StorageComponentStatus | None:
+    unavailable = unavailable_configured_storage(paths, instance_data)
+    return unavailable[0] if unavailable else None
+
+
+def _active_instance_paths(window) -> InstancePaths:
+    """Return active roots, with legacy defaults for lightweight test doubles."""
+    paths = getattr(window, "_current_instance_paths", None)
+    if paths is not None:
+        return paths
+    instance_path = getattr(window, "_current_instance_path", None)
+    if instance_path is None:
+        raise RuntimeError("no active instance paths")
+    return resolve_instance_paths(instance_path, {})

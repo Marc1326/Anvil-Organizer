@@ -16,6 +16,7 @@ from unittest import mock
 import pytest
 
 import anvil.mainwindow as mw
+import anvil._mainwindow.backup as mw_backup
 from anvil.core.mod_list_io import (
     read_active_mods, read_global_modlist, write_active_mods,
     write_global_modlist,
@@ -58,7 +59,7 @@ def _fenster(inst):
 
 
 def _sichern(fenster):
-    with mock.patch.object(mw, "Toast"):
+    with mock.patch.object(mw_backup, "Toast"):
         mw.MainWindow._create_backup(fenster)
     return sorted(fenster._current_instance_paths.backups.glob("backup_*.zip"))[-1]
 
@@ -68,8 +69,8 @@ def _wiederherstellen(fenster, zip_path):
     dialog.exec.return_value = mw.QDialog.DialogCode.Accepted
     dialog.selected_backup.return_value = zip_path
     with mock.patch("anvil.dialogs.backup_dialog.BackupDialog", return_value=dialog), \
-            mock.patch.object(mw, "_center_on_parent"), \
-            mock.patch.object(mw, "Toast") as toast:
+            mock.patch.object(mw_backup, "_center_on_parent"), \
+            mock.patch.object(mw_backup, "Toast") as toast:
         mw.MainWindow._restore_backup(fenster)
     return toast
 

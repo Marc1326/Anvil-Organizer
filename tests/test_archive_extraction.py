@@ -130,7 +130,7 @@ def test_bsdtar_entpackt_ein_echtes_7z(tmp_path: Path) -> None:
 
 # ── Sichtbare Meldung ────────────────────────────────────────────────
 
-FENSTER = Path("anvil/mainwindow.py").read_text(encoding="utf-8")
+FENSTER = "\n".join(p.read_text(encoding="utf-8") for p in [Path("anvil/mainwindow.py"), *sorted(Path("anvil/_mainwindow").glob("*.py"))])
 
 
 def test_fehlschlag_wird_nicht_nur_in_die_statuszeile_geschrieben() -> None:

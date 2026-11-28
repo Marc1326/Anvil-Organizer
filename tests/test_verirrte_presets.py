@@ -290,6 +290,6 @@ def test_kontextmenue_haengt_am_richtigen_schluessel() -> None:
 
     from anvil.mainwindow import MainWindow
 
-    quelle = inspect.getsource(MainWindow)
+    quelle = "".join(inspect.getsource(k) for k in MainWindow.__mro__ if k.__module__.startswith("anvil."))
     assert 'tr("context.fix_preset")' in quelle
     assert "_fix_stray_preset" in quelle

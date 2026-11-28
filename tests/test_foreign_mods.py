@@ -188,7 +188,7 @@ def test_fremde_eintraege_landen_nicht_in_der_modliste(tmp_path: Path) -> None:
     # und beim naechsten Ausrollen nach .mods/<pfad> suchen.
     import re
 
-    quelle = Path("anvil/mainwindow.py").read_text(encoding="utf-8")
+    quelle = "\n".join(p.read_text(encoding="utf-8") for p in [Path("anvil/mainwindow.py"), *sorted(Path("anvil/_mainwindow").glob("*.py"))])
 
     # Jede Stelle, die aktive Mods einsammelt, muss fremde ausnehmen.
     treffer = re.findall(
@@ -239,7 +239,7 @@ def test_massen_umschaltung_fasst_fremde_mods_wirklich_an() -> None:
     # "Alle deaktivieren" lief ueber _ctx_enable_selected und setzte dort
     # nur das Haekchen. Die Datei im Spielordner blieb aktiv, und beim
     # naechsten Laden stand wieder der alte Stand da -- der Haken log.
-    quelle = Path("anvil/mainwindow.py").read_text(encoding="utf-8")
+    quelle = "\n".join(p.read_text(encoding="utf-8") for p in [Path("anvil/mainwindow.py"), *sorted(Path("anvil/_mainwindow").glob("*.py"))])
 
     start = quelle.index("def _ctx_enable_selected")
     ende = quelle.index("def _ctx_enable_all")

@@ -1,0 +1,507 @@
+"""Hauptfenster: Mod-Aktionen aus dem Kontextmenü."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import shutil
+
+from PySide6.QtWidgets import (
+    QVBoxLayout,
+    QMessageBox,
+    QFileDialog,
+    QDialog,
+    QTextEdit,
+    QDialogButtonBox,
+)
+from PySide6.QtCore import Qt
+from anvil.core.subprocess_env import host_open_path
+from anvil.core.ui_helpers import _center_on_parent, get_text_input
+from anvil.core.mod_entry import scan_mods_directory
+from anvil.core.mod_list_io import rename_mod_globally, remove_mod_globally
+from anvil.models.mod_list_model import mod_entry_to_row
+from anvil.core import framework_state
+from anvil.core.translator import tr
+from anvil.core.mod_deployer import matches_direct_install as _matches_direct_install
+from anvil._mainwindow.helpers import _active_instance_paths
+
+
+class _ModActionsMixin:
+    def _ctx_install_mod(self) -> None:
+        """Install a mod from an archive file."""
+        from anvil.core.mod_installer import ModInstaller
+
+        # Mit "Alle Dateien" als zweitem Filter -- Nexus-CDN-Downloads
+        # heissen nach ihrer UUID und tragen keine Endung.
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            tr("dialog.select_mod_archive_single"),
+            str(Path.home()),
+            tr("dialog.archive_filter"),
+        )
+        if not path:
+            return
+
+        archive_path = Path(path)
+        flatten = getattr(self._current_plugin, "GameFlattenArchive", True) if self._current_plugin else True
+        se_dir = getattr(self._current_plugin, "ScriptExtenderDir", "") if self._current_plugin else ""
+        installer = ModInstaller(
+            self._current_instance_path,
+            flatten=flatten,
+            script_extender_dir=se_dir,
+            mods_path=_active_instance_paths(self).mods,
+        )
+        result = installer.install_from_archive(archive_path)
+
+        if result:
+            self._add_mod_to_order(result.name)
+            self._reload_mod_list()
+            self.statusBar().showMessage(tr("status.mod_installed", name=result.name), 5000)
+        else:
+            QMessageBox.warning(
+                self,
+                tr("error.install_failed_title"),
+                tr("error.install_failed_archive", name=archive_path.name),
+            )
+
+    def _ctx_create_empty_mod(self) -> None:
+        """Create a new empty mod folder."""
+        from anvil.core.mod_metadata import create_default_meta_ini
+
+        name, ok = get_text_input(
+            self, tr("dialog.create_empty_mod_title"), tr("dialog.create_empty_mod_prompt"),
+        )
+        if not ok or not name.strip():
+            return
+        name = name.strip()
+
+        mods_dir = _active_instance_paths(self).mods
+        mod_path = mods_dir / name
+
+        if mod_path.exists():
+            QMessageBox.warning(
+                self, tr("error.mod_create_error"),
+                tr("dialog.mod_exists_message", name=name),
+            )
+            return
+
+        try:
+            mod_path.mkdir(parents=True, exist_ok=True)
+            create_default_meta_ini(mod_path, name)
+        except OSError as exc:
+            QMessageBox.warning(
+                self, tr("error.mod_create_error"), str(exc),
+            )
+            return
+
+        self._add_mod_to_order(name)
+        self._reload_mod_list()
+        self.statusBar().showMessage(tr("status.empty_mod_created", name=name), 5000)
+
+    def _ctx_enable_selected(self, rows: list[int], enabled: bool) -> None:
+        """Enable or disable selected mods."""
+        model = self._mod_list_view.source_model()
+        for row in rows:
+            if 0 <= row < len(model._rows):
+                r = model._rows[row]
+                if r.is_separator:
+                    continue
+                # Fremde Mods liegen im Spielordner und werden ueber ihren
+                # Dateinamen geschaltet. Ohne das hier wuerde der Haken
+                # umspringen, die Datei aber aktiv bleiben -- und beim
+                # naechsten Laden stuende wieder der alte Stand da.
+                if getattr(r, "is_foreign", False):
+                    self._toggle_foreign_mod(r, enabled)
+                    r.enabled = enabled
+                    continue
+                r.enabled = enabled
+                # BG3: persist via installer (skip frameworks + data-overrides)
+                if self._bg3_installer is not None and r.folder_name:
+                    if not r.is_data_override and not r.is_framework:
+                        if enabled:
+                            self._bg3_installer.activate_mod(r.folder_name)
+                        else:
+                            self._bg3_installer.deactivate_mod(r.folder_name)
+            entry = self._entry_for_row(row)
+            if entry:
+                entry.enabled = enabled
+        model.dataChanged.emit(
+            model.index(0, 0),
+            model.index(model.rowCount() - 1, 0),
+            [Qt.ItemDataRole.CheckStateRole],
+        )
+        if self._bg3_installer is None:
+            self._write_current_modlist()
+            self._schedule_redeploy()
+        self._update_active_count()
+
+    def _ctx_enable_all(self, enabled: bool) -> None:
+        """Enable or disable ALL mods."""
+        model = self._mod_list_view.source_model()
+        all_rows = list(range(model.rowCount()))
+        self._ctx_enable_selected(all_rows, enabled)
+        msg = tr("status.all_mods_enabled") if enabled else tr("status.all_mods_disabled")
+        self.statusBar().showMessage(msg, 3000)
+
+    def _ctx_move_to_separator(self, source_rows: list[int], separator_folder: str) -> None:
+        """Move selected mods to the end of the given separator's children."""
+        if not self._mod_list_view.is_priority_order():
+            self.statusBar().showMessage(tr("status.modlist_sort_locked"), 5000)
+            return
+        model = self._mod_list_view.source_model()
+
+        # Separator-Position im Model finden
+        sep_row = None
+        for i, row in enumerate(model._rows):
+            if row.is_separator and row.folder_name == separator_folder:
+                sep_row = i
+                break
+        if sep_row is None:
+            return
+
+        # Kinder des Ziel-Separators ermitteln
+        children = model._get_separator_children(sep_row)
+        if children:
+            target = children[-1] + 1  # Nach dem letzten Kind
+        else:
+            target = sep_row + 1  # Direkt nach dem Separator
+
+        # Separatoren und bereits im Ziel-Trenner befindliche Mods herausfiltern
+        child_set = set(children)
+        filtered = [r for r in source_rows
+                    if not model._rows[r].is_separator and r not in child_set]
+        if not filtered:
+            return
+
+        # Track source separators for child_count updates
+        source_sep_counts: dict[str, int] = {}
+        for r in filtered:
+            src = model._find_parent_separator(r)
+            if src:
+                source_sep_counts[src] = source_sep_counts.get(src, 0) + 1
+
+        model._move_multiple_rows(filtered, target)
+
+        # Update child_counts: source separators lose mods, target gains them
+        for sep_folder, count in source_sep_counts.items():
+            if sep_folder != separator_folder:
+                model._adjust_child_count(sep_folder, -count)
+        model._adjust_child_count(separator_folder, len(filtered))
+
+    def _ctx_rename_mod(self, row: int) -> None:
+        """Rename a mod (folder + modlist.txt)."""
+        entry = self._entry_for_row(row)
+        if not entry:
+            return
+        self._rename_mod_folder(entry.name, entry.display_name or entry.name)
+
+    def _rename_mod_folder(self, old_name: str, display: str) -> None:
+        """Ordner und alle Listeneintraege umbenennen.
+
+        Ueber den Namen und nicht ueber die Zeilennummer: der
+        Presets-Bereich hat keine Zeilen in der Mod-Liste.
+        """
+        new_name, ok = get_text_input(
+            self, tr("dialog.rename_mod_title"), tr("dialog.rename_mod_prompt"), text=display,
+        )
+        if not ok or not new_name.strip() or new_name.strip() == display:
+            return
+        new_name = new_name.strip()
+
+        old_path = _active_instance_paths(self).mods / old_name
+        new_path = _active_instance_paths(self).mods / new_name
+
+        if new_path.exists():
+            QMessageBox.warning(
+                self, tr("error.rename_failed_title"),
+                tr("dialog.mod_exists_message", name=new_name),
+            )
+            return
+
+        try:
+            old_path.rename(new_path)
+        except OSError as exc:
+            QMessageBox.warning(
+                self, tr("error.rename_failed_title"), str(exc),
+            )
+            return
+
+        profiles_dir = _active_instance_paths(self).profiles
+        rename_mod_globally(profiles_dir, old_name, new_name)
+        self._follow_separator_rename(old_name, new_name)
+        self._update_install_meta_name(old_name, new_name)
+        # Anzeigename (meta.ini "name") nachziehen, sonst zeigt die Liste den alten Namen
+        from anvil.core.mod_metadata import write_meta_ini
+        write_meta_ini(new_path, {"name": new_name})
+        # Update mod index cache for the renamed mod
+        if self._mod_index is not None:
+            self._mod_index.rename(old_name, new_name)
+        self._reload_mod_list()
+        self._do_redeploy()
+        self._game_panel.refresh_downloads()
+        self.statusBar().showMessage(tr("status.renamed", old=old_name, new=new_name), 5000)
+
+    def _ctx_reinstall_mod(self, row: int) -> None:
+        """Reinstall a mod from its archive in the configured downloads folder."""
+        entry = self._entry_for_row(row)
+        if not entry:
+            return
+        downloads_path = _active_instance_paths(self).downloads
+
+        if not downloads_path.is_dir():
+            QMessageBox.warning(
+                self, tr("dialog.reinstall_title"),
+                tr("status.no_downloads_folder"),
+            )
+            return
+
+        # Find matching archive by mod name or installationFile from meta.ini
+        archive = None
+        mod_lower = entry.name.lower()
+
+        # 1. Try exact match from meta.ini installationFile
+        from anvil.core.mod_metadata import read_meta_ini
+        mod_dir = _active_instance_paths(self).mods / entry.name
+        meta = read_meta_ini(mod_dir)
+        inst_file = meta.get("installationFile", "")
+        if inst_file:
+            candidate = downloads_path / inst_file
+            if candidate.is_file():
+                archive = candidate
+
+        # 2. Fuzzy match: all mod name words must appear in archive name
+        if not archive:
+            mod_words = [w for w in mod_lower.replace("-", " ").replace("_", " ").split() if len(w) > 1]
+            best_score = 0
+            for f in downloads_path.iterdir():
+                if f.is_file() and f.suffix.lower() in ('.zip', '.rar', '.7z'):
+                    stem = f.stem.lower()
+                    # Exact substring match (original behavior)
+                    if mod_lower in stem:
+                        archive = f
+                        break
+                    # Word match: count how many mod words appear in filename
+                    matches = sum(1 for w in mod_words if w in stem)
+                    if matches > best_score and matches >= len(mod_words) * 0.6:
+                        best_score = matches
+                        archive = f
+
+        if not archive:
+            QMessageBox.information(
+                self, tr("dialog.reinstall_title"),
+                tr("dialog.no_matching_archive", name=entry.name, path=str(downloads_path)),
+            )
+            return
+
+        # Pass existing mod path for FOMOD Selection Memory
+        mod_path = _active_instance_paths(self).mods / entry.name
+        self._install_archives([archive], reinstall_mod_path=mod_path)
+        self._game_panel.refresh_downloads()
+        self._do_redeploy()
+
+    def _ctx_remove_mods(self, rows: list[int]) -> None:
+        """Remove selected mods (folder + modlist.txt entry)."""
+        if self._refuse_while_game_runs(tr("dialog.remove_mod_title")):
+            return
+        entries = []
+        for row in rows:
+            entry = self._entry_for_row(row)
+            if entry:
+                entries.append(entry)
+        if not entries:
+            return
+
+        # BG3 mode: entry.name is UUID, use bg3_installer.uninstall_mod()
+        if self._bg3_installer is not None:
+            display_names = [e.display_name or e.name for e in entries]
+            if len(display_names) == 1:
+                msg = tr("dialog.uninstall_mod_message", name=display_names[0])
+            else:
+                names_list = "\n".join(f"  • {n}" for n in display_names)
+                msg = tr("dialog.remove_mod_multi", count=len(display_names), list=names_list)
+
+            reply = QMessageBox.question(
+                self, tr("dialog.uninstall_mod_title"), msg,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+
+            for entry in entries:
+                self._bg3_installer.uninstall_mod(entry.name, "")
+            self._bg3_reload_mod_list()
+            self.statusBar().showMessage(
+                tr("status.uninstalled", name=", ".join(display_names)), 5000)
+            return
+
+        names = [e.name for e in entries]
+
+        if len(names) == 1:
+            msg = tr("dialog.remove_mod_single", name=names[0])
+        else:
+            names_list = "\n".join(f"  • {n}" for n in names)
+            msg = tr("dialog.remove_mod_multi", count=len(names), list=names_list)
+
+        reply = QMessageBox.question(
+            self, tr("dialog.remove_mod_title"), msg,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        self._delete_mod_folders(names)
+
+    def _delete_mod_folders(self, names: list[str]) -> None:
+        """Ordner, Listeneintrag und Zwischenspeicher der Mods entfernen.
+
+        Ohne Rueckfrage -- die stellt der Aufrufer.
+        """
+        profiles_dir = _active_instance_paths(self).profiles
+        # Einmal vor der Schleife: die Zuordnung liest die Dateilisten aller
+        # Mods, und nach dem ersten rmtree stimmt sie ohnehin nicht mehr.
+        fw_zuordnung = self._framework_mod_folders()
+        for name in names:
+            # Remove from group before deleting
+            self._group_manager.remove_member(name)
+            # Gehoerte die Mod zu einem Framework, muss auch dessen Eintrag
+            # weg. Sonst steht das Framework weiter im Zustand, waehrend der
+            # Ordner laengst geloescht ist -- und Anvil meldet es als
+            # installiert, obwohl nichts mehr da ist.
+            fw_name = fw_zuordnung.get(name, "")
+            mod_path = _active_instance_paths(self).mods / name
+            if mod_path.is_dir():
+                shutil.rmtree(mod_path)
+            remove_mod_globally(profiles_dir, name)
+            if fw_name and self._current_instance_path:
+                framework_state.remove(self._current_instance_path, fw_name)
+            self._clear_install_meta(name)
+            # Remove deleted mod from index cache
+            if self._mod_index is not None:
+                self._mod_index.invalidate(name)
+
+        self._reload_mod_list()
+        self._do_redeploy()
+        self._game_panel.refresh_downloads()
+        self.statusBar().showMessage(tr("status.removed", names=", ".join(names)), 5000)
+
+    def _ctx_open_explorer(self, row: int) -> None:
+        """Open the mod folder in the file manager."""
+        entry = self._entry_for_row(row)
+        if not entry:
+            return
+        mod_path = _active_instance_paths(self).mods / entry.name
+        if mod_path.is_dir():
+            host_open_path(str(mod_path))
+
+    def _ctx_show_info(self, row: int) -> None:
+        """Show mod information dialog."""
+        entry = self._entry_for_row(row)
+        if not entry:
+            return
+        mod_path = _active_instance_paths(self).mods / entry.name
+
+        # Collect info
+        info_lines = [
+            f"Name: {entry.display_name or entry.name}",
+            f"Ordner: {entry.name}",
+            f"Pfad: {mod_path}",
+            f"Aktiviert: {'Ja' if entry.enabled else 'Nein'}",
+            f"Version: {entry.version or '—'}",
+            f"Kategorie: {entry.category or '—'}",
+            f"Priorität: {entry.priority}",
+        ]
+
+        # Folder size
+        if mod_path.is_dir():
+            total = sum(f.stat().st_size for f in mod_path.rglob("*") if f.is_file())
+            if total < 1024 * 1024:
+                size_str = f"{total / 1024:.1f} KB"
+            else:
+                size_str = f"{total / (1024 * 1024):.1f} MB"
+            info_lines.append(f"Größe: {size_str}")
+
+        # meta.ini content
+        meta_ini = mod_path / "meta.ini"
+        if meta_ini.is_file():
+            try:
+                meta_text = meta_ini.read_text(encoding="utf-8")
+                info_lines.append(f"\n── meta.ini ──\n{meta_text}")
+            except OSError:
+                pass
+
+        dlg = QDialog(self)
+        dlg.setObjectName("InfoDialog")
+        dlg.setWindowTitle(tr("dialog.info_title", name=entry.display_name or entry.name))
+        layout = QVBoxLayout(dlg)
+        text_edit = QTextEdit()
+        text_edit.setReadOnly(True)
+        text_edit.setPlainText("\n".join(info_lines))
+        layout.addWidget(text_edit)
+        btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+        btn_box.accepted.connect(dlg.accept)
+        layout.addWidget(btn_box)
+        # Größe NACH Layout setzen — Wayland braucht das vor exec()
+        dlg.setMinimumSize(750, 600)
+        dlg.resize(750, 600)
+        _center_on_parent(dlg)
+        dlg.exec()
+
+    def _reload_mod_list(self) -> None:
+        """Reload mod list from disk and update UI.
+
+        Dispatches to BG3-specific reload when a BG3 instance is active.
+        """
+        if self._bg3_installer is not None:
+            self._bg3_reload_mod_list()
+            return
+
+        # Rebuild mod file index (only re-scans changed mods)
+        if self._mod_index is not None:
+            self._mod_index.rebuild()
+
+        include_ext = self._settings().value("ModList/show_external_mods", True, type=bool)
+        self._current_mod_entries = scan_mods_directory(
+            self._current_instance_path, self._current_profile_path,
+            include_external=include_ext,
+            mod_index=self._mod_index,
+            mods_path=_active_instance_paths(self).mods,
+            profiles_path=_active_instance_paths(self).profiles,
+            catch_all=self._catch_all_separator(),
+        )
+        # Re-mark direct-install mods
+        plugin = self._current_plugin
+        direct_patterns = getattr(plugin, "GameDirectInstallMods", []) if plugin else []
+        if direct_patterns:
+            lp = [p.lower() for p in direct_patterns]
+            for entry in self._current_mod_entries:
+                name_lower = (entry.display_name or entry.name).lower()
+                if _matches_direct_install(name_lower, lp):
+                    entry.is_direct_install = True
+        # Cleanup orphaned group members
+        if self._current_instance_path:
+            mods_dir = _active_instance_paths(self).mods
+            if mods_dir.is_dir():
+                existing_folders = {d.name for d in mods_dir.iterdir() if d.is_dir()}
+                self._group_manager.cleanup_orphans(existing_folders)
+        conflict_data = self._compute_conflict_data()
+        # Wie oben: nur gesperrte Frameworks bleiben verborgen.
+        offen = self._unlocked_framework_mods()
+        visible_entries = [
+            e for e in self._current_mod_entries
+            if not e.is_direct_install or e.name in offen
+        ]
+        visible_entries = self._split_presets(self._current_plugin, visible_entries)
+        mod_rows = [mod_entry_to_row(e, conflict_data, self._group_manager) for e in visible_entries]
+        self._mod_list_view.source_model().set_mods(mod_rows)
+        self._mod_list_view._proxy_model.set_mod_entries(visible_entries)
+        self._mod_list_view._tree._apply_separator_filter()
+        self._update_active_count()
+        self._populate_nexus_filter_chips()
+
+        # Refresh framework status (nach Framework-Installation)
+        if self._current_plugin is not None:
+            fw_list = [
+                self._build_fw_dict(fw, installed)
+                for fw, installed in self._current_plugin.get_installed_frameworks()
+            ]
+            self._mod_list_view.load_frameworks(fw_list)

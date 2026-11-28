@@ -354,5 +354,5 @@ def test_index_bekommt_das_plugin() -> None:
 
     from anvil.mainwindow import MainWindow
 
-    quelle = inspect.getsource(MainWindow)
+    quelle = "".join(inspect.getsource(k) for k in MainWindow.__mro__ if k.__module__.startswith("anvil."))
     assert "game_plugin=plugin" in quelle

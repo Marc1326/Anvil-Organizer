@@ -148,7 +148,7 @@ class _FensterDoppelklick:
 
 @pytest.fixture
 def dialog(monkeypatch):
-    import anvil.mainwindow as mw
+    import anvil._mainwindow.mod_context_menu as mw
 
     _Dialog.aufrufe = []
     _Dialog.ergebnisse = []

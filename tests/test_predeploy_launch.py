@@ -96,7 +96,7 @@ class PredeployLaunchTests(unittest.TestCase):
             lambda result: MainWindow._report_predeploy_failure(window, result)
         )
 
-        with mock.patch("anvil.mainwindow.host_popen") as popen, mock.patch(
+        with mock.patch("anvil._mainwindow.game_start.host_popen") as popen, mock.patch(
             "anvil.mainwindow.QMessageBox.warning"
         ) as warning:
             MainWindow._on_start_game(window, "/game/GRB.exe", "/game")
@@ -116,7 +116,7 @@ class PredeployLaunchTests(unittest.TestCase):
             _game_panel=panel,
         )
 
-        with mock.patch("anvil.mainwindow.host_popen") as popen:
+        with mock.patch("anvil._mainwindow.game_start.host_popen") as popen:
             MainWindow._on_custom_tool_start(
                 window,
                 "/tools/xedit.exe",
@@ -214,7 +214,7 @@ class PredeployLaunchTests(unittest.TestCase):
             )
 
             with mock.patch(
-                "anvil.mainwindow.host_popen",
+                "anvil._mainwindow.game_start.host_popen",
                 return_value=SimpleNamespace(pid=12345),
             ):
                 panel._do_launch(None, "game.exe", False)
@@ -662,7 +662,7 @@ class SandboxedProcessLookupTests(unittest.TestCase):
         window._game_panel.has_deployment = lambda: True
         _bind_unlock_helpers(window)
 
-        with mock.patch("anvil.mainwindow.QMessageBox") as box:
+        with mock.patch("anvil._mainwindow.game_start.QMessageBox") as box:
             MainWindow._on_unlock_clicked(window)
 
         self.assertEqual(purges, [], "the deployment has to stay")

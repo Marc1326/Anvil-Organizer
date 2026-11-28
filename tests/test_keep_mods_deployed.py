@@ -91,7 +91,7 @@ class RedeployTests(TestCase):
         window, panel = _window(keep=True)
         panel.silent_purge.return_value = SimpleNamespace(
             success=False, errors=["nope"])
-        with mock.patch("anvil.mainwindow.QMessageBox"):
+        with mock.patch("anvil._mainwindow.modlist.QMessageBox"):
             MainWindow._do_redeploy(window)
         panel.silent_deploy.assert_not_called()
 
@@ -109,8 +109,8 @@ class LiftOnGameSwitchTests(TestCase):
         manager = self._manager(keep=True)
         window = SimpleNamespace(instance_manager=manager)
 
-        with mock.patch("anvil.mainwindow.QTimer") as timer, \
-             mock.patch("anvil.mainwindow.QMessageBox"):
+        with mock.patch("anvil._mainwindow.game_start.QTimer") as timer, \
+             mock.patch("anvil._mainwindow.game_start.QMessageBox"):
             MainWindow._lift_keep_deployed(window, "Cyberpunk 2077")
 
         saved = manager.save_instance.call_args.args[1]
@@ -121,7 +121,7 @@ class LiftOnGameSwitchTests(TestCase):
         manager = self._manager(keep=False)
         window = SimpleNamespace(instance_manager=manager)
 
-        with mock.patch("anvil.mainwindow.QTimer") as timer:
+        with mock.patch("anvil._mainwindow.game_start.QTimer") as timer:
             MainWindow._lift_keep_deployed(window, "Cyberpunk 2077")
 
         manager.save_instance.assert_not_called()
@@ -172,14 +172,14 @@ class SettingsSwitchTests(TestCase):
 
     def test_switching_on_deploys_after_the_warning_is_accepted(self) -> None:
         window, panel = self._window(keeping=True)
-        with mock.patch("anvil.mainwindow.QMessageBox") as box:
+        with mock.patch("anvil._mainwindow.game_start.QMessageBox") as box:
             box.warning.return_value = box.StandardButton.Ok
             MainWindow._apply_keep_deployed_change(window, False)
         panel.silent_deploy.assert_called_once()
 
     def test_declining_the_warning_switches_the_flag_back_off(self) -> None:
         window, panel = self._window(keeping=True)
-        with mock.patch("anvil.mainwindow.QMessageBox") as box:
+        with mock.patch("anvil._mainwindow.game_start.QMessageBox") as box:
             box.warning.return_value = box.StandardButton.Cancel
             MainWindow._apply_keep_deployed_change(window, False)
         window.set_keeps_mods_deployed.assert_called_once_with(False)
