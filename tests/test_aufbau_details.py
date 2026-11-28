@@ -129,6 +129,28 @@ ergebnis["sortieren_an"] = fenster._sort_btn.isEnabled()
                         "sortieren_aus": True, "sortieren_an": True}
 
 
+def test_instanzwechsel_zeigt_keine_gleichnamige_mod(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_INSTANZ + """
+from PySide6.QtCore import QEventLoop, QTimer
+def warten(ms=300):
+    loop = QEventLoop()
+    QTimer.singleShot(ms, loop.quit)
+    loop.exec()
+panel = fenster._details_panel
+fenster._mod_list_view.select_mod_by_folder_name("Beta")
+warten()
+ergebnis["vorher"] = panel.current_folder()
+zweit = im.create_instance(plugin, "Zweit")
+(zweit / ".mods" / "Beta").mkdir()
+(zweit / ".profiles" / "modlist.txt").write_text("+Beta\\n", encoding="utf-8")
+im.set_current_instance("Zweit")
+fenster.switch_instance("Zweit")
+warten()
+ergebnis["nachher"] = panel.current_folder()
+""")
+    assert ergebnis == {"vorher": "Beta", "nachher": None}
+
+
 def test_profil_karten_zeigen_die_anzahl_aus_dem_profil(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_INSTANZ + """
 bar = fenster._profile_bar

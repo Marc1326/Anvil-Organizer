@@ -47,7 +47,6 @@ from anvil.widgets.panel_box import PanelBox
 from anvil.widgets.profile_cards import ProfileCards
 
 
-
 def _with_shortcut(text: str, seq: str) -> str:
     """Tooltip mit Kürzel in der Schreibweise des Systems (Strg+M)."""
     native = QKeySequence(seq).toString(QKeySequence.SequenceFormat.NativeText)
@@ -339,7 +338,10 @@ class _LayoutMixin:
         auch wenn Qt dabei die Auswahl verloren hat.
         """
         shown = self._details_panel.current_folder()
-        self._details_keep = (shown, self._current_instance_path) if shown else None
+        # Die Instanz, zu der die Mod gehört — beim Instanzwechsel ist der Pfad
+        # vor dem Neuaufbau der Liste schon umgestellt
+        self._details_keep = (
+            (shown, getattr(self, "_details_instance", None)) if shown else None)
         self._details_panel.show_mod(None)
         self._details_timer.start()
 
@@ -366,6 +368,7 @@ class _LayoutMixin:
             name = None
         if name != self._details_panel.current_folder():
             self._details_panel.show_mod(name)
+        self._details_instance = self._current_instance_path
 
     # ── Sperre und Log ───────────────────────────────────────────────
 
