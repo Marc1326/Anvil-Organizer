@@ -4,16 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import configparser
-import fnmatch
-import json
-import os
-import re
-import shutil
-import sys
-import threading
-import time
-
 from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -23,23 +13,13 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QSplitter,
     QStackedWidget,
-    QMessageBox,
-    QFileDialog,
-    QDialog,
-    QMenu,
-    QTextEdit,
-    QDialogButtonBox,
-    QLineEdit,
     QLabel,
     QPushButton,
     QFrame,
-    QInputDialog,
 )
-from PySide6.QtCore import Qt, QModelIndex, QSettings, QThread, QTimer, QSize
-from PySide6.QtGui import QActionGroup, QIcon, QKeySequence
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QIcon
 
-from anvil.core.subprocess_env import clean_subprocess_env, host_popen, host_open_url, host_open_path
-from anvil.core.ui_helpers import _center_on_parent, get_text_input
 from anvil.styles.dark_theme import (
     apply_theme, default_theme, migrate_theme_settings, style_prefs,
 )
@@ -48,81 +28,34 @@ from anvil.widgets.profile_bar import ProfileBar
 from anvil.widgets.mod_list import ModListView
 from anvil.widgets.collapsible_bar import CollapsibleSectionBar
 from anvil.widgets.filter_panel import FilterPanel
-from anvil.widgets.game_panel import GamePanel, GAME_RUNNING, PANEL_MIN_WIDTH
+from anvil.widgets.game_panel import GamePanel
 from anvil.widgets.status_bar import StatusBarWidget
-from anvil.widgets.toast import Toast
-from anvil.core.backup_io import RestoreError, create_backup_zip, restore_backup_zip
-from anvil.dialogs import ModDetailDialog
-from anvil.dialogs.quick_install_dialog import QuickInstallDialog
-from anvil.dialogs.query_overwrite_dialog import QueryOverwriteDialog, OverwriteAction
 from anvil.plugins.plugin_loader import PluginLoader
-from anvil.core.base_dir import anvil_base_paths
-from anvil.core.case_paths import CaseIndex
 from anvil.core.instance_manager import InstanceManager
-from anvil.core.instance_paths import (
-    InstancePaths,
-    StorageComponentStatus,
-    resolve_instance_paths,
-    unavailable_configured_storage,
-)
-from anvil.core.profile_name import is_valid_profile_name, safe_profile_directory
-from anvil.core.profile_settings import (
-    clear_owner, local_inis_enabled, rename_owner, save_to_owner,
-    switch_profile_settings,
-)
+from anvil.core.instance_paths import InstancePaths
 from anvil.core.icon_manager import IconManager
-from anvil.core.mod_entry import ModEntry, scan_mods_directory
-from anvil.core.mod_installer import ModInstaller, SUPPORTED_EXTENSIONS
-from anvil.core.fomod_parser import (
-    detect_fomod, detect_fomod_script, parse_fomod, parse_fomod_info,
-    collect_fomod_files, assemble_fomod_files,
-    save_fomod_choices, load_fomod_choices,
-)
-from anvil.dialogs.fomod_dialog import FomodDialog
-from anvil.core.mod_list_io import (
-    read_active_mods, write_active_mods,
-    read_global_modlist, write_global_modlist, ensure_global_modlist,
-    rename_mod_globally, remove_mod_globally,
-    merge_hidden_order, catch_all_position, separator_label,
-)
 from anvil.core.categories import CategoryManager
 from anvil.version import APP_VERSION
 from anvil.core.update_checker import UpdateChecker
 from anvil.core.notification_center import NotificationCenter
 from anvil.core.nexus_api import NexusAPI
-from anvil.core.nxm_handler import parse_nxm_url, is_collection_nxm, get_nxm_arg
-from anvil.core.desktop_shortcut import get_launch_instance_arg
-from anvil.core.conflict_scanner import ConflictScanner
 from anvil.core.modindex import ModIndex
-from anvil.core.lspk_parser import LSPKReader
-from anvil.models.mod_list_model import mod_entry_to_row, COL_COUNT
 from anvil.core.mod_groups import GroupManager
-from anvil.widgets.instance_wizard import CreateInstanceWizard
-from anvil.widgets.instance_dropdown import InstanceDropdown, TitleBarSpan
-from anvil.widgets.switch_overlay import SwitchOverlay
-from anvil.widgets.notification_panel import NotificationButton, NotificationPanel
 from anvil.widgets.log_panel import LogPanel
-from anvil.core import framework_state
 from anvil.core.translator import tr
 
 
 """ Anzeige und Deployer muessen dieselbe Frage gleich beantworten --
 sonst zeigt die Liste eine gewoehnliche Mod und der Deployer rollt sie
 trotzdem aus. Genau das war jahrelang der Fall. """
-from anvil.core.mod_deployer import matches_direct_install as _matches_direct_install
+from anvil.core.mod_deployer import matches_direct_install as _matches_direct_install  # noqa: F401
 
-from anvil._mainwindow.helpers import (
+from anvil._mainwindow.helpers import (  # noqa: F401
     _PRESET_SEP_COLOR,
-    _NUR_BEIWERK,
-    _NUR_BEIWERK_NAMEN,
-    _MAIN_HANDLE_MODERN,
     _has_installable_content,
     _path_matches,
-    _ensure_list,
-    _server_id,
     _CenteredClearLineEdit,
     _first_unavailable_storage,
-    _active_instance_paths,
 )
 from anvil._mainwindow.menus import _MenusMixin
 from anvil._mainwindow.storage import _StorageMixin

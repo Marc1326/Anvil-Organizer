@@ -55,7 +55,7 @@ class LaunchFailureMessageTests(TestCase):
         )
 
         with mock.patch("anvil._mainwindow.game_start.host_popen"), mock.patch(
-            "anvil.mainwindow.QMessageBox.warning"
+            "PySide6.QtWidgets.QMessageBox.warning"
         ) as warning:
             MainWindow._on_start_game(window, "/game/Game.exe", "/game")
 
@@ -66,7 +66,7 @@ class LaunchFailureMessageTests(TestCase):
         """None means the reason was already shown."""
         window: Any = SimpleNamespace(_last_deploy_errors=[])
 
-        with mock.patch("anvil.mainwindow.QMessageBox.warning") as warning:
+        with mock.patch("PySide6.QtWidgets.QMessageBox.warning") as warning:
             MainWindow._report_predeploy_failure(window, None)
 
         warning.assert_not_called()

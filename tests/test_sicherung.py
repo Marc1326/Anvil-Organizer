@@ -17,6 +17,7 @@ import pytest
 
 import anvil.mainwindow as mw
 import anvil._mainwindow.backup as mw_backup
+from anvil.core.instance_paths import resolve_instance_paths
 from anvil.core.mod_list_io import (
     read_active_mods, read_global_modlist, write_active_mods,
     write_global_modlist,
@@ -43,7 +44,7 @@ def instanz(tmp_path):
 
 
 def _fenster(inst):
-    paths = mw.resolve_instance_paths(inst, {})
+    paths = resolve_instance_paths(inst, {})
     return SimpleNamespace(
         _current_instance_path=inst,
         _current_profile_path=paths.profiles / "Default",
@@ -66,7 +67,7 @@ def _sichern(fenster):
 
 def _wiederherstellen(fenster, zip_path):
     dialog = mock.Mock()
-    dialog.exec.return_value = mw.QDialog.DialogCode.Accepted
+    dialog.exec.return_value = mw_backup.QDialog.DialogCode.Accepted
     dialog.selected_backup.return_value = zip_path
     with mock.patch("anvil.dialogs.backup_dialog.BackupDialog", return_value=dialog), \
             mock.patch.object(mw_backup, "_center_on_parent"), \

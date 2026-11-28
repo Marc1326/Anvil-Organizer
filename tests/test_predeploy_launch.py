@@ -97,7 +97,7 @@ class PredeployLaunchTests(unittest.TestCase):
         )
 
         with mock.patch("anvil._mainwindow.game_start.host_popen") as popen, mock.patch(
-            "anvil.mainwindow.QMessageBox.warning"
+            "PySide6.QtWidgets.QMessageBox.warning"
         ) as warning:
             MainWindow._on_start_game(window, "/game/GRB.exe", "/game")
 
@@ -182,7 +182,7 @@ class PredeployLaunchTests(unittest.TestCase):
                 lambda name, pid: started.append((name, pid))
             )
 
-            with mock.patch("anvil.mainwindow.QMessageBox.warning"):
+            with mock.patch("PySide6.QtWidgets.QMessageBox.warning"):
                 panel._do_launch(None, "game.exe", False)
 
             self.assertEqual(started, [])
@@ -245,7 +245,7 @@ class PredeployLaunchTests(unittest.TestCase):
             statusBar=lambda: status,
         )
 
-        with mock.patch("anvil.mainwindow.QMessageBox.warning") as warning:
+        with mock.patch("PySide6.QtWidgets.QMessageBox.warning") as warning:
             success = MainWindow._do_redeploy(window)
 
         self.assertIs(success, False)
@@ -413,7 +413,7 @@ class PredeployLaunchTests(unittest.TestCase):
             statusBar=lambda: _StatusBar(),
         )
 
-        with mock.patch("anvil.mainwindow.QMessageBox.warning") as warning:
+        with mock.patch("PySide6.QtWidgets.QMessageBox.warning") as warning:
             self.assertIs(MainWindow._do_redeploy(window), True)
         self.assertEqual(calls, [])
         warning.assert_not_called()
@@ -702,7 +702,7 @@ class SandboxedProcessLookupTests(unittest.TestCase):
             keeps_mods_deployed=lambda: False,
         )
 
-        with mock.patch("anvil.mainwindow.QMessageBox.warning") as warning:
+        with mock.patch("PySide6.QtWidgets.QMessageBox.warning") as warning:
             success = MainWindow._predeploy_for_launch(window, "game_start")
 
         self.assertIsNone(success, "None = Grund wurde bereits gemeldet")
@@ -989,7 +989,7 @@ class SandboxedProcessLookupTests(unittest.TestCase):
             keeps_mods_deployed=lambda: False,
         )
 
-        with mock.patch("anvil.mainwindow.QMessageBox.warning"):
+        with mock.patch("PySide6.QtWidgets.QMessageBox.warning"):
             result = MainWindow._predeploy_for_launch(window, "game_start")
 
         self.assertIsNone(result)
@@ -1080,7 +1080,7 @@ class SandboxedProcessLookupTests(unittest.TestCase):
             _game_panel=SimpleNamespace(is_game_running=lambda: True),
         )
 
-        with mock.patch("anvil.mainwindow.QMessageBox.warning") as warning:
+        with mock.patch("PySide6.QtWidgets.QMessageBox.warning") as warning:
             refused = MainWindow._refuse_while_game_runs(window, "Title")
 
         self.assertTrue(refused)
