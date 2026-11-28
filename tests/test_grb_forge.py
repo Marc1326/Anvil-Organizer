@@ -498,7 +498,7 @@ class ForgeArchiveTests(unittest.TestCase):
                 return real_fstat(descriptor)
 
             with mock.patch(
-                "anvil.core.grb_forge._open_or_create_directory_nofollow",
+                "anvil.core._grb_forge.append._open_or_create_directory_nofollow",
                 side_effect=record_parent,
             ), mock.patch("os.fstat", side_effect=interrupt_parent_fstat):
                 with self.assertRaises(KeyboardInterrupt):
@@ -526,7 +526,7 @@ class ForgeArchiveTests(unittest.TestCase):
             addition_path.write_bytes(addition)
 
             with mock.patch(
-                "anvil.core.grb_forge._publish_unnamed_file",
+                "anvil.core._grb_forge.append._publish_unnamed_file",
                 side_effect=KeyboardInterrupt("injected before linkat"),
             ):
                 with self.assertRaises(KeyboardInterrupt):
@@ -559,7 +559,7 @@ class ForgeArchiveTests(unittest.TestCase):
                 raise KeyboardInterrupt("injected after linkat")
 
             with mock.patch(
-                "anvil.core.grb_forge._publish_unnamed_file",
+                "anvil.core._grb_forge.append._publish_unnamed_file",
                 side_effect=publish_then_interrupt,
             ):
                 with self.assertRaises(ForgePublishedError) as caught:
@@ -609,7 +609,7 @@ class ForgeArchiveTests(unittest.TestCase):
 
             try:
                 with mock.patch(
-                    "anvil.core.grb_forge._publish_unnamed_file",
+                    "anvil.core._grb_forge.append._publish_unnamed_file",
                     side_effect=publish_then_arm_trace,
                 ):
                     with self.assertRaises(ForgePublishedError) as caught:
@@ -655,10 +655,10 @@ class ForgeArchiveTests(unittest.TestCase):
                 return real_fstat(descriptor)
 
             with mock.patch(
-                "anvil.core.grb_forge._publish_unnamed_file",
+                "anvil.core._grb_forge.append._publish_unnamed_file",
                 side_effect=publish_then_fail,
             ), mock.patch("os.fstat", side_effect=fail_staging_fstat), mock.patch(
-                "anvil.core.grb_forge._dir_entry_has_inode",
+                "anvil.core._grb_forge.append._dir_entry_has_inode",
                 side_effect=KeyboardInterrupt("injected directory probe interruption"),
             ):
                 with self.assertRaises(ForgePublishedError) as caught:
@@ -700,7 +700,7 @@ class ForgeArchiveTests(unittest.TestCase):
                 parent.mkdir()
 
             with mock.patch(
-                "anvil.core.grb_forge._publish_unnamed_file",
+                "anvil.core._grb_forge.append._publish_unnamed_file",
                 side_effect=publish_then_rename,
             ):
                 with self.assertRaises(ForgePublishedError) as caught:
