@@ -106,10 +106,6 @@ class _GeneralTabMixin:
         self._cb_confirm_instance.setChecked(
             settings.value("Interface/confirm_instance_change", True, type=bool))
         misc_layout.addWidget(self._setting_row(self._cb_confirm_instance))
-        self._cb_alt_menubar = QCheckBox(tr("settings.alt_shows_menubar"))
-        self._cb_alt_menubar.setChecked(
-            settings.value("Interface/show_menubar_on_alt", True, type=bool))
-        misc_layout.addWidget(self._setting_row(self._cb_alt_menubar))
         self._cb_shortcut_launch_game = QCheckBox(tr("settings.shortcut_launch_game"))
         self._cb_shortcut_launch_game.setChecked(
             settings.value("Interface/shortcut_launch_game", True, type=bool))

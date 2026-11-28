@@ -1,12 +1,11 @@
-"""Profil-Leiste: Profil direkt in der Leiste anlegen und umbenennen."""
+"""Profil-Karten: Profil direkt in der Liste anlegen und umbenennen."""
 
 from PySide6.QtWidgets import QPushButton, QLineEdit
-from PySide6.QtCore import QTimer, QPoint
+from PySide6.QtCore import QPoint, QTimer
 
 from anvil.core.translator import tr
 from anvil.core.profile_name import is_valid_profile_name
-from anvil.widgets._profile_bar.styles import _inline_input_style, INLINE_INPUT_WIDTH
-from anvil.widgets._profile_bar.widgets import _FocusOutLineEdit
+from anvil.widgets._profile_cards.widgets import _FocusOutLineEdit
 
 
 class _InlineEditMixin:
@@ -16,19 +15,16 @@ class _InlineEditMixin:
             return  # Already open
 
         self._inline_confirmed = False
-        self._scroll_before_input = self._scroll_area.horizontalScrollBar().value()
+        self._scroll_before_input = self._scroll_area.verticalScrollBar().value()
 
         edit = _FocusOutLineEdit()
         edit.setObjectName("profileInlineInput")
         edit.setPlaceholderText(tr("placeholder.profile_name"))
-        edit.setFixedWidth(INLINE_INPUT_WIDTH)
-        edit.setStyleSheet(_inline_input_style())
 
-        # Vor dem "+" einfügen
+        # Unter der letzten Karte einfügen
         insert_index = self._tabs_layout.indexOf(self._btn_add)
         self._tabs_layout.insertWidget(insert_index, edit)
-        edit.show()  # unsichtbar zählt es im sizeHint nicht mit
-        self._update_container_width()
+        edit.show()
 
         edit.setFocus()
         edit.returnPressed.connect(lambda: self._finish_inline_create(edit))
@@ -40,23 +36,20 @@ class _InlineEditMixin:
         QTimer.singleShot(0, self, lambda: self._reveal_input(edit))
 
     def _reveal_input(self, edit: QLineEdit) -> None:
-        """Leiste schieben, bis das ganze Eingabefeld sichtbar ist.
+        """Liste schieben, bis das ganze Eingabefeld sichtbar ist.
 
         ensureWidgetVisible nimmt bei einem QLineEdit nur das Cursor-Rechteck.
         """
         if edit is not self._inline_input and edit is not self._rename_input:
             return  # zwischenzeitlich abgebrochen oder bestätigt
-
-        scrollbar = self._scroll_area.horizontalScrollBar()
-        visible = self._scroll_area.viewport().width()
-        left = edit.mapTo(self._tabs_widget, QPoint(0, 0)).x()
-        right = left + edit.width()
-
-        # Passt das Feld nicht ins Sichtfenster, zählt die linke Kante.
-        if edit.width() > visible or left < scrollbar.value():
-            scrollbar.setValue(max(scrollbar.minimum(), left))
-        elif right > scrollbar.value() + visible:
-            scrollbar.setValue(min(scrollbar.maximum(), right - visible))
+        scrollbar = self._scroll_area.verticalScrollBar()
+        visible = self._scroll_area.viewport().height()
+        top = edit.mapTo(self._tabs_widget, QPoint(0, 0)).y()
+        bottom = top + edit.height()
+        if edit.height() > visible or top < scrollbar.value():
+            scrollbar.setValue(max(scrollbar.minimum(), top))
+        elif bottom > scrollbar.value() + visible:
+            scrollbar.setValue(min(scrollbar.maximum(), bottom - visible))
 
     def _finish_inline_create(self, edit: QLineEdit):
         """Handle Enter press - create the profile."""
@@ -76,13 +69,10 @@ class _InlineEditMixin:
 
         self._inline_confirmed = True
 
-        # Remove input
         edit.setParent(None)
         edit.deleteLater()
         self._inline_input = None
-        self._update_container_width()
 
-        # Add new profile tab
         current_profiles.append(name)
         self.set_profiles(current_profiles, active=name)
         self.profile_create_confirmed.emit(name)
@@ -98,12 +88,11 @@ class _InlineEditMixin:
         edit.setParent(None)
         edit.deleteLater()
         self._inline_input = None
-        self._update_container_width()
         self._restore_scroll()
 
     def _restore_scroll(self) -> None:
         """Ansicht dorthin zurueckstellen, wo sie vor dem Feld stand."""
-        self._scroll_area.horizontalScrollBar().setValue(self._scroll_before_input)
+        self._scroll_area.verticalScrollBar().setValue(self._scroll_before_input)
 
     def _start_inline_rename(self, tab: QPushButton):
         """Show inline input for renaming a profile."""
@@ -119,21 +108,15 @@ class _InlineEditMixin:
         self._rename_confirmed = False
         old_name = tab.text()
 
-        # Hide the tab
         tab_index = self._tabs_layout.indexOf(tab)
         tab.hide()
 
-        # Create input
         edit = _FocusOutLineEdit()
         edit.setObjectName("profileInlineInput")
         edit.setText(old_name)
-        edit.setFixedWidth(max(INLINE_INPUT_WIDTH, tab.width()))
-        edit.setStyleSheet(_inline_input_style())
 
-        # Insert at the tab's position
         self._tabs_layout.insertWidget(tab_index, edit)
-        edit.show()  # unsichtbar zählt es im sizeHint nicht mit
-        self._update_container_width()
+        edit.show()
 
         edit.setFocus()
         edit.selectAll()
@@ -148,12 +131,10 @@ class _InlineEditMixin:
         """Handle Enter press - rename the profile."""
         new_name = edit.text().strip()
 
-        # If empty or same name, cancel
         if not is_valid_profile_name(new_name) or new_name == old_name:
             self._cancel_inline_rename(edit, tab)
             return
 
-        # Check if name already exists
         existing = [t.text() for t in self._tabs if t != tab]
         if new_name in existing:
             self._cancel_inline_rename(edit, tab)
@@ -161,24 +142,19 @@ class _InlineEditMixin:
 
         self._rename_confirmed = True
 
-        # Remove input
         edit.setParent(None)
         edit.deleteLater()
         self._rename_input = None
         self._rename_tab = None
 
-        # Update tab
         tab.setText(new_name)
         tab.show()
 
-        # Update active profile if needed
         if self._active_profile == old_name:
             self._active_profile = new_name
 
-        self._update_container_width()
-        self._scroll_to_tab(tab)  # langer Name: der Tab ist breiter als das Feld
-
-        # Emit signal
+        self._scroll_to_tab(tab)
+        self._update_action_buttons()
         self.profile_renamed.emit(old_name, new_name)
 
     def _cancel_inline_rename(self, edit: QLineEdit, tab: QPushButton):
@@ -194,4 +170,3 @@ class _InlineEditMixin:
         tab.show()
         self._rename_input = None
         self._rename_tab = None
-        self._update_container_width()

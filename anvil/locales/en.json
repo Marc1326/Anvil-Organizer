@@ -13,12 +13,7 @@
     "edit_plugin": "Edit Game Plugin...",
     "quit": "Quit",
     "reload": "Reload",
-    "menubar": "Menu Bar",
-    "toolbar": "Toolbar",
     "statusbar": "Status Bar",
-    "small_icons": "Small Icons",
-    "medium_icons": "Medium Icons",
-    "large_icons": "Large Icons",
     "icons_only": "Icons Only",
     "text_only": "Text Only",
     "icons_and_text": "Icons and Text",
@@ -32,7 +27,8 @@
     "check_updates": "Check for Updates",
     "about_anvil": "About Anvil Organizer",
     "about_qt": "About Qt",
-    "reshade_wizard": "ReShade Wizard..."
+    "reshade_wizard": "ReShade Wizard...",
+    "main_menu": "Main menu"
   },
   "reshade": {
     "title": "ReShade Wizard",
@@ -139,7 +135,6 @@
     "plugin_sort": "Sort Plugins (Anvil)",
     "instances": "Instances",
     "folders": "Folders",
-    "profiles": "Profiles",
     "backup_menu": "Backup",
     "plugins": "Plugins",
     "refresh": "Refresh"
@@ -464,8 +459,7 @@
     "profile_deleted": "Profile '{name}' deleted",
     "delete_error": "Error deleting: {error}",
     "game_path_missing": "Game path not found — please update it in settings.",
-    "storage_path_unavailable": "Storage location unavailable: {path}",
-    "profiles_hint": "Profiles are managed in the profile bar above the mod list."
+    "storage_path_unavailable": "Storage location unavailable: {path}"
   },
   "error": {
     "install_failed_title": "Installation Failed",
@@ -587,7 +581,8 @@
     "prop_conflict_lose": "Conflicts (Loser)",
     "nexus_categories": "Nexus Categories",
     "nexus_load": "Load",
-    "edit_categories": "Edit"
+    "edit_categories": "Edit",
+    "strip_toggle": "Show/hide the filter panel (Ctrl+F)"
   },
   "category": {
     "animations": "Animations",
@@ -625,7 +620,6 @@
     "misc": "Miscellaneous",
     "center_dialogs": "Always center dialogs",
     "confirm_instance_change": "Show confirmation when changing instance",
-    "alt_shows_menubar": "Show menu bar when pressing ALT",
     "reset_dialog_options": "Reset Dialog Options",
     "dialog_reset_done": "All dialog options have been reset.",
     "tab_general": "General",
@@ -1156,7 +1150,14 @@
     "deploy_hint": "The mod is deployed automatically after installation."
   },
   "profile": {
-    "bar_label": "Profile"
+    "cards_title": "Profiles",
+    "active_badge": "ACTIVE",
+    "mods_on": "{count} mods on",
+    "no_mods_on": "no mods on",
+    "new": "New",
+    "rename": "Rename",
+    "delete": "Delete",
+    "delete_confirm": "Really delete the profile \"{name}\"?\nIts profile folder will be removed."
   },
   "storage": {
     "title": "Move storage locations",
@@ -1294,5 +1295,18 @@
     "polkit_already": "Already set up -- mounting runs without a password.",
     "polkit_done": "Set up. Mounting now runs without a password.",
     "polkit_failed": "Setup failed: {detail}"
+  },
+  "mods_box": {
+    "title": "Mods",
+    "nexus": "Nexus",
+    "sort": "Sort",
+    "filter": "Filter"
+  },
+  "mod_details": {
+    "title": "Mod details",
+    "none": "Click a mod to see its details.",
+    "tab_overview": "Overview",
+    "tab_files": "Files",
+    "nexus_id": "Nexus {id}"
   }
 }

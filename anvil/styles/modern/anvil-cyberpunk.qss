@@ -177,8 +177,8 @@ QScrollBar::handle {
   color: {{accent_text}};
   border: 0;
   font-family: monospace;
-  font-size: 20px;
-  letter-spacing: 4px; }
+  font-size: 16px;
+  letter-spacing: 2px; }
   #startButton:hover {
     background: {{accent_hover}};
     color: {{accent_text}}; }

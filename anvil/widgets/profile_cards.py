@@ -1,0 +1,289 @@
+"""Profile als Karten in der linken Spalte.
+
+Klick wählt (verzögert, damit ein Doppelklick umbenennen kann),
+Doppelklick benennt um, Rechtsklick löscht, Ziehen sortiert.
+Darunter: Neu · Umbenennen · Löschen.
+"""
+
+from __future__ import annotations
+
+from typing import Callable
+
+from PySide6.QtCore import QPoint, Qt, QTimer, Signal
+from PySide6.QtGui import QKeyEvent
+from PySide6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QHBoxLayout,
+    QLineEdit,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
+
+from anvil.core.translator import tr
+from anvil.widgets._profile_cards.drag import _DragMixin
+from anvil.widgets._profile_cards.inline_edit import _InlineEditMixin
+from anvil.widgets._profile_cards.widgets import ProfileCard
+
+
+class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
+    profile_changed = Signal(str)
+    profile_create_confirmed = Signal(str)
+    profile_create_rejected = Signal(str, str)  # Übersetzungsschlüssel, Name
+    profile_renamed = Signal(str, str)  # (old_name, new_name)
+    profile_delete_requested = Signal(str)
+    profiles_reordered = Signal(list)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("profileCards")
+
+        self._tabs: list[ProfileCard] = []
+        self._active_profile: str = ""
+        self._count_provider: Callable[[str], int | None] | None = None
+        self._live_count: int | None = None
+        self._suppress_click = False
+        self._inline_input: QLineEdit | None = None
+        self._scroll_before_input = 0
+        self._inline_confirmed = False
+        self._rename_input: QLineEdit | None = None
+        self._rename_tab: ProfileCard | None = None
+        self._rename_confirmed = False
+
+        self._pending_click_profile: str | None = None
+        self._click_timer = QTimer(self)
+        self._click_timer.setSingleShot(True)
+        self._click_timer.setInterval(200)  # ms to wait for double-click
+        self._click_timer.timeout.connect(self._on_click_timer_timeout)
+
+        self._drag_active = False
+        self._drag_tab: ProfileCard | None = None
+        self._drag_start_pos: QPoint | None = None
+        self._drag_timer = QTimer(self)
+        self._drag_timer.setSingleShot(True)
+        self._drag_timer.setInterval(200)
+        self._drag_timer.timeout.connect(self._on_drag_timer_timeout)
+        self._drag_ready = False
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+
+        self._scroll_area = QScrollArea()
+        self._scroll_area.setObjectName("profileCardsScroll")
+        self._scroll_area.setWidgetResizable(True)
+        self._scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._tabs_widget = QWidget()
+        self._tabs_widget.setObjectName("profileCardsInner")
+        self._tabs_layout = QVBoxLayout(self._tabs_widget)
+        self._tabs_layout.setContentsMargins(0, 0, 0, 0)
+        self._tabs_layout.setSpacing(6)
+        # Unsichtbarer Anker: neue Eingabefelder kommen direkt davor
+        self._btn_add = QWidget()
+        self._btn_add.setFixedHeight(0)
+        self._tabs_layout.addWidget(self._btn_add)
+        self._tabs_layout.addStretch()
+        self._scroll_area.setWidget(self._tabs_widget)
+        layout.addWidget(self._scroll_area, 1)
+
+        actions = QHBoxLayout()
+        actions.setContentsMargins(0, 0, 0, 0)
+        actions.setSpacing(4)
+        self._new_btn = self._action_button("+ " + tr("profile.new"))
+        self._new_btn.setToolTip(tr("tooltip.new_profile"))
+        self._new_btn.clicked.connect(lambda checked=False: self._start_inline_create())
+        self._rename_btn = self._action_button(tr("profile.rename"))
+        self._rename_btn.clicked.connect(lambda checked=False: self._rename_active())
+        self._delete_btn = self._action_button(tr("profile.delete"))
+        self._delete_btn.clicked.connect(lambda checked=False: self._delete_active())
+        for btn in (self._new_btn, self._rename_btn, self._delete_btn):
+            actions.addWidget(btn)
+        actions.addStretch(1)
+        layout.addLayout(actions)
+        self._update_action_buttons()
+
+        # Klick irgendwo schließt ein offenes Eingabefeld
+        QApplication.instance().installEventFilter(self)
+
+    @staticmethod
+    def _action_button(text: str) -> QPushButton:
+        btn = QPushButton(text)
+        btn.setObjectName("profileActionLink")
+        btn.setFlat(True)
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        return btn
+
+    # ── Daten ─────────────────────────────────────────────────────
+
+    def set_count_provider(self, provider: Callable[[str], int | None] | None) -> None:
+        """Liefert zu einem Profilnamen, wie viele Mods dort an sind."""
+        self._count_provider = provider
+        self._refresh_counts()
+
+    def set_profiles(self, profiles: list[str], active: str = ""):
+        """Set available profiles and optionally select one."""
+        # Ein offenes Feld ohne Platz im Layout legte früher „Neu“ lahm
+        for field in (self._inline_input, self._rename_input):
+            if field is not None:
+                field.setParent(None)
+                field.deleteLater()
+        self._inline_input = None
+        self._rename_input = None
+        self._rename_tab = None
+
+        for tab in self._tabs:
+            tab.setParent(None)
+            tab.deleteLater()
+        self._tabs.clear()
+
+        for profile in profiles:
+            card = ProfileCard(profile)
+            card.clicked.connect(lambda c=card: self._on_tab_clicked(c.text()))
+            card.double_clicked.connect(lambda c=card: self._start_inline_rename(c))
+            card.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            card.customContextMenuRequested.connect(
+                lambda pos, c=card: self._show_tab_context_menu(c, pos))
+            card.installEventFilter(self)
+            self._tabs.append(card)
+        self._relayout_cards()
+
+        if active and active in profiles:
+            self._select_profile(active)
+        elif profiles:
+            self._select_profile(profiles[0])
+        else:
+            self._active_profile = ""
+            self._update_action_buttons()
+        self._live_count = None
+        self._refresh_counts()
+
+    def _relayout_cards(self) -> None:
+        while self._tabs_layout.count():
+            self._tabs_layout.takeAt(0)
+        for card in self._tabs:
+            self._tabs_layout.addWidget(card)
+        self._tabs_layout.addWidget(self._btn_add)
+        self._tabs_layout.addStretch()
+
+    def _refresh_counts(self) -> None:
+        for card in self._tabs:
+            if card.text() == self._active_profile and self._live_count is not None:
+                card.set_count(self._live_count)
+            elif self._count_provider is not None:
+                card.set_count(self._count_provider(card.text()))
+            else:
+                card.set_count(None)
+
+    def update_active_count(self, active: int, total: int | None = None) -> None:
+        """Anzahl der eingeschalteten Mods des aktiven Profils (live)."""
+        self._live_count = active
+        for card in self._tabs:
+            if card.text() == self._active_profile:
+                card.set_count(active)
+
+    def current_profile(self) -> str:
+        return self._active_profile
+
+    # ── Auswahl ───────────────────────────────────────────────────
+
+    def _on_tab_clicked(self, profile_name: str):
+        if self._suppress_click:
+            # Das Loslassen nach dem Ziehen ist kein Klick
+            self._suppress_click = False
+            return
+        if profile_name != self._active_profile:
+            # Verzögert — ein Doppelklick soll umbenennen, nicht wechseln
+            self._pending_click_profile = profile_name
+            self._click_timer.start()
+
+    def _on_click_timer_timeout(self):
+        if self._pending_click_profile:
+            profile_name = self._pending_click_profile
+            self._pending_click_profile = None
+            self._live_count = None
+            self._select_profile(profile_name)
+            self._refresh_counts()
+            self.profile_changed.emit(profile_name)
+
+    def _select_profile(self, profile_name: str, animate: bool = False):
+        self._active_profile = profile_name
+        for card in self._tabs:
+            card.set_active(card.text() == profile_name)
+            if card.text() == profile_name:
+                self._scroll_to_tab(card)
+        self._update_action_buttons()
+
+    def _scroll_to_tab(self, tab: ProfileCard):
+        if self._inline_input is not None or self._rename_input is not None:
+            return  # ein offenes Feld gehört ins Bild, nicht die Karte
+        self._scroll_area.ensureWidgetVisible(tab, 0, 6)
+
+    def _is_own_scroll_target(self, obj) -> bool:
+        """Nur die eigenen Karten und ihre Fläche — der Filter läuft app-weit."""
+        return (obj is self._tabs_widget or obj is self._scroll_area
+                or obj is self._scroll_area.viewport() or obj in self._tabs)
+
+    def _handle_scroll_key(self, event: QKeyEvent) -> bool:
+        """Pos1/Ende springen an den Anfang bzw. das Ende der Liste."""
+        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        if modifiers != Qt.KeyboardModifier.NoModifier:
+            return False
+        if self._inline_input is not None or self._rename_input is not None:
+            return False
+        scrollbar = self._scroll_area.verticalScrollBar()
+        if event.key() == Qt.Key.Key_Home:
+            scrollbar.setValue(scrollbar.minimum())
+        elif event.key() == Qt.Key.Key_End:
+            scrollbar.setValue(scrollbar.maximum())
+        else:
+            return False
+        event.accept()
+        return True
+
+    def _active_card(self) -> ProfileCard | None:
+        return next((c for c in self._tabs if c.text() == self._active_profile), None)
+
+    def _can_delete(self, name: str) -> bool:
+        return name != "Default" and len(self._tabs) > 1
+
+    def _update_action_buttons(self) -> None:
+        name = self._active_profile
+        self._rename_btn.setEnabled(bool(name) and name != "Default")
+        self._delete_btn.setEnabled(bool(name) and self._can_delete(name))
+
+    # ── Umbenennen / Löschen ──────────────────────────────────────
+
+    def _rename_active(self) -> None:
+        card = self._active_card()
+        if card is not None:
+            self._start_inline_rename(card)
+
+    def _delete_active(self) -> None:
+        name = self._active_profile
+        if not self._can_delete(name):
+            return
+        # Der Knopf liegt offen da — ein Fehlklick darf kein Profil kosten
+        answer = QMessageBox.question(
+            self, tr("profile.delete"), tr("profile.delete_confirm", name=name))
+        if answer == QMessageBox.StandardButton.Yes:
+            self.profile_delete_requested.emit(name)
+
+    def _show_tab_context_menu(self, tab: ProfileCard, pos):
+        if not self._can_delete(tab.text()):
+            return
+        menu = QMenu(self)
+        delete_action = menu.addAction(tr("context.delete_profile"))
+        action = menu.exec(tab.mapToGlobal(pos))
+        if action == delete_action:
+            self.profile_delete_requested.emit(tab.text())
+
+    def apply_theme_metrics(self) -> None:
+        """Optik kommt vollständig aus dem QSS — nur neu polieren."""
+        for card in self._tabs:
+            card.style().unpolish(card)
+            card.style().polish(card)

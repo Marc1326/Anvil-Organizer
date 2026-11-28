@@ -67,9 +67,9 @@ def test_rejected_names_are_the_ones_the_bar_reports() -> None:
 
 def test_profile_bar_emits_a_rejection_signal() -> None:
     """The bar must expose the signal MainWindow connects to."""
-    from anvil.widgets.profile_bar import ProfileBar
+    from anvil.widgets.profile_cards import ProfileCards
 
-    assert hasattr(ProfileBar, "profile_create_rejected")
+    assert hasattr(ProfileCards, "profile_create_rejected")
 
 
 def test_the_rejection_carries_the_name_the_message_needs() -> None:
@@ -77,10 +77,10 @@ def test_the_rejection_carries_the_name_the_message_needs() -> None:
     from PySide6.QtWidgets import QApplication
 
     from anvil.core.translator import tr
-    from anvil.widgets.profile_bar import ProfileBar
+    from anvil.widgets.profile_cards import ProfileCards
 
     QApplication.instance() or QApplication([])
-    bar = ProfileBar()
+    bar = ProfileCards()
     bar.set_profiles(["Default", "Vanilla"], active="Default")
     seen = []
     bar.profile_create_rejected.connect(lambda key, name: seen.append((key, name)))

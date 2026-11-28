@@ -1,4 +1,4 @@
-"""Instanz-Dropdown in der Menüleiste.
+"""Instanz-Auswahl in der Werkzeugleiste.
 
 Zeigt die aktive Instanz (Cover-Chip, Name, Store · Profil) und öffnet
 per Klick eine Liste aller Instanzen. Die Auswahl ruft ausschließlich
@@ -9,7 +9,7 @@ bleibt unangetastet.
 import json
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, Qt, QPoint, QTimer, Signal
+from PySide6.QtCore import Qt, QPoint, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
@@ -244,58 +244,6 @@ class _InstancePopup(QFrame):
     def _on_manager_clicked(self, checked: bool = False) -> None:
         self.close()
         self._dropdown.manager_requested.emit()
-
-
-class TitleBarSpan(QWidget):
-    """Titelzeilen-Aufsatz: legt sich rechts der Menütexte über die
-    Menüleiste (freies Kind, kein Corner-Widget — das kämpft mit dem
-    QMenuBar-Layout und bricht die Leiste zweizeilig um).
-
-    Layout wie im Handoff: Instanz-Dropdown mittig im freien Bereich,
-    Benachrichtigungen-Button rechts.
-    """
-
-    def __init__(self, menubar, dropdown: QWidget, notif_btn: QWidget,
-                 theme_btn: QWidget | None = None):
-        super().__init__(menubar)
-        self._menubar = menubar
-        lay = QHBoxLayout(self)
-        lay.setContentsMargins(8, 2, 10, 2)
-        lay.setSpacing(8)
-        lay.addStretch(1)
-        lay.addWidget(dropdown)
-        lay.addStretch(1)
-        if theme_btn is not None:
-            lay.addWidget(theme_btn)
-        lay.addWidget(notif_btn)
-        menubar.installEventFilter(self)
-        self.apply_theme_metrics()
-
-    def apply_theme_metrics(self) -> None:
-        self.setVisible(True)
-        self._sync_geometry()
-
-    def eventFilter(self, obj, event):  # noqa: N802
-        if obj is self._menubar and event.type() in (
-                QEvent.Type.Resize, QEvent.Type.Show):
-            self._sync_geometry()
-        return super().eventFilter(obj, event)
-
-    def _sync_geometry(self) -> None:
-        """Füllt den Bereich rechts der Menütexte über die volle Höhe."""
-        mb = self._menubar
-        right = 0
-        for a in mb.actions():
-            r = mb.actionGeometry(a).right()
-            if r > right:
-                right = r
-        if right <= 0:
-            # Menü-Actions noch nicht gelayoutet — gleich nochmal versuchen
-            QTimer.singleShot(0, self._sync_geometry)
-            return
-        self.setGeometry(right + 4, 0,
-                         max(0, mb.width() - right - 4), mb.height())
-        self.raise_()
 
 
 class InstanceDropdown(QWidget):

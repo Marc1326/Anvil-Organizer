@@ -28,7 +28,7 @@ from anvil.dialogs._mod_detail_dialog.presets import _build_presets_tab, mod_has
 from anvil.dialogs._mod_detail_dialog.textfiles import _build_textfiles_tab
 from anvil.widgets.panel_box import PanelBox
 
-DETAILS_MIN_WIDTH = 300
+DETAILS_MIN_WIDTH = 260
 
 # Schlüssel, Reitertitel, Baustein. args = Daten der Mod (siehe show_mod)
 _TABS: tuple[tuple[str, str, Callable[[dict], QWidget]], ...] = (

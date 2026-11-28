@@ -24,7 +24,7 @@ from anvil.plugins.games.game_fallout4 import Fallout4Game
 from anvil.plugins.games.game_skyrimse import SkyrimSEGame
 from anvil.plugins.games.game_starfield import StarfieldGame
 from anvil.widgets.game_panel import GamePanel, _PluginOrderTree
-from anvil.widgets.profile_bar import ProfileBar
+from anvil.widgets.profile_cards import ProfileCards
 from anvil.mainwindow import MainWindow
 
 
@@ -1222,14 +1222,14 @@ def test_active_profile_rename_updates_game_panel_and_instance_metadata(
         _current_profile_path = old_path
         instance_manager = FakeInstanceManager()
         _game_panel = FakeGamePanel()
-        _profile_bar: ProfileBar
+        _profile_bar: ProfileCards
 
         def _profile_settings_files(self):
             return []
 
     monkeypatch.setattr("anvil._mainwindow.profiles.Toast", lambda *_args, **_kwargs: None)
     window = FakeWindow()
-    bar = ProfileBar()
+    bar = ProfileCards()
     bar.set_profiles(["Default", "Old"], active="Old")
     window._profile_bar = bar
     bar.profile_renamed.connect(
@@ -1294,7 +1294,7 @@ def test_large_cycle_is_reported_without_recursion_error(tmp_path: Path) -> None
 
 def test_profile_bar_rejects_path_traversal_before_rename_signal() -> None:
     app = QApplication.instance() or QApplication([])
-    bar = ProfileBar()
+    bar = ProfileCards()
     bar.set_profiles(["Default", "Old"], active="Old")
     tab = next(tab for tab in bar._tabs if tab.text() == "Old")
     edit = QLineEdit()
@@ -1444,7 +1444,7 @@ def test_profile_rename_collision_rolls_back_ui_and_metadata(
         def set_instance_path(self, path, profile_name="Default"):
             self.called_with = (path, profile_name)
 
-    bar = ProfileBar()
+    bar = ProfileCards()
     bar.set_profiles(["Default", "New"], active="New")
     bar._active_profile = "New"
 

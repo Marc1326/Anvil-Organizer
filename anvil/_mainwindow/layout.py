@@ -1,0 +1,374 @@
+"""Hauptfenster: Aufbau der Kästen (Entwurf A).
+
+    ┌ Downloads · Spielstände · Daten · Plugins ┐┌ Frameworks ┐
+    ├ Profile ┐┌Filter┐┌ Mods ────────────────────┐┌ Mod-Details ┐
+    │ Einst.  ││      ││                          ││             │
+    │ STARTEN ││      ││ Presets                  ││             │
+    └─────────┘└──────┘└──────────────────────────┘└─────────────┘
+    Log
+
+Das GamePanel bleibt das Steuerobjekt für Spiel, Downloads und Start;
+seine Reiter und der Start-Knopf ziehen nur in die neuen Kästen um.
+"""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QPoint, Qt, QTimer
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QPushButton,
+    QSplitter,
+    QStackedWidget,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from anvil._mainwindow.helpers import _CenteredClearLineEdit
+from anvil.core.translator import tr
+from anvil.widgets.collapsible_bar import CollapsibleSectionBar
+from anvil.widgets.filter_panel import FilterPanel
+from anvil.widgets.filter_strip import FilterStrip
+from anvil.widgets.game_panel import GamePanel
+from anvil.widgets.log_panel import LogPanel
+from anvil.widgets.mod_details_panel import ModDetailsPanel
+from anvil.widgets.mod_list import ModListView
+from anvil.widgets.panel_box import PanelBox
+from anvil.widgets.profile_cards import ProfileCards
+
+# Abstand zwischen den Kästen = Breite der Splitter-Griffe
+LAYOUT_GAP = 6
+PROFILE_MIN_WIDTH = 200
+TOP_DEFAULT_HEIGHT = 200
+
+
+class _LayoutMixin:
+    def _build_layout(self) -> None:
+        central = QWidget()
+        central.setObjectName("layoutRoot")
+        self.setCentralWidget(central)
+        main_layout = QVBoxLayout(central)
+        main_layout.setContentsMargins(LAYOUT_GAP, LAYOUT_GAP, LAYOUT_GAP, 0)
+        main_layout.setSpacing(0)
+
+        # Steuerobjekt bleibt unsichtbar im Fenster: Dialoge finden darüber
+        # das Hauptfenster, die Teile wandern in die Kästen
+        self._game_panel = GamePanel(central)
+        self._game_panel.hide()
+
+        self._build_profiles_box()
+        mods_box = self._build_mods_box()
+        self._build_filter()
+        self._filter_splitter = QSplitter(Qt.Orientation.Horizontal)
+        self._filter_splitter.addWidget(self._filter_panel)
+        self._filter_splitter.addWidget(mods_box)
+        self._filter_splitter.setStretchFactor(0, 0)
+        self._filter_splitter.setStretchFactor(1, 1)
+        self._filter_splitter.setSizes([220, 560])
+        self._filter_splitter.setChildrenCollapsible(False)
+        self._filter_panel.set_splitter(self._filter_splitter)
+
+        mid = QWidget()
+        mid_layout = QHBoxLayout(mid)
+        mid_layout.setContentsMargins(0, 0, 0, 0)
+        mid_layout.setSpacing(LAYOUT_GAP)
+        mid_layout.addWidget(self._filter_strip)
+        mid_layout.addWidget(self._filter_splitter, 1)
+
+        self._details_panel = ModDetailsPanel()
+
+        self._splitter = QSplitter(Qt.Orientation.Horizontal)
+        self._splitter.setObjectName("mainSplitter")
+        self._splitter.addWidget(self._profile_box)
+        self._splitter.addWidget(mid)
+        self._splitter.addWidget(self._details_panel)
+        self._splitter.setSizes([260, 760, 360])
+
+        self._build_top_boxes()
+
+        self._v_splitter = QSplitter(Qt.Orientation.Vertical)
+        self._v_splitter.setObjectName("layoutVSplitter")
+        self._v_splitter.addWidget(self._top_splitter)
+        self._v_splitter.addWidget(self._splitter)
+        self._v_splitter.setSizes([TOP_DEFAULT_HEIGHT, 600])
+        main_layout.addWidget(self._v_splitter, 1)
+
+        self._build_lock_overlay(central)
+        self._build_log(main_layout)
+
+    # ── Oben: Reiter-Kasten + Frameworks ─────────────────────────────
+
+    def _build_top_boxes(self) -> None:
+        gp = self._game_panel
+        self._tabs_box = PanelBox(name="gameTabs", margins=6)
+        self._tabs_box.body.addWidget(gp._tabs)
+        # Links ausgerichtet wie im Entwurf (das Panel zentrierte sie)
+        gp._tabs.setStyleSheet("")
+        gp._tabs.setObjectName("gameTabs")
+
+        self._fw_box = PanelBox(tr("label.type_framework") + "s", name="frameworks")
+        fw_container = self._mod_list_view.detach_frameworks()
+        self._mod_list_view._fw_tree.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._fw_box.body.addWidget(fw_container, 1)
+        self._fw_box.setVisible(False)
+        self._mod_list_view.frameworks_changed.connect(self._on_frameworks_changed)
+
+        self._top_splitter = QSplitter(Qt.Orientation.Horizontal)
+        self._top_splitter.setObjectName("layoutTopSplitter")
+        self._top_splitter.addWidget(self._tabs_box)
+        self._top_splitter.addWidget(self._fw_box)
+        self._top_splitter.setSizes([800, 560])
+
+    def _on_frameworks_changed(self, count: int, status: str) -> None:
+        self._fw_box.setVisible(count > 0)
+        title = f"{tr('label.type_framework')}s · {count}"
+        if status:
+            title += f" · {status}"
+        self._fw_box.set_title(title)
+
+    # ── Links: Profile, Einstellungen, Starten ───────────────────────
+
+    def _build_profiles_box(self) -> None:
+        gp = self._game_panel
+        self._profile_bar = ProfileCards(self)
+        bar = self._profile_bar
+        bar.profile_create_confirmed.connect(self._on_profile_created)
+        bar.profile_create_rejected.connect(self._on_profile_create_rejected)
+        bar.profile_renamed.connect(self._on_profile_renamed)
+        bar.profile_changed.connect(self._on_profile_changed)
+        bar.profile_delete_requested.connect(self._on_profile_deleted)
+        bar.profiles_reordered.connect(self._on_profiles_reordered)
+        bar.set_count_provider(self._profile_mod_count)
+
+        box = self._profile_box = PanelBox(tr("profile.cards_title"), name="profiles")
+        box.setMinimumWidth(PROFILE_MIN_WIDTH)
+        box.body.addWidget(bar, 1)
+
+        settings_row = QHBoxLayout()
+        settings_row.setSpacing(6)
+        self._side_settings_btn = QPushButton(
+            "⚙  " + tr("menu.settings").rstrip(".…"))
+        self._side_settings_btn.setObjectName("sideSettingsBtn")
+        self._side_settings_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._side_settings_btn.clicked.connect(
+            lambda checked=False: self._on_menu_settings())
+        settings_row.addWidget(self._side_settings_btn, 1)
+        gp._link_btn.setFixedSize(36, 34)
+        settings_row.addWidget(gp._link_btn)
+        box.body.addLayout(settings_row)
+
+        start_row = QHBoxLayout()
+        start_row.setSpacing(6)
+        gp._start_btn.setFixedHeight(52)
+        gp._exe_btn.setFixedSize(40, 52)
+        start_row.addWidget(gp._start_btn, 1)
+        start_row.addWidget(gp._exe_btn)
+        box.body.addLayout(start_row)
+        box.body.addWidget(gp._exe_hint)
+
+    def _profile_mod_count(self, name: str) -> int | None:
+        """Eingeschaltete Mods eines Profils laut active_mods.json."""
+        import json
+        paths = getattr(self, "_current_instance_paths", None)
+        if paths is None:
+            return None
+        datei = paths.profiles / name / "active_mods.json"
+        try:
+            namen = json.loads(datei.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if not isinstance(namen, list):
+            return None
+        return sum(1 for n in namen
+                   if isinstance(n, str) and not n.endswith("_separator"))
+
+    # ── Filter-Leiste ────────────────────────────────────────────────
+
+    def _build_filter(self) -> None:
+        self._filter_panel = FilterPanel()
+        self._filter_panel.filter_changed.connect(self._on_filter_changed)
+        self._filter_panel.nexus_load_requested.connect(self._on_nexus_load_requested)
+        self._filter_strip = FilterStrip(self._filter_panel)
+        self._filter_strip.toggle_requested.connect(self._on_toggle_filter_panel)
+
+    def _sync_filter_controls(self) -> None:
+        """Filter-Leiste und Filter-Knopf an das Panel angleichen."""
+        offen = self._filter_panel.is_open()
+        self._filter_strip.sync()
+        self._filter_btn.blockSignals(True)
+        self._filter_btn.setChecked(offen)
+        self._filter_btn.blockSignals(False)
+
+    # ── Mitte: Mod-Liste mit Kopf ────────────────────────────────────
+
+    def _build_mods_box(self) -> PanelBox:
+        box = PanelBox(tr("mods_box.title"), name="mods")
+        # Mod-Zähler (stand früher rechts in der Werkzeugleiste)
+        active_prefix = QLabel(tr("label.active"))
+        active_prefix.setObjectName("toolbarActiveLabel")
+        active_value = QLabel("0")
+        active_value.setObjectName("toolbarActiveValue")
+        self._toolbar.active_label = active_value
+
+        install_btn = QPushButton("+ " + tr("menu.install_mod").rstrip(".…"))
+        install_btn.setObjectName("installModBtn")
+        install_btn.setToolTip(tr("menu.install_mod") + "  (Ctrl+M)")
+        install_btn.clicked.connect(lambda checked=False: self._on_install_mod())
+        nexus_btn = QPushButton(tr("mods_box.nexus") + " ↗")
+        nexus_btn.setToolTip(tr("menu.visit_nexus") + "  (Ctrl+N)")
+        nexus_btn.clicked.connect(lambda checked=False: self._on_menu_visit_nexus())
+        self._sort_btn = QPushButton(tr("mods_box.sort"))
+        self._sort_btn.setToolTip(tr("label.sort_by_priority"))
+        self._sort_btn.clicked.connect(lambda checked=False: self._mod_list_view.show_sort_menu(
+            self._sort_btn.mapToGlobal(QPoint(0, self._sort_btn.height()))))
+        more_btn = QToolButton()
+        more_btn.setText("⋯")
+        more_btn.setToolTip(tr("tooltip.menu"))
+        more_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        more_btn.setMenu(self._build_mods_more_menu(more_btn))
+        self._mods_head_buttons = (install_btn, nexus_btn, self._sort_btn, more_btn)
+        for btn in self._mods_head_buttons:
+            if not btn.objectName():
+                btn.setObjectName("modHeadBtn")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            box.add_head_widget(btn)
+
+        self._mod_search = _CenteredClearLineEdit()
+        self._mod_search.setObjectName("modSearch")
+        self._mod_search.setPlaceholderText(tr("filter.search_placeholder"))
+        self._mod_search.setClearButtonEnabled(True)
+        self._mod_search.textChanged.connect(self._on_filter_changed)
+        self._filter_btn = QPushButton("▼ " + tr("mods_box.filter"))
+        self._filter_btn.setObjectName("modFilterBtn")
+        self._filter_btn.setCheckable(True)
+        self._filter_btn.setToolTip(tr("menu.filter_panel") + "  (Ctrl+F)")
+        self._filter_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._filter_btn.clicked.connect(self._on_toggle_filter_panel)
+        search_row = QHBoxLayout()
+        search_row.setSpacing(6)
+        search_row.addWidget(self._mod_search, 1)
+        search_row.addWidget(active_prefix)
+        search_row.addWidget(active_value)
+        search_row.addWidget(self._filter_btn)
+        box.body.addLayout(search_row)
+
+        self._mod_list_view = ModListView()
+        self._mod_list_view._tree.doubleClicked.connect(self._on_mod_double_click)
+        self._mod_list_view.context_menu_requested.connect(self._on_mod_context_menu)
+        # Stacked widget: standard mod list (index 0) / BG3 mod list (index 1)
+        self._mod_list_stack = QStackedWidget()
+        self._mod_list_stack.addWidget(self._mod_list_view)
+        box.body.addWidget(self._mod_list_stack, 1)
+        box.body.addWidget(self._build_order_hint())
+        return box
+
+    def _build_mods_more_menu(self, parent) -> QMenu:
+        """Das frühere „⋯“-Menü der Profil-Leiste."""
+        menu = QMenu(parent)
+        menu.addAction(tr("context.install_mod"), self._on_install_mod)
+        menu.addAction(tr("context.create_separator"), self._ctx_create_separator)
+        menu.addSeparator()
+        menu.addAction(tr("context.collapse_all"), self._collapse_all_separators)
+        menu.addAction(tr("context.expand_all"), self._expand_all_separators)
+        menu.addSeparator()
+        menu.addAction(tr("context.enable_all"), lambda: self._ctx_enable_all(True))
+        menu.addAction(tr("context.disable_all"), lambda: self._ctx_enable_all(False))
+        menu.addSeparator()
+        menu.addAction(tr("context.reload"), self._on_menu_refresh)
+        menu.addSeparator()
+        menu.addAction(tr("export_import.menu_entry"), self._open_export_import)
+        return menu
+
+    def _build_order_hint(self) -> QWidget:
+        # Hinweis, wenn die Reihenfolge fuer gepackte Archive nichts bewirkt.
+        self._order_hint = QWidget()
+        self._order_hint.setObjectName("orderScopeHint")
+        hint_layout = QHBoxLayout(self._order_hint)
+        hint_layout.setContentsMargins(4, 0, 4, 0)
+        hint_layout.setSpacing(6)
+        self._order_hint_label = QLabel()
+        self._order_hint_label.setWordWrap(True)
+        hint_layout.addWidget(self._order_hint_label, 1)
+        self._order_hint_close = QToolButton()
+        self._order_hint_close.setText("×")
+        self._order_hint_close.setToolTip(tr("order_scope.hide"))
+        self._order_hint_close.setAutoRaise(True)
+        self._order_hint_close.clicked.connect(
+            lambda checked=False: self._hide_order_hint(),
+        )
+        hint_layout.addWidget(self._order_hint_close, 0)
+        self._order_hint.setVisible(False)
+        return self._order_hint
+
+    # ── Rechts: Mod-Details folgen der Auswahl ───────────────────────
+
+    def _connect_details_panel(self) -> None:
+        self._details_panel.set_provider(self._mod_detail_args)
+        self._details_timer = QTimer(self)
+        self._details_timer.setSingleShot(True)
+        self._details_timer.setInterval(120)
+        self._details_timer.timeout.connect(self._update_mod_details)
+        self._mod_list_view._tree.selectionModel().currentChanged.connect(
+            lambda *_: self._details_timer.start())
+
+    def _update_mod_details(self) -> None:
+        view = self._mod_list_view
+        folder = None
+        if self._bg3_installer is None:
+            folder = view.get_current_folder_name()
+            if folder and folder.endswith("_separator"):
+                folder = None
+        if folder != self._details_panel.current_folder():
+            self._details_panel.show_mod(folder)
+
+    # ── Sperre und Log ───────────────────────────────────────────────
+
+    def _build_lock_overlay(self, central: QWidget) -> None:
+        # Schwebt mittig über allem, ohne etwas zu verschieben
+        self._lock_overlay = QFrame(central)
+        self._lock_overlay.setObjectName("game_lock_overlay")
+        self._lock_overlay.setFixedSize(420, 120)
+        overlay_layout = QVBoxLayout(self._lock_overlay)
+        overlay_layout.setContentsMargins(20, 16, 20, 16)
+        overlay_layout.setSpacing(12)
+        self._lock_label = QLabel()
+        self._lock_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._lock_label.setWordWrap(True)
+        overlay_layout.addWidget(self._lock_label)
+        self._unlock_btn = QPushButton(tr("status.game_lock.unlock_button"))
+        self._unlock_btn.setFixedWidth(160)
+        self._unlock_btn.clicked.connect(lambda checked=False: self._on_unlock_clicked())
+        btn_layout = QHBoxLayout()
+        btn_layout.addStretch()
+        btn_layout.addWidget(self._unlock_btn)
+        btn_layout.addStretch()
+        overlay_layout.addLayout(btn_layout)
+        self._lock_overlay.setVisible(False)
+        self._lock_overlay.raise_()
+
+    def _build_log(self, main_layout: QVBoxLayout) -> None:
+        self._log_container = QWidget()
+        self._log_container.setMinimumHeight(28)
+        self._log_container.setMaximumHeight(232)  # 28 bar + 204 LogPanel
+        log_layout = QVBoxLayout(self._log_container)
+        log_layout.setContentsMargins(0, 0, 0, 0)
+        log_layout.setSpacing(0)
+        self._log_panel = LogPanel()
+        self._log_panel.setMaximumHeight(204)
+        self._log_bar = CollapsibleSectionBar(
+            "Log",
+            "log",
+            self._log_panel,
+            container=self._log_container,
+            default_collapsed=True,
+            max_expanded_height=232,
+        )
+        self._log_bar.toggled.connect(self._on_log_bar_toggled)
+        log_layout.addWidget(self._log_bar)
+        log_layout.addWidget(self._log_panel)
+        main_layout.addSpacing(LAYOUT_GAP)
+        main_layout.addWidget(self._log_container)

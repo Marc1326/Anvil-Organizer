@@ -47,14 +47,12 @@ QSplitter#layoutVSplitter::handle:vertical {
 #mainMenuBtn, #helpMenuBtn {
   font-size: 18px;
   font-weight: 700;
-  min-width: 34px;
-  padding: 2px 8px; }
+  min-width: 24px;
+  padding: 2px 4px; }
 
 #toolbarSpacer {
   background: transparent; }
 
-#instanceDropdown {
-  min-height: 40px; }
 
 /* ── Oben links: Reiter Downloads · Spielstände · Daten · Plugins ── */
 
@@ -103,7 +101,8 @@ QSplitter#layoutVSplitter::handle:vertical {
   background: transparent;
   color: {{accent}};
   border: 0;
-  padding: 2px 6px;
+  font-size: 11px;
+  padding: 2px 4px;
   min-height: 20px; }
   #profileActionLink:hover {
     background: {{hov}}; }
@@ -145,6 +144,15 @@ QSplitter#layoutVSplitter::handle:vertical {
 #modHeadBtn::menu-indicator {
   image: none;
   width: 0; }
+
+/* Mod-Zähler neben der Suche */
+#panelBox #toolbarActiveLabel {
+  font-size: 12px;
+  padding: 0 0 0 4px; }
+#panelBox #toolbarActiveValue {
+  font-size: 12px;
+  padding: 3px 8px;
+  margin: 0; }
 
 /* ── Mod-Details ───────────────────────────────────────────── */
 

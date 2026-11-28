@@ -1,0 +1,101 @@
+"""Kleine Widgets der Profil-Karten."""
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout
+
+from anvil.core.translator import tr
+
+
+class _FocusOutLineEdit(QLineEdit):
+    """QLineEdit, das focus_lost meldet, wenn der Fokus weggeht.
+
+    Ausgenommen der Fensterwechsel — sonst ist die halb getippte Eingabe weg.
+    """
+    focus_lost = Signal()
+
+    def focusOutEvent(self, event):
+        super().focusOutEvent(event)
+        # Ein Fensterwechsel darf die halb getippte Eingabe nicht verwerfen.
+        if event.reason() != Qt.FocusReason.ActiveWindowFocusReason:
+            self.focus_lost.emit()
+
+
+class ProfileCard(QFrame):
+    """Eine Karte: Profilname, „AKTIV“ und wie viele Mods an sind.
+
+    text() liefert den Profilnamen — wie beim Reiter der alten Leiste.
+    Die aktive Karte trägt die Eigenschaft active=true (QSS).
+    """
+
+    clicked = Signal()
+    double_clicked = Signal()
+
+    def __init__(self, name: str, parent=None):
+        super().__init__(parent)
+        self.setObjectName("profileCard")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        # Fokussierbar wie die Reiter vorher (Pos1/Ende)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setProperty("active", False)
+        self._name = name
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(12, 8, 12, 8)
+        lay.setSpacing(2)
+        top = QHBoxLayout()
+        top.setContentsMargins(0, 0, 0, 0)
+        top.setSpacing(6)
+        self._name_lbl = QLabel(name)
+        self._name_lbl.setObjectName("profileCardName")
+        top.addWidget(self._name_lbl, 1)
+        self._badge = QLabel(tr("profile.active_badge"))
+        self._badge.setObjectName("profileCardBadge")
+        self._badge.setVisible(False)
+        top.addWidget(self._badge)
+        lay.addLayout(top)
+        self._sub = QLabel("")
+        self._sub.setObjectName("profileCardSub")
+        lay.addWidget(self._sub)
+        for lbl in (self._name_lbl, self._badge, self._sub):
+            lbl.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setMinimumHeight(54)
+
+    def text(self) -> str:  # noqa: D401 - Qt-Name
+        return self._name
+
+    def setText(self, name: str) -> None:  # noqa: N802 - Qt-Name
+        self._name = name
+        self._name_lbl.setText(name)
+
+    def set_active(self, active: bool) -> None:
+        self._badge.setVisible(active)
+        if self.property("active") != active:
+            self.setProperty("active", active)
+            self.style().unpolish(self)
+            self.style().polish(self)
+
+    def isChecked(self) -> bool:  # noqa: N802 - wie beim Reiter
+        return bool(self.property("active"))
+
+    def set_count(self, count: int | None) -> None:
+        """Anzahl der eingeschalteten Mods; None = unbekannt (leer)."""
+        if count is None:
+            self._sub.setText("")
+        elif count == 0:
+            self._sub.setText(tr("profile.no_mods_on"))
+        else:
+            self._sub.setText(tr("profile.mods_on", count=count))
+
+    def sub_text(self) -> str:
+        return self._sub.text()
+
+    def mouseReleaseEvent(self, event):  # noqa: N802
+        if (event.button() == Qt.MouseButton.LeftButton
+                and self.rect().contains(event.position().toPoint())):
+            self.clicked.emit()
+        super().mouseReleaseEvent(event)
+
+    def mouseDoubleClickEvent(self, event):  # noqa: N802
+        self.double_clicked.emit()

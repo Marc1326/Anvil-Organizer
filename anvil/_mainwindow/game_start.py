@@ -197,10 +197,14 @@ class _GameStartMixin:
         self._lock_overlay.setVisible(True)
         self._lock_overlay.raise_()
         self._center_lock_overlay()
-        self._splitter.setEnabled(False)
+        self._v_splitter.setEnabled(False)
         self._log_container.setEnabled(False)
         self._toolbar.setEnabled(False)
-        self.menuBar().setEnabled(False)
+        # Die Tastenkürzel hängen am Fenster — auch sie ruhen
+        if not getattr(self, "_locked_actions", None):
+            self._locked_actions = [a for a in self.actions() if a.isEnabled()]
+            for act in self._locked_actions:
+                act.setEnabled(False)
 
     def _on_unlock_clicked(self) -> None:
         """Gibt die Oberflaeche frei -- und sonst passiert nichts.
@@ -373,10 +377,12 @@ class _GameStartMixin:
     def _release_ui_lock(self) -> None:
         """Hide the lock overlay and hand the UI back to the user."""
         self._lock_overlay.setVisible(False)
-        self._splitter.setEnabled(True)
+        self._v_splitter.setEnabled(True)
         self._log_container.setEnabled(True)
         self._toolbar.setEnabled(True)
-        self.menuBar().setEnabled(True)
+        for act in getattr(self, "_locked_actions", None) or []:
+            act.setEnabled(True)
+        self._locked_actions = []
 
     def _center_lock_overlay(self) -> None:
         """Center the lock overlay on the central widget."""

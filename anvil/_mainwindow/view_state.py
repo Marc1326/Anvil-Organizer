@@ -6,25 +6,17 @@ from pathlib import Path
 
 import json
 
-from PySide6.QtWidgets import QMenu
+from PySide6.QtWidgets import QMenu, QSplitter
 from PySide6.QtCore import Qt, QSettings
-from anvil.widgets.game_panel import PANEL_MIN_WIDTH
-from anvil._mainwindow.helpers import _MAIN_HANDLE_MODERN
+from anvil._mainwindow.layout import LAYOUT_GAP
 
 
 class _ViewStateMixin:
     # ── View settings persistence ────────────────────────────────────
 
     def _restore_view_settings(self) -> None:
-        """Restore toolbar icon size, button style, and visibility from QSettings."""
+        """Restore toolbar button style and visibility from QSettings."""
         s = self._settings()
-
-        # Icon size (default: 1 = medium = 32x32)
-        size_idx = int(s.value("view/toolbar_icon_size", 1))
-        if 0 <= size_idx < len(self._ICON_SIZES):
-            self._toolbar.setIconSize(self._ICON_SIZES[size_idx])
-        else:
-            self._toolbar.setIconSize(self._ICON_SIZES[1])
 
         # Button style — Default Textbuttons (Handoff)
         raw_style = s.value("view/toolbar_button_style_v2")
@@ -33,19 +25,10 @@ class _ViewStateMixin:
         else:
             self._set_toolbar_button_style(Qt.ToolButtonStyle(int(raw_style)))
 
-        # Visibility (default: all visible except log)
-        if s.value("view/menubar_visible") is not None:
-            self.menuBar().setVisible(s.value("view/menubar_visible", True, type=bool))
-        if s.value("view/toolbar_visible") is not None:
-            self._toolbar.setVisible(s.value("view/toolbar_visible", True, type=bool))
+        # Statusleiste (Werkzeugleiste bleibt immer sichtbar — dort sitzt ☰)
         if s.value("view/statusbar_visible") is not None:
             self._status_bar.setVisible(s.value("view/statusbar_visible", True, type=bool))
-
-        # Safety net: if both menubar AND toolbar are hidden, force menubar visible
-        if not self.menuBar().isVisible() and not self._toolbar.isVisible():
-            self.menuBar().setVisible(True)
-            if hasattr(self, "_act_menubar"):
-                self._act_menubar.setChecked(True)
+        self._toolbar.setVisible(True)
 
         # Filter panel
         fp_open = s.value("view/filter_panel_open", False, type=bool)
@@ -54,16 +37,24 @@ class _ViewStateMixin:
         fp_splitter = s.value("view/filter_splitter_state")
         if fp_splitter:
             self._filter_splitter.restoreState(fp_splitter)
+        self._sync_filter_controls()
 
         # Log: CollapsibleSectionBar restores its own state; sync menu check
         self._act_log.setChecked(not self._log_bar.collapsed)
 
-        # Filter-Panel verriegeln, Seitenleiste nur nach unten begrenzen
         self._apply_splitter_locks()
 
+    def _layout_splitters(self) -> dict[str, QSplitter]:
+        """Gespeicherte Splitter des Aufbaus: Schlüssel → Splitter."""
+        return {
+            "layout/main_splitter": self._splitter,
+            "layout/v_splitter": self._v_splitter,
+            "layout/top_splitter": self._top_splitter,
+        }
+
     def _apply_splitter_locks(self) -> None:
-        """Filter-Panel-Schieber nicht ziehbar (feste Breite, 1-px-Linie),
-        Seitenleiste ziehbar ab PANEL_MIN_WIDTH, nichts klappt weg."""
+        """Filter-Panel-Schieber fest (1-px-Linie), alle Kästen ziehbar,
+        nichts klappt weg."""
         fs = self._filter_splitter
         fs.setHandleWidth(1)
         for i in range(1, fs.count()):
@@ -72,35 +63,29 @@ class _ViewStateMixin:
                 h.setEnabled(False)
         # Muss nach restoreState laufen — der Stand bringt Griffbreite und
         # Zusammenklappbarkeit mit
-        ms = self._splitter
-        ms.setHandleWidth(_MAIN_HANDLE_MODERN)
-        for i in range(ms.count()):
-            h = ms.handle(i)
-            if i > 0 and h is not None:
-                h.setEnabled(True)
-            ms.setCollapsible(i, False)
-        # Beim Vergroessern waechst nur die Mod-Liste
-        ms.setStretchFactor(0, 1)
-        ms.setStretchFactor(1, 0)
-        # Kein Abstand zwischen Splittern und Log-Leiste —
-        # die 1-px-Linien enden direkt an der Leiste (wie in der Vorlage)
-        self.centralWidget().layout().setSpacing(0)
+        for sp in self._layout_splitters().values():
+            sp.setHandleWidth(LAYOUT_GAP)
+            for i in range(sp.count()):
+                h = sp.handle(i)
+                if i > 0 and h is not None:
+                    h.setEnabled(True)
+                sp.setCollapsible(i, False)
+        # Beim Vergroessern waechst nur die Mod-Liste bzw. der untere Teil
+        self._splitter.setStretchFactor(0, 0)
+        self._splitter.setStretchFactor(1, 1)
+        self._splitter.setStretchFactor(2, 0)
+        self._v_splitter.setStretchFactor(0, 0)
+        self._v_splitter.setStretchFactor(1, 1)
+        self._top_splitter.setStretchFactor(0, 1)
+        self._top_splitter.setStretchFactor(1, 1)
         # Restaurierte Stände an die feste Filter-Panel-Breite angleichen —
         # der Splitter klemmt das Panel zwar auf min/max, positioniert den
-        # Nachbarn aber nach dem alten Stand: die Differenz bleibt als
+        # Nachbarn aber nach dem alten Stand: die Differenz bliebe als
         # unsichtbare Lücke stehen (gleiche Hintergrundfarbe).
         fp_w = self._filter_panel.maximumWidth()
         total = sum(self._filter_splitter.sizes())
         if total > fp_w:
             self._filter_splitter.setSizes([fp_w, total - fp_w])
-        # Seitenleiste nur nach unten klemmen (alter Stand).
-        # Die Konstante, nicht minimumWidth(): beim Live-Wechsel laeuft das
-        # hier vor GamePanel.apply_theme_metrics().
-        sizes = ms.sizes()
-        if len(sizes) == 2 and sizes[1] < PANEL_MIN_WIDTH:
-            total = sum(sizes)
-            if total > PANEL_MIN_WIDTH:
-                ms.setSizes([total - PANEL_MIN_WIDTH, PANEL_MIN_WIDTH])
 
     # ── Mod-Liste Settings (Backend-Logik) ──────────────────────────
 
@@ -154,10 +139,7 @@ class _ViewStateMixin:
             "ModList/symbol_version", True, type=bool)
 
     def _show_view_recovery_menu(self, global_pos) -> None:
-        """Show the view/toolbar recovery context menu at *global_pos*.
-
-        This allows recovering the menu bar when it's hidden.
-        """
+        """Rechtsklick auf die Werkzeugleiste: Ansicht-Menü und Log."""
         menu = QMenu(self)
         for action in self._tb_menu.actions():
             menu.addAction(action)
@@ -172,26 +154,12 @@ class _ViewStateMixin:
         from PySide6.QtGui import QCursor
 
         if event.type() == QEvent.Type.ContextMenu:
-            # Toolbar: View-Recovery-Menü
+            # Toolbar: Ansicht-Menü
             if isinstance(obj, QToolBar):
                 self._show_view_recovery_menu(QCursor.pos())
                 return True
             # FilterPanel und Chips handlen ihre Kontextmenüs selbst
             # via CustomContextMenu + customContextMenuRequested Signal
-
-        # Alt-key toggles menubar (robust recovery, works even when hidden)
-        if (obj is self
-                and event.type() == QEvent.Type.KeyRelease
-                and event.key() == Qt.Key.Key_Alt
-                and not event.isAutoRepeat()
-                and not event.modifiers() & ~Qt.KeyboardModifier.AltModifier):
-            s = self._settings()
-            if s.value("Interface/show_menubar_on_alt", True, type=bool):
-                mb = self.menuBar()
-                mb.setVisible(not mb.isVisible())
-                if hasattr(self, "_act_menubar"):
-                    self._act_menubar.setChecked(mb.isVisible())
-                return True
 
         return super().eventFilter(obj, event)
 
@@ -216,15 +184,8 @@ class _ViewStateMixin:
             self._bg3_mod_list.flush_column_widths()
 
         s = self._settings()
-        s.setValue("splitter/state", self._splitter.saveState())
-        # View settings
-        menubar_vis = self.menuBar().isVisible()
-        toolbar_vis = self._toolbar.isVisible()
-        # Safety net: never persist both-hidden state (dead end)
-        if not menubar_vis and not toolbar_vis:
-            menubar_vis = True
-        s.setValue("view/menubar_visible", menubar_vis)
-        s.setValue("view/toolbar_visible", toolbar_vis)
+        for key, sp in self._layout_splitters().items():
+            s.setValue(key, sp.saveState())
         s.setValue("view/statusbar_visible", self._status_bar.isVisible())
         # Log state is persisted by CollapsibleSectionBar (log/collapsed)
         s.setValue("view/filter_panel_open", self._filter_panel.is_open())
@@ -254,14 +215,6 @@ class _ViewStateMixin:
             s.remove("ModList/saved_filter_cats")
             s.remove("ModList/saved_filter_nexus_cats")
 
-        # Icon size → index (0=small, 1=medium, 2=large)
-        cur_size = self._toolbar.iconSize()
-        size_idx = 1  # default medium
-        for i, sz in enumerate(self._ICON_SIZES):
-            if cur_size == sz:
-                size_idx = i
-                break
-        s.setValue("view/toolbar_icon_size", size_idx)
         s.setValue("view/toolbar_button_style_v2",
                    self._toolbar.toolButtonStyle().value)
         s.sync()
@@ -274,17 +227,13 @@ class _ViewStateMixin:
         for the first time (hidden widgets may not layout correctly).
         """
         s = self._settings()
-        val = s.value("splitter/state")
-        if val:
-            self._splitter.restoreState(val)
-        # Filter-Panel fest, Seitenleiste mindestens PANEL_MIN_WIDTH —
-        # ein alter Stand darf keine Lücke hinterlassen
+        for key, sp in self._layout_splitters().items():
+            val = s.value(key)
+            if val:
+                sp.restoreState(val)
+        # Alles ziehbar, nichts klappt weg — ein alter Stand darf das nicht
+        # aufheben
         self._apply_splitter_locks()
-        if not val:
-            # Erststart: Seitenleiste in Mindestbreite statt 420
-            total = sum(self._splitter.sizes())
-            if total > PANEL_MIN_WIDTH:
-                self._splitter.setSizes([total - PANEL_MIN_WIDTH, PANEL_MIN_WIDTH])
 
         # Standard mod list — always visible
         self._mod_list_view.restore_column_widths()

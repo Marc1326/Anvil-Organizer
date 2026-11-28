@@ -1,201 +1,135 @@
-"""Hauptfenster: Menüleiste, Ansicht-Schalter und Menü-Aktionen."""
+"""Hauptfenster: Aktionen mit Tastenkürzeln, Menüs ☰ und ?, Ansicht-Schalter."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QApplication, QToolButton, QMessageBox
-from PySide6.QtCore import Qt, QTimer, QSize
-from PySide6.QtGui import QActionGroup, QKeySequence
+from PySide6.QtWidgets import QApplication, QMenu, QToolButton, QMessageBox
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QAction, QActionGroup, QKeySequence
 from anvil.core.subprocess_env import host_open_url
 from anvil.core.ui_helpers import _center_on_parent
-from anvil.styles.dark_theme import apply_theme, default_theme, pair_pref, style_prefs
+from anvil.core.resource_path import get_anvil_base
+from anvil.styles.dark_theme import (
+    apply_theme, default_theme, pair_pref, style_prefs, themed_icon,
+)
 from anvil.widgets.toast import Toast
 from anvil.version import APP_VERSION
 from anvil.widgets.instance_wizard import CreateInstanceWizard
-from anvil.widgets.instance_dropdown import InstanceDropdown, TitleBarSpan
+from anvil.widgets.instance_dropdown import InstanceDropdown
 from anvil.widgets.switch_overlay import SwitchOverlay
 from anvil.widgets.notification_panel import NotificationButton
 from anvil.core.translator import tr
 
+# Knöpfe der Werkzeugleiste ohne Symbol — der Knopfstil lässt sie aus
+_TEXT_ONLY_BUTTONS = {"mainMenuBtn", "helpMenuBtn", "titleThemeBtn", "titleNotifBtn"}
+
 
 class _MenusMixin:
-    # ── Menu bar ───────────────────────────────────────────────────
+    # ── Aktionen, ☰ und ? ─────────────────────────────────────────────
+    # Eine Menüleiste gibt es nicht mehr. Jede Aktion hängt am Fenster —
+    # so wirken die Tastenkürzel, auch wenn kein Menü offen ist.
+
+    def _window_action(self, text: str, slot, shortcut: str = "",
+                       checkable: bool = False) -> QAction:
+        act = QAction(text, self)
+        if shortcut:
+            act.setShortcut(QKeySequence(shortcut))
+        act.setCheckable(checkable)
+        act.triggered.connect(slot)
+        self.addAction(act)
+        return act
 
     def _build_menu_bar(self) -> None:
-        """Build the full menu bar."""
-        menubar = self.menuBar()
+        """☰ (alles außer Hilfe) und ? (Hilfe) mit allen Aktionen."""
+        wa = self._window_action
+        mm = self._main_menu = QMenu(self)
+        mm.setObjectName("mainMenu")
 
-        # ════════════════════════════════════════════════════════════════
-        # 1. DATEI
-        # ════════════════════════════════════════════════════════════════
-        fm = menubar.addMenu(tr("menu.file"))
+        mm.addAction(wa(tr("menu.manage_instances"), self._on_manage_instances))
+        mm.addAction(wa(tr("menu.install_mod"), self._on_install_mod, "Ctrl+M"))
+        mm.addAction(wa(tr("menu.visit_nexus"), self._on_menu_visit_nexus, "Ctrl+N"))
+        mm.addSeparator()
+        mm.addAction(wa(tr("export_import.menu_entry"), self._open_export_import))
+        plugin_menu = mm.addMenu(tr("menu.plugin_menu"))
+        plugin_menu.addAction(wa(tr("menu.create_plugin"), self._on_create_plugin))
+        plugin_menu.addAction(wa(tr("menu.edit_plugin"), self._on_edit_plugin))
+        mm.addSeparator()
 
-        act = fm.addAction(tr("menu.manage_instances"))
-        act.triggered.connect(self._on_manage_instances)
+        mm.addAction(wa(tr("menu.reload"), self._on_menu_refresh, "F5"))
+        self._act_filter_panel = wa(
+            tr("menu.filter_panel"), self._on_toggle_filter_panel, "Ctrl+F", True)
+        mm.addAction(self._act_filter_panel)
+        self._act_log = wa(tr("menu.log"), self._on_toggle_log, checkable=True)
+        mm.addAction(self._act_log)
+        self._build_view_menu(mm.addMenu(tr("menu.view")))
+        mm.addSeparator()
 
-        act = fm.addAction(tr("menu.install_mod"))
-        act.setShortcut(QKeySequence("Ctrl+M"))
-        act.triggered.connect(self._on_install_mod)
+        mm.addAction(wa(tr("menu.executables"), self._on_menu_executables, "Ctrl+E"))
+        self._act_reshade = wa(tr("menu.reshade_wizard"), self._on_reshade_wizard)
+        mm.addAction(self._act_reshade)
+        mm.addAction(wa(tr("menu.settings"), self._on_menu_settings, "Ctrl+S"))
+        mm.addSeparator()
+        mm.addAction(wa(tr("menu.quit"), self.close))
 
-        act = fm.addAction(tr("menu.visit_nexus"))
-        act.setShortcut(QKeySequence("Ctrl+N"))
-        act.triggered.connect(self._on_menu_visit_nexus)
-
-        fm.addSeparator()
-
-        act = fm.addAction(tr("export_import.menu_entry"))
-        act.triggered.connect(self._open_export_import)
-
-        fm.addSeparator()
-
-        plugin_menu = fm.addMenu(tr("menu.plugin_menu"))
-        act = plugin_menu.addAction(tr("menu.create_plugin"))
-        act.triggered.connect(self._on_create_plugin)
-        act = plugin_menu.addAction(tr("menu.edit_plugin"))
-        act.triggered.connect(self._on_edit_plugin)
-
-        fm.addSeparator()
-
-        act = fm.addAction(tr("menu.quit"))
-        act.triggered.connect(self.close)
-
-        # ════════════════════════════════════════════════════════════════
-        # 2. ANSICHT
-        # ════════════════════════════════════════════════════════════════
-        vm = menubar.addMenu(tr("menu.view"))
-
-        act = vm.addAction(tr("menu.reload"))
-        act.setShortcut(QKeySequence("F5"))
-        act.triggered.connect(self._on_menu_refresh)
-
-        # ── Toolbars (Submenu) ─────────────────────────────────────
-        self._tb_menu = vm.addMenu("Toolbars")
-
-        # Visibility toggles
-        self._act_menubar = self._tb_menu.addAction(tr("menu.menubar"))
-        self._act_menubar.setCheckable(True)
-        self._act_menubar.triggered.connect(self._on_toggle_menubar)
-
-        self._act_toolbar = self._tb_menu.addAction(tr("menu.toolbar"))
-        self._act_toolbar.setCheckable(True)
-        self._act_toolbar.triggered.connect(self._on_toggle_toolbar)
-
-        self._act_statusbar = self._tb_menu.addAction(tr("menu.statusbar"))
-        self._act_statusbar.setCheckable(True)
-        self._act_statusbar.triggered.connect(self._on_toggle_statusbar)
-
-        self._tb_menu.addSeparator()
-
-        # Icon size (radio group)
-        size_group = QActionGroup(self)
-        self._act_small_icons = self._tb_menu.addAction(tr("menu.small_icons"))
-        self._act_small_icons.setCheckable(True)
-        self._act_small_icons.setActionGroup(size_group)
-        self._act_small_icons.triggered.connect(lambda: self._set_toolbar_icon_size(0))
-
-        self._act_medium_icons = self._tb_menu.addAction(tr("menu.medium_icons"))
-        self._act_medium_icons.setCheckable(True)
-        self._act_medium_icons.setActionGroup(size_group)
-        self._act_medium_icons.triggered.connect(lambda: self._set_toolbar_icon_size(1))
-
-        self._act_large_icons = self._tb_menu.addAction(tr("menu.large_icons"))
-        self._act_large_icons.setCheckable(True)
-        self._act_large_icons.setActionGroup(size_group)
-        self._act_large_icons.triggered.connect(lambda: self._set_toolbar_icon_size(2))
-
-        self._tb_menu.addSeparator()
-
-        # Button style (radio group)
-        style_group = QActionGroup(self)
-        self._act_icons_only = self._tb_menu.addAction(tr("menu.icons_only"))
-        self._act_icons_only.setCheckable(True)
-        self._act_icons_only.setActionGroup(style_group)
-        self._act_icons_only.triggered.connect(
-            lambda: self._set_toolbar_button_style(Qt.ToolButtonStyle.ToolButtonIconOnly))
-
-        self._act_text_only = self._tb_menu.addAction(tr("menu.text_only"))
-        self._act_text_only.setCheckable(True)
-        self._act_text_only.setActionGroup(style_group)
-        self._act_text_only.triggered.connect(
-            lambda: self._set_toolbar_button_style(Qt.ToolButtonStyle.ToolButtonTextOnly))
-
-        self._act_icons_text = self._tb_menu.addAction(tr("menu.icons_and_text"))
-        self._act_icons_text.setCheckable(True)
-        self._act_icons_text.setActionGroup(style_group)
-        self._act_icons_text.triggered.connect(
-            lambda: self._set_toolbar_button_style(Qt.ToolButtonStyle.ToolButtonTextUnderIcon))
-
-        # Sync checkmarks when menu is about to show
-        self._tb_menu.aboutToShow.connect(self._update_toolbar_menu)
-
-        # ── Filter-Panel (Toggle) ─────────────────────────────────
-        self._act_filter_panel = vm.addAction(tr("menu.filter_panel"))
-        self._act_filter_panel.setCheckable(True)
-        self._act_filter_panel.setChecked(False)
-        self._act_filter_panel.setShortcut(QKeySequence("Ctrl+F"))
-        self._act_filter_panel.triggered.connect(self._on_toggle_filter_panel)
-
-        # ── Log (Toggle) ──────────────────────────────────────────
-        self._act_log = vm.addAction(tr("menu.log"))
-        self._act_log.setCheckable(True)
-        self._act_log.setChecked(False)  # default_collapsed=True
-        self._act_log.triggered.connect(self._on_toggle_log)
-
-        # ════════════════════════════════════════════════════════════════
-        # 3. WERKZEUGE
-        # ════════════════════════════════════════════════════════════════
-        tm = menubar.addMenu(tr("menu.tools"))
-
-        act = tm.addAction(tr("menu.executables"))
-        act.setShortcut(QKeySequence("Ctrl+E"))
-        act.triggered.connect(self._on_menu_executables)
-
-        tm.addSeparator()
-
-        self._act_reshade = tm.addAction(tr("menu.reshade_wizard"))
-        self._act_reshade.triggered.connect(self._on_reshade_wizard)
-
-        tm.addSeparator()
-
-        act = tm.addAction(tr("menu.settings"))
-        act.setShortcut(QKeySequence("Ctrl+S"))
-        act.triggered.connect(self._on_menu_settings)
-
-        # ════════════════════════════════════════════════════════════════
-        # 4. HILFE
-        # ════════════════════════════════════════════════════════════════
-        hm = menubar.addMenu(tr("menu.help"))
-
-        act = hm.addAction(tr("menu.help_item"))
-        act.setShortcut(QKeySequence("Ctrl+H"))
-        act.triggered.connect(self._on_menu_help)
-
-        act = hm.addAction(tr("menu.documentation"))
-        act.triggered.connect(
-            lambda: host_open_url("https://github.com/Marc1326/Anvil-Organizer/wiki")
-        )
-
-        act = hm.addAction(tr("menu.report_issue"))
-        act.triggered.connect(
-            lambda: host_open_url("https://github.com/Marc1326/Anvil-Organizer/issues")
-        )
-
+        hm = self._help_menu = QMenu(self)
+        hm.setObjectName("helpMenu")
+        hm.addAction(wa(tr("menu.help_item"), self._on_menu_help, "Ctrl+H"))
+        hm.addAction(wa(tr("menu.documentation"), lambda: host_open_url(
+            "https://github.com/Marc1326/Anvil-Organizer/wiki")))
+        hm.addAction(wa(tr("menu.report_issue"), lambda: host_open_url(
+            "https://github.com/Marc1326/Anvil-Organizer/issues")))
         hm.addSeparator()
-
         # Die Pruefung arbeitet ueber git -- in Paketen (Flatpak, AUR, AppImage)
         # taete der Eintrag nichts
         from anvil.core.update_checker import is_git_checkout
         if is_git_checkout():
-            act = hm.addAction(tr("menu.check_updates"))
-            act.triggered.connect(lambda checked=False: self._update_checker.check())
+            hm.addAction(wa(tr("menu.check_updates"),
+                            lambda checked=False: self._update_checker.check()))
+        hm.addAction(wa(tr("menu.about_anvil"), self._on_about))
+        hm.addAction(wa(tr("menu.about_qt"), self._on_about_qt))
 
-        act = hm.addAction(tr("menu.about_anvil"))
-        act.triggered.connect(self._on_about)
+        self._build_title_widgets()
 
-        act = hm.addAction(tr("menu.about_qt"))
-        act.triggered.connect(self._on_about_qt)
+    def _build_view_menu(self, menu: QMenu) -> None:
+        """Ansicht: Statusleiste und Knopfstil der Werkzeugleiste.
 
-        # Titelzeile wie im Handoff: Instanz-Dropdown mittig,
-        # Benachrichtigungen rechts
+        Die Symbolgröße gibt es nicht mehr — sie wirkte nie: die Knöpfe
+        kommen per addWidget() in die Leiste, Qt reicht die Größe dorthin
+        nicht weiter.
+        """
+        self._tb_menu = menu
+        self._act_statusbar = menu.addAction(tr("menu.statusbar"))
+        self._act_statusbar.setCheckable(True)
+        self._act_statusbar.triggered.connect(self._on_toggle_statusbar)
+        menu.addSeparator()
+
+        style_group = QActionGroup(self)
+        styles = (
+            ("_act_icons_only", "menu.icons_only", Qt.ToolButtonStyle.ToolButtonIconOnly),
+            ("_act_text_only", "menu.text_only", Qt.ToolButtonStyle.ToolButtonTextOnly),
+            ("_act_icons_text", "menu.icons_and_text",
+             Qt.ToolButtonStyle.ToolButtonTextUnderIcon),
+        )
+        for attr, key, style in styles:
+            act = menu.addAction(tr(key))
+            act.setCheckable(True)
+            act.setActionGroup(style_group)
+            act.triggered.connect(
+                lambda checked=False, st=style: self._set_toolbar_button_style(st))
+            setattr(self, attr, act)
+        menu.aboutToShow.connect(self._update_toolbar_menu)
+
+    def _build_title_widgets(self) -> None:
+        """☰ vorne, rechts Instanz-Auswahl, Hell/Dunkel, Glocke und ?."""
+        bar = self._toolbar
+        self._main_menu_btn = QToolButton(bar)
+        self._main_menu_btn.setObjectName("mainMenuBtn")
+        self._main_menu_btn.setText("☰")
+        self._main_menu_btn.setToolTip(tr("menu.main_menu"))
+        self._main_menu_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self._main_menu_btn.setMenu(self._main_menu)
+        first = bar.actions()[0] if bar.actions() else None
+        bar.insertWidget(first, self._main_menu_btn)
+
         self._instance_dropdown = InstanceDropdown(
             self.instance_manager, self.icon_manager)
         self._instance_dropdown.instance_selected.connect(
@@ -204,12 +138,11 @@ class _MenusMixin:
             self._on_dropdown_new_instance)
         self._instance_dropdown.manager_requested.connect(
             self._on_manage_instances)
-        self._title_notif_btn = NotificationButton()
-        self._title_notif_btn.setObjectName("titleNotifBtn")
-        self._title_notif_btn.setText(tr("status.notifications"))
-        self._title_notif_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._title_notif_btn.clicked.connect(
-            self._on_title_notifications_clicked)
+        # Schmaler als früher in der Titelzeile — alles steht jetzt in einer Reihe
+        self._instance_dropdown.setMinimumWidth(200)
+        self._instance_dropdown.setMinimumHeight(40)
+        bar.addWidget(self._instance_dropdown)
+
         self._title_theme_btn = QToolButton()
         self._title_theme_btn.setObjectName("titleThemeBtn")
         self._title_theme_btn.setToolButtonStyle(
@@ -217,14 +150,30 @@ class _MenusMixin:
         self._title_theme_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._title_theme_btn.clicked.connect(self._on_title_theme_toggle)
         self._update_title_theme_btn()
-        self._title_span = TitleBarSpan(
-            menubar, self._instance_dropdown, self._title_notif_btn,
-            self._title_theme_btn)
+        bar.addWidget(self._title_theme_btn)
+
+        # Glocke statt Schriftzug — in einer Reihe mit allem anderen ist der
+        # Platz knapp; der Zähler-Badge bleibt
+        self._title_notif_btn = NotificationButton()
+        self._title_notif_btn.setObjectName("titleNotifBtn")
+        self._title_notif_btn.setText(tr("status.notifications"))
+        self._title_notif_btn.setToolTip(tr("status.notifications"))
+        self._title_notif_btn.setIcon(themed_icon(
+            get_anvil_base() / "styles" / "icons" / "bell.svg"))
+        self._title_notif_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        self._title_notif_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._title_notif_btn.clicked.connect(
+            self._on_title_notifications_clicked)
+        bar.addWidget(self._title_notif_btn)
+
+        self._help_menu_btn = QToolButton(bar)
+        self._help_menu_btn.setObjectName("helpMenuBtn")
+        self._help_menu_btn.setText("?")
+        self._help_menu_btn.setToolTip(tr("menu.help"))
+        self._help_menu_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self._help_menu_btn.setMenu(self._help_menu)
+        bar.addWidget(self._help_menu_btn)
         self._switch_overlay = SwitchOverlay(self)
-
-    # ── Icon size constants ─────────────────────────────────────────
-
-    _ICON_SIZES = [QSize(24, 24), QSize(32, 32), QSize(42, 36)]
 
     # ── Menu action handlers ──────────────────────────────────────────
 
@@ -327,11 +276,12 @@ class _MenusMixin:
         self.statusBar().showMessage(tr("status.mod_list_reloaded"), 3000)
 
     def _on_toggle_filter_panel(self, checked: bool) -> None:
-        """Ansicht → Filter-Panel (Menu action / Strg+F)."""
+        """Filter-Panel an/aus (☰, Strg+F, Filter-Knopf, Filter-Leiste)."""
         self._filter_panel.set_open(checked)
         self._act_filter_panel.blockSignals(True)
         self._act_filter_panel.setChecked(checked)
         self._act_filter_panel.blockSignals(False)
+        self._sync_filter_controls()
 
     def _on_toggle_log(self, checked: bool) -> None:
         """Ansicht → Log (Toggle) — sync with CollapsibleSectionBar."""
@@ -343,54 +293,30 @@ class _MenusMixin:
         self._act_log.setChecked(is_open)
         self._act_log.blockSignals(False)
 
-    def _on_toggle_menubar(self, checked: bool) -> None:
-        """Ansicht → Toolbars → Menüleiste (Toggle)."""
-        self.menuBar().setVisible(checked)
-
-    def _on_toggle_toolbar(self, checked: bool) -> None:
-        """Ansicht → Toolbars → Hauptleiste (Toggle)."""
-        self._toolbar.setVisible(checked)
-
     def _on_toggle_statusbar(self, checked: bool) -> None:
         """Ansicht → Toolbars → Statusleiste (Toggle)."""
         self._status_bar.setVisible(checked)
-
-    def _set_toolbar_icon_size(self, idx: int) -> None:
-        """Set toolbar icon size: 0=small, 1=medium, 2=large."""
-        size = self._ICON_SIZES[idx]
-        self._toolbar.setIconSize(size)
 
     def _set_toolbar_button_style(self, style: Qt.ToolButtonStyle) -> None:
         """Set toolbar button style."""
         self._toolbar.setToolButtonStyle(style)
         # Qt propagiert den Stil nur auf addAction()-Buttons — unsere
         # Buttons kommen per addWidget() und brauchen ihn einzeln.
-        install_btn = getattr(self._toolbar, "install_btn", None)
+        # ☰, ?, Hell/Dunkel und die Glocke haben kein Symbol: immer Text.
         for btn in self._toolbar.findChildren(QToolButton):
-            if btn is install_btn or btn.objectName().startswith("qt_"):
+            if (btn.objectName() in _TEXT_ONLY_BUTTONS
+                    or btn.objectName().startswith("qt_")):
                 continue
             btn.setToolButtonStyle(style)
 
     def _update_toolbar_menu(self) -> None:
         """Sync checkmarks with actual widget state."""
-        self._act_menubar.setChecked(self.menuBar().isVisible())
-        self._act_toolbar.setChecked(self._toolbar.isVisible())
         self._act_statusbar.setChecked(self._status_bar.isVisible())
-
-        cur_size = self._toolbar.iconSize()
-        self._act_small_icons.setChecked(cur_size == self._ICON_SIZES[0])
-        self._act_medium_icons.setChecked(cur_size == self._ICON_SIZES[1])
-        self._act_large_icons.setChecked(cur_size == self._ICON_SIZES[2])
 
         cur_style = self._toolbar.toolButtonStyle()
         self._act_icons_only.setChecked(cur_style == Qt.ToolButtonStyle.ToolButtonIconOnly)
         self._act_text_only.setChecked(cur_style == Qt.ToolButtonStyle.ToolButtonTextOnly)
         self._act_icons_text.setChecked(cur_style == Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-
-    def keyPressEvent(self, event):
-        """Forward to super (Alt handling moved to eventFilter)."""
-        super().keyPressEvent(event)
-
 
     def _on_menu_executables(self) -> None:
         """Werkzeuge → Executables... (Strg+E)."""

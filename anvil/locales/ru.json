@@ -13,12 +13,7 @@
     "edit_plugin": "Изменить плагин игры...",
     "quit": "Выход",
     "reload": "Обновить",
-    "menubar": "Строка меню",
-    "toolbar": "Панель инструментов",
     "statusbar": "Строка состояния",
-    "small_icons": "Маленькие значки",
-    "medium_icons": "Средние значки",
-    "large_icons": "Большие значки",
     "icons_only": "Только значки",
     "text_only": "Только текст",
     "icons_and_text": "Значки и текст",
@@ -32,7 +27,8 @@
     "check_updates": "Проверить обновления",
     "about_anvil": "О программе Anvil Organizer",
     "about_qt": "О Qt",
-    "reshade_wizard": "ReShade Wizard..."
+    "reshade_wizard": "ReShade Wizard...",
+    "main_menu": "Главное меню"
   },
   "reshade": {
     "title": "ReShade Wizard",
@@ -139,7 +135,6 @@
     "plugin_sort": "Сортировать плагины (Anvil)",
     "instances": "Экземпляры",
     "folders": "Папки",
-    "profiles": "Профили",
     "backup_menu": "Резервная копия",
     "plugins": "Плагины",
     "refresh": "Обновить"
@@ -464,8 +459,7 @@
     "profile_deleted": "Профиль '{name}' удалён",
     "delete_error": "Ошибка при удалении: {error}",
     "game_path_missing": "Путь к игре не найден — измените его в настройках.",
-    "storage_path_unavailable": "Хранилище недоступно: {path}",
-    "profiles_hint": "Профили управляются в панели профилей над списком модов."
+    "storage_path_unavailable": "Хранилище недоступно: {path}"
   },
   "error": {
     "install_failed_title": "Установка не удалась",
@@ -587,7 +581,8 @@
     "prop_conflict_lose": "Конфликты (проигравший)",
     "nexus_categories": "Категории Nexus",
     "nexus_load": "Загрузить",
-    "edit_categories": "Изменить"
+    "edit_categories": "Изменить",
+    "strip_toggle": "Показать/скрыть панель фильтров (Ctrl+F)"
   },
   "category": {
     "animations": "Анимации",
@@ -625,7 +620,6 @@
     "misc": "Прочее",
     "center_dialogs": "Всегда центрировать диалоги",
     "confirm_instance_change": "Показывать подтверждение при смене экземпляра",
-    "alt_shows_menubar": "Показывать строку меню при нажатии ALT",
     "reset_dialog_options": "Сбросить настройки диалогов",
     "dialog_reset_done": "Все настройки диалогов сброшены.",
     "tab_general": "Общие",
@@ -1156,7 +1150,14 @@
     "deploy_hint": "Мод автоматически развёртывается после установки."
   },
   "profile": {
-    "bar_label": "Профиль"
+    "cards_title": "Профили",
+    "active_badge": "АКТИВЕН",
+    "mods_on": "Включено модов: {count}",
+    "no_mods_on": "моды выключены",
+    "new": "Новый",
+    "rename": "Переименовать",
+    "delete": "Удалить",
+    "delete_confirm": "Действительно удалить профиль «{name}»?\nПапка профиля будет удалена."
   },
   "storage": {
     "title": "Перемещение хранилища",
@@ -1294,5 +1295,18 @@
     "polkit_already": "Уже настроено -- монтирование работает без пароля.",
     "polkit_done": "Настроено. Монтирование теперь работает без пароля.",
     "polkit_failed": "Ошибка настройки: {detail}"
+  },
+  "mods_box": {
+    "title": "Моды",
+    "nexus": "Nexus",
+    "sort": "Сортировка",
+    "filter": "Фильтр"
+  },
+  "mod_details": {
+    "title": "Сведения о моде",
+    "none": "Щёлкните по моду, чтобы увидеть сведения.",
+    "tab_overview": "Обзор",
+    "tab_files": "Файлы",
+    "nexus_id": "Nexus {id}"
   }
 }

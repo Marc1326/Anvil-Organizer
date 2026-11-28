@@ -13,12 +13,7 @@
     "edit_plugin": "Editar Plugin de Juego...",
     "quit": "Salir",
     "reload": "Recargar",
-    "menubar": "Barra de menú",
-    "toolbar": "Barra de herramientas",
     "statusbar": "Barra de estado",
-    "small_icons": "Iconos pequeños",
-    "medium_icons": "Iconos medianos",
-    "large_icons": "Iconos grandes",
     "icons_only": "Solo iconos",
     "text_only": "Solo texto",
     "icons_and_text": "Iconos y texto",
@@ -32,7 +27,8 @@
     "check_updates": "Buscar actualizaciones",
     "about_anvil": "Acerca de Anvil Organizer",
     "about_qt": "Acerca de Qt",
-    "reshade_wizard": "ReShade Wizard..."
+    "reshade_wizard": "ReShade Wizard...",
+    "main_menu": "Menú principal"
   },
   "reshade": {
     "title": "ReShade Wizard",
@@ -139,7 +135,6 @@
     "plugin_sort": "Ordenar plugins (Anvil)",
     "instances": "Instancias",
     "folders": "Carpetas",
-    "profiles": "Perfiles",
     "backup_menu": "Copia de seguridad",
     "plugins": "Plugins",
     "refresh": "Actualizar"
@@ -464,8 +459,7 @@
     "profile_deleted": "Perfil '{name}' eliminado",
     "delete_error": "Error al eliminar: {error}",
     "game_path_missing": "No se encontró la ruta del juego — ajústala en los ajustes.",
-    "storage_path_unavailable": "Ubicación de almacenamiento no disponible: {path}",
-    "profiles_hint": "Los perfiles se gestionan en la barra de perfiles sobre la lista de mods."
+    "storage_path_unavailable": "Ubicación de almacenamiento no disponible: {path}"
   },
   "error": {
     "install_failed_title": "Instalación fallida",
@@ -587,7 +581,8 @@
     "prop_conflict_lose": "Conflictos (perdedor)",
     "nexus_categories": "Categorías Nexus",
     "nexus_load": "Cargar",
-    "edit_categories": "Editar"
+    "edit_categories": "Editar",
+    "strip_toggle": "Mostrar/ocultar el panel de filtros (Ctrl+F)"
   },
   "category": {
     "animations": "Animaciones",
@@ -625,7 +620,6 @@
     "misc": "Varios",
     "center_dialogs": "Centrar diálogos siempre",
     "confirm_instance_change": "Mostrar confirmación al cambiar instancia",
-    "alt_shows_menubar": "Mostrar barra de menú al presionar ALT",
     "reset_dialog_options": "Restablecer opciones de diálogo",
     "dialog_reset_done": "Todas las opciones de diálogo se han restablecido.",
     "tab_general": "General",
@@ -1156,7 +1150,14 @@
     "deploy_hint": "El mod se despliega automáticamente tras la instalación."
   },
   "profile": {
-    "bar_label": "Perfil"
+    "cards_title": "Perfiles",
+    "active_badge": "ACTIVO",
+    "mods_on": "{count} mods activos",
+    "no_mods_on": "ningún mod activo",
+    "new": "Nuevo",
+    "rename": "Renombrar",
+    "delete": "Eliminar",
+    "delete_confirm": "¿Eliminar realmente el perfil «{name}»?\nSe eliminará su carpeta de perfil."
   },
   "storage": {
     "title": "Mover ubicaciones de almacenamiento",
@@ -1294,5 +1295,18 @@
     "polkit_already": "Ya configurado -- el montaje funciona sin contrasena.",
     "polkit_done": "Configurado. El montaje ahora funciona sin contrasena.",
     "polkit_failed": "Error en la configuracion: {detail}"
+  },
+  "mods_box": {
+    "title": "Mods",
+    "nexus": "Nexus",
+    "sort": "Ordenar",
+    "filter": "Filtro"
+  },
+  "mod_details": {
+    "title": "Detalles del mod",
+    "none": "Haz clic en un mod para ver sus detalles.",
+    "tab_overview": "Resumen",
+    "tab_files": "Archivos",
+    "nexus_id": "Nexus {id}"
   }
 }

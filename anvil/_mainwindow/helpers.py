@@ -21,9 +21,6 @@ _PRESET_SEP_COLOR = "#ffd700"
 _NUR_BEIWERK = {".txt", ".md", ".pdf", ".url", ".nfo", ".ds_store"}
 _NUR_BEIWERK_NAMEN = {"thumbs.db", ".ds_store", "desktop.ini"}
 
-# Greiffläche zwischen Mod-Liste und Seitenleiste (sichtbar bleibt 1 px)
-_MAIN_HANDLE_MODERN = 6
-
 
 def _has_installable_content(root: Path) -> bool:
     """True, wenn unter *root* noch etwas liegt, das eine Mod ergibt.

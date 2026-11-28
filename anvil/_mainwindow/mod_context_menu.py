@@ -35,36 +35,7 @@ class _ModContextMenuMixin:
                       else view.select_mod_by_name)
 
         while mod_name:
-            mod_path = str(_active_instance_paths(self).mods / mod_name)
-            all_mods = self._conflict_mod_list()
-            mod_entry = next(
-                (e for e in self._current_mod_entries if e.name == mod_name),
-                None
-            )
-            # Fuer den Voraussetzungs-Tab: welche Nexus-Mods liegen schon hier?
-            # Aus den Eintraegen statt aus den meta.ini-Dateien -- die
-            # Nummer steht dort bereits.
-            nexus_ids = {
-                e.nexus_id: e.name
-                for e in self._current_mod_entries
-                if getattr(e, "nexus_id", 0) > 0
-            }
-            cache = (
-                self._current_instance_path / "nexus_requirements.json"
-                if self._current_instance_path else None
-            )
-            dlg = ModDetailDialog(
-                self, mod_name=mod_name, mod_path=mod_path,
-                all_mods=all_mods, game_plugin=self._current_plugin,
-                category_manager=self._category_manager,
-                mod_entry=mod_entry,
-                installed_nexus_ids=nexus_ids,
-                requirements_cache=cache,
-                # Ohne den Index liest der Dialog bei jedem Oeffnen alle
-                # Mod-Ordner neu von der Platte.
-                mod_index=self._mod_index,
-                archive_hashes=self._archive_hashes(all_mods),
-            )
+            dlg = ModDetailDialog(self, **self._mod_detail_args(mod_name))
             _center_on_parent(dlg)
             result = dlg.exec()
 
@@ -84,6 +55,39 @@ class _ModContextMenuMixin:
                 select_mod(mod_name)
             else:
                 break  # Schliessen
+
+    def _mod_detail_args(self, mod_name: str) -> dict:
+        """Alles, was Mod-Detail-Dialog und Mod-Details-Kasten brauchen."""
+        mod_path = str(_active_instance_paths(self).mods / mod_name)
+        all_mods = self._conflict_mod_list()
+        mod_entry = next(
+            (e for e in self._current_mod_entries if e.name == mod_name),
+            None
+        )
+        # Fuer den Voraussetzungs-Tab: welche Nexus-Mods liegen schon hier?
+        # Aus den Eintraegen statt aus den meta.ini-Dateien -- die
+        # Nummer steht dort bereits.
+        nexus_ids = {
+            e.nexus_id: e.name
+            for e in self._current_mod_entries
+            if getattr(e, "nexus_id", 0) > 0
+        }
+        cache = (
+            self._current_instance_path / "nexus_requirements.json"
+            if self._current_instance_path else None
+        )
+        return dict(
+            mod_name=mod_name, mod_path=mod_path,
+            all_mods=all_mods, game_plugin=self._current_plugin,
+            category_manager=self._category_manager,
+            mod_entry=mod_entry,
+            installed_nexus_ids=nexus_ids,
+            requirements_cache=cache,
+            # Ohne den Index liest der Dialog bei jedem Oeffnen alle
+            # Mod-Ordner neu von der Platte.
+            mod_index=self._mod_index,
+            archive_hashes=self._archive_hashes(all_mods),
+        )
 
     # ── Mod list context menu ──────────────────────────────────────
 

@@ -1,22 +1,10 @@
-"""Hauptfenster: Menü, Toolbar, Profil-Leiste, Splitter 65:35, Statusbar."""
+"""Hauptfenster: Werkzeugleiste mit ☰/?, Kästen nach Entwurf A, Statusleiste."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtWidgets import (
-    QApplication,
-    QMainWindow,
-    QToolButton,
-    QWidget,
-    QVBoxLayout,
-    QHBoxLayout,
-    QSplitter,
-    QStackedWidget,
-    QLabel,
-    QPushButton,
-    QFrame,
-)
+from PySide6.QtWidgets import QApplication, QMainWindow
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIcon
 
@@ -24,11 +12,6 @@ from anvil.styles.dark_theme import (
     apply_theme, default_theme, migrate_theme_settings, pair_pref, style_prefs,
 )
 from anvil.widgets.toolbar import create_toolbar
-from anvil.widgets.profile_bar import ProfileBar
-from anvil.widgets.mod_list import ModListView
-from anvil.widgets.collapsible_bar import CollapsibleSectionBar
-from anvil.widgets.filter_panel import FilterPanel
-from anvil.widgets.game_panel import GamePanel
 from anvil.widgets.status_bar import StatusBarWidget
 from anvil.plugins.plugin_loader import PluginLoader
 from anvil.core.instance_manager import InstanceManager
@@ -41,7 +24,6 @@ from anvil.core.notification_center import NotificationCenter
 from anvil.core.nexus_api import NexusAPI
 from anvil.core.modindex import ModIndex
 from anvil.core.mod_groups import GroupManager
-from anvil.widgets.log_panel import LogPanel
 from anvil.core.translator import tr
 
 
@@ -54,10 +36,11 @@ from anvil._mainwindow.helpers import (  # noqa: F401
     _PRESET_SEP_COLOR,
     _has_installable_content,
     _path_matches,
-    _CenteredClearLineEdit,
+    _CenteredClearLineEdit,  # noqa: F401
     _first_unavailable_storage,
 )
 from anvil._mainwindow.menus import _MenusMixin
+from anvil._mainwindow.layout import _LayoutMixin
 from anvil._mainwindow.storage import _StorageMixin
 from anvil._mainwindow.tools import _ToolsMixin
 from anvil._mainwindow.view_state import _ViewStateMixin
@@ -86,6 +69,7 @@ from anvil._mainwindow.notifications import _NotificationsMixin
 
 class MainWindow(
     _MenusMixin,
+    _LayoutMixin,
     _StorageMixin,
     _ToolsMixin,
     _ViewStateMixin,
@@ -141,160 +125,15 @@ class MainWindow(
         self._toolbar = create_toolbar(self)
         self.addToolBar(Qt.ToolBarArea.TopToolBarArea, self._toolbar)
         self._toolbar.installEventFilter(self)
-        self.installEventFilter(self)  # Alt-key recovery for menubar
         self._build_menu_bar()
 
-        central = QWidget()
-        self.setCentralWidget(central)
-        main_layout = QVBoxLayout(central)
-        main_layout.setContentsMargins(0, 0, 0, 0)
-
-        # Profil-Leiste NUR ueber der linken Seite, nicht ueber die ganze Breite
-        self._splitter = QSplitter(Qt.Orientation.Horizontal)
-        self._splitter.setObjectName("mainSplitter")
-        splitter = self._splitter
-        left_pane = QWidget()
-        left_layout = QVBoxLayout(left_pane)
-        left_layout.setContentsMargins(0, 0, 0, 0)
-        left_layout.setSpacing(0)
-        self._profile_bar = ProfileBar(self)
-        self._profile_bar.collapse_all_requested.connect(self._collapse_all_separators)
-        self._profile_bar.expand_all_requested.connect(self._expand_all_separators)
-        self._profile_bar.reload_requested.connect(self._on_menu_refresh)
-        self._profile_bar.export_import_requested.connect(self._open_export_import)
-        self._profile_bar.install_mod_requested.connect(self._on_install_mod)
-        self._profile_bar.create_separator_requested.connect(self._ctx_create_separator)
-        self._profile_bar.enable_all_requested.connect(lambda: self._ctx_enable_all(True))
-        self._profile_bar.disable_all_requested.connect(lambda: self._ctx_enable_all(False))
-        # export_import_requested ist oben verbunden
-        self._profile_bar.profile_create_confirmed.connect(self._on_profile_created)
-        self._profile_bar.profile_create_rejected.connect(
-            self._on_profile_create_rejected
-        )
-        self._profile_bar.profile_renamed.connect(self._on_profile_renamed)
-        self._profile_bar.profile_changed.connect(self._on_profile_changed)
-        self._profile_bar.profile_delete_requested.connect(self._on_profile_deleted)
-        self._profile_bar.profiles_reordered.connect(self._on_profiles_reordered)
-        left_layout.addWidget(self._profile_bar)
-
-        # ── Mod-Suche ──
-        self._mod_search = _CenteredClearLineEdit()
-        self._mod_search.setPlaceholderText(tr("filter.search_placeholder"))
-        self._mod_search.setClearButtonEnabled(True)
-        self._mod_search.textChanged.connect(self._on_filter_changed)
-
-        self._mod_list_view = ModListView()
-        self._mod_list_view._tree.doubleClicked.connect(self._on_mod_double_click)
-        self._mod_list_view.context_menu_requested.connect(self._on_mod_context_menu)
-
-        # Stacked widget: standard mod list (index 0) / BG3 mod list (index 1)
-        self._mod_list_stack = QStackedWidget()
-        self._mod_list_stack.addWidget(self._mod_list_view)
-
-        # Wrapper: Suche + ModList (nur über Mod-Liste, nicht über FilterPanel)
-        mod_list_wrapper = QWidget()
-        mod_list_layout = QVBoxLayout(mod_list_wrapper)
-        mod_list_layout.setContentsMargins(0, 0, 0, 0)
-        mod_list_layout.setSpacing(4)
-        mod_list_layout.addWidget(self._mod_search)
-        mod_list_layout.addWidget(self._mod_list_stack)
-
-        # Hinweis, wenn die Reihenfolge fuer gepackte Archive nichts
-        # bewirkt. Sitzt unter dem Stapel, also ausserhalb der Bereiche
-        # fuer Presets und Frameworks -- deren Leisten zu ziehen darf die
-        # Zeile nicht zerquetschen.
-        self._order_hint = QWidget()
-        self._order_hint.setObjectName("orderScopeHint")
-        hint_layout = QHBoxLayout(self._order_hint)
-        hint_layout.setContentsMargins(4, 0, 4, 0)
-        hint_layout.setSpacing(6)
-        self._order_hint_label = QLabel()
-        self._order_hint_label.setWordWrap(True)
-        hint_layout.addWidget(self._order_hint_label, 1)
-        self._order_hint_close = QToolButton()
-        self._order_hint_close.setText("×")
-        self._order_hint_close.setToolTip(tr("order_scope.hide"))
-        self._order_hint_close.setAutoRaise(True)
-        self._order_hint_close.clicked.connect(
-            lambda checked=False: self._hide_order_hint(),
-        )
-        hint_layout.addWidget(self._order_hint_close, 0)
-        self._order_hint.setVisible(False)
-        mod_list_layout.addWidget(self._order_hint)
-
-        # ── FilterPanel + ModList ────────────────────────────────────
-        self._filter_panel = FilterPanel()
-        self._filter_panel.filter_changed.connect(self._on_filter_changed)
-        self._filter_panel.nexus_load_requested.connect(self._on_nexus_load_requested)
-
-        self._filter_splitter = QSplitter(Qt.Orientation.Horizontal)
-        self._filter_splitter.addWidget(self._filter_panel)
-        self._filter_splitter.addWidget(mod_list_wrapper)
-        self._filter_splitter.setStretchFactor(0, 0)
-        self._filter_splitter.setStretchFactor(1, 1)
-        self._filter_splitter.setSizes([220, 560])
-        self._filter_splitter.setChildrenCollapsible(False)
-        self._filter_panel.set_splitter(self._filter_splitter)
-
-        left_layout.addWidget(self._filter_splitter)
+        # Kästen nach Entwurf A (layout.py)
+        self._build_layout()
 
         # BG3 mod list (lazy-created when needed)
         self._bg3_mod_list: None = None  # BG3ModListView, created on demand
         self._bg3_installer = None       # BG3ModInstaller, cached
         self._mod_index: ModIndex | None = None  # Central file index cache
-        splitter.addWidget(left_pane)
-        self._game_panel = GamePanel()
-        splitter.addWidget(self._game_panel)
-        splitter.setSizes([780, 420])
-        main_layout.addWidget(splitter)
-
-        # ── Lock-Overlay (Game Running Lock) ─────────────────────────
-        # Overlay-Widget as child of central — NOT in the layout.
-        # Floats centered over the UI without shifting anything.
-        self._lock_overlay = QFrame(central)
-        self._lock_overlay.setObjectName("game_lock_overlay")
-        self._lock_overlay.setFixedSize(420, 120)
-        overlay_layout = QVBoxLayout(self._lock_overlay)
-        overlay_layout.setContentsMargins(20, 16, 20, 16)
-        overlay_layout.setSpacing(12)
-        self._lock_label = QLabel()
-        self._lock_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._lock_label.setWordWrap(True)
-        overlay_layout.addWidget(self._lock_label)
-        self._unlock_btn = QPushButton(tr("status.game_lock.unlock_button"))
-        self._unlock_btn.setFixedWidth(160)
-        self._unlock_btn.clicked.connect(lambda checked=False: self._on_unlock_clicked())
-        btn_layout = QHBoxLayout()
-        btn_layout.addStretch()
-        btn_layout.addWidget(self._unlock_btn)
-        btn_layout.addStretch()
-        overlay_layout.addLayout(btn_layout)
-        self._lock_overlay.setVisible(False)
-        self._lock_overlay.raise_()
-
-        # ── Log-Panel (collapsible section with card-style panel) ───────
-        self._log_container = QWidget()
-        self._log_container.setMinimumHeight(28)
-        self._log_container.setMaximumHeight(232)  # 28 bar + 204 LogPanel
-        log_layout = QVBoxLayout(self._log_container)
-        log_layout.setContentsMargins(0, 0, 0, 0)
-        log_layout.setSpacing(0)
-
-        self._log_panel = LogPanel()
-        self._log_panel.setMaximumHeight(204)
-
-        self._log_bar = CollapsibleSectionBar(
-            "Log",
-            "log",
-            self._log_panel,
-            container=self._log_container,
-            default_collapsed=True,
-            max_expanded_height=232,
-        )
-        self._log_bar.toggled.connect(self._on_log_bar_toggled)
-        log_layout.addWidget(self._log_bar)
-        log_layout.addWidget(self._log_panel)
-        main_layout.addWidget(self._log_container)
 
         self._status_bar = StatusBarWidget(self)
         self.setStatusBar(self._status_bar)
@@ -382,6 +221,7 @@ class MainWindow(
         self._game_panel.set_predeploy_hook(self._predeploy_for_launch)
 
         self._game_panel.dl_query_info_requested.connect(self._on_dl_query_info)
+        self._connect_details_panel()
 
         # ── Deferred tab column restore ───────────────────────────────
         self._restored_tabs: set[int] = set()

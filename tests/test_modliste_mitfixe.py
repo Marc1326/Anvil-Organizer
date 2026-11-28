@@ -145,6 +145,10 @@ class _FensterDoppelklick:
     def _archive_hashes(self, mods):
         return {}
 
+    def _mod_detail_args(self, mod_name):
+        from anvil._mainwindow.mod_context_menu import _ModContextMenuMixin
+        return _ModContextMenuMixin._mod_detail_args(self, mod_name)
+
 
 @pytest.fixture
 def dialog(monkeypatch):
