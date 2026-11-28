@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
-import tempfile
-from datetime import datetime, timezone
 from pathlib import Path
 
 from PySide6.QtWidgets import (
@@ -21,112 +18,31 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QWidget,
 )
-from PySide6.QtCore import Qt, QThread, Signal, QProcess, QSettings
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
+from PySide6.QtCore import Qt, QProcess, QSettings
+from PySide6.QtGui import QFont
 
 from anvil.core.translator import tr
-from anvil.core.subprocess_env import is_flatpak
 from anvil.core.script_merger.models import (
     MergeStatus,
-    MergeInventoryEntry,
     ScriptConflict,
     MergeResult,
 )
 from anvil.core.script_merger.scanner import ScriptScanner
 from anvil.core.script_merger.merger import ScriptMerger
 from anvil.core.script_merger.inventory import MergeInventory
-from anvil.core.script_merger.ws_codec import write_script_file, file_hash
-
-
-# ---------------------------------------------------------------------------
-# Status-Icons (gemalte Kreise per QPainter, kein SVG)
-# ---------------------------------------------------------------------------
-
-def _status_icon(color: str) -> QIcon:
-    """Erzeugt ein rundes farbiges Icon (16x16) fuer die Konflikt-Liste."""
-    pixmap = QPixmap(16, 16)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    p = QPainter(pixmap)
-    p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.setBrush(QColor(color))
-    p.setPen(Qt.PenStyle.NoPen)
-    p.drawEllipse(2, 2, 12, 12)
-    p.end()
-    return QIcon(pixmap)
-
-
-_ICONS: dict[MergeStatus, QIcon] = {}
-
-
-def _get_icons() -> dict[MergeStatus, QIcon]:
-    """Lazy-Init der Icons (QPainter braucht laufende QApplication)."""
-    global _ICONS
-    if not _ICONS:
-        _ICONS = {
-            MergeStatus.UNSCANNED: _status_icon("#888888"),
-            MergeStatus.AUTO_MERGEABLE: _status_icon("#FFD700"),
-            MergeStatus.CONFLICT: _status_icon("#FF4444"),
-            MergeStatus.MERGED: _status_icon("#44BB44"),
-            MergeStatus.IGNORED: _status_icon("#444444"),
-        }
-    return _ICONS
-
-
-# ---------------------------------------------------------------------------
-# Worker-Threads
-# ---------------------------------------------------------------------------
-
-class _ScanWorker(QThread):
-    """Fuehrt den Script-Scan im Hintergrund aus."""
-
-    progress = Signal(int, int)           # aktuell, gesamt
-    finished_signal = Signal(list)        # list[ScriptConflict]
-
-    def __init__(self, scanner: ScriptScanner, parent: QWidget | None = None):
-        super().__init__(parent)
-        self._scanner = scanner
-
-    def run(self) -> None:
-        def cb(current: int, total: int) -> None:
-            if self.isInterruptionRequested():
-                return
-            self.progress.emit(current, total)
-
-        results = self._scanner.scan(progress_callback=cb)
-        if not self.isInterruptionRequested():
-            self.finished_signal.emit(results)
-
-
-class _AutoMergeWorker(QThread):
-    """Fuehrt Batch-Auto-Merge im Hintergrund aus."""
-
-    progress = Signal(int, int)           # aktuell, gesamt
-    finished_signal = Signal(list)        # list[MergeResult]
-
-    def __init__(self, merger: ScriptMerger, conflicts: list[ScriptConflict],
-                 parent: QWidget | None = None):
-        super().__init__(parent)
-        self._merger = merger
-        self._conflicts = conflicts
-
-    def run(self) -> None:
-        def cb(current: int, total: int) -> None:
-            if self.isInterruptionRequested():
-                return
-            self.progress.emit(current, total)
-
-        results = self._merger.auto_merge_all(
-            self._conflicts, progress_callback=cb,
-        )
-        if not self.isInterruptionRequested():
-            self.finished_signal.emit(results)
+from anvil.widgets._script_merger_dialog.icons import _get_icons
+from anvil.widgets._script_merger_dialog.workers import (
+    _AutoMergeWorker, _ScanWorker,
+)
+from anvil.widgets._script_merger_dialog.merge_mod import _MergeModMixin
+from anvil.widgets._script_merger_dialog.kdiff3 import _KDiff3Mixin
 
 
 # ---------------------------------------------------------------------------
 # Hauptdialog
 # ---------------------------------------------------------------------------
 
-class ScriptMergerDialog(QDialog):
+class ScriptMergerDialog(_MergeModMixin, _KDiff3Mixin, QDialog):
     """Dialog zum Scannen und Auto-Mergen von Witcher-3-Script-Konflikten.
 
     Layout:
@@ -487,168 +403,6 @@ class ScriptMergerDialog(QDialog):
         self._update_buttons()
 
     # ------------------------------------------------------------------
-    # Slots — Merge-Mod erstellen
-    # ------------------------------------------------------------------
-
-    def _on_create_merge_mod(self) -> None:
-        """Erstellt den _merged_-Mod mit allen gemergten Dateien."""
-        merged_dir = self._mods_dir / "_merged_" / "mods" / "mod0000_MergedFiles"
-
-        merged_count = 0
-        for conflict in self._conflicts:
-            if conflict.merge_status != MergeStatus.MERGED:
-                continue
-            content = conflict.merged_content
-            if content is None:
-                continue
-            # XML-Konflikte haben "xml/" Prefix → nach content/ (ohne scripts/)
-            if conflict.relative_path.startswith("xml/"):
-                target = merged_dir / "content" / conflict.relative_path[4:]
-            else:
-                target = merged_dir / "content" / "scripts" / conflict.relative_path
-            try:
-                write_script_file(target, content)
-                merged_count += 1
-            except OSError as e:
-                QMessageBox.warning(
-                    self,
-                    tr("script_merger.title"),
-                    tr("script_merger.write_error", path=str(target), error=str(e)),
-                )
-                return
-
-        if merged_count == 0:
-            QMessageBox.information(
-                self,
-                tr("script_merger.title"),
-                tr("script_merger.nothing_to_write"),
-            )
-            return
-
-        # modlist.txt aktualisieren: _merged_ an Position 0
-        try:
-            from anvil.core.mod_list_io import (
-                read_global_modlist,
-                write_global_modlist,
-                read_active_mods,
-                write_active_mods,
-            )
-
-            order = read_global_modlist(self._profiles_dir)
-            order = [n for n in order if n != "_merged_"]
-            order.insert(0, "_merged_")
-            write_global_modlist(self._profiles_dir, order)
-
-            # In ALLEN Profilen aktivieren
-            for profile_dir in self._profiles_dir.iterdir():
-                if profile_dir.is_dir():
-                    active = read_active_mods(profile_dir)
-                    active.add("_merged_")
-                    write_active_mods(profile_dir, active)
-        except Exception as e:
-            QMessageBox.warning(
-                self,
-                tr("script_merger.title"),
-                tr("script_merger.modlist_error", error=str(e)),
-            )
-            return
-
-        # Inventar aktualisieren und speichern
-        self._record_merges()
-        self._inventory.save()
-        self._has_changes = True
-
-        QMessageBox.information(
-            self,
-            tr("script_merger.title"),
-            tr("script_merger.mod_created", count=merged_count),
-        )
-
-    def _record_merges(self) -> None:
-        """Erzeugt MergeInventoryEntry fuer jeden MERGED-Konflikt und speichert."""
-        now = datetime.now(timezone.utc).isoformat()
-        for conflict in self._conflicts:
-            if conflict.merge_status != MergeStatus.MERGED:
-                continue
-            source_hashes: dict[str, str] = {}
-            if conflict.vanilla_path is not None:
-                source_hashes["vanilla"] = file_hash(conflict.vanilla_path)
-            for mv in conflict.mod_versions:
-                source_hashes[mv.mod_name] = mv.file_hash
-            merged_base = (
-                self._mods_dir / "_merged_" / "mods" / "mod0000_MergedFiles"
-            )
-            if conflict.relative_path.startswith("xml/"):
-                merged_path = merged_base / "content" / conflict.relative_path[4:]
-            else:
-                merged_path = merged_base / "content" / "scripts" / conflict.relative_path
-            merged_h = file_hash(merged_path) if merged_path.is_file() else ""
-            entry = MergeInventoryEntry(
-                relative_path=conflict.relative_path,
-                mods=[mv.mod_name for mv in conflict.mod_versions],
-                method="auto",
-                timestamp=now,
-                source_hashes=source_hashes,
-                merged_hash=merged_h,
-            )
-            self._inventory.add_merge(entry)
-
-    # ------------------------------------------------------------------
-    # Slots — Aufraeumen
-    # ------------------------------------------------------------------
-
-    def _on_cleanup(self) -> None:
-        """Loescht den _merged_-Mod, Inventar und setzt alle Konflikte zurueck."""
-        reply = QMessageBox.question(
-            self,
-            tr("script_merger.cleanup_title"),
-            tr("script_merger.cleanup_confirm"),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if reply != QMessageBox.StandardButton.Yes:
-            return
-
-        # _merged_-Ordner loeschen
-        merged_path = self._mods_dir / "_merged_"
-        if merged_path.exists():
-            try:
-                shutil.rmtree(merged_path)
-            except OSError as e:
-                QMessageBox.warning(
-                    self,
-                    tr("script_merger.title"),
-                    tr("script_merger.cleanup_error", error=str(e)),
-                )
-                return
-
-        # Aus modlist.txt und active_mods.json aller Profile entfernen
-        try:
-            from anvil.core.mod_list_io import remove_mod_globally
-            remove_mod_globally(self._profiles_dir, "_merged_")
-        except Exception as e:
-            QMessageBox.warning(
-                self,
-                tr("script_merger.title"),
-                tr("script_merger.modlist_error", error=str(e)),
-            )
-
-        # Inventar loeschen
-        self._inventory.clear()
-        inv_path = self._instance_path / ".merge_inventory.json"
-        inv_path.unlink(missing_ok=True)
-
-        self._has_changes = True
-
-        # Alle Konflikte zuruecksetzen
-        for c in self._conflicts:
-            c.merge_status = MergeStatus.UNSCANNED
-            c.merged_content = None
-
-        self._populate_conflict_list()
-        self._update_buttons()
-
-    # ------------------------------------------------------------------
     # Slots — Ignorieren
     # ------------------------------------------------------------------
 
@@ -757,119 +511,6 @@ class ScriptMergerDialog(QDialog):
     def has_changes(self) -> bool:
         """True wenn Aenderungen gemacht wurden (Merge-Mod erstellt/geloescht)."""
         return self._has_changes
-
-    # ------------------------------------------------------------------
-    # Slots — KDiff3
-    # ------------------------------------------------------------------
-
-    def _on_kdiff3(self) -> None:
-        """Oeffnet den ausgewaehlten Konflikt in KDiff3 fuer manuellen 3-Way-Merge."""
-        idx = self._conflict_list.currentRow()
-        if idx < 0 or idx >= len(self._conflicts):
-            return
-
-        conflict = self._conflicts[idx]
-        if conflict.merge_status not in (MergeStatus.CONFLICT, MergeStatus.AUTO_MERGEABLE):
-            return
-
-        # KDiff3-Pfad aus Settings
-        settings = QSettings()
-        kdiff3_path = settings.value("ScriptMerger/kdiff3_path", "kdiff3", type=str)
-
-        # Pruefen ob kdiff3 existiert
-        import shutil as _shutil
-        resolved = _shutil.which(kdiff3_path)
-        if resolved is None and not Path(kdiff3_path).is_file():
-            QMessageBox.warning(
-                self, tr("script_merger.title"),
-                tr("script_merger.kdiff3_not_found"),
-            )
-            return
-
-        # Warnung bei >2 Mods
-        if len(conflict.mod_versions) > 2:
-            QMessageBox.information(
-                self, tr("script_merger.title"),
-                tr("script_merger.kdiff3_too_many_mods"),
-            )
-
-        # Temp-Dateien erstellen
-        from anvil.core.script_merger.ws_codec import read_script_file
-        tmp_dir = Path(tempfile.mkdtemp(prefix="anvil_merge_"))
-
-        files = []
-        # Vanilla
-        if conflict.vanilla_path is not None:
-            vanilla_tmp = tmp_dir / "vanilla.ws"
-            vanilla_tmp.write_text(read_script_file(conflict.vanilla_path), encoding="utf-8")
-            files.append(str(vanilla_tmp))
-
-        # Mod-Versionen (max 2 fuer KDiff3)
-        for i, mv in enumerate(conflict.mod_versions[:2]):
-            mod_tmp = tmp_dir / f"mod{i}_{mv.mod_name}.ws"
-            mod_tmp.write_text(read_script_file(mv.file_path), encoding="utf-8")
-            files.append(str(mod_tmp))
-
-        # Output
-        output_path = tmp_dir / "merged_output.ws"
-
-        self._kdiff3_conflict = conflict
-        self._kdiff3_output_path = output_path
-        self._kdiff3_btn.setEnabled(False)
-        self._kdiff3_btn.setText(tr("script_merger.kdiff3_running"))
-
-        # QProcess starten
-        self._kdiff3_process = QProcess(self)
-        self._kdiff3_process.finished.connect(self._on_kdiff3_finished)
-
-        args = files + ["-o", str(output_path)]
-        effective_path = resolved or kdiff3_path
-        if is_flatpak():
-            # Flatpak: KDiff3 ueber flatpak-spawn --host starten,
-            # damit auf Host-Dateisystem zugegriffen werden kann
-            self._kdiff3_process.start(
-                "flatpak-spawn", ["--host", effective_path, *args]
-            )
-        else:
-            self._kdiff3_process.start(effective_path, args)
-
-    def _on_kdiff3_finished(self, exit_code: int, exit_status) -> None:
-        """Callback wenn KDiff3 beendet wird."""
-        self._kdiff3_btn.setText(tr("script_merger.kdiff3"))
-        self._kdiff3_btn.setEnabled(True)
-
-        if self._kdiff3_output_path is None or self._kdiff3_conflict is None:
-            return
-
-        if self._kdiff3_output_path.is_file() and self._kdiff3_output_path.stat().st_size > 0:
-            # Ergebnis einlesen
-            merged_text = self._kdiff3_output_path.read_text(encoding="utf-8")
-            self._kdiff3_conflict.merged_content = merged_text
-            self._kdiff3_conflict.merge_status = MergeStatus.MERGED
-
-            # Liste aktualisieren
-            idx = self._conflicts.index(self._kdiff3_conflict)
-            self._update_list_item(idx)
-            self._on_conflict_selected(self._conflict_list.currentItem(), None)
-
-            QMessageBox.information(
-                self, tr("script_merger.title"),
-                tr("script_merger.kdiff3_finished"),
-            )
-        else:
-            QMessageBox.information(
-                self, tr("script_merger.title"),
-                tr("script_merger.kdiff3_no_output"),
-            )
-
-        # Temp-Dateien aufraeumen
-        import shutil as _shutil
-        tmp_dir = self._kdiff3_output_path.parent
-        _shutil.rmtree(tmp_dir, ignore_errors=True)
-
-        self._kdiff3_conflict = None
-        self._kdiff3_output_path = None
-        self._update_buttons()
 
     # ------------------------------------------------------------------
     # closeEvent
