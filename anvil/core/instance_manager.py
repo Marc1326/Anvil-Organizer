@@ -389,6 +389,8 @@ class InstanceManager:
             s.setValue("use_overlay", data["use_overlay"])
         if "separate_profiles" in data:
             s.setValue("separate_profiles", data["separate_profiles"])
+        if "keep_mods_deployed" in data:
+            s.setValue("keep_mods_deployed", data["keep_mods_deployed"])
         s.endGroup()
 
         s.beginGroup("Paths")
