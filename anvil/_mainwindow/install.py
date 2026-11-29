@@ -466,6 +466,12 @@ class _InstallMixin:
                                 pos = mod_names.index(ref_name)
                             else:
                                 pos = len(mod_names)
+                            # Ein aus Default geteilter Trenner fehlt in
+                            # der Liste. Steht er direkt vor der Zielzeile,
+                            # gehoert die neue Mod davor -- nicht unter ihn.
+                            from anvil.core.shared_mods import before_block
+                            pos = before_block(
+                                mod_names, pos, getattr(self, "_shared_block", set()))
                         mod_names.insert(pos, mod_path.name)
                         _prev_inserted_name = mod_path.name
                     else:

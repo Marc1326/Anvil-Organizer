@@ -119,6 +119,8 @@ class _SeparatorsMixin:
         * **verirrte Presets** -- ein Preset am falschen Ort ist immer
           noch ein Preset. Es gehoert geraderueckt, danach wandert es von
           selbst in den Presets-Bereich.
+        * **aus Default Geteiltes** -- steht hier nicht in der Liste und
+          wird nur in Default verwaltet.
         """
         frameworks = {
             e.name for e in self._current_mod_entries
@@ -129,6 +131,7 @@ class _SeparatorsMixin:
             if name not in self._preset_namen
             and name not in frameworks
             and name not in self._stray_presets_of
+            and name not in getattr(self, "_shared_namen", set())
         ]
 
     def _offer_tidy_catch_all(self) -> None:

@@ -70,12 +70,17 @@ class _SectionsMixin:
 
     def _lower_sections(self):
         bereiche = [(self._ps_container, self._ps_label, self._ps_tree),
-                    (self._fw_container, self._fw_label, self._fw_tree)]
+                    (self._fw_container, self._fw_label, self._fw_tree),
+                    (self._sh_container, self._sh_label, self._sh_tree)]
         # Ein Bereich im eigenen Kasten gehoert nicht mehr zum Splitter
         return tuple(b for b in bereiche if self._splitter.indexOf(b[0]) >= 0)
 
     def _section_bar(self, container):
-        return self._ps_label if container is self._ps_container else self._fw_label
+        if container is self._ps_container:
+            return self._ps_label
+        if container is self._sh_container:
+            return self._sh_label
+        return self._fw_label
 
     def _on_section_toggled(self, container, offen: bool) -> None:
         """Nach einem Klick auf die Leiste die Hoehen selbst setzen.
@@ -169,7 +174,7 @@ class _SectionsMixin:
 
     def eventFilter(self, obj, event) -> bool:
         art = event.type()
-        if obj in (self._ps_container, self._fw_container):
+        if obj in (self._ps_container, self._fw_container, self._sh_container):
             if art == QEvent.Type.Resize:
                 # Auch beim Groesser-/Kleinerwerden des Fensters
                 self._update_lower_trees()

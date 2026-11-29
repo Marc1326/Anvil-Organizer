@@ -29,17 +29,18 @@ _ACTIVE = "active_mods.json"
 _MARKER = "anvil-backup.json"
 _FRAMEWORKS = "framework_state.json"
 _PLUGINS = "plugins.txt"
-_PROFILE_FILES = (_PLUGINS, "groups.json")
+_PROFILE_FILES = (_PLUGINS, "groups.json", "shared_mods.json")
 _MOD_FILES = ("meta.ini", "fomod_choices.json")
 _INSTANCE_FILES = ("categories.json", "properties.json")
 # Was die jeweilige Lese-Funktion erwartet -- alles andere verwirft sie
 _JSON_TYPEN = {
     _ACTIVE: list, "groups.json": dict, "fomod_choices.json": dict,
+    "shared_mods.json": dict,
     "categories.json": list, "properties.json": list, _FRAMEWORKS: dict,
 }
 # Bei diesen Dateien wird ein Symlink nicht beschrieben
 _NICHT_DURCH_LINKS = {_PLUGINS, "groups.json", "fomod_choices.json",
-                      "properties.json"}
+                      "properties.json", "shared_mods.json"}
 
 
 @dataclass

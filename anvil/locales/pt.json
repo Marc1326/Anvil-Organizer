@@ -121,7 +121,8 @@
     "remove_preset": "Remover predefinição...",
     "rename_preset": "Renomear predefinição...",
     "fix_preset": "Arrumar a predefinição",
-    "keep_file_names": "Não alterar os nomes de ficheiro"
+    "keep_file_names": "Não alterar os nomes de ficheiro",
+    "share_to_profiles": "Ativar em perfis …"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -225,7 +226,12 @@
     "remove_preset_single": "Eliminar mesmo a predefinição \"{name}\"? A pasta será removida definitivamente.",
     "warning": "Aviso",
     "tidy_catch_all_title": "Arrumar separador",
-    "tidy_catch_all_message": "Estas entradas em «{sep}» não são predefinições. Mover para «{ziel}»?"
+    "tidy_catch_all_message": "Estas entradas em «{sep}» não são predefinições. Mover para «{ziel}»?",
+    "share_title": "Ativar em perfis",
+    "share_header": "«{name}» está ativado nestes perfis:",
+    "share_header_many": "{count} entradas selecionadas estão ativadas nestes perfis:",
+    "share_explanation": "Lá o mod aparece em baixo na secção «Do Default» e está sempre ativado. Um separador inclui todos os mods abaixo dele, também os posteriores.",
+    "share_via_separator": "{name} (pelo separador)"
   },
   "button": {
     "cancel": "Cancelar",
@@ -264,7 +270,10 @@
     "move_to_active": "Ativar plugins selecionados (voltar para raiz do mod)",
     "group_collapsed": "{count} mod(s) no grupo",
     "stray_preset": "Este mod contém uma predefinição num local onde o jogo nunca procura.\nBotão direito → «Arrumar a predefinição» corrige isso.",
-    "keep_file_names": "O Anvil deixa os nomes de ficheiro deste mod inalterados.\nA sua posição na lista deixa de ter efeito e um ficheiro com o mesmo nome de outro mod pode ficar também no jogo."
+    "keep_file_names": "O Anvil deixa os nomes de ficheiro deste mod inalterados.\nA sua posição na lista deixa de ter efeito e um ficheiro com o mesmo nome de outro mod pode ficar também no jogo.",
+    "shared_from_default": "Este mod foi ativado para este perfil a partir do perfil Default. Só podes alterar isso lá (clique direito → Ativar em perfis …).",
+    "shared_separator_from_default": "Este separador está partilhado com este perfil a partir do perfil Default. Os mods que colocares por baixo dele lá ficam ativados aqui automaticamente.",
+    "shared_framework": "Este framework está sob um separador partilhado a partir do Default. Os frameworks não são partilhados: alteras aqui como de costume."
   },
   "label": {
     "active": "Ativo:",
@@ -328,7 +337,12 @@
     "header_variant": "Variante",
     "variant_female": "feminino",
     "variant_male": "masculino",
-    "presets_of_kind": "Predefinições de {kind}"
+    "presets_of_kind": "Predefinições de {kind}",
+    "shared_from_default": "Do Default",
+    "header_separator": "Separador",
+    "shared_only_in_default": "só pode ser alterado no perfil Default",
+    "shared_empty_separator": "(ainda sem mods)",
+    "shared_only_mods_in_default": "mods só podem ser alterados no perfil Default, frameworks aqui"
   },
   "placeholder": {
     "filter": "Filtrar",
@@ -427,7 +441,8 @@
   "log": {
     "keep_file_names_on": "{name}: os nomes de ficheiro permanecem inalterados",
     "keep_file_names_off": "{name}: os nomes de ficheiro voltam a ser numerados",
-    "keep_file_names_failed": "{name}: não foi possível guardar a marca"
+    "keep_file_names_failed": "{name}: não foi possível guardar a marca",
+    "shared_changed": "Perfis dos mods do Default alterados: {names}"
   },
   "batch_query": {
     "title": "Consultar info do Nexus de todos",
@@ -466,7 +481,11 @@
     "delete_error": "Erro ao eliminar: {error}",
     "game_path_missing": "Caminho do jogo não encontrado — ajuste-o nas configurações.",
     "storage_path_unavailable": "Local de armazenamento indisponível: {path}",
-    "profiles_hint": "Os perfis são geridos na barra de perfis acima da lista de mods."
+    "profiles_hint": "Os perfis são geridos na barra de perfis acima da lista de mods.",
+    "shared_only_in_default": "Este mod é alterado no perfil Default (clique direito → Ativar em perfis …).",
+    "shared_save_failed": "Não foi possível guardar a seleção.",
+    "shared_kept_by_separator": "Alguns mods continuam ativados no perfil desmarcado porque todo o separador deles está partilhado com ele.",
+    "shared_separator_only_in_default": "Este separador é configurado no perfil Default (clique direito → Ativar em perfis …)."
   },
   "error": {
     "install_failed_title": "Instalação falhou",

@@ -288,6 +288,10 @@ class _ModContextMenuMixin:
         act_enable.setEnabled(has_selection)
         act_disable = menu.addAction(tr("context.disable_selected"))
         act_disable.setEnabled(has_selection)
+        # Nur im Profil Default: dort wird fuer die anderen Profile geschaltet
+        act_share = None
+        if has_selection and self._can_share(selected_rows):
+            act_share = menu.addAction(tr("context.share_to_profiles"))
 
         menu.addSeparator()
 
@@ -439,6 +443,10 @@ class _ModContextMenuMixin:
 
         # ── Execute ───────────────────────────────────────────────
         chosen = menu.exec(global_pos)
+
+        if act_share is not None and chosen == act_share:
+            self._ctx_share_to_profiles(selected_rows)
+            return
 
         # Handle "Primäre Kategorie" actions
         if chosen and single and selected_rows[0] < len(self._current_mod_entries):

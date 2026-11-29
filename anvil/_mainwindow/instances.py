@@ -183,6 +183,11 @@ class _InstancesMixin:
         # Presets der alten Instanz unter der neuen Liste.
         self._mod_list_view.load_presets([])
         self._preset_namen = set()
+        self._mod_list_view.load_shared([])
+        self._shared_namen = set()
+        self._shared_forced = set()
+        self._shared_block = set()
+        self._shared_geteilt = set()
         self._stray_presets_of = {}
 
         # Collapsed Separators leeren (KERN-FIX fuer den gemeldeten Bug)
@@ -517,7 +522,6 @@ class _InstancesMixin:
         # gehoeren sie sichtbar dorthin, wo man Mods sucht.
         self._current_mod_entries += self._scan_foreign_entries(plugin, instance_path)
 
-        conflict_data = self._compute_conflict_data()
         # Nur GESPERRTE Frameworks bleiben aus der Liste heraus. Genau dafuer
         # gibt es das Schloss: gesperrt heisst unantastbar. Ist es offen, ist
         # das Framework eine gewoehnliche Mod und muss sich verschieben,
@@ -528,8 +532,11 @@ class _InstancesMixin:
             e for e in self._current_mod_entries
             if not e.is_direct_install or e.name in offen
         ]
-        # Presets wandern in den eigenen Bereich unter der Liste.
+        # Aus Default geteilte Mods und Presets bekommen eigene Bereiche.
+        visible_entries = self._split_shared(visible_entries)
         visible_entries = self._split_presets(plugin, visible_entries)
+        # Erst jetzt: der Abgleich mit Default kann Mods eingeschaltet haben
+        conflict_data = self._compute_conflict_data()
         mod_rows = [mod_entry_to_row(e, conflict_data, self._group_manager) for e in visible_entries]
         self._mod_list_view.source_model().set_mods(mod_rows)
         # Provide visible entries to proxy for filter logic

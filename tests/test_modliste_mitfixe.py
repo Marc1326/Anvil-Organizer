@@ -83,6 +83,12 @@ class _FensterUmsortieren:
     def _schedule_redeploy(self):
         pass
 
+    def _sync_shared_mods(self):
+        return False
+
+    def _shared_view_stale(self):
+        return False
+
 
 def test_m1_filter_folgt_nach_dem_verschieben(ansicht_bauen):
     from anvil.mainwindow import MainWindow

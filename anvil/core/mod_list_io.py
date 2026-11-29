@@ -239,6 +239,11 @@ def rename_mod_globally(
             active.add(new_name)
             write_active_mods(profile_dir, active)
 
+    # 3. Geteilte Mods aus Default mitziehen (Import erst hier:
+    # shared_mods importiert dieses Modul)
+    from anvil.core import shared_mods
+    shared_mods.rename_mod(profiles_dir, old_name, new_name)
+
 
 def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
     """Remove a mod from global modlist.txt and active_mods.json in ALL profiles.
@@ -264,9 +269,14 @@ def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
             active.discard(mod_name)
             write_active_mods(profile_dir, active)
 
+    # 3. Geteilte Mods aus Default mitziehen (Import erst hier, s. o.)
+    from anvil.core import shared_mods
+    shared_mods.remove_mod(profiles_dir, mod_name)
+
 
 def merge_hidden_order(
     visible: list[str], previous: list[str], hidden: set[str],
+    anchor_next: set[str] = frozenset(),
 ) -> list[str]:
     """Reihe ausgeblendete Eintraege wieder an ihrem alten Platz ein.
 
@@ -280,10 +290,16 @@ def merge_hidden_order(
     ausgeblendeter Eintrag vorher stand, und er landet wieder dort. Stand er
     ganz oben, bleibt er ganz oben.
 
+    Eintraege in *anchor_next* haengen stattdessen am naechsten sichtbaren
+    Nachbarn. Das brauchen ausgeblendete Trenner (geteilte Mods aus Default):
+    hinter dem Vorgaenger eingereiht, wuerde eine dorthin gezogene Mod unter
+    den unsichtbaren Trenner rutschen.
+
     Args:
         visible: Neue Reihenfolge der sichtbaren Namen.
         previous: Vollstaendige Reihenfolge vor dem Umsortieren.
         hidden: Namen, die nicht in der Liste stehen.
+        anchor_next: Teil von *hidden*, der vor seinem Nachfolger bleibt.
 
     Returns:
         Vollstaendige Reihenfolge, sichtbare wie ausgeblendete.
@@ -291,21 +307,37 @@ def merge_hidden_order(
     if not hidden:
         return list(visible)
 
-    # Zu jedem sichtbaren Namen die ausgeblendeten, die ihm vorher folgten.
+    # Zu jedem sichtbaren Namen die ausgeblendeten, die ihm vorher folgten
+    # bzw. (anchor_next) ihm vorausgingen.
     anhang: dict[str | None, list[str]] = {}
+    davor: dict[str, list[str]] = {}
+    wartend: list[str] = []
     vorgaenger: str | None = None
     for name in previous:
         if name in hidden:
-            anhang.setdefault(vorgaenger, []).append(name)
+            if name in anchor_next:
+                wartend.append(name)
+            elif wartend:
+                # Hinter einem wartenden Eintrag bleibt die Reihenfolge
+                wartend.append(name)
+            else:
+                anhang.setdefault(vorgaenger, []).append(name)
         else:
+            if wartend:
+                davor.setdefault(name, []).extend(wartend)
+                wartend = []
             vorgaenger = name
 
     ergebnis: list[str] = list(anhang.pop(None, []))
     for name in visible:
+        ergebnis.extend(davor.pop(name, []))
         ergebnis.append(name)
         ergebnis.extend(anhang.pop(name, []))
     # Nachbarn, die es nicht mehr gibt: der Rest kommt ans Ende, damit
     # kein Eintrag verlorengeht.
+    for uebrig in davor.values():
+        ergebnis.extend(uebrig)
     for uebrig in anhang.values():
         ergebnis.extend(uebrig)
+    ergebnis.extend(wartend)
     return ergebnis

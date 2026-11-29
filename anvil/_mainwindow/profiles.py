@@ -16,6 +16,7 @@ from anvil.core.profile_settings import (
     rename_owner,
     switch_profile_settings,
 )
+from anvil.core import shared_mods
 from anvil.core.mod_list_io import read_active_mods, write_active_mods
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import _active_instance_paths
@@ -78,6 +79,9 @@ class _ProfilesMixin:
             return
 
         # ── Standard path ──
+        # Ein frueheres Profil gleichen Namens (geloescht, aus einer Sicherung)
+        # soll dem neuen keine geteilten Mods vererben.
+        shared_mods.remove_profile(profiles_dir, name)
         # Copy active_mods.json from Default profile (basis template)
         default_profile = profiles_dir / "Default"
         default_active = default_profile / "active_mods.json"
@@ -147,6 +151,9 @@ class _ProfilesMixin:
             reject_rename(str(exc))
             return
         rename_owner(self._profile_settings_files(), old_path, new_path)
+        # Ziele eines frueheren Profils gleichen Namens nicht erben
+        shared_mods.remove_profile(profiles_dir, new_name)
+        shared_mods.rename_profile(profiles_dir, old_name, new_name)
 
         # Update every active-profile consumer together.
         if self._current_profile_path and self._current_profile_path.name == old_name:
@@ -252,9 +259,17 @@ class _ProfilesMixin:
                 data["selected_profile"] = name
                 self.instance_manager.save_instance(current_instance, data)
 
-        # 4. Load active mods from new profile and update checkboxes only
+        # 4. Load active mods from new profile and update checkboxes only.
+        # Vorher die geteilten Mods aus Default eintragen.
+        if shared_mods.sync_profiles(profiles_dir, self._shared_order()):
+            self._refresh_profile_counts()
         new_active = read_active_mods(self._current_profile_path)
         self._apply_active_state(new_active)
+        # In Default stehen alle Mods in der Liste, anderswo fehlen die
+        # geteilten -- dann muss die Liste neu aufgebaut werden. Ebenso,
+        # wenn Frameworks im Bereich stehen: deren Haken ist je Profil anders.
+        if self._shared_view_stale() or (self._shared_namen - self._shared_geteilt):
+            self._refresh_shared_view()
 
         # 5. Collapsed separators für neues Profil laden
         if s.value("ModList/collapse_per_profile", False, type=bool) and self._current_profile_path:
@@ -395,6 +410,8 @@ class _ProfilesMixin:
             except OSError as e:
                 Toast(self, tr("toast.delete_error", error=e.strerror))
                 return
+
+        shared_mods.remove_profile(profiles_dir, name)
 
         # Gelöschtes Profil aus Order-Datei entfernen
         order_file = profiles_dir / "profiles_order.json"

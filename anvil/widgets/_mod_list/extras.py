@@ -1,4 +1,4 @@
-"""Mod-Liste: Frameworks- und Presets-Bereich."""
+"""Mod-Liste: Bereiche Frameworks, Presets und „Aus Default“."""
 
 from PySide6.QtWidgets import QTreeWidgetItem
 from PySide6.QtCore import Qt
@@ -149,6 +149,82 @@ class _ExtrasMixin:
             self.preset_context_menu_requested.emit(
                 self._ps_tree.viewport().mapToGlobal(pos), daten["folder"],
             )
+
+    # ── Aus Default ───────────────────────────────────────────────
+
+    def load_shared(self, eintraege: list[dict]) -> None:
+        """Fuellt den Bereich „Aus Default“.
+
+        Jeder Eintrag: folder, name (Anzeige), separator (Anzeige), enabled,
+        empty_separator (Zeile fuer einen geteilten Trenner ohne Mods),
+        framework (entsperrtes Framework -- das laesst sich hier schalten).
+        Leere Liste blendet den Bereich aus.
+        """
+        self._sh_tree.blockSignals(True)
+        try:
+            self._sh_tree.clear()
+            if not eintraege:
+                self._sh_container.setVisible(False)
+                return
+            self._sh_container.setVisible(True)
+            self._sh_label.set_count(len(eintraege))
+            mit_framework = any(e.get("framework") for e in eintraege)
+            self._sh_label.set_status(tr(
+                "label.shared_only_mods_in_default" if mit_framework
+                else "label.shared_only_in_default"))
+            for eintrag in eintraege:
+                item = QTreeWidgetItem()
+                ordner = eintrag.get("folder", "?")
+                item.setText(1, eintrag.get("name") or ordner)
+                item.setText(2, eintrag.get("separator", ""))
+                if eintrag.get("empty_separator"):
+                    hinweis = tr("tooltip.shared_separator_from_default")
+                elif eintrag.get("framework"):
+                    hinweis = tr("tooltip.shared_framework")
+                else:
+                    hinweis = tr("tooltip.shared_from_default")
+                for spalte in range(3):
+                    item.setToolTip(spalte, hinweis)
+                item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                item.setCheckState(
+                    0,
+                    Qt.CheckState.Checked if eintrag.get("enabled")
+                    else Qt.CheckState.Unchecked,
+                )
+                item.setData(0, Qt.ItemDataRole.UserRole, eintrag)
+                self._sh_tree.addTopLevelItem(item)
+        finally:
+            self._sh_tree.blockSignals(False)
+
+    def _on_sh_item_changed(self, item, column: int) -> None:
+        """Geschaltet wird nur in Default -- Klick zuruecknehmen.
+
+        Ausnahme: ein entsperrtes Framework. Das wird nie geteilt und schaltet
+        wie in der Liste.
+        """
+        if column != 0:
+            return
+        daten = item.data(0, Qt.ItemDataRole.UserRole) or {}
+        if daten.get("framework") and daten.get("folder"):
+            an = item.checkState(0) == Qt.CheckState.Checked
+            daten["enabled"] = an
+            self.shared_framework_toggled.emit(daten["folder"], an)
+            return
+        self._sh_tree.blockSignals(True)
+        try:
+            item.setCheckState(
+                0,
+                Qt.CheckState.Checked if daten.get("enabled")
+                else Qt.CheckState.Unchecked,
+            )
+        finally:
+            self._sh_tree.blockSignals(False)
+        if daten.get("folder"):
+            self.shared_toggle_refused.emit(daten["folder"])
+
+    def restore_shared_widths(self) -> None:
+        self._ph_shared.restore()
+        self._sh_tree.setColumnWidth(0, _check_col_width(with_grip=False))
 
     def restore_preset_widths(self) -> None:
         """Gespeicherte Spaltenbreiten des Presets-Baums wiederherstellen."""

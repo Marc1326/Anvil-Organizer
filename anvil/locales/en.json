@@ -121,7 +121,8 @@
     "remove_preset": "Remove preset...",
     "rename_preset": "Rename preset...",
     "fix_preset": "Sort preset into place",
-    "keep_file_names": "Keep file names"
+    "keep_file_names": "Keep file names",
+    "share_to_profiles": "Enable in profiles …"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -225,7 +226,12 @@
     "remove_preset_single": "Really delete preset \"{name}\"? The folder will be permanently removed.",
     "warning": "Warning",
     "tidy_catch_all_title": "Tidy separator",
-    "tidy_catch_all_message": "These entries under “{sep}” are not presets. Move them to “{ziel}”?"
+    "tidy_catch_all_message": "These entries under “{sep}” are not presets. Move them to “{ziel}”?",
+    "share_title": "Enable in profiles",
+    "share_header": "“{name}” is enabled in these profiles:",
+    "share_header_many": "{count} selected entries are enabled in these profiles:",
+    "share_explanation": "There the mod is listed in the “From Default” section at the bottom and is always enabled. A separator includes every mod below it – later ones too.",
+    "share_via_separator": "{name} (via the separator)"
   },
   "button": {
     "cancel": "Cancel",
@@ -264,7 +270,10 @@
     "move_to_active": "Activate selected plugins (back to mod root)",
     "group_collapsed": "{count} mod(s) in group",
     "stray_preset": "This mod contains a preset at a place where the game never looks for it.\nRight-click → “Sort preset into place” fixes it.",
-    "keep_file_names": "Anvil leaves this mod's file names untouched.\nIts position in the list no longer has any effect, and a file of the same name from another mod may end up in the game as well."
+    "keep_file_names": "Anvil leaves this mod's file names untouched.\nIts position in the list no longer has any effect, and a file of the same name from another mod may end up in the game as well.",
+    "shared_from_default": "This mod was enabled for this profile from the Default profile. You can only change that there (right-click → Enable in profiles …).",
+    "shared_separator_from_default": "This separator is shared with this profile from the Default profile. Mods you put below it there are enabled here automatically.",
+    "shared_framework": "This framework sits under a separator shared from Default. Frameworks are not shared – you switch it here as usual."
   },
   "label": {
     "active": "Active:",
@@ -328,7 +337,12 @@
     "header_variant": "Variant",
     "variant_female": "female",
     "variant_male": "male",
-    "presets_of_kind": "{kind} presets"
+    "presets_of_kind": "{kind} presets",
+    "shared_from_default": "From Default",
+    "header_separator": "Separator",
+    "shared_only_in_default": "can only be changed in the Default profile",
+    "shared_empty_separator": "(no mods yet)",
+    "shared_only_mods_in_default": "mods can only be changed in the Default profile, frameworks here"
   },
   "placeholder": {
     "filter": "Filter",
@@ -427,7 +441,8 @@
   "log": {
     "keep_file_names_on": "{name}: file names stay unchanged",
     "keep_file_names_off": "{name}: file names are numbered again",
-    "keep_file_names_failed": "{name}: could not save the marker"
+    "keep_file_names_failed": "{name}: could not save the marker",
+    "shared_changed": "Profiles for mods from Default changed: {names}"
   },
   "batch_query": {
     "title": "Query All Nexus Info",
@@ -466,7 +481,11 @@
     "delete_error": "Error deleting: {error}",
     "game_path_missing": "Game path not found — please update it in settings.",
     "storage_path_unavailable": "Storage location unavailable: {path}",
-    "profiles_hint": "Profiles are managed in the profile bar above the mod list."
+    "profiles_hint": "Profiles are managed in the profile bar above the mod list.",
+    "shared_only_in_default": "Switch this mod in the Default profile (right-click → Enable in profiles …).",
+    "shared_save_failed": "The selection could not be saved.",
+    "shared_kept_by_separator": "Some mods stay enabled in the deselected profile because their whole separator is shared with it.",
+    "shared_separator_only_in_default": "Set up this separator in the Default profile (right-click → Enable in profiles …)."
   },
   "error": {
     "install_failed_title": "Installation Failed",

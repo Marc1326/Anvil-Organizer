@@ -207,6 +207,10 @@ class _ModActionsMixin:
         if not ok or not new_name.strip() or new_name.strip() == display:
             return
         new_name = new_name.strip()
+        # Angeboten wird der Anzeigename ohne Endung. Ohne sie waere der
+        # Ordner danach eine gewoehnliche Mod.
+        if old_name.endswith("_separator") and not new_name.endswith("_separator"):
+            new_name += "_separator"
 
         old_path = _active_instance_paths(self).mods / old_name
         new_path = _active_instance_paths(self).mods / new_name
@@ -232,7 +236,7 @@ class _ModActionsMixin:
         self._update_install_meta_name(old_name, new_name)
         # Anzeigename (meta.ini "name") nachziehen, sonst zeigt die Liste den alten Namen
         from anvil.core.mod_metadata import write_meta_ini
-        write_meta_ini(new_path, {"name": new_name})
+        write_meta_ini(new_path, {"name": new_name.removesuffix("_separator")})
         # Update mod index cache for the renamed mod
         if self._mod_index is not None:
             self._mod_index.rename(old_name, new_name)
@@ -483,14 +487,16 @@ class _ModActionsMixin:
             if mods_dir.is_dir():
                 existing_folders = {d.name for d in mods_dir.iterdir() if d.is_dir()}
                 self._group_manager.cleanup_orphans(existing_folders)
-        conflict_data = self._compute_conflict_data()
         # Wie oben: nur gesperrte Frameworks bleiben verborgen.
         offen = self._unlocked_framework_mods()
         visible_entries = [
             e for e in self._current_mod_entries
             if not e.is_direct_install or e.name in offen
         ]
+        visible_entries = self._split_shared(visible_entries)
         visible_entries = self._split_presets(self._current_plugin, visible_entries)
+        # Erst jetzt: der Abgleich mit Default kann Mods eingeschaltet haben
+        conflict_data = self._compute_conflict_data()
         mod_rows = [mod_entry_to_row(e, conflict_data, self._group_manager) for e in visible_entries]
         self._mod_list_view.source_model().set_mods(mod_rows)
         self._mod_list_view._proxy_model.set_mod_entries(visible_entries)

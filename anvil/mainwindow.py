@@ -57,6 +57,7 @@ from anvil._mainwindow.view_state import _ViewStateMixin
 from anvil._mainwindow.instances import _InstancesMixin
 from anvil._mainwindow.modlist import _ModlistMixin
 from anvil._mainwindow.presets import _PresetsMixin
+from anvil._mainwindow.shared import _SharedModsMixin
 from anvil._mainwindow.separators import _SeparatorsMixin
 from anvil._mainwindow.groups import _GroupsMixin
 from anvil._mainwindow.frameworks import _FrameworksMixin
@@ -89,6 +90,7 @@ class MainWindow(
     _InstancesMixin,
     _ModlistMixin,
     _PresetsMixin,
+    _SharedModsMixin,
     _SeparatorsMixin,
     _GroupsMixin,
     _FrameworksMixin,
@@ -190,6 +192,10 @@ class MainWindow(
         # ── Mod state ─────────────────────────────────────────────────
         self._current_mod_entries = []
         self._preset_namen: set[str] = set()
+        self._shared_namen: set[str] = set()
+        self._shared_forced: set[str] = set()
+        self._shared_block: set[str] = set()
+        self._shared_geteilt: set[str] = set()
         self._stray_preset_namen: dict[str, set] = {}
         self._stray_presets_of: dict[str, list[str]] = {}
         self._pending_query_path: Path | None = None
@@ -226,6 +232,10 @@ class MainWindow(
         self._mod_list_view.fw_archives_dropped.connect(self._on_fw_archives_dropped)
         self._mod_list_view.fw_active_toggle.connect(self._on_fw_active_toggle)
         self._mod_list_view.preset_toggled.connect(self._on_preset_toggled)
+        self._mod_list_view.shared_toggle_refused.connect(
+            self._on_shared_toggle_refused)
+        self._mod_list_view.shared_framework_toggled.connect(
+            self._on_shared_framework_toggled)
         self._mod_list_view.preset_context_menu_requested.connect(
             self._on_preset_context_menu)
         self._mod_list_view.reorder_blocked.connect(

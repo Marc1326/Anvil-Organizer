@@ -151,7 +151,12 @@ class _ModlistMixin:
         mod_names = [e.name for e in eigene]
         write_global_modlist(profiles_dir, mod_names)
 
-        # 2. Write active mods to current profile
+        # 2. Write active mods to current profile. Was aus Default geteilt
+        # ist, bleibt an -- geschaltet wird es nur dort.
+        erzwungen = getattr(self, "_shared_forced", set())
+        for e in eigene:
+            if e.name in erzwungen:
+                e.enabled = True
         active_mods = {e.name for e in eigene if e.enabled}
         write_active_mods(self._current_profile_path, active_mods)
 
@@ -284,10 +289,15 @@ class _ModlistMixin:
         gerettet = {id(e) for e in new_entries}
         versteckt = {e.name for e in self._current_mod_entries
                      if id(e) not in gerettet}
+        # Ein aus Default geteilter Trenner fehlt hier samt seinen Mods. Der
+        # Block haengt am naechsten sichtbaren Nachbarn, sonst rutscht eine
+        # Mod, die man hinter seinen Vorgaenger zieht, unter ihn. Einzeln
+        # geteilte Mods bleiben wie Presets bei ihrem Vorgaenger.
         reihenfolge = merge_hidden_order(
             [e.name for e in new_entries],
             [e.name for e in self._current_mod_entries],
             versteckt,
+            anchor_next=versteckt & getattr(self, "_shared_block", set()),
         )
         # Nach Namen gruppiert, damit zwei gleichnamige Eintraege nicht
         # zu einem verschmelzen -- fruehe Rettung war objektweise.
@@ -316,6 +326,10 @@ class _ModlistMixin:
         # Check group consistency after DnD
         self._check_group_consistency_after_reorder(model)
         self._mod_list_view._tree._apply_separator_filter()
+        # In Default kann eine Mod in einen geteilten Trenner gezogen worden
+        # sein -- dann ist sie jetzt in dessen Profilen an.
+        if self._sync_shared_mods() or self._shared_view_stale():
+            self._refresh_shared_view()
         self._schedule_redeploy()
 
     def _check_group_consistency_after_reorder(self, model) -> None:

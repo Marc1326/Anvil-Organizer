@@ -121,7 +121,8 @@
     "remove_preset": "Preset entfernen...",
     "rename_preset": "Preset umbenennen...",
     "fix_preset": "Preset einsortieren",
-    "keep_file_names": "Dateinamen nicht ändern"
+    "keep_file_names": "Dateinamen nicht ändern",
+    "share_to_profiles": "In Profilen aktivieren …"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -225,7 +226,12 @@
     "remove_preset_single": "Preset \"{name}\" wirklich löschen? Der Ordner wird unwiderruflich gelöscht.",
     "warning": "Warnung",
     "tidy_catch_all_title": "Trenner aufräumen",
-    "tidy_catch_all_message": "Diese Einträge unter „{sep}“ sind keine Presets. Nach „{ziel}“ verschieben?"
+    "tidy_catch_all_message": "Diese Einträge unter „{sep}“ sind keine Presets. Nach „{ziel}“ verschieben?",
+    "share_title": "In Profilen aktivieren",
+    "share_header": "„{name}“ ist in diesen Profilen an:",
+    "share_header_many": "{count} ausgewählte Einträge sind in diesen Profilen an:",
+    "share_explanation": "Dort steht die Mod unten im Bereich „Aus Default“ und ist immer an. Ein Trenner nimmt alle Mods mit, die unter ihm liegen – auch spätere.",
+    "share_via_separator": "{name} (über den Trenner)"
   },
   "button": {
     "cancel": "Abbrechen",
@@ -264,7 +270,10 @@
     "move_to_active": "Ausgewählte Plugins aktivieren (zurück in Mod-Root)",
     "group_collapsed": "{count} Mod(s) in Gruppe",
     "stray_preset": "Diese Mod enthält ein Preset an einer Stelle, an der das Spiel nicht danach sucht.\nRechtsklick → „Preset einsortieren“ rückt es gerade.",
-    "keep_file_names": "Anvil lässt die Dateinamen dieser Mod unverändert.\nIhre Position in der Liste wirkt dadurch nicht mehr, und eine gleichnamige Datei einer anderen Mod kann zusätzlich im Spiel liegen."
+    "keep_file_names": "Anvil lässt die Dateinamen dieser Mod unverändert.\nIhre Position in der Liste wirkt dadurch nicht mehr, und eine gleichnamige Datei einer anderen Mod kann zusätzlich im Spiel liegen.",
+    "shared_from_default": "Diese Mod wurde im Profil Default für dieses Profil eingeschaltet. Ändern kannst du das nur dort (Rechtsklick → In Profilen aktivieren …).",
+    "shared_separator_from_default": "Dieser Trenner ist im Profil Default für dieses Profil geteilt. Mods, die du dort unter ihn legst, sind hier automatisch an.",
+    "shared_framework": "Dieses Framework steht unter einem Trenner, der aus Default geteilt ist. Frameworks werden nicht geteilt – du schaltest es hier wie gewohnt."
   },
   "label": {
     "active": "Aktiv:",
@@ -328,7 +337,12 @@
     "header_variant": "Variante",
     "variant_female": "weiblich",
     "variant_male": "männlich",
-    "presets_of_kind": "{kind}-Presets"
+    "presets_of_kind": "{kind}-Presets",
+    "shared_from_default": "Aus Default",
+    "header_separator": "Trenner",
+    "shared_only_in_default": "nur im Profil Default änderbar",
+    "shared_empty_separator": "(noch keine Mods)",
+    "shared_only_mods_in_default": "Mods nur im Profil Default änderbar, Frameworks hier"
   },
   "placeholder": {
     "filter": "Filter",
@@ -427,7 +441,8 @@
   "log": {
     "keep_file_names_on": "{name}: Dateinamen bleiben unverändert",
     "keep_file_names_off": "{name}: Dateinamen werden wieder durchnummeriert",
-    "keep_file_names_failed": "{name}: Merker konnte nicht gespeichert werden"
+    "keep_file_names_failed": "{name}: Merker konnte nicht gespeichert werden",
+    "shared_changed": "Profile für Mods aus Default geändert: {names}"
   },
   "batch_query": {
     "title": "Alle Nexus-Infos abrufen",
@@ -466,7 +481,11 @@
     "delete_error": "Fehler beim Löschen: {error}",
     "game_path_missing": "Spielpfad nicht gefunden — bitte in den Einstellungen anpassen.",
     "storage_path_unavailable": "Speicherort nicht verfügbar: {path}",
-    "profiles_hint": "Profile werden in der Profil-Leiste über der Mod-Liste verwaltet."
+    "profiles_hint": "Profile werden in der Profil-Leiste über der Mod-Liste verwaltet.",
+    "shared_only_in_default": "Diese Mod schaltest du im Profil Default (Rechtsklick → In Profilen aktivieren …).",
+    "shared_save_failed": "Die Auswahl konnte nicht gespeichert werden.",
+    "shared_kept_by_separator": "Manche Mods bleiben im abgewählten Profil an, weil ihr ganzer Trenner dorthin geteilt ist.",
+    "shared_separator_only_in_default": "Diesen Trenner stellst du im Profil Default ein (Rechtsklick → In Profilen aktivieren …)."
   },
   "error": {
     "install_failed_title": "Installation fehlgeschlagen",

@@ -121,7 +121,8 @@
     "remove_preset": "Rimuovi preimpostazione...",
     "rename_preset": "Rinomina preimpostazione...",
     "fix_preset": "Sistema il preset",
-    "keep_file_names": "Non modificare i nomi dei file"
+    "keep_file_names": "Non modificare i nomi dei file",
+    "share_to_profiles": "Attiva nei profili …"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -225,7 +226,12 @@
     "remove_preset_single": "Eliminare davvero la preimpostazione \"{name}\"? La cartella verrà rimossa in modo irreversibile.",
     "warning": "Avviso",
     "tidy_catch_all_title": "Riordina separatore",
-    "tidy_catch_all_message": "Queste voci sotto «{sep}» non sono preset. Spostarle in «{ziel}»?"
+    "tidy_catch_all_message": "Queste voci sotto «{sep}» non sono preset. Spostarle in «{ziel}»?",
+    "share_title": "Attiva nei profili",
+    "share_header": "«{name}» è attiva in questi profili:",
+    "share_header_many": "{count} voci selezionate sono attive in questi profili:",
+    "share_explanation": "Lì la mod compare in basso nella sezione «Da Default» ed è sempre attiva. Un separatore include tutte le mod sotto di esso, anche quelle aggiunte dopo.",
+    "share_via_separator": "{name} (tramite il separatore)"
   },
   "button": {
     "cancel": "Annulla",
@@ -264,7 +270,10 @@
     "move_to_active": "Attiva plugin selezionati (torna alla radice del mod)",
     "group_collapsed": "{count} mod in gruppo",
     "stray_preset": "Questa mod contiene un preset in un punto in cui il gioco non lo cerca mai.\nTasto destro → «Sistema il preset» lo corregge.",
-    "keep_file_names": "Anvil lascia invariati i nomi dei file di questa mod.\nLa sua posizione nell'elenco non ha più effetto e un file con lo stesso nome di un'altra mod può trovarsi anch'esso nel gioco."
+    "keep_file_names": "Anvil lascia invariati i nomi dei file di questa mod.\nLa sua posizione nell'elenco non ha più effetto e un file con lo stesso nome di un'altra mod può trovarsi anch'esso nel gioco.",
+    "shared_from_default": "Questa mod è stata attivata per questo profilo dal profilo Default. Puoi cambiarlo solo lì (clic destro → Attiva nei profili …).",
+    "shared_separator_from_default": "Questo separatore è condiviso con questo profilo dal profilo Default. Le mod che metti sotto di esso lì sono attive qui automaticamente.",
+    "shared_framework": "Questo framework si trova sotto un separatore condiviso da Default. I framework non vengono condivisi: lo attivi qui come al solito."
   },
   "label": {
     "active": "Attivo:",
@@ -328,7 +337,12 @@
     "header_variant": "Variante",
     "variant_female": "femminile",
     "variant_male": "maschile",
-    "presets_of_kind": "Preset {kind}"
+    "presets_of_kind": "Preset {kind}",
+    "shared_from_default": "Da Default",
+    "header_separator": "Separatore",
+    "shared_only_in_default": "modificabile solo nel profilo Default",
+    "shared_empty_separator": "(ancora nessuna mod)",
+    "shared_only_mods_in_default": "mod modificabili solo nel profilo Default, framework qui"
   },
   "placeholder": {
     "filter": "Filtra",
@@ -427,7 +441,8 @@
   "log": {
     "keep_file_names_on": "{name}: i nomi dei file restano invariati",
     "keep_file_names_off": "{name}: i nomi dei file vengono di nuovo numerati",
-    "keep_file_names_failed": "{name}: impossibile salvare il contrassegno"
+    "keep_file_names_failed": "{name}: impossibile salvare il contrassegno",
+    "shared_changed": "Profili delle mod da Default modificati: {names}"
   },
   "batch_query": {
     "title": "Richiedi info Nexus per tutti",
@@ -466,7 +481,11 @@
     "delete_error": "Errore durante l'eliminazione: {error}",
     "game_path_missing": "Percorso del gioco non trovato — modificalo nelle impostazioni.",
     "storage_path_unavailable": "Percorso di archiviazione non disponibile: {path}",
-    "profiles_hint": "I profili si gestiscono nella barra dei profili sopra l'elenco delle mod."
+    "profiles_hint": "I profili si gestiscono nella barra dei profili sopra l'elenco delle mod.",
+    "shared_only_in_default": "Questa mod si cambia nel profilo Default (clic destro → Attiva nei profili …).",
+    "shared_save_failed": "Impossibile salvare la selezione.",
+    "shared_kept_by_separator": "Alcune mod restano attive nel profilo deselezionato perché tutto il loro separatore è condiviso con esso.",
+    "shared_separator_only_in_default": "Questo separatore si imposta nel profilo Default (clic destro → Attiva nei profili …)."
   },
   "error": {
     "install_failed_title": "Installazione fallita",

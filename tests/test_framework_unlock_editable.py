@@ -22,11 +22,12 @@ def test_frameworks_sind_nicht_mehr_pauschal_ausgeblendet() -> None:
     )
 
 
-def test_beide_ladepfade_beruecksichtigen_das_schloss() -> None:
+def test_alle_ladepfade_beruecksichtigen_das_schloss() -> None:
+    # Instanz laden, Liste neu laden, Liste nach Profilwechsel neu aufbauen
     treffer = re.findall(
         r"if not e\.is_direct_install or e\.name in offen", QUELLE,
     )
-    assert len(treffer) == 2, f"{len(treffer)} von 2 Ladepfaden angepasst"
+    assert len(treffer) == 3, f"{len(treffer)} von 3 Ladepfaden angepasst"
 
 
 def test_im_zweifel_bleibt_ein_framework_verborgen() -> None:

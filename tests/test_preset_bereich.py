@@ -310,6 +310,12 @@ class _Fenster:
     def _schedule_redeploy(self):
         self.redeploy = True
 
+    def _sync_shared_mods(self):
+        return False
+
+    def _shared_view_stale(self):
+        return False
+
 
 def test_umsortieren_laesst_presets_an_ihrem_platz():
     """Der eigentliche Schutz: echter Aufruf, echte Reihenfolge geprueft.

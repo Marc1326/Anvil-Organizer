@@ -188,6 +188,11 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
             else:
                 card.set_count(None)
 
+    def refresh_counts(self) -> None:
+        """Zahlen der anderen Profile neu lesen -- ihre Dateien koennen sich
+        geaendert haben, ohne dass hier geklickt wurde."""
+        self._refresh_counts()
+
     def update_active_count(self, active: int, total: int | None = None) -> None:
         """Anzahl der eingeschalteten Mods des aktiven Profils (live)."""
         self._live_count = active
