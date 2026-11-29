@@ -309,8 +309,30 @@ def test_dialog_liefert_auswahl(qt_widgets):
     assert dlg.styleSheet() == ""
     assert dlg.auswahl() == {"Leicht": Qt.CheckState.Checked,
                              "Schwer": Qt.CheckState.PartiallyChecked}
-    dlg._liste.item(0).setCheckState(Qt.CheckState.Unchecked)
+    dlg._liste.topLevelItem(0).setCheckState(0, Qt.CheckState.Unchecked)
     assert dlg.auswahl()["Leicht"] == Qt.CheckState.Unchecked
+    # Halb: steht als „aus“ mit Zusatz; einmal angefasst gilt der Schalter
+    from anvil.core.translator import tr
+    assert dlg._liste.topLevelItem(1).text(1) == tr("dialog.share_partly", name="Schwer")
+    dlg._liste.topLevelItem(1).setCheckState(0, Qt.CheckState.Checked)
+    assert dlg.auswahl()["Schwer"] == Qt.CheckState.Checked
+    assert dlg._liste.topLevelItem(1).text(1) == "Schwer"
+    # Gesperrt bleibt an
+    dlg._liste.topLevelItem(2).setCheckState(0, Qt.CheckState.Unchecked)
+    assert dlg._liste.topLevelItem(2).checkState(0) == Qt.CheckState.Checked
+
+
+def test_dialog_nutzt_den_schalter_der_mod_liste(qt_widgets):
+    from anvil.dialogs.share_profiles_dialog import ShareProfilesDialog
+    from anvil.widgets.mod_list import CheckboxDelegate
+    dlg = ShareProfilesDialog(None, "Titel", ["Leicht"], {})
+    qt_widgets.addWidget(dlg)
+    assert isinstance(dlg._liste.itemDelegateForColumn(0), CheckboxDelegate)
+    # Die aktuelle Zeile ist zu sehen -- sonst weiss man nicht, was die Leertaste schaltet
+    assert dlg._liste.allColumnsShowFocus()
+    # Sonst zeichnet der Schalter ein Trenner-Dreieck statt des Schalters
+    from anvil.models.mod_list_model import ROLE_IS_SEPARATOR
+    assert not dlg._liste.model().index(0, 0).data(ROLE_IS_SEPARATOR)
 
 
 # ── Hauptfenster: Aufteilen der Liste ────────────────────────────────
@@ -1140,3 +1162,40 @@ def test_profilkarten_nach_profilwechsel(hauptfenster_prozess):
     assert ergebnis["vorher"] != ergebnis["zwei"]
     assert ergebnis["schwer_aktiv"] == ["Opt 1", "Opt 2"]
     assert ergebnis["nachher"] == ergebnis["zwei"]
+
+
+def test_dialog_schaltet_mit_der_leertaste(qt_widgets):
+    from PySide6.QtTest import QTest
+    from anvil.dialogs.share_profiles_dialog import ShareProfilesDialog
+    dlg = ShareProfilesDialog(None, "Titel", ["Leicht", "Test"], {},
+                              gesperrt={"Test"})
+    qt_widgets.addWidget(dlg)
+    dlg.show()
+    liste = dlg._liste
+    liste.setFocus()
+    # Wie ein Nutzer: auf den Namen klicken, dann Leertaste
+    name = liste.visualRect(liste.model().index(0, 1)).center()
+    QTest.mouseClick(liste.viewport(), Qt.MouseButton.LeftButton, pos=name)
+    assert dlg.auswahl()["Leicht"] == Qt.CheckState.Unchecked
+    QTest.keyClick(liste.viewport(), Qt.Key.Key_Space)
+    assert dlg.auswahl()["Leicht"] == Qt.CheckState.Checked
+    QTest.keyClick(liste.viewport(), Qt.Key.Key_Space)
+    assert dlg.auswahl()["Leicht"] == Qt.CheckState.Unchecked
+    # Gesperrt bleibt an
+    liste.setCurrentIndex(liste.model().index(1, 0))
+    QTest.keyClick(liste.viewport(), Qt.Key.Key_Space)
+    assert liste.topLevelItem(1).checkState(0) == Qt.CheckState.Checked
+
+
+def test_dialog_schaltet_mit_der_maus(qt_widgets):
+    from PySide6.QtTest import QTest
+    from anvil.dialogs.share_profiles_dialog import ShareProfilesDialog
+    dlg = ShareProfilesDialog(None, "Titel", ["Leicht"], {})
+    qt_widgets.addWidget(dlg)
+    dlg.show()
+    liste = dlg._liste
+    schalter = liste.visualRect(liste.model().index(0, 0)).center()
+    QTest.mouseClick(liste.viewport(), Qt.MouseButton.LeftButton, pos=schalter)
+    assert dlg.auswahl()["Leicht"] == Qt.CheckState.Checked
+    QTest.mouseClick(liste.viewport(), Qt.MouseButton.LeftButton, pos=schalter)
+    assert dlg.auswahl()["Leicht"] == Qt.CheckState.Unchecked

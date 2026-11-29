@@ -231,7 +231,8 @@
     "share_header": "«{name}» è attiva in questi profili:",
     "share_header_many": "{count} voci selezionate sono attive in questi profili:",
     "share_explanation": "Lì la mod compare in basso nella sezione «Da Default» ed è sempre attiva. Un separatore include tutte le mod sotto di esso, anche quelle aggiunte dopo.",
-    "share_via_separator": "{name} (tramite il separatore)"
+    "share_via_separator": "{name} (tramite il separatore)",
+    "share_partly": "{name} (attivo per alcuni dei selezionati)"
   },
   "button": {
     "cancel": "Annulla",

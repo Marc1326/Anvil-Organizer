@@ -231,7 +231,8 @@
     "share_header": "«{name}» está ativado nestes perfis:",
     "share_header_many": "{count} entradas selecionadas estão ativadas nestes perfis:",
     "share_explanation": "Lá o mod aparece em baixo na secção «Do Default» e está sempre ativado. Um separador inclui todos os mods abaixo dele, também os posteriores.",
-    "share_via_separator": "{name} (pelo separador)"
+    "share_via_separator": "{name} (pelo separador)",
+    "share_partly": "{name} (ativado em alguns dos selecionados)"
   },
   "button": {
     "cancel": "Cancelar",

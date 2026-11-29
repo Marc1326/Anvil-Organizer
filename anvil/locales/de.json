@@ -231,7 +231,8 @@
     "share_header": "„{name}“ ist in diesen Profilen an:",
     "share_header_many": "{count} ausgewählte Einträge sind in diesen Profilen an:",
     "share_explanation": "Dort steht die Mod unten im Bereich „Aus Default“ und ist immer an. Ein Trenner nimmt alle Mods mit, die unter ihm liegen – auch spätere.",
-    "share_via_separator": "{name} (über den Trenner)"
+    "share_via_separator": "{name} (über den Trenner)",
+    "share_partly": "{name} (bei manchen der gewählten an)"
   },
   "button": {
     "cancel": "Abbrechen",

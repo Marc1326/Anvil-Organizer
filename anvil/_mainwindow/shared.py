@@ -269,9 +269,9 @@ class _SharedModsMixin:
             ueber = ueber_trenner(e)
             for profil, stand in auswahl.items():
                 if profil in ueber:
-                    # Kommt schon ueber den Trenner -- ein Haken legt keinen
-                    # eigenen Eintrag an, ein halber aendert nichts. Nur
-                    # „aus“ entfernt ihn; an bleibt sie trotzdem.
+                    # Kommt schon ueber den Trenner -- „an“ legt keinen
+                    # eigenen Eintrag an, ein unberuehrter Teilzustand aendert
+                    # nichts. Nur „aus“ entfernt ihn; an bleibt sie trotzdem.
                     if stand == Qt.CheckState.Unchecked:
                         jetzt.discard(profil)
                         bleibt_an = True

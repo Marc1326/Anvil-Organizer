@@ -231,7 +231,8 @@
     "share_header": "“{name}” is enabled in these profiles:",
     "share_header_many": "{count} selected entries are enabled in these profiles:",
     "share_explanation": "There the mod is listed in the “From Default” section at the bottom and is always enabled. A separator includes every mod below it – later ones too.",
-    "share_via_separator": "{name} (via the separator)"
+    "share_via_separator": "{name} (via the separator)",
+    "share_partly": "{name} (enabled for some of the selected)"
   },
   "button": {
     "cancel": "Cancel",

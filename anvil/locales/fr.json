@@ -231,7 +231,8 @@
     "share_header": "« {name} » est activé dans ces profils :",
     "share_header_many": "{count} entrées sélectionnées sont activées dans ces profils :",
     "share_explanation": "Là-bas, le mod figure en bas dans la section « Depuis Default » et reste toujours activé. Un séparateur inclut tous les mods placés en dessous, y compris les suivants.",
-    "share_via_separator": "{name} (via le séparateur)"
+    "share_via_separator": "{name} (via le séparateur)",
+    "share_partly": "{name} (activé pour certains des éléments choisis)"
   },
   "button": {
     "cancel": "Annuler",
