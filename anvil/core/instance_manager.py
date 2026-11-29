@@ -387,6 +387,8 @@ class InstanceManager:
             s.setValue("catchall_tidy_asked", data["catchall_tidy_asked"])
         if "use_overlay" in data:
             s.setValue("use_overlay", data["use_overlay"])
+        if "keep_mods_deployed" in data:
+            s.setValue("keep_mods_deployed", data["keep_mods_deployed"])
         s.endGroup()
 
         s.beginGroup("Paths")
