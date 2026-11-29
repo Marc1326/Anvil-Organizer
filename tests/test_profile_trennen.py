@@ -1,0 +1,1532 @@
+"""Profile trennen: jedes Profil zeigt nur seine eigenen Mods."""
+
+import zipfile
+
+import pytest
+
+from anvil.core import mod_owners as mo
+from anvil.core import shared_mods as sm
+from anvil.core.mod_list_io import (
+    read_active_mods, remove_mod_globally, rename_mod_globally,
+    write_active_mods, write_global_modlist,
+)
+
+ORDER = [
+    "Allgemein_separator", "Gemeinsam", "Nirgends",
+    "Vanilla_separator", "V1", "V2",
+    "Solo_separator", "S1",
+]
+
+
+@pytest.fixture
+def profiles(tmp_path):
+    d = tmp_path / ".profiles"
+    for name in ("Default", "Vanilla", "Solo"):
+        (d / name).mkdir(parents=True)
+    write_global_modlist(d, ORDER)
+    write_active_mods(d / "Vanilla", {"Gemeinsam", "V1", "V2"})
+    write_active_mods(d / "Solo", {"Gemeinsam", "S1"})
+    return d
+
+
+# ── Einschalten: automatisch sortieren ───────────────────────────────
+
+def test_sortieren_nach_an_und_aus(profiles):
+    owners = mo.auto_sort(profiles, ORDER)
+    assert owners == {"V1": "Vanilla", "V2": "Vanilla", "S1": "Solo",
+                      "Vanilla_separator": "Vanilla", "Solo_separator": "Solo"}
+    # In mehreren Profilen an: Default, mit beiden geteilt
+    assert sm.load_shared(profiles).mods == {"Gemeinsam": ["Solo", "Vanilla"]}
+
+
+def test_sortieren_aendert_im_spiel_nichts(profiles):
+    vorher = {p: read_active_mods(profiles / p) for p in ("Vanilla", "Solo", "Default")}
+    mo.auto_sort(profiles, ORDER)
+    sm.sync_profiles(profiles, ORDER, set(mo.load_owners(profiles)))
+    mo.enforce_owners(profiles, ORDER)
+    for p, menge in vorher.items():
+        assert read_active_mods(profiles / p) == menge, p
+
+
+def test_auch_in_default_an_bleibt_in_default(profiles):
+    write_active_mods(profiles / "Default", {"V1"})
+    owners = mo.auto_sort(profiles, ORDER)
+    assert "V1" not in owners
+    assert sm.load_shared(profiles).mods["V1"] == ["Vanilla"]
+
+
+def test_frameworks_gehoeren_niemandem(profiles):
+    owners = mo.auto_sort(profiles, ORDER, keep={"S1"})
+    assert "S1" not in owners
+    mo.enforce_owners(profiles, ORDER, keep={"S1"})
+    assert "S1" in read_active_mods(profiles / "Solo")
+
+
+def test_passende_zuordnung_bleibt(profiles):
+    mo.save_owners(profiles, {"Nirgends": "Solo"})
+    assert mo.auto_sort(profiles, ORDER)["Nirgends"] == "Solo"
+
+
+# ── Was ein Profil zeigt ─────────────────────────────────────────────
+
+def test_sichtbar_nur_eigenes(profiles):
+    owners = mo.auto_sort(profiles, ORDER)
+    assert mo.visible_names(owners, "Vanilla", ORDER) == {
+        "Vanilla_separator", "V1", "V2"}
+    assert mo.visible_names(owners, "Default", ORDER) == {
+        "Allgemein_separator", "Gemeinsam", "Nirgends"}
+
+
+def test_trenner_erscheint_mit_eigener_mod():
+    owners = {"S1": "Vanilla"}  # Trenner gehoert Default
+    assert "Solo_separator" in mo.visible_names(owners, "Vanilla", ORDER)
+
+
+def test_ausgeblendete_trenner_bilden_bloecke():
+    hidden = {"Solo_separator", "S1", "Nirgends"}
+    assert mo.hidden_separator_blocks(hidden, ORDER) == {"Solo_separator", "S1"}
+
+
+# ── Fremdes ist aus ──────────────────────────────────────────────────
+
+def test_fremdes_wird_ausgeschaltet(profiles):
+    mo.auto_sort(profiles, ORDER)
+    write_active_mods(profiles / "Vanilla", {"V1", "S1"})
+    assert mo.enforce_owners(profiles, ORDER) == {"Vanilla"}
+    assert read_active_mods(profiles / "Vanilla") == {"V1"}
+
+
+def test_geteiltes_bleibt_an(profiles):
+    mo.auto_sort(profiles, ORDER)
+    sm.sync_profiles(profiles, ORDER)
+    mo.enforce_owners(profiles, ORDER)
+    assert "Gemeinsam" in read_active_mods(profiles / "Vanilla")
+
+
+def test_ohne_sortierung_wird_nichts_ausgeschaltet(profiles):
+    """Sicherheitsgurt: sonst waeren beim Einschalten alle Profile leer."""
+    assert mo.enforce_owners(profiles, ORDER) == set()
+    assert read_active_mods(profiles / "Vanilla") == {"Gemeinsam", "V1", "V2"}
+
+
+def test_ausschalten_vergisst_die_bekannten(profiles):
+    mo.auto_sort(profiles, ORDER)
+    mo.forget_known(profiles)
+    assert mo.load_known(profiles) is None
+    assert mo.load_owners(profiles)["V1"] == "Vanilla"
+    # In der Zwischenzeit in Vanilla eingeschaltet -- darf nicht weg
+    write_active_mods(profiles / "Vanilla", {"V1", "S1"})
+    assert mo.enforce_owners(profiles, ORDER) == set()
+
+
+# ── Neu installiert ──────────────────────────────────────────────────
+
+def test_neue_mod_gehoert_dem_aktuellen_profil(profiles):
+    mo.auto_sort(profiles, ORDER)
+    neu = ORDER + ["Frisch"]
+    assert mo.adopt_new(profiles, neu, "Solo") == ["Frisch"]
+    assert mo.load_owners(profiles)["Frisch"] == "Solo"
+    assert mo.adopt_new(profiles, neu, "Solo") == []
+
+
+def test_neue_mod_in_default_bleibt_default(profiles):
+    mo.auto_sort(profiles, ORDER)
+    assert mo.adopt_new(profiles, ORDER + ["Frisch"], "Default") == []
+    assert "Frisch" not in mo.load_owners(profiles)
+
+
+def test_ohne_sortierung_wird_erst_sortiert(profiles):
+    mo.adopt_new(profiles, ORDER, "Vanilla")
+    assert mo.load_owners(profiles)["V1"] == "Vanilla"
+    assert mo.load_known(profiles) == set(ORDER)
+
+
+# ── Verschieben ──────────────────────────────────────────────────────
+
+def test_nach_default_verschieben_nimmt_an_mit(profiles):
+    mo.auto_sort(profiles, ORDER)
+    mo.move(profiles, ["V1"], "Default", ORDER)
+    assert "V1" not in mo.load_owners(profiles)
+    assert "V1" in read_active_mods(profiles / "Default")
+    assert "V1" not in read_active_mods(profiles / "Vanilla")
+
+
+def test_trenner_nimmt_seine_mods_mit(profiles):
+    mo.auto_sort(profiles, ORDER)
+    mo.move(profiles, ["Vanilla_separator"], "Default", ORDER)
+    owners = mo.load_owners(profiles)
+    assert not {"Vanilla_separator", "V1", "V2"} & set(owners)
+    assert {"V1", "V2"} <= read_active_mods(profiles / "Default")
+
+
+def test_geteiltes_ins_profil_bleibt_dort_an(profiles):
+    """Gemeinsam ist aus Default nach Vanilla geteilt und wandert ganz
+    dorthin -- der naechste Abgleich darf es dort nicht ausschalten."""
+    mo.auto_sort(profiles, ORDER)
+    sm.sync_profiles(profiles, ORDER)
+    mo.move(profiles, ["Gemeinsam"], "Vanilla", ORDER)
+    exclude = set(mo.load_owners(profiles))
+    sm.sync_profiles(profiles, ORDER, exclude)
+    mo.enforce_owners(profiles, ORDER)
+    assert "Gemeinsam" in read_active_mods(profiles / "Vanilla")
+    # Solo hatte sie nur geteilt -- jetzt nicht mehr
+    assert "Gemeinsam" not in read_active_mods(profiles / "Solo")
+    assert sm.load_shared(profiles).mods == {}
+
+
+# ── Umbenennen, Loeschen, Sicherung ──────────────────────────────────
+
+def test_mod_umbenennen_zieht_mit(profiles):
+    mo.auto_sort(profiles, ORDER)
+    rename_mod_globally(profiles, "V1", "V1 Neu")
+    assert mo.load_owners(profiles)["V1 Neu"] == "Vanilla"
+    assert "V1 Neu" in mo.load_known(profiles)
+
+
+def test_mod_loeschen_raeumt_auf(profiles):
+    mo.auto_sort(profiles, ORDER)
+    remove_mod_globally(profiles, "V1")
+    assert "V1" not in mo.load_owners(profiles)
+    assert "V1" not in mo.load_known(profiles)
+
+
+def test_geloeschtes_profil_gibt_an_default(profiles):
+    mo.auto_sort(profiles, ORDER)
+    mo.remove_profile(profiles, "Vanilla")
+    assert "Vanilla" not in mo.load_owners(profiles).values()
+
+
+def test_profil_umbenennen(profiles):
+    mo.auto_sort(profiles, ORDER)
+    # Anvil benennt erst den Ordner um, dann die Zuordnung
+    (profiles / "Vanilla").rename(profiles / "Koerper V")
+    mo.rename_profile(profiles, "Vanilla", "Koerper V")
+    assert mo.load_owners(profiles)["V1"] == "Koerper V"
+
+
+def test_umbenennen_erbt_nichts_von_altem_namen(profiles):
+    mo.save_owners(profiles, {"S1": "Alt", "V1": "Vanilla"})
+    (profiles / "Vanilla").rename(profiles / "Alt")
+    mo.rename_profile(profiles, "Vanilla", "Alt")
+    assert mo.load_owners(profiles) == {"V1": "Alt"}
+
+
+def test_besitzer_ohne_profil_gehoert_default(profiles):
+    """Etwa nach einer Sicherung, die ein geloeschtes Profil kennt."""
+    mo.save_owners(profiles, {"V1": "Weg"}, known=set(ORDER))
+    assert mo.load_owners(profiles) == {}
+    assert "V1" in mo.visible_names(mo.load_owners(profiles), "Default", ORDER)
+
+
+def test_sicherung_nimmt_zuordnung_mit(tmp_path, profiles):
+    from anvil.core.backup_io import create_backup_zip
+    mo.auto_sort(profiles, ORDER)
+    mods = tmp_path / ".mods"
+    mods.mkdir()
+    ziel = tmp_path / "s.zip"
+    create_backup_zip(ziel, tmp_path, profiles, mods)
+    with zipfile.ZipFile(ziel) as zf:
+        assert "profiles/Default/mod_owners.json" in zf.namelist()
+
+
+def test_kaputte_datei_bricht_nichts(profiles):
+    (profiles / "Default" / mo.OWNERS_FILE).write_text("{kaputt")
+    assert mo.load_owners(profiles) == {}
+    assert mo.load_known(profiles) is None
+
+
+def test_einstellung_wird_gespeichert(tmp_path):
+    from anvil.core.instance_manager import InstanceManager
+    (tmp_path / "X").mkdir()
+    (tmp_path / "X" / ".anvil.ini").write_text("[General]\ngame_path=/x\n")
+    im = InstanceManager.__new__(InstanceManager)
+    im._base = tmp_path
+    daten = im.load_instance("X")
+    daten["separate_profiles"] = True
+    im.save_instance("X", daten)
+    assert mo.separation_enabled(im.load_instance("X"))
+
+
+# ── Was ist neu ──────────────────────────────────────────────────────
+
+def test_was_ist_neu_nach_update():
+    from anvil.core.whats_new import is_due
+    assert is_due("1.9.0", "2.0.0", True)
+    assert is_due("1.9.0", "1.10.0", True)
+    assert not is_due("2.0.0", "2.0.0", True)
+    assert not is_due("2.1.0", "2.0.0", True)
+
+
+def test_was_ist_neu_nicht_bei_frischer_installation():
+    from anvil.core.whats_new import is_due
+    assert not is_due("", "2.0.0", False)
+    # Update von einer Version, die sich noch nichts merkte
+    assert is_due("", "2.0.0", True)
+
+
+# ── Echtes Hauptfenster ──────────────────────────────────────────────
+
+_AUFBAU = """
+from pathlib import Path
+from anvil.core import mod_owners as mo, shared_mods as sm
+from anvil.core.mod_list_io import (
+    write_global_modlist, read_active_mods, write_active_mods, read_global_modlist)
+
+inst = Path.home() / "inst"
+profiles = inst / ".profiles"
+for p in ("Default", "Vanilla", "Solo"):
+    (profiles / p).mkdir(parents=True)
+order = ["Allgemein_separator", "Gemeinsam", "Nirgends",
+         "Vanilla_separator", "V1", "V2",
+         "Solo_separator", "S1",
+         "Vanilla2_separator", "V3"]
+for n in order:
+    (inst / ".mods" / n).mkdir(parents=True)
+write_global_modlist(profiles, order)
+write_active_mods(profiles / "Vanilla", {"Gemeinsam", "V1", "V2", "V3"})
+write_active_mods(profiles / "Solo", {"Gemeinsam", "S1"})
+(profiles / "profiles_order.json").write_text('["Default", "Vanilla", "Solo"]')
+
+getrennt = [False]
+fenster._separation_on = lambda: getrennt[0] and fenster._bg3_installer is None
+fenster._current_instance_path = inst
+fenster._current_profile_path = profiles / "Vanilla"
+fenster._reload_mod_list()
+model = fenster._mod_list_view.source_model()
+
+def zeilen():
+    return [r.folder_name for r in model._rows]
+
+def bereich():
+    baum = fenster._mod_list_view._sh_tree
+    return [baum.topLevelItem(i).text(1) for i in range(baum.topLevelItemCount())]
+
+ergebnis["vorher"] = zeilen()
+getrennt[0] = True
+fenster._apply_separation_change(False)
+"""
+
+
+def test_einschalten_im_echten_fenster(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+ergebnis["vanilla"] = zeilen()
+ergebnis["vanilla_bereich"] = bereich()
+ergebnis["vanilla_aktiv"] = sorted(read_active_mods(profiles / "Vanilla"))
+fenster._on_profile_changed("Solo")
+ergebnis["solo"] = zeilen()
+fenster._on_profile_changed("Default")
+ergebnis["default"] = zeilen()
+""")
+    assert len(ergebnis["vorher"]) == 10
+    assert ergebnis["vanilla"] == ["Vanilla_separator", "V1", "V2",
+                                   "Vanilla2_separator", "V3"]
+    assert ergebnis["vanilla_bereich"] == ["Gemeinsam"]
+    # Im Spiel aendert sich nichts
+    assert ergebnis["vanilla_aktiv"] == ["Gemeinsam", "V1", "V2", "V3"]
+    assert ergebnis["solo"] == ["Solo_separator", "S1"]
+    assert ergebnis["default"] == ["Allgemein_separator", "Gemeinsam", "Nirgends"]
+
+
+def test_alle_an_schaltet_nichts_fremdes_ein(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+fenster._ctx_enable_all(True)
+ergebnis["aktiv"] = sorted(read_active_mods(profiles / "Vanilla"))
+""")
+    assert "S1" not in ergebnis["aktiv"]
+    assert "Nirgends" not in ergebnis["aktiv"]
+
+
+def test_umsortieren_rutscht_nicht_in_fremden_trenner(hauptfenster_prozess):
+    """V3 ans Ende von Vanilla ziehen: davor liegt der unsichtbare Solo-Block."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+assert zeilen()[3] == "Vanilla2_separator"
+assert model._move_single_row(4, 3)
+fenster._on_mods_reordered()
+neu = read_global_modlist(profiles)
+ergebnis["trenner"] = sm.separator_of("V3", neu)
+ergebnis["solo_kinder"] = sm.separator_children("Solo_separator", neu)
+""")
+    assert ergebnis["trenner"] == "Vanilla_separator"
+    assert ergebnis["solo_kinder"] == ["S1"]
+
+
+def test_nach_default_verschieben_im_echten_fenster(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+zeile = zeilen().index("V1")
+ergebnis["ziele"] = fenster._move_targets()
+fenster._ctx_move_to_profile([zeile], "Default")
+ergebnis["vanilla"] = zeilen()
+ergebnis["default_aktiv"] = sorted(read_active_mods(profiles / "Default"))
+ergebnis["vanilla_aktiv"] = sorted(read_active_mods(profiles / "Vanilla"))
+""")
+    assert ergebnis["ziele"] == ["Default"]
+    assert "V1" not in ergebnis["vanilla"]
+    assert "V1" in ergebnis["default_aktiv"]
+    assert "V1" not in ergebnis["vanilla_aktiv"]
+
+
+def test_neu_installiert_gehoert_aktuellem_profil(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+fenster._on_profile_changed("Solo")
+(inst / ".mods" / "Frisch").mkdir()
+write_global_modlist(profiles, read_global_modlist(profiles) + ["Frisch"])
+fenster._reload_mod_list()
+ergebnis["solo"] = zeilen()
+ergebnis["besitzer"] = mo.load_owners(profiles).get("Frisch")
+""")
+    assert "Frisch" in ergebnis["solo"]
+    assert ergebnis["besitzer"] == "Solo"
+
+
+def test_ausschalten_zeigt_wieder_alles(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+getrennt[0] = False
+fenster._apply_separation_change(True)
+ergebnis["vanilla"] = zeilen()
+ergebnis["bereich"] = bereich()
+ergebnis["known"] = mo.load_known(profiles)
+""")
+    # Wie vorher: auch das beim Einschalten Geteilte ist wieder eine
+    # gewoehnliche Mod in der Liste
+    assert len(ergebnis["vanilla"]) == 10
+    assert ergebnis["bereich"] == []
+    assert ergebnis["known"] is None
+
+
+def test_was_ist_neu_im_echten_fenster(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess("""
+from anvil.core.whats_new import SETTINGS_KEY
+s = fenster._settings()
+s.setValue(SETTINGS_KEY, "0.1.0")
+fenster._had_instances_at_start = True
+fenster._maybe_show_whats_new()
+dlg = getattr(fenster, "_whats_new_dialog", None)
+ergebnis["offen"] = bool(dlg and dlg.isVisible())
+ergebnis["gemerkt"] = str(s.value(SETTINGS_KEY))
+dlg.close()
+fenster._whats_new_dialog = None
+fenster._maybe_show_whats_new()
+ergebnis["zweimal"] = fenster._whats_new_dialog is not None
+""")
+    assert ergebnis["offen"]
+    assert ergebnis["gemerkt"] != "0.1.0"
+    assert not ergebnis["zweimal"]
+
+
+def test_was_ist_neu_nicht_beim_ersten_start(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess("""
+from anvil.core.whats_new import SETTINGS_KEY
+s = fenster._settings()
+s.remove(SETTINGS_KEY)
+fenster._had_instances_at_start = False
+fenster._whats_new_dialog = None
+fenster._maybe_show_whats_new()
+ergebnis["offen"] = fenster._whats_new_dialog is not None
+ergebnis["gemerkt"] = bool(s.value(SETTINGS_KEY))
+""")
+    assert not ergebnis["offen"]
+    assert ergebnis["gemerkt"]
+
+
+def test_speichern_schaltet_fremdes_aus(hauptfenster_prozess):
+    """Direkt beim Schreiben -- nicht erst beim naechsten Abgleich."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+for e in fenster._current_mod_entries:
+    e.enabled = True
+fenster._write_current_modlist()
+ergebnis["aktiv"] = sorted(read_active_mods(profiles / "Vanilla"))
+""")
+    assert "S1" not in ergebnis["aktiv"]
+    assert "Nirgends" not in ergebnis["aktiv"]
+    assert "V1" in ergebnis["aktiv"]
+
+
+def test_installieren_rutscht_nicht_in_fremden_trenner(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+import zipfile
+import anvil._mainwindow.install as inst_mod
+inst_mod.QuickInstallDialog.exec = lambda self: 1
+z = Path.home() / "Neu.zip"
+with zipfile.ZipFile(z, "w") as zf:
+    zf.writestr("Neu/data/neu.txt", "x")
+ziel = zeilen().index("Vanilla2_separator")
+fenster._install_archives([z], insert_at=ziel)
+neu = read_global_modlist(profiles)
+dazu = [n for n in neu if n not in order]
+ergebnis["dazu"] = dazu
+ergebnis["trenner"] = [sm.separator_of(n, neu) for n in dazu]
+ergebnis["besitzer"] = [mo.load_owners(profiles).get(n) for n in dazu]
+""")
+    assert ergebnis["dazu"], "nichts installiert"
+    assert ergebnis["trenner"] == ["Vanilla_separator"]
+    assert ergebnis["besitzer"] == ["Vanilla"]
+
+
+# ── Nach der ersten Pruefrunde ───────────────────────────────────────
+
+MIX = ["Mix_separator", "V1", "S1", "V2", "Rest_separator", "R"]
+
+
+@pytest.fixture
+def mix(tmp_path):
+    d = tmp_path / ".profiles"
+    for name in ("Default", "Vanilla", "Solo"):
+        (d / name).mkdir(parents=True)
+    write_global_modlist(d, MIX)
+    write_active_mods(d / "Vanilla", {"V1", "V2"})
+    write_active_mods(d / "Solo", {"S1"})
+    mo.auto_sort(d, MIX)
+    return d
+
+
+def test_trenner_nimmt_nur_eigene_mods_mit(mix):
+    """Unter dem Trenner steht auch eine Solo-Mod -- die bleibt bei Solo."""
+    verschoben = mo.move(mix, ["Mix_separator"], "Default", MIX,
+                         from_profile="Vanilla")
+    assert set(verschoben) == {"V1", "V2"}
+    assert mo.load_owners(mix).get("S1") == "Solo"
+    assert read_active_mods(mix / "Solo") == {"S1"}
+    assert {"V1", "V2"} <= read_active_mods(mix / "Default")
+
+
+def test_wiederherstellen_vergisst_alte_bekannte(tmp_path, profiles):
+    from anvil.core.backup_io import create_backup_zip, restore_backup_zip
+    mo.auto_sort(profiles, ORDER)
+    mods = tmp_path / ".mods"
+    for n in ORDER:
+        (mods / n).mkdir(parents=True)
+    ziel = tmp_path / "s.zip"
+    create_backup_zip(ziel, tmp_path, profiles, mods)
+    restore_backup_zip(ziel, tmp_path, profiles, mods)
+    assert mo.load_known(profiles) is None
+    assert mo.load_owners(profiles)["V1"] == "Vanilla"
+    # Spaeter installiert, nach dem Wiederherstellen nicht fuer neu gehalten
+    write_active_mods(profiles / "Solo", read_active_mods(profiles / "Solo") | {"Spaet"})
+    mo.adopt_new(profiles, ORDER + ["Spaet"], "Vanilla")
+    assert mo.load_owners(profiles).get("Spaet") == "Solo"
+
+
+def test_aus_geteiltem_trenner_verschoben_bleibt_draussen(tmp_path):
+    """Optimierung ist nach Solo geteilt; eine Mod daraus wandert nach
+    Vanilla. Auch nach dem Ausschalten wird sie in Solo nicht eingeschaltet."""
+    d = tmp_path / ".profiles"
+    for name in ("Default", "Vanilla", "Solo"):
+        (d / name).mkdir(parents=True)
+    order = ["Opt_separator", "O1", "O2"]
+    write_global_modlist(d, order)
+    data = sm.SharedMods(separators={"Opt_separator": ["Solo"]})
+    sm.save_shared(d, data)
+    sm.sync_profiles(d, order)
+    mo.auto_sort(d, order)
+    mo.move(d, ["O2"], "Vanilla", order, from_profile="Default")
+    sm.sync_profiles(d, order, set(mo.load_owners(d)))
+    assert "O2" not in read_active_mods(d / "Solo")
+    mo.forget_known(d)
+    sm.sync_profiles(d, order)
+    assert "O2" not in read_active_mods(d / "Solo")
+    assert "O1" in read_active_mods(d / "Solo")
+    # Zurueck nach Default: der Trenner gilt wieder
+    mo.save_owners(d, mo.load_owners(d), known=set(order))
+    mo.move(d, ["O2"], "Default", order, from_profile="Vanilla")
+    sm.sync_profiles(d, order, set(mo.load_owners(d)))
+    assert "O2" in read_active_mods(d / "Solo")
+
+
+def test_ausschalten_nimmt_automatisches_teilen_zurueck(profiles):
+    vorher = {p: read_active_mods(profiles / p) for p in ("Vanilla", "Solo")}
+    mo.auto_sort(profiles, ORDER)
+    sm.sync_profiles(profiles, ORDER)
+    mo.forget_known(profiles)
+    sm.sync_profiles(profiles, ORDER)
+    assert sm.load_shared(profiles).mods == {}
+    for p, menge in vorher.items():
+        assert read_active_mods(profiles / p) == menge
+
+
+def test_von_hand_geteiltes_bleibt_beim_ausschalten(profiles):
+    mo.auto_sort(profiles, ORDER)
+    data = sm.load_shared(profiles)
+    data.set_targets("Nirgends", ["Solo"])
+    sm.save_shared(profiles, data)
+    mo.forget_known(profiles)
+    assert sm.load_shared(profiles).mods == {"Nirgends": ["Solo"]}
+
+
+def test_ziehen_bewegt_nur_das_gezogene():
+    from anvil.core.mod_list_io import apply_visible_move as m
+    vorher = ["A_separator", "V1", "Sh", "V2", "H", "B_separator", "S1",
+              "C_separator", "V3"]
+    sichtbar = ["A_separator", "V1", "V2", "C_separator", "V3"]
+    # V3 ans Ende von A: vor den fremden B-Block, H bleibt stehen
+    neu = m(vorher, sichtbar, ["A_separator", "V1", "V2", "V3", "C_separator"], ["V3"])
+    assert neu == ["A_separator", "V1", "Sh", "V2", "V3", "H", "B_separator",
+                   "S1", "C_separator"]
+    # V1 hinter V2: Sh und H bleiben, wo sie waren
+    neu = m(vorher, sichtbar, ["A_separator", "V2", "V1", "C_separator", "V3"], ["V1"])
+    assert neu == ["A_separator", "Sh", "V2", "V1", "H", "B_separator", "S1",
+                   "C_separator", "V3"]
+    # Trenner C nach oben: nimmt seinen Inhalt mit
+    neu = m(vorher, sichtbar, ["C_separator", "V3", "A_separator", "V1", "V2"],
+            ["C_separator"])
+    assert neu[:2] == ["C_separator", "V3"] and sorted(neu) == sorted(vorher)
+
+
+def test_ziehen_nimmt_unsichtbare_kinder_des_trenners_mit():
+    from anvil.core.mod_list_io import apply_visible_move as m
+    vorher = ["A_separator", "a1", "B_separator", "b1", "fremd", "b2"]
+    sichtbar = ["A_separator", "a1", "B_separator", "b1", "b2"]
+    neu = m(vorher, sichtbar, ["B_separator", "b1", "b2", "A_separator", "a1"],
+            ["B_separator"])
+    assert neu == ["B_separator", "b1", "fremd", "b2", "A_separator", "a1"]
+
+
+def test_bg3_schaltet_trennung_aus():
+    from types import SimpleNamespace
+    from anvil.mainwindow import MainWindow
+    f = SimpleNamespace(
+        _current_instance_path=object(), _current_profile_path=object(),
+        _bg3_installer=object(),
+        instance_manager=SimpleNamespace(
+            current_instance=lambda: "BG3",
+            load_instance=lambda _n: {"separate_profiles": "true"}))
+    assert not MainWindow._separation_on(f)
+    f._bg3_installer = None
+    assert MainWindow._separation_on(f)
+
+
+_AUFBAU_FRISCH = _AUFBAU.replace(
+    "getrennt[0] = True\nfenster._apply_separation_change(False)\n", "")
+
+
+def test_erstes_laden_ohne_sortierung(hauptfenster_prozess):
+    """Trennung an, aber noch nie sortiert (z. B. nach einer Sicherung):
+    erst sortieren, dann teilen -- nichts geht aus."""
+    ergebnis = hauptfenster_prozess(_AUFBAU_FRISCH + """
+getrennt[0] = True
+fenster._reload_mod_list()
+ergebnis["vanilla"] = zeilen()
+ergebnis["bereich"] = bereich()
+for e in fenster._current_mod_entries:
+    if e.name == "V1":
+        e.enabled = False
+fenster._write_current_modlist()
+ergebnis["aktiv"] = sorted(read_active_mods(profiles / "Vanilla"))
+""")
+    assert ergebnis["vanilla"] == ["Vanilla_separator", "V1", "V2",
+                                   "Vanilla2_separator", "V3"]
+    assert ergebnis["bereich"] == ["Gemeinsam"]
+    assert ergebnis["aktiv"] == ["Gemeinsam", "V2", "V3"]
+
+
+def test_profil_aus_default_loeschen(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+fenster._on_profile_changed("Default")
+fenster._profile_bar.set_profiles(["Default", "Vanilla", "Solo"], active="Default")
+fenster._on_profile_deleted("Solo")
+ergebnis["default"] = zeilen()
+""")
+    assert "S1" in ergebnis["default"]
+
+
+def test_profil_anlegen_und_umbenennen_im_fenster(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+fenster._profile_bar.set_profiles(["Default", "Vanilla", "Solo"], active="Vanilla")
+fenster._on_profile_renamed("Vanilla", "Koerper")
+ergebnis["besitzer"] = mo.load_owners(profiles).get("V1")
+mo.save_owners(profiles, dict(mo.load_owners(profiles, raw=True), S1="Neu"))
+fenster._on_profile_created("Neu")
+ergebnis["neu_hat"] = mo.load_owners(profiles, raw=True).get("S1")
+""")
+    assert ergebnis["besitzer"] == "Koerper"
+    assert ergebnis["neu_hat"] is None
+
+
+def test_rechtsklick_verschiebt(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+from PySide6.QtCore import QPoint, QItemSelectionModel
+from PySide6.QtWidgets import QMenu
+import anvil._mainwindow.owners as om
+toasts = []
+om.Toast = lambda parent, text, *a, **k: toasts.append(text)
+view = fenster._mod_list_view
+zeile = zeilen().index("V1")
+idx = view._proxy_model.mapFromSource(model.index(zeile, 0))
+view._tree.selectionModel().select(
+    idx, QItemSelectionModel.SelectionFlag.ClearAndSelect
+    | QItemSelectionModel.SelectionFlag.Rows)
+import anvil._mainwindow.mod_context_menu as mcm
+gesucht = tr("context.move_to_default")
+class _Menu(QMenu):
+    def exec(self, *a):
+        for act in self.actions():
+            if act.text() == gesucht:
+                return act
+        return None
+mcm.QMenu = _Menu
+fenster._on_mod_context_menu(QPoint(0, 0))
+ergebnis["vanilla"] = zeilen()
+ergebnis["toast"] = toasts
+ergebnis["erwartet"] = tr("toast.moved_one_to_profile", profile="Default")
+""")
+    assert "V1" not in ergebnis["vanilla"]
+    assert ergebnis["toast"] == [ergebnis["erwartet"]]
+    # Ein fehlender Text kaeme als Schluessel zurueck
+    assert ergebnis["erwartet"] == "1 Eintrag nach „Default“ verschoben"
+
+
+def test_einstellung_schaltet_trennung(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU_FRISCH + """
+import anvil.widgets.settings_dialog as sd
+aufrufe = []
+class _Dlg:
+    class DialogCode:
+        Accepted = 1
+    def __init__(self, *a, **k):
+        pass
+    def exec(self):
+        getrennt[0] = True
+        return 1
+    @staticmethod
+    def load_api_key():
+        return ""
+sd.SettingsDialog = _Dlg
+fenster._apply_separation_change = lambda war: aufrufe.append(war)
+fenster._on_menu_settings()
+ergebnis["aufrufe"] = aufrufe
+""")
+    assert ergebnis["aufrufe"] == [False]
+
+
+def test_was_ist_neu_beim_start(hauptfenster_prozess, tmp_path):
+    ergebnis = hauptfenster_prozess("""
+for _ in range(5):
+    app.processEvents()
+dlg = getattr(fenster, "_whats_new_dialog", None)
+ergebnis["offen"] = bool(dlg and dlg.isVisible())
+""", vorher="""
+from pathlib import Path
+from PySide6.QtCore import QSettings
+from anvil.core.whats_new import SETTINGS_KEY
+_conf = Path.home() / ".config" / "AnvilOrganizer" / "AnvilOrganizer.conf"
+_s = QSettings(str(_conf), QSettings.Format.IniFormat)
+_s.setValue(SETTINGS_KEY, "0.1.0")
+_s.sync()
+from anvil.core.instance_manager import InstanceManager
+InstanceManager.list_instances = lambda self: ["Spiel"]
+""")
+    assert ergebnis["offen"]
+
+
+def test_was_ist_neu_nicht_mit_altem_text():
+    from anvil.core.whats_new import NOTES_ID, is_due
+    assert is_due("1.9.0", "2.0.0", True, notes_seen="frueher")
+    # Text beim Release nicht erneuert: lieber kein Fenster
+    assert not is_due("1.9.0", "2.0.0", True, notes_seen=NOTES_ID)
+
+
+def test_was_ist_neu_merkt_sich_den_text(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess("""
+from anvil.core.whats_new import NOTES_ID, NOTES_KEY, SETTINGS_KEY
+s = fenster._settings()
+s.setValue(SETTINGS_KEY, "0.1.0")
+s.remove(NOTES_KEY)
+fenster._had_instances_at_start = True
+fenster._maybe_show_whats_new()
+ergebnis["text"] = str(s.value(NOTES_KEY, ""))
+ergebnis["kennung"] = NOTES_ID
+""")
+    assert ergebnis["text"] == ergebnis["kennung"]
+
+
+def test_aufraeumen_laesst_mods_anderer_profile(profiles):
+    from types import SimpleNamespace
+    from anvil.mainwindow import MainWindow
+    order = ["Presets_separator", "P1", "Fremd", "Mod"]
+    f = SimpleNamespace(
+        _current_mod_entries=[], _preset_namen={"P1"}, _stray_presets_of={},
+        _shared_namen=set(), _owner_hidden={"Fremd"})
+    f._sammler_kinder = lambda o, sep: MainWindow._sammler_kinder(f, o, sep)
+    assert MainWindow._tidy_kandidaten(f, order, "Presets_separator") == ["Mod"]
+
+
+# ── Nach der zweiten Pruefrunde ──────────────────────────────────────
+
+def test_gezogener_trenner_nimmt_keine_fremden_mods_auf():
+    from anvil.core.mod_list_io import apply_visible_move as m
+    vorher = ["A_separator", "a1", "B_separator", "b1", "s1", "s2"]
+    neu = m(vorher, ["A_separator", "a1", "B_separator", "b1"],
+            ["B_separator", "b1", "A_separator", "a1"], ["A_separator"])
+    assert neu == ["B_separator", "b1", "s1", "s2", "A_separator", "a1"]
+
+
+def test_ziehen_aendert_nie_den_trenner_von_unsichtbarem():
+    """Zufallsprobe: was man nicht sieht, behaelt seinen Trenner."""
+    import random
+    from anvil.core.mod_list_io import apply_visible_move as m
+
+    def trenner_von(order):
+        ergebnis, t = {}, ""
+        for n in order:
+            if n.endswith("_separator"):
+                t = n
+            else:
+                ergebnis[n] = t
+        return ergebnis
+
+    for seed in range(800):
+        rnd = random.Random(seed)
+        order = []
+        for k in range(rnd.randint(1, 5)):
+            order.append(f"S{k}_separator")
+            order += [f"m{k}_{j}" for j in range(rnd.randint(0, 4))]
+        hidden = {n for n in order
+                  if not n.endswith("_separator") and rnd.random() < 0.4}
+        sichtbar = [n for n in order if n not in hidden]
+        if len(sichtbar) < 2:
+            continue
+        x = rnd.choice(sichtbar)
+        block = [x]
+        if x.endswith("_separator"):
+            for n in sichtbar[sichtbar.index(x) + 1:]:
+                if n.endswith("_separator"):
+                    break
+                block.append(n)
+        rest = [n for n in sichtbar if n not in block]
+        if x.endswith("_separator"):
+            pos = rnd.choice([0, len(rest)] + [i for i, n in enumerate(rest)
+                                               if n.endswith("_separator")])
+        else:
+            pos = rnd.randint(0, len(rest))
+        danach = rest[:pos] + block + rest[pos:]
+        neu = m(order, sichtbar, danach, [x])
+        assert sorted(neu) == sorted(order)
+        assert [n for n in neu if n not in hidden] == danach
+        alt_t, neu_t = trenner_von(order), trenner_von(neu)
+        for h in hidden:
+            if alt_t[h] != x:
+                assert alt_t[h] == neu_t[h], (seed, h)
+
+
+def _modell(namen, gruppe=()):
+    from anvil.models.mod_list_model import ModListModel
+    from anvil.models._mod_list_model.rows import ModRow
+    m = ModListModel()
+    m.set_mods([ModRow(True, n, folder_name=n,
+                       is_separator=n.endswith("_separator"),
+                       group_name="G" if n in gruppe else "",
+                       is_group_head=bool(gruppe) and n == gruppe[0])
+                for n in namen])
+    return m
+
+
+def test_modell_merkt_sich_was_gezogen_wurde(qt_widgets):
+    m = _modell(["A_separator", "a1", "a2", "B_separator", "b1"])
+    assert m._move_single_row(2, 1)
+    assert m._last_moved == ["a2"]
+    assert m._move_multiple_rows([1, 2], 5)
+    assert sorted(m._last_moved) == ["a1", "a2"]
+    zeile = [r.folder_name for r in m._rows].index("B_separator")
+    m._last_moved = None
+    assert m._move_separator_block(zeile, 0)
+    assert m._last_moved == ["B_separator"]
+
+
+def test_modell_merkt_gruppenzug(qt_widgets):
+    m = _modell(["A_separator", "g1", "g2", "B_separator", "b1"], gruppe=("g1", "g2"))
+    assert m._move_group_block(1, 5)
+    assert m._last_moved == ["g1", "g2"]
+
+
+def test_leerer_zug_hinterlaesst_nichts(qt_widgets):
+    m = _modell(["A_separator", "a1", "B_separator", "b1"])
+    m._last_moved = None
+    assert not m._move_separator_block(0, 1)
+    assert m._last_moved is None
+
+
+@pytest.fixture
+def qt_widgets():
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    yield
+
+
+def test_automatisches_teilen_ueberlebt_neues_sortieren(profiles):
+    mo.auto_sort(profiles, ORDER)
+    sm.sync_profiles(profiles, ORDER)
+    # Wie nach dem Wiederherstellen: known fehlt, beim Laden wird neu sortiert
+    mo.save_owners(profiles, mo.load_owners(profiles), known=set())
+    daten = (profiles / "Default" / mo.OWNERS_FILE)
+    import json
+    roh = json.loads(daten.read_text())
+    roh.pop("known")
+    daten.write_text(json.dumps(roh))
+    mo.adopt_new(profiles, ORDER, "Vanilla")
+    mo.forget_known(profiles, ORDER)
+    sm.sync_profiles(profiles, ORDER)
+    assert sm.load_shared(profiles).mods == {}
+    assert "Gemeinsam" in read_active_mods(profiles / "Vanilla")
+
+
+def test_umbenennen_zieht_automatisches_teilen_mit(profiles):
+    mo.auto_sort(profiles, ORDER)
+    sm.sync_profiles(profiles, ORDER)
+    rename_mod_globally(profiles, "Gemeinsam", "Gemeinsam X")
+    (profiles / "Solo").rename(profiles / "Solo Neu")
+    sm.rename_profile(profiles, "Solo", "Solo Neu")
+    mo.rename_profile(profiles, "Solo", "Solo Neu")
+    order = [("Gemeinsam X" if n == "Gemeinsam" else n) for n in ORDER]
+    mo.forget_known(profiles, order)
+    assert sm.load_shared(profiles).mods == {}
+
+
+def test_ausschalten_mit_fremder_mod_unter_geteiltem_trenner(tmp_path):
+    """Gemischter Default-Trenner nach Solo geteilt; V1 gehoert Vanilla.
+    Nach dem Ausschalten geht V1 in Solo nicht an."""
+    d = tmp_path / ".profiles"
+    for name in ("Default", "Vanilla", "Solo"):
+        (d / name).mkdir(parents=True)
+    order = ["G_separator", "d1", "V1"]
+    write_global_modlist(d, order)
+    write_active_mods(d / "Vanilla", {"V1"})
+    mo.auto_sort(d, order)
+    data = sm.load_shared(d)
+    data.set_targets("G_separator", ["Solo"])
+    sm.save_shared(d, data)
+    sm.sync_profiles(d, order, set(mo.load_owners(d)))
+    mo.enforce_owners(d, order)
+    assert read_active_mods(d / "Solo") == {"d1"}
+    mo.forget_known(d, order)
+    sm.sync_profiles(d, order)
+    assert read_active_mods(d / "Solo") == {"d1"}
+    assert read_active_mods(d / "Vanilla") == {"V1"}
+
+
+def test_aeltere_sicherung_ohne_zuordnung(tmp_path, profiles):
+    from anvil.core.backup_io import create_backup_zip, restore_backup_zip
+    mods = tmp_path / ".mods"
+    for n in ORDER:
+        (mods / n).mkdir(parents=True)
+    ziel = tmp_path / "alt.zip"
+    create_backup_zip(ziel, tmp_path, profiles, mods)  # noch ohne mod_owners.json
+    mo.auto_sort(profiles, ORDER)
+    restore_backup_zip(ziel, tmp_path, profiles, mods)
+    assert mo.load_known(profiles) is None
+
+
+def test_ausnahme_wird_beim_umbenennen_mitgezogen(tmp_path):
+    d = tmp_path / ".profiles"
+    (d / "Default").mkdir(parents=True)
+    sm.save_shared(d, sm.SharedMods(exceptions={"O2": ["Solo"]}))
+    sm.rename_mod(d, "O2", "O2 Neu")
+    assert sm.load_shared(d).exceptions == {"O2 Neu": ["Solo"]}
+
+
+def test_ausgeschlossener_trenner_wird_nicht_geteilt():
+    data = sm.SharedMods(separators={"Opt_separator": ["Solo"]})
+    order = ["Opt_separator", "O1"]
+    # Der Trenner gehoert nicht mehr Default -- er teilt nichts mehr
+    assert sm.shared_names(data, "Solo", order, exclude={"Opt_separator"}) == []
+    assert sm.shared_names(data, "Solo", order) == ["Opt_separator", "O1"]
+
+
+def test_dialog_sperrt_nicht_bei_ausnahme(qt_widgets, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from PySide6.QtCore import Qt
+    from anvil.core.mod_entry import ModEntry
+    from anvil.mainwindow import MainWindow
+    import anvil.dialogs.share_profiles_dialog as dlg_mod
+    d = tmp_path / ".profiles"
+    for name in ("Default", "Solo"):
+        (d / name).mkdir(parents=True)
+    sm.save_shared(d, sm.SharedMods(separators={"Opt_separator": ["Solo"]},
+                                    exceptions={"O1": ["Solo"]}))
+    eintraege = [ModEntry(name="Opt_separator", is_separator=True), ModEntry(name="O1")]
+    gesehen = {}
+
+    class _Dlg:
+        def __init__(self, parent, titel, ziele, zustand, gesperrt):
+            gesehen.update(gesperrt=gesperrt, zustand=zustand)
+
+        def exec(self):
+            return 0
+
+    monkeypatch.setattr(dlg_mod, "ShareProfilesDialog", _Dlg)
+    monkeypatch.setattr("anvil._mainwindow.shared._center_on_parent", lambda x: None)
+    f = SimpleNamespace(
+        _current_instance_path=tmp_path, _current_profile_path=d / "Default",
+        _bg3_installer=None, _current_mod_entries=eintraege,
+        _entry_for_row=lambda r: eintraege[r],
+        _get_profile_list=lambda: ["Default", "Solo"],
+        _shared_exclude=lambda: set())
+    for name in ("_shared_available", "_shared_profile", "_in_default_profile",
+                 "_share_targets", "_can_share", "_share_entries", "_shared_order"):
+        setattr(f, name, getattr(MainWindow, name).__get__(f))
+    MainWindow._ctx_share_to_profiles(f, [1])
+    assert gesehen["gesperrt"] == set()
+    assert gesehen["zustand"] == {"Solo": Qt.CheckState.Unchecked}
+
+
+def test_schalter_fehlt_bei_bg3(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess("""
+from anvil.widgets.settings_dialog import SettingsDialog
+im = fenster.instance_manager
+im.current_instance = lambda: "BG3"
+im.load_instance = lambda _n: {"game_short_name": "baldursgate3"}
+dlg = SettingsDialog(fenster, fenster.plugin_loader, im)
+ergebnis["bg3"] = dlg._cb_separate_profiles.parent() is not None
+im.load_instance = lambda _n: {"game_short_name": "cyberpunk2077"}
+dlg2 = SettingsDialog(fenster, fenster.plugin_loader, im)
+ergebnis["cp"] = dlg2._cb_separate_profiles.parent() is not None
+""")
+    assert not ergebnis["bg3"]
+    assert ergebnis["cp"]
+
+
+# ── Nach der dritten Pruefrunde ──────────────────────────────────────
+
+def test_trenner_mitten_in_gruppe_laesst_unsichtbares_dort():
+    from anvil.core.mod_list_io import apply_visible_move as m, keep_hidden_in_group as k
+    vorher = ["T_separator", "v2", "v3", "H", "S_separator", "s1"]
+    sichtbar = ["T_separator", "v2", "v3", "S_separator", "s1"]
+    neu = m(vorher, sichtbar, ["T_separator", "v2", "S_separator", "s1", "v3"],
+            ["S_separator"])
+    assert neu == ["T_separator", "v2", "H", "S_separator", "s1", "v3"]
+    # Zusammen an mit v3: dann aenderte der Sprung die Ladereihenfolge -- bleibt
+    neu = m(vorher, sichtbar, ["T_separator", "v2", "S_separator", "s1", "v3"],
+            ["S_separator"], together=lambda a, b: {a, b} == {"H", "v3"})
+    assert neu == ["T_separator", "v2", "S_separator", "s1", "v3", "H"]
+    # Neu angelegter Trenner
+    assert k(["T_separator", "v2", "N_separator", "v3", "H", "U_separator"],
+             2, 3, {"H"}) == ["T_separator", "v2", "H", "N_separator", "v3", "U_separator"]
+
+
+def test_neuer_trenner_im_echten_fenster(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+fenster._on_profile_changed("Default")
+order = ["Allgemein_separator", "Gemeinsam", "Neu_separator", "Nirgends", "V1"]
+fenster._owner_hidden = {"V1"}
+ergebnis["neu"] = fenster._keep_group_after_new_separator(order, "Neu_separator")
+""")
+    assert ergebnis["neu"] == ["Allgemein_separator", "Gemeinsam", "V1",
+                               "Neu_separator", "Nirgends"]
+
+
+def test_default_teilt_keine_fremden_trenner(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+fenster._ctx_move_to_profile([zeilen().index("V1")], "Default")
+fenster._on_profile_changed("Default")
+ergebnis["zeilen"] = zeilen()
+ergebnis["trenner"] = fenster._can_share([zeilen().index("Vanilla_separator")])
+ergebnis["mod"] = fenster._can_share([zeilen().index("V1")])
+""")
+    assert "Vanilla_separator" in ergebnis["zeilen"]
+    assert not ergebnis["trenner"]
+    assert ergebnis["mod"]
+
+
+def test_ausschalten_gibt_die_reihenfolge_mit(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+aufrufe = []
+alt = mo.forget_known
+mo.forget_known = lambda d, order=None: aufrufe.append(order) or alt(d, order)
+getrennt[0] = False
+fenster._apply_separation_change(True)
+ergebnis["order"] = aufrufe[0]
+""")
+    assert ergebnis["order"] and "V1" in ergebnis["order"]
+
+
+def test_rueckname_nach_wiederherstellen(profiles):
+    mo.auto_sort(profiles, ORDER)
+    sm.sync_profiles(profiles, ORDER)
+    mo.undo_auto_shared(profiles)
+    assert sm.load_shared(profiles).mods == {}
+    assert "Gemeinsam" in read_active_mods(profiles / "Solo")
+
+
+def test_kaputte_jetzige_zuordnung_bremst_wiederherstellen_nicht(tmp_path, profiles):
+    from anvil.core.backup_io import create_backup_zip, restore_backup_zip
+    mods = tmp_path / ".mods"
+    for n in ORDER:
+        (mods / n).mkdir(parents=True)
+    ziel = tmp_path / "alt.zip"
+    create_backup_zip(ziel, tmp_path, profiles, mods)
+    (profiles / "Default" / mo.OWNERS_FILE).write_text("{kaputt")
+    restore_backup_zip(ziel, tmp_path, profiles, mods)
+
+
+def test_profil_umbenennen_zieht_ausnahmen_mit(tmp_path):
+    d = tmp_path / ".profiles"
+    (d / "Default").mkdir(parents=True)
+    sm.save_shared(d, sm.SharedMods(exceptions={"O1": ["Solo"]}))
+    sm.rename_profile(d, "Solo", "Solo Neu")
+    assert sm.load_shared(d).exceptions == {"O1": ["Solo Neu"]}
+
+
+def test_loeschen_raeumt_automatisches_teilen_auf(profiles):
+    mo.auto_sort(profiles, ORDER)
+    assert mo._load_auto_shared(profiles) == {"Gemeinsam": ["Solo", "Vanilla"]}
+    mo.remove_profile(profiles, "Solo")
+    assert mo._load_auto_shared(profiles) == {"Gemeinsam": ["Vanilla"]}
+    remove_mod_globally(profiles, "Gemeinsam")
+    assert mo._load_auto_shared(profiles) == {}
+
+
+def test_trenner_anlegen_im_echten_fenster(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+from PySide6.QtCore import QItemSelectionModel
+import anvil._mainwindow.separators as sp
+write_global_modlist(profiles, ["Allgemein_separator", "Gemeinsam", "Nirgends", "V1",
+                                "Vanilla_separator", "V2", "Solo_separator", "S1",
+                                "Vanilla2_separator", "V3"])
+fenster._on_profile_changed("Default")
+fenster._reload_mod_list()
+view = fenster._mod_list_view
+idx = view._proxy_model.mapFromSource(model.index(zeilen().index("Nirgends"), 0))
+view._tree.selectionModel().select(
+    idx, QItemSelectionModel.SelectionFlag.ClearAndSelect
+    | QItemSelectionModel.SelectionFlag.Rows)
+sp.get_text_input = lambda *a, **k: ("Neu", True)
+fenster._ctx_create_separator()
+neu = read_global_modlist(profiles)
+ergebnis["v1"] = sm.separator_of("V1", neu)
+ergebnis["nirgends"] = sm.separator_of("Nirgends", neu)
+""")
+    assert ergebnis["nirgends"] == "Neu_separator"
+    assert ergebnis["v1"] == "Allgemein_separator"
+
+
+# ── Nach der vierten Pruefrunde ──────────────────────────────────────
+
+def test_ziehen_aendert_keine_fremde_ladereihenfolge():
+    """Zufallsprobe: in jedem Profil bleibt die Reihenfolge der aktiven Mods
+    gleich -- ausser bei dem, was gezogen wurde."""
+    import random
+    from anvil.core.mod_list_io import apply_visible_move as m
+    for seed in range(600):
+        rnd = random.Random(seed)
+        order = []
+        for k in range(rnd.randint(1, 5)):
+            order.append(f"S{k}_separator")
+            order += [f"m{k}_{j}" for j in range(rnd.randint(0, 4))]
+        mods = [n for n in order if not n.endswith("_separator")]
+        hidden = {n for n in mods if rnd.random() < 0.5}
+        profile = [{n for n in mods if rnd.random() < 0.4} for _ in range(3)]
+
+        def zusammen(a, b):
+            return any(a in p and b in p for p in profile)
+
+        sichtbar = [n for n in order if n not in hidden]
+        if len(sichtbar) < 2:
+            continue
+        x = rnd.choice(sichtbar)
+        block = [x]
+        if x.endswith("_separator"):
+            for n in sichtbar[sichtbar.index(x) + 1:]:
+                if n.endswith("_separator"):
+                    break
+                block.append(n)
+        rest = [n for n in sichtbar if n not in block]
+        pos = rnd.randint(0, len(rest))
+        danach = rest[:pos] + block + rest[pos:]
+        neu = m(order, sichtbar, danach, [x], together=zusammen)
+        assert sorted(neu) == sorted(order)
+        assert [n for n in neu if n not in hidden] == danach
+        for p in profile:
+            assert ([n for n in order if n in p and n not in block]
+                    == [n for n in neu if n in p and n not in block]), seed
+
+
+def test_trenner_nach_oben_dreht_nichts():
+    """Trenner B ueber V1 gezogen; D3 und G1 sind zusammen an."""
+    from anvil.core.mod_list_io import apply_visible_move as m
+    vorher = ["A_separator", "V1", "D3", "B_separator", "G1"]
+    sichtbar = ["A_separator", "V1", "B_separator"]
+    neu = m(vorher, sichtbar, ["A_separator", "B_separator", "V1"], ["B_separator"],
+            together=lambda a, b: {a, b} == {"D3", "G1"})
+    assert neu.index("D3") < neu.index("G1")
+
+
+def _geteilter_trenner_mit_fremder_mod(tmp_path):
+    d = tmp_path / ".profiles"
+    for name in ("Default", "Vanilla", "Solo"):
+        (d / name).mkdir(parents=True)
+    order = ["G_separator", "D1", "V1"]
+    write_global_modlist(d, order)
+    write_active_mods(d / "Vanilla", {"V1"})
+    mo.auto_sort(d, order)
+    data = sm.load_shared(d)
+    data.set_targets("G_separator", ["Solo"])
+    sm.save_shared(d, data)
+    mo._write(d, {"owners": mo.load_owners(d)})  # wie nach dem Wiederherstellen
+    return d, order
+
+
+def test_wiederherstellen_ohne_trennung_haelt_ausnahmen(tmp_path):
+    d, order = _geteilter_trenner_mit_fremder_mod(tmp_path)
+    mo.leave_separation(d, order)
+    sm.sync_profiles(d, order)
+    assert read_active_mods(d / "Solo") == {"D1"}
+
+
+def test_sortieren_teilt_keine_profilmods_ueber_trenner(tmp_path):
+    d, order = _geteilter_trenner_mit_fremder_mod(tmp_path)
+    assert mo.auto_sort(d, order).get("V1") == "Vanilla"
+
+
+def test_zusammen_an_im_echten_fenster(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+z = fenster._together_fn()
+ergebnis["vanilla"] = z("V1", "V2")
+ergebnis["getrennt"] = z("V1", "S1")
+ergebnis["geteilt"] = z("Gemeinsam", "S1")
+ergebnis["mit_aktuellem"] = fenster._together_fn(mit_aktuellem=True)("V1", "V2")
+for e in fenster._current_mod_entries:
+    if e.name == "V2":
+        e.enabled = False
+ergebnis["speicher"] = fenster._together_fn(mit_aktuellem=True)("V1", "V2")
+""")
+    # Das Netz zaehlt nur die anderen Profile -- im aktuellen ordnet der
+    # Nutzer selbst (ein ausgeblendetes Preset soll mit seinem Trenner wandern)
+    assert not ergebnis["vanilla"]
+    assert ergebnis["geteilt"]
+    assert not ergebnis["getrennt"]
+    # Das Vorholen zaehlt das aktuelle Profil mit, mit dem Stand im Speicher
+    assert ergebnis["mit_aktuellem"]
+    assert not ergebnis["speicher"]
+
+
+@pytest.mark.parametrize("getrennt", [True, False])
+def test_wiederherstellen_ruft_rueckname_auf(hauptfenster_prozess, getrennt):
+    """Nur eine Sicherung aus getrennter Zeit wird auf „ohne Trennung“ gebracht --
+    eine andere schaltete sonst Mods aus, die in ihr an waren."""
+    ergebnis = hauptfenster_prozess(f"GETRENNT = {getrennt}\n" + _AUFBAU_FRISCH + """
+import anvil.core.mod_owners as mo2
+import anvil._mainwindow.backup as bk
+aufrufe = []
+mo2.leave_separation = lambda d, order: aufrufe.append(order)
+class _E:
+    mit_reihenfolge = True
+    einstellungen = {}
+    getrennt = GETRENNT
+bk.restore_backup_zip = lambda *a, **k: _E()
+import anvil.dialogs.backup_dialog as bd
+class _Dlg:
+    def __init__(self, *a):
+        pass
+    def exec(self):
+        return 1
+    def selected_backup(self):
+        return Path.home() / "x.zip"
+bd.BackupDialog = _Dlg
+from anvil._mainwindow.helpers import _active_instance_paths
+ordner = _active_instance_paths(fenster).backups
+ordner.mkdir(parents=True, exist_ok=True)
+(ordner / "backup_1.zip").write_text("")
+try:
+    fenster._restore_backup()
+except Exception as exc:
+    ergebnis["fehler"] = repr(exc)
+ergebnis["aufrufe"] = len(aufrufe)
+""")
+    assert ergebnis["aufrufe"] == (1 if getrennt else 0), ergebnis
+
+
+def test_trenner_ziehen_im_fenster_haelt_ladereihenfolge(hauptfenster_prozess):
+    """In Default den Trenner B nach oben ziehen: die Solo-Mods X und Y (in
+    Default nicht zu sehen) behalten in Solo ihre Reihenfolge."""
+    ergebnis = hauptfenster_prozess("""
+from pathlib import Path
+from anvil.core.mod_list_io import write_global_modlist, write_active_mods, read_global_modlist
+inst = Path.home() / "inst"
+profiles = inst / ".profiles"
+for p in ("Default", "Solo"):
+    (profiles / p).mkdir(parents=True)
+order = ["A_separator", "D1", "X", "B_separator", "D2", "Y"]
+for n in order:
+    (inst / ".mods" / n).mkdir(parents=True)
+write_global_modlist(profiles, order)
+write_active_mods(profiles / "Solo", {"X", "Y"})
+fenster._separation_on = lambda: True
+fenster._current_instance_path = inst
+fenster._current_profile_path = profiles / "Default"
+fenster._reload_mod_list()
+model = fenster._mod_list_view.source_model()
+zeilen = [r.folder_name for r in model._rows]
+ergebnis["default"] = zeilen
+assert model._move_separator_block(zeilen.index("B_separator"), 0)
+fenster._on_mods_reordered()
+neu = read_global_modlist(profiles)
+ergebnis["x_vor_y"] = neu.index("X") < neu.index("Y")
+""")
+    assert ergebnis["default"] == ["A_separator", "D1", "B_separator", "D2"]
+    assert ergebnis["x_vor_y"]
+
+
+def test_sicherung_meldet_getrennte_zeit(tmp_path, profiles):
+    from anvil.core.backup_io import create_backup_zip, restore_backup_zip
+    mods = tmp_path / ".mods"
+    for n in ORDER:
+        (mods / n).mkdir(parents=True)
+    alt = tmp_path / "alt.zip"
+    create_backup_zip(alt, tmp_path, profiles, mods)
+    mo.auto_sort(profiles, ORDER)
+    neu = tmp_path / "neu.zip"
+    create_backup_zip(neu, tmp_path, profiles, mods)
+    assert restore_backup_zip(neu, tmp_path, profiles, mods).getrennt
+    # Die jetzige Datei (lokal) zaehlt nicht -- nur, was in der Sicherung stand
+    mo.auto_sort(profiles, ORDER)
+    assert not restore_backup_zip(alt, tmp_path, profiles, mods).getrennt
+
+
+# ── Nach der fuenften Pruefrunde ─────────────────────────────────────
+
+def test_zug_der_das_teilen_aendert_wird_erkannt(tmp_path):
+    from types import SimpleNamespace
+    from anvil.mainwindow import MainWindow
+    d = tmp_path / ".profiles"
+    for name in ("Default", "Vanilla", "Solo"):
+        (d / name).mkdir(parents=True)
+    sm.save_shared(d, sm.SharedMods(separators={"G_separator": ["Vanilla"]}))
+    f = SimpleNamespace(_current_profile_path=d / "Solo",
+                        _current_instance_path=tmp_path,
+                        _shared_exclude=lambda: set(),
+                        _owner_keep=lambda: {"FW"})
+    vorher = ["G_separator", "d1", "X_separator", "x1"]
+    gleich = ["X_separator", "x1", "G_separator", "d1"]
+    anders = ["G_separator", "X_separator", "x1", "d1"]
+    assert not MainWindow._sharing_would_change(f, vorher, gleich)
+    assert MainWindow._sharing_would_change(f, vorher, anders)
+    f._current_profile_path = d / "Default"
+    assert not MainWindow._sharing_would_change(f, vorher, anders)
+    # Ein Framework zaehlt nicht mit -- wie beim Abgleich
+    f._current_profile_path = d / "Solo"
+    assert not MainWindow._sharing_would_change(
+        f, ["G_separator", "d1", "FW", "X_separator"],
+        ["G_separator", "d1", "X_separator", "FW"])
+
+
+def test_zuordnung_ohne_known_ist_keine_getrennte_zeit(tmp_path, profiles):
+    from anvil.core.backup_io import create_backup_zip, restore_backup_zip
+    mods = tmp_path / ".mods"
+    for n in ORDER:
+        (mods / n).mkdir(parents=True)
+    mo.auto_sort(profiles, ORDER)
+    mo.forget_known(profiles, ORDER)  # Trennung wieder aus: owners ohne known
+    ziel = tmp_path / "s.zip"
+    create_backup_zip(ziel, tmp_path, profiles, mods)
+    assert not restore_backup_zip(ziel, tmp_path, profiles, mods).getrennt
+
+
+def test_teilweise_gescheitert_bringt_auch_zurueck(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU_FRISCH + """
+import anvil.core.mod_owners as mo2
+import anvil._mainwindow.backup as bk
+from anvil.core.backup_io import RestoreError
+aufrufe = []
+mo2.leave_separation = lambda d, order: aufrufe.append(order)
+def _wirf(*a, **k):
+    raise RestoreError(OSError("x"), teilweise=True, getrennt=True)
+bk.restore_backup_zip = _wirf
+import anvil.dialogs.backup_dialog as bd
+class _Dlg:
+    def __init__(self, *a):
+        pass
+    def exec(self):
+        return 1
+    def selected_backup(self):
+        return Path.home() / "x.zip"
+bd.BackupDialog = _Dlg
+import anvil._mainwindow.backup as bk2
+bk2.QMessageBox.warning = lambda *a, **k: None
+from anvil._mainwindow.helpers import _active_instance_paths
+ordner = _active_instance_paths(fenster).backups
+ordner.mkdir(parents=True, exist_ok=True)
+(ordner / "backup_1.zip").write_text("")
+try:
+    fenster._restore_backup()
+except Exception as exc:
+    ergebnis["fehler"] = repr(exc)
+ergebnis["aufrufe"] = len(aufrufe)
+""")
+    assert ergebnis["aufrufe"] == 1, ergebnis
+
+
+def test_neuer_trenner_beachtet_geteiltes(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+fenster._on_profile_changed("Default")
+fenster._owner_hidden = set()
+fenster._shared_namen = {"G1"}
+order = ["Allgemein_separator", "Gemeinsam", "Neu_separator", "Nirgends", "G1"]
+ergebnis["neu"] = fenster._keep_group_after_new_separator(order, "Neu_separator")
+""")
+    assert ergebnis["neu"][:3] == ["Allgemein_separator", "Gemeinsam", "G1"]
+
+
+def test_unbeteiligte_behalten_ihren_trenner():
+    """Zufallsprobe wie im echten Leben: ein Trenner ist nur unsichtbar, wenn
+    alle seine Mods es sind. Wer nicht unter dem gezogenen Trenner stand,
+    behaelt seinen Trenner, und keine Ladereihenfolge dreht sich."""
+    import random
+    from anvil.core.mod_list_io import apply_visible_move as m
+
+    def trenner_von(order):
+        ergebnis, t = {}, ""
+        for n in order:
+            if n.endswith("_separator"):
+                t = n
+            else:
+                ergebnis[n] = t
+        return ergebnis
+
+    for seed in range(800):
+        rnd = random.Random(seed)
+        order, kinder = [], {}
+        for k in range(rnd.randint(1, 5)):
+            t = f"S{k}_separator"
+            order.append(t)
+            kinder[t] = [f"m{k}_{j}" for j in range(rnd.randint(0, 4))]
+            order += kinder[t]
+        mods = [n for n in order if not n.endswith("_separator")]
+        hidden = {n for n in mods if rnd.random() < 0.45}
+        hidden |= {t for t, ks in kinder.items()
+                   if all(k in hidden for k in ks) and rnd.random() < 0.5}
+        profile = [{n for n in mods if rnd.random() < 0.4} for _ in range(3)]
+        sichtbar = [n for n in order if n not in hidden]
+        if len(sichtbar) < 2:
+            continue
+        x = rnd.choice(sichtbar)
+        block = [x]
+        if x.endswith("_separator"):
+            for n in sichtbar[sichtbar.index(x) + 1:]:
+                if n.endswith("_separator"):
+                    break
+                block.append(n)
+        rest = [n for n in sichtbar if n not in block]
+        pos = rnd.randint(0, len(rest))
+        danach = rest[:pos] + block + rest[pos:]
+        neu = m(order, sichtbar, danach, [x],
+                together=lambda a, b: any(a in p and b in p for p in profile))
+        alt_t, neu_t = trenner_von(order), trenner_von(neu)
+        ende = danach.index(x) + len(block)
+        # Mitten in eine Gruppe gelegt: was dort mit dem Gezogenen zusammen
+        # an ist, bleibt bewusst stehen (Wiki 6d) -- dann nur die Reihenfolge
+        mitten = (x.endswith("_separator") and ende < len(danach)
+                  and not danach[ende].endswith("_separator"))
+        for h in hidden:
+            if not h.endswith("_separator") and alt_t[h] != x and not mitten:
+                assert alt_t[h] == neu_t[h], (seed, h)
+        for p in profile:
+            assert ([n for n in order if n in p and n not in block]
+                    == [n for n in neu if n in p and n not in block]), seed
+
+
+def test_zug_der_das_teilen_aendert_wird_zurueckgenommen(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+import anvil._mainwindow.modlist as ml
+toasts = []
+ml.Toast = lambda parent, text, *a, **k: toasts.append(text)
+fenster._sharing_would_change = lambda a, b: True
+vorher = read_global_modlist(profiles)
+# Das Modell meldet den Zug selbst -- _on_mods_reordered laeuft dabei
+assert model._move_single_row(zeilen().index("V3"), 1)
+ergebnis["gleich"] = read_global_modlist(profiles) == vorher
+ergebnis["zeilen"] = zeilen()
+ergebnis["toasts"] = len(toasts)
+""")
+    assert ergebnis["gleich"]
+    assert ergebnis["zeilen"] == ["Vanilla_separator", "V1", "V2",
+                                  "Vanilla2_separator", "V3"]
+    assert ergebnis["toasts"] == 1
+
+
+def test_neuer_trenner_der_das_teilen_aendert_wird_abgelehnt(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+import anvil._mainwindow.separators as sp
+sp.get_text_input = lambda *a, **k: ("Neu", True)
+fenster._sharing_would_change = lambda a, b: True
+vorher = read_global_modlist(profiles)
+fenster._ctx_create_separator()
+ergebnis["gleich"] = read_global_modlist(profiles) == vorher
+ergebnis["ordner"] = (inst / ".mods" / "Neu_separator").exists()
+""")
+    assert ergebnis["gleich"]
+    assert not ergebnis["ordner"]
+
+
+def test_vorholen_dreht_aktuelles_profil_nicht():
+    """m2 ist geteilt (nicht in der Liste), m1 sichtbar -- beide im aktuellen
+    Profil an. S2 wird mitten in S0 gelegt: m2 darf nicht ueber m1 springen."""
+    from anvil.core.mod_list_io import apply_visible_move as m
+    vorher = ["S0_separator", "m1", "m2", "S2_separator", "x1"]
+    sichtbar = ["S0_separator", "m1", "S2_separator", "x1"]
+    neu = m(vorher, sichtbar, ["S0_separator", "S2_separator", "x1", "m1"],
+            ["S2_separator"],
+            together=lambda a, b: {a, b} == {"m1", "m2"},
+            together_net=lambda a, b: False)
+    assert neu.index("m1") < neu.index("m2")
+
+
+def test_eigene_mod_unter_geteiltem_trenner_darf_ziehen(tmp_path):
+    from types import SimpleNamespace
+    from anvil.mainwindow import MainWindow
+    d = tmp_path / ".profiles"
+    for name in ("Default", "Vanilla", "Solo"):
+        (d / name).mkdir(parents=True)
+    sm.save_shared(d, sm.SharedMods(separators={"G_separator": ["Vanilla"]}))
+    f = SimpleNamespace(_current_profile_path=d / "Solo", _current_instance_path=tmp_path,
+                        _shared_exclude=lambda: {"s1"}, _owner_keep=lambda: set())
+    # s1 gehoert Solo -- dass es aus G herauswandert, aendert am Teilen nichts
+    assert not MainWindow._sharing_would_change(
+        f, ["G_separator", "d1", "s1", "X_separator"],
+        ["G_separator", "d1", "X_separator", "s1"])
+
+
+def test_geteiltes_zaehlt_nicht_als_fremd(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+ergebnis["fremd"] = sorted(fenster._owner_hidden)
+""")
+    assert "Gemeinsam" not in ergebnis["fremd"]
+    assert "S1" in ergebnis["fremd"]
+
+
+def test_ausgeblendetes_preset_wandert_mit_seinem_trenner():
+    """Preset P (im aktuellen Profil an, nur im Presets-Bereich) steht unter dem
+    gezogenen Trenner G. Das Netz zaehlt das aktuelle Profil nicht -- P
+    wandert mit G, statt zurueckzubleiben."""
+    from anvil.core.mod_list_io import apply_visible_move as m
+    vorher = ["A_separator", "a1", "G_separator", "g1", "P"]
+    sichtbar = ["A_separator", "a1", "G_separator", "g1"]
+    neu = m(vorher, sichtbar, ["G_separator", "g1", "A_separator", "a1"],
+            ["G_separator"],
+            together=lambda a, b: {a, b} == {"P", "a1"},
+            together_net=lambda a, b: False)
+    assert neu == ["G_separator", "g1", "P", "A_separator", "a1"]
+
+
+_GETEILT_HINTER_V2 = _AUFBAU + """
+write_global_modlist(profiles, ["Allgemein_separator", "Nirgends", "Vanilla_separator",
+                                "V1", "V2", "Gemeinsam", "Solo_separator", "S1",
+                                "Vanilla2_separator", "V3"])
+fenster._reload_mod_list()
+"""
+
+
+def test_trenner_ziehen_dreht_geteiltes_im_aktuellen_profil_nicht(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_GETEILT_HINTER_V2 + """
+assert zeilen() == ["Vanilla_separator", "V1", "V2", "Vanilla2_separator", "V3"]
+assert model._move_separator_block(3, 2)
+neu = read_global_modlist(profiles)
+ergebnis["v2_vor_gemeinsam"] = neu.index("V2") < neu.index("Gemeinsam")
+""")
+    assert ergebnis["v2_vor_gemeinsam"]
+
+
+def test_neuer_trenner_dreht_geteiltes_im_aktuellen_profil_nicht(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_GETEILT_HINTER_V2 + """
+order = ["Vanilla_separator", "V1", "Neu_separator", "V2", "Gemeinsam"]
+neu = fenster._keep_group_after_new_separator(order, "Neu_separator")
+ergebnis["v2_vor_gemeinsam"] = neu.index("V2") < neu.index("Gemeinsam")
+""")
+    assert ergebnis["v2_vor_gemeinsam"]

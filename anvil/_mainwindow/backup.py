@@ -94,12 +94,14 @@ class _BackupMixin:
                           if installed}
         fehler = None
         mit_reihenfolge = True
+        getrennt = False
         try:
             ergebnis = restore_backup_zip(
                 zip_path, self._current_instance_path, paths.profiles, paths.mods,
                 frameworks=frameworks)
             mit_reihenfolge = ergebnis.mit_reihenfolge
             einstellungen = ergebnis.einstellungen
+            getrennt = ergebnis.getrennt
         except RestoreError as exc:
             print(f"[BACKUP] Wiederherstellen fehlgeschlagen: {exc}")
             if not exc.teilweise:
@@ -108,6 +110,13 @@ class _BackupMixin:
                 return
             fehler = exc
             einstellungen = exc.einstellungen
+            getrennt = exc.getrennt
+        if getrennt and not self._separation_on():
+            # Eine Sicherung aus getrennter Zeit bringt deren Teilen und
+            # Zuordnung mit -- ohne Trennung wirkten sie anders
+            from anvil.core.mod_list_io import read_global_modlist
+            from anvil.core.mod_owners import leave_separation
+            leave_separation(paths.profiles, read_global_modlist(paths.profiles))
 
         self._category_manager.load(self._current_instance_path)
         self._filter_panel.set_categories(self._category_manager.all_categories())

@@ -58,6 +58,7 @@ from anvil._mainwindow.instances import _InstancesMixin
 from anvil._mainwindow.modlist import _ModlistMixin
 from anvil._mainwindow.presets import _PresetsMixin
 from anvil._mainwindow.shared import _SharedModsMixin
+from anvil._mainwindow.owners import _ModOwnersMixin
 from anvil._mainwindow.separators import _SeparatorsMixin
 from anvil._mainwindow.groups import _GroupsMixin
 from anvil._mainwindow.frameworks import _FrameworksMixin
@@ -91,6 +92,7 @@ class MainWindow(
     _ModlistMixin,
     _PresetsMixin,
     _SharedModsMixin,
+    _ModOwnersMixin,
     _SeparatorsMixin,
     _GroupsMixin,
     _FrameworksMixin,
@@ -196,6 +198,9 @@ class MainWindow(
         self._shared_forced: set[str] = set()
         self._shared_block: set[str] = set()
         self._shared_geteilt: set[str] = set()
+        self._owner_hidden: set[str] = set()
+        self._owner_block: set[str] = set()
+        self._owner_forbidden: set[str] = set()
         self._stray_preset_namen: dict[str, set] = {}
         self._stray_presets_of: dict[str, list[str]] = {}
         self._pending_query_path: Path | None = None
@@ -288,7 +293,11 @@ class MainWindow(
         # ── Erster Start / Instanz laden ──────────────────────────────
         # Locke Frameworks in ALLEN Instanzen bevor die aktuelle geladen wird
         self._fw_relock_startup_scan()
+        # Vor dem Assistenten: legt er die erste Instanz an, ist das kein Update
+        self._had_instances_at_start = bool(self.instance_manager.list_instances())
         self._check_first_start()
+        # Erst wenn das Fenster steht -- sonst geht das Fenster vor Anvil auf
+        QTimer.singleShot(0, self._maybe_show_whats_new)
 
         # App-weiter Event-Filter für ContextMenu-Events (Wayland-Kompatibilität)
         QApplication.instance().installEventFilter(self)

@@ -316,6 +316,9 @@ class _Fenster:
     def _shared_view_stale(self):
         return False
 
+    def _separation_on(self):
+        return False
+
 
 def test_umsortieren_laesst_presets_an_ihrem_platz():
     """Der eigentliche Schutz: echter Aufruf, echte Reihenfolge geprueft.

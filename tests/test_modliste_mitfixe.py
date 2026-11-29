@@ -89,6 +89,9 @@ class _FensterUmsortieren:
     def _shared_view_stale(self):
         return False
 
+    def _separation_on(self):
+        return False
+
 
 def test_m1_filter_folgt_nach_dem_verschieben(ansicht_bauen):
     from anvil.mainwindow import MainWindow

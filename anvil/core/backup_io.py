@@ -29,18 +29,19 @@ _ACTIVE = "active_mods.json"
 _MARKER = "anvil-backup.json"
 _FRAMEWORKS = "framework_state.json"
 _PLUGINS = "plugins.txt"
-_PROFILE_FILES = (_PLUGINS, "groups.json", "shared_mods.json")
+_OWNERS = "mod_owners.json"
+_PROFILE_FILES = (_PLUGINS, "groups.json", "shared_mods.json", _OWNERS)
 _MOD_FILES = ("meta.ini", "fomod_choices.json")
 _INSTANCE_FILES = ("categories.json", "properties.json")
 # Was die jeweilige Lese-Funktion erwartet -- alles andere verwirft sie
 _JSON_TYPEN = {
     _ACTIVE: list, "groups.json": dict, "fomod_choices.json": dict,
-    "shared_mods.json": dict,
+    "shared_mods.json": dict, "mod_owners.json": dict,
     "categories.json": list, "properties.json": list, _FRAMEWORKS: dict,
 }
 # Bei diesen Dateien wird ein Symlink nicht beschrieben
 _NICHT_DURCH_LINKS = {_PLUGINS, "groups.json", "fomod_choices.json",
-                      "properties.json", "shared_mods.json"}
+                      "properties.json", "shared_mods.json", "mod_owners.json"}
 
 
 @dataclass
@@ -48,6 +49,9 @@ class RestoreResult:
     mit_reihenfolge: bool
     # Profil -> Namen der Spiel-Einstellungen, die aus der Sicherung kamen
     einstellungen: dict[Path, list[str]] = field(default_factory=dict)
+    # Sicherung aus einer Zeit mit getrennten Profilen (ihre Zuordnung
+    # hatte eine Liste bekannter Mods)
+    getrennt: bool = False
 
 
 class RestoreError(Exception):
@@ -56,10 +60,12 @@ class RestoreError(Exception):
     wie bei RestoreResult."""
 
     def __init__(self, ursache: Exception, teilweise: bool,
-                 einstellungen: dict[Path, list[str]] | None = None) -> None:
+                 einstellungen: dict[Path, list[str]] | None = None,
+                 getrennt: bool = False) -> None:
         super().__init__(str(ursache))
         self.teilweise = teilweise
         self.einstellungen = dict(einstellungen or {})
+        self.getrennt = getrennt
 
 
 def _echter_name(name: str) -> bool:
@@ -165,9 +171,9 @@ def restore_backup_zip(zip_path: Path, instance_path: Path,
     try:
         _write_backup(plan, profiles_dir, instance_path, einstellungen)
     except OSError as exc:
-        raise RestoreError(exc, teilweise=True,
-                           einstellungen=einstellungen) from exc
-    return RestoreResult(plan["neues_format"], einstellungen)
+        raise RestoreError(exc, teilweise=True, einstellungen=einstellungen,
+                           getrennt=plan["getrennt"]) from exc
+    return RestoreResult(plan["neues_format"], einstellungen, plan["getrennt"])
 
 
 def _json_pruefen(name: str, daten: bytes):
@@ -213,9 +219,33 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
         for datei in _INSTANCE_FILES:
             if datei in namen:
                 dateien[instance_path / datei] = zf.read(datei)
+    # Auch eine Sicherung ohne Zuordnung (von vor dem Trennen) bringt das
+    # An/Aus zurueck -- die jetzige Liste bekannter Mods passt dann nicht mehr
+    getrennt = False
+    besitz = profile.get("Default")
+    besitz_aus_zip = True
+    if besitz is not None:
+        besitz = besitz / _OWNERS
+        besitz_aus_zip = besitz in dateien
+        if besitz not in dateien and besitz.is_file() and not besitz.is_symlink():
+            try:
+                if isinstance(json.loads(besitz.read_text(encoding="utf-8")), dict):
+                    dateien[besitz] = besitz.read_bytes()
+            except (OSError, ValueError):
+                pass  # kaputt: Anvil liest sie ohnehin als leer
     for pfad in list(dateien):
         if pfad.suffix == ".json":
             _json_pruefen(pfad.name, dateien[pfad])
+        if pfad.name == _OWNERS and pfad in dateien:
+            # Die gesicherte Liste bekannter Mods kennt spaetere Mods nicht
+            # -- die hielte Anvil sonst fuer neu installiert. Ohne sie wird
+            # beim naechsten Laden passend zum An/Aus neu sortiert.
+            daten = json.loads(dateien[pfad].decode("utf-8"))
+            if besitz is None or pfad != besitz or besitz_aus_zip:
+                getrennt = getrennt or "known" in daten
+            daten.pop("known", None)
+            dateien[pfad] = json.dumps(daten, indent=2, ensure_ascii=False,
+                                       sort_keys=True).encode("utf-8")
         if pfad.name in _NICHT_DURCH_LINKS and pfad.is_symlink():
             del dateien[pfad]
         elif pfad.name == _PLUGINS and pfad.is_file():
@@ -253,7 +283,8 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
         bisher = read_active_mods(profile[name])
         aktiv[profile[name]] = ({m for m in gesichert_aktiv if vorhanden(m)}
                                 | (bisher & neu_dazu))
-    return {"neues_format": neues_format, "reihenfolge": reihenfolge,
+    return {"neues_format": neues_format, "getrennt": getrennt,
+            "reihenfolge": reihenfolge,
             "aktiv": aktiv, "dateien": dateien, "einstellungen": einstellungen,
             "frameworks": fw_zustand}
 

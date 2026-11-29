@@ -387,6 +387,8 @@ class InstanceManager:
             s.setValue("catchall_tidy_asked", data["catchall_tidy_asked"])
         if "use_overlay" in data:
             s.setValue("use_overlay", data["use_overlay"])
+        if "separate_profiles" in data:
+            s.setValue("separate_profiles", data["separate_profiles"])
         s.endGroup()
 
         s.beginGroup("Paths")

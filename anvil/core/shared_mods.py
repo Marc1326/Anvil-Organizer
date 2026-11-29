@@ -37,9 +37,13 @@ class SharedMods:
     mods: dict[str, list[str]] = field(default_factory=dict)
     separators: dict[str, list[str]] = field(default_factory=dict)
     applied: dict[str, list[str]] = field(default_factory=dict)
+    # Mod -> Profile, fuer die ihr geteilter Trenner NICHT gilt (die Mod
+    # wurde bei getrennten Profilen dorthin verschoben)
+    exceptions: dict[str, list[str]] = field(default_factory=dict)
 
     def is_empty(self) -> bool:
-        return not (self.mods or self.separators or self.applied)
+        return not (self.mods or self.separators or self.applied
+                    or self.exceptions)
 
     def targets(self, name: str) -> list[str]:
         """Profile, fuer die *name* selbst geteilt ist."""
@@ -93,6 +97,7 @@ def load_shared(profiles_dir: Path) -> SharedMods:
         mods=_string_map(daten.get("mods")),
         separators=_string_map(daten.get("separators")),
         applied=_string_map(daten.get("applied")),
+        exceptions=_string_map(daten.get("exceptions")),
     )
 
 
@@ -108,6 +113,7 @@ def save_shared(profiles_dir: Path, data: SharedMods) -> bool:
         "mods": data.mods,
         "separators": data.separators,
         "applied": data.applied,
+        "exceptions": data.exceptions,
     }
     try:
         datei.parent.mkdir(parents=True, exist_ok=True)
@@ -121,11 +127,13 @@ def save_shared(profiles_dir: Path, data: SharedMods) -> bool:
     return True
 
 
-def shared_names(data: SharedMods, profile: str, order: list[str]) -> list[str]:
+def shared_names(data: SharedMods, profile: str, order: list[str],
+                 exclude=frozenset()) -> list[str]:
     """Alles, was in *profile* aus Default kommt, in Ladereihenfolge.
 
     Geteilte Trenner stehen mit drin, damit die Liste sie ausblenden kann.
-    Im Profil Default selbst ist nichts geteilt.
+    Im Profil Default selbst ist nichts geteilt. *exclude*: Namen, die nicht
+    mehr Default gehoeren (Profile trennen) -- die teilt Default nicht.
     """
     if not profile or profile == DEFAULT_PROFILE:
         return []
@@ -133,11 +141,16 @@ def shared_names(data: SharedMods, profile: str, order: list[str]) -> list[str]:
     unter_geteiltem = False
     for name in order:
         if is_separator(name):
-            unter_geteiltem = profile in data.separators.get(name, ())
+            unter_geteiltem = (profile in data.separators.get(name, ())
+                               and name not in exclude)
             if unter_geteiltem:
                 ergebnis.append(name)
             continue
-        if unter_geteiltem or profile in data.mods.get(name, ()):
+        if name in exclude:
+            continue
+        ueber_trenner = (unter_geteiltem
+                         and profile not in data.exceptions.get(name, ()))
+        if ueber_trenner or profile in data.mods.get(name, ()):
             ergebnis.append(name)
     return ergebnis
 
@@ -205,7 +218,8 @@ def _real_profiles(profiles_dir: Path) -> list[str]:
         return []
 
 
-def sync_profiles(profiles_dir: Path, order: list[str]) -> set[str]:
+def sync_profiles(profiles_dir: Path, order: list[str],
+                  exclude=frozenset()) -> set[str]:
     """Traegt die geteilten Mods in die ``active_mods.json`` aller Profile ein.
 
     Neu Geteiltes wird eingeschaltet, nicht mehr Geteiltes, das hier
@@ -226,7 +240,8 @@ def sync_profiles(profiles_dir: Path, order: list[str]) -> set[str]:
     for name in sorted(profile | set(data.applied)):
         if name == DEFAULT_PROFILE:
             continue
-        neu = {n for n in shared_names(data, name, order) if not is_separator(n)}
+        neu = {n for n in shared_names(data, name, order, exclude)
+               if not is_separator(n)}
         alt = set(data.applied.get(name, []))
         if name in profile:
             pfad = profiles_dir / name
@@ -265,6 +280,8 @@ def rename_mod(profiles_dir: Path, old: str, new: str) -> None:
     for profil, namen in data.applied.items():
         if old in namen:
             data.applied[profil] = sorted({new if n == old else n for n in namen})
+    if old in data.exceptions:
+        data.exceptions[new] = data.exceptions.pop(old)
     save_shared(profiles_dir, data)
 
 
@@ -274,6 +291,7 @@ def remove_mod(profiles_dir: Path, name: str) -> None:
         return
     data.mods.pop(name, None)
     data.separators.pop(name, None)
+    data.exceptions.pop(name, None)
     for profil in list(data.applied):
         rest = [n for n in data.applied[profil] if n != name]
         if rest:
@@ -287,7 +305,7 @@ def rename_profile(profiles_dir: Path, old: str, new: str) -> None:
     data = load_shared(profiles_dir)
     if data.is_empty():
         return
-    for quelle in (data.mods, data.separators):
+    for quelle in (data.mods, data.separators, data.exceptions):
         for name, ziele in quelle.items():
             if old in ziele:
                 quelle[name] = sorted({new if p == old else p for p in ziele})
@@ -300,7 +318,7 @@ def remove_profile(profiles_dir: Path, name: str) -> None:
     data = load_shared(profiles_dir)
     if data.is_empty():
         return
-    for quelle in (data.mods, data.separators):
+    for quelle in (data.mods, data.separators, data.exceptions):
         for mod in list(quelle):
             rest = [p for p in quelle[mod] if p != name]
             if rest:

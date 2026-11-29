@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.dialogs import ModDetailDialog
 from anvil.core.translator import tr
+from anvil.core.shared_mods import DEFAULT_PROFILE
 from anvil._mainwindow.helpers import _active_instance_paths
 
 
@@ -292,6 +293,16 @@ class _ModContextMenuMixin:
         act_share = None
         if has_selection and self._can_share(selected_rows):
             act_share = menu.addAction(tr("context.share_to_profiles"))
+        # Profile getrennt: Mods in ein anderes Profil geben
+        act_move: dict = {}
+        ziele = (self._move_targets()
+                 if has_selection and self._move_entries(selected_rows) else [])
+        if ziele == [DEFAULT_PROFILE]:
+            act_move[menu.addAction(tr("context.move_to_default"))] = DEFAULT_PROFILE
+        elif ziele:
+            move_menu = menu.addMenu(tr("context.move_to_profile"))
+            for ziel in ziele:
+                act_move[move_menu.addAction(ziel)] = ziel
 
         menu.addSeparator()
 
@@ -446,6 +457,9 @@ class _ModContextMenuMixin:
 
         if act_share is not None and chosen == act_share:
             self._ctx_share_to_profiles(selected_rows)
+            return
+        if chosen in act_move:
+            self._ctx_move_to_profile(selected_rows, act_move[chosen])
             return
 
         # Handle "Primäre Kategorie" actions

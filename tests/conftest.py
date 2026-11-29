@@ -90,6 +90,7 @@ if DESIGN:
 from anvil.core.translator import tr
 from anvil.mainwindow import MainWindow
 MainWindow._check_first_start = lambda self: None  # Assistent wartet auf Eingaben
+exec(VORHER)
 fenster = MainWindow()
 ergebnis = {}
 """
@@ -102,11 +103,12 @@ def hauptfenster_prozess(tmp_path):
     HOME und XDG zeigen dort von Anfang an ins Temp-Verzeichnis, D-Bus ist aus
     (kein Schluesselbund). Der Code fuellt das Dict ``ergebnis``.
     ``design`` legt das gespeicherte Design vor dem Start fest — und damit den
-    Aufbau (Anvil Cyberpunk: Kästen, sonst der gewohnte).
+    Aufbau (Anvil Cyberpunk: Kästen, sonst der gewohnte). ``vorher`` läuft,
+    bevor das Fenster gebaut wird (z. B. Einstellungen für den Start).
     """
     repo = Path(__file__).resolve().parents[1]
 
-    def ausfuehren(code: str, design: str = "") -> dict:
+    def ausfuehren(code: str, design: str = "", vorher: str = "") -> dict:
         heim = tmp_path / "hauptfenster-heim"
         heim.mkdir(exist_ok=True)
         env = dict(os.environ)
@@ -119,7 +121,8 @@ def hauptfenster_prozess(tmp_path):
             QT_QPA_PLATFORM="offscreen",
             PYTHONPATH=os.pathsep.join(filter(None, [str(repo), env.get("PYTHONPATH")])),
         )
-        skript = (f"DESIGN = {design!r}\n" + _HAUPTFENSTER_VORSPANN + textwrap.dedent(code)
+        skript = (f"DESIGN = {design!r}\nVORHER = {textwrap.dedent(vorher)!r}\n"
+                  + _HAUPTFENSTER_VORSPANN + textwrap.dedent(code)
                   + '\nprint("ERGEBNIS " + json.dumps(ergebnis), flush=True)\nos._exit(0)\n')
         lauf = subprocess.run([sys.executable, "-c", skript], cwd=repo, env=env,
                               capture_output=True, text=True, timeout=120)

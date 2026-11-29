@@ -171,3 +171,30 @@ class _NotificationsMixin:
     def _restart_app(self):
         """Restart the application via os.execv."""
         os.execv(sys.executable, [sys.executable] + sys.argv)
+
+    # ── Was ist neu ───────────────────────────────────────────────
+
+    def _maybe_show_whats_new(self) -> None:
+        """Nach einem Update einmal zeigen, was neu ist."""
+        from anvil.core.whats_new import NOTES_ID, NOTES_KEY, SETTINGS_KEY, is_due
+        from anvil.version import APP_VERSION
+
+        einstellungen = self._settings()
+        zuletzt = str(einstellungen.value(SETTINGS_KEY, "") or "")
+        gesehen = str(einstellungen.value(NOTES_KEY, "") or "")
+        hat_instanzen = getattr(self, "_had_instances_at_start", True)
+        einstellungen.setValue(SETTINGS_KEY, APP_VERSION)
+        if not is_due(zuletzt, APP_VERSION, hat_instanzen, gesehen):
+            if not hat_instanzen:
+                # Frisch installiert: diesen Text braucht niemand mehr
+                einstellungen.setValue(NOTES_KEY, NOTES_ID)
+            return
+        einstellungen.setValue(NOTES_KEY, NOTES_ID)
+        from anvil.dialogs.whats_new_dialog import WhatsNewDialog
+        from anvil.core.ui_helpers import _center_on_parent
+
+        # open() statt exec(): blockiert den Start nicht
+        self._whats_new_dialog = WhatsNewDialog(self, APP_VERSION)
+        _center_on_parent(self._whats_new_dialog)
+        self._whats_new_dialog.open()
+

@@ -471,7 +471,9 @@ class _InstallMixin:
                             # gehoert die neue Mod davor -- nicht unter ihn.
                             from anvil.core.shared_mods import before_block
                             pos = before_block(
-                                mod_names, pos, getattr(self, "_shared_block", set()))
+                                mod_names, pos,
+                                getattr(self, "_shared_block", set())
+                                | getattr(self, "_owner_block", set()))
                         mod_names.insert(pos, mod_path.name)
                         _prev_inserted_name = mod_path.name
                     else:

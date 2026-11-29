@@ -122,7 +122,9 @@
     "rename_preset": "Renomear predefinição...",
     "fix_preset": "Arrumar a predefinição",
     "keep_file_names": "Não alterar os nomes de ficheiro",
-    "share_to_profiles": "Ativar em perfis …"
+    "share_to_profiles": "Ativar em perfis …",
+    "move_to_default": "Mover para Default",
+    "move_to_profile": "Mover para o perfil"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -443,7 +445,10 @@
     "keep_file_names_on": "{name}: os nomes de ficheiro permanecem inalterados",
     "keep_file_names_off": "{name}: os nomes de ficheiro voltam a ser numerados",
     "keep_file_names_failed": "{name}: não foi possível guardar a marca",
-    "shared_changed": "Perfis dos mods do Default alterados: {names}"
+    "shared_changed": "Perfis dos mods do Default alterados: {names}",
+    "moved_to_profile": "Movido para «{profile}»: {names}",
+    "profiles_separated": "Perfis separados: cada mod pertence agora ao perfil em que está ativado. O que está ativado em vários perfis fica no Default e é partilhado.",
+    "profiles_joined": "Perfis já não separados: cada perfil volta a mostrar todos os mods."
   },
   "batch_query": {
     "title": "Consultar info do Nexus de todos",
@@ -486,7 +491,10 @@
     "shared_only_in_default": "Este mod é alterado no perfil Default (clique direito → Ativar em perfis …).",
     "shared_save_failed": "Não foi possível guardar a seleção.",
     "shared_kept_by_separator": "Alguns mods continuam ativados no perfil desmarcado porque todo o separador deles está partilhado com ele.",
-    "shared_separator_only_in_default": "Este separador é configurado no perfil Default (clique direito → Ativar em perfis …)."
+    "shared_separator_only_in_default": "Este separador é configurado no perfil Default (clique direito → Ativar em perfis …).",
+    "moved_to_profile": "{count} entradas movidas para «{profile}»",
+    "moved_one_to_profile": "1 entrada movida para «{profile}»",
+    "move_changes_sharing": "Aqui não é possível: esta mudança alteraria o que é partilhado do Default. Move-o no perfil Default."
   },
   "error": {
     "install_failed_title": "Instalação falhou",
@@ -790,7 +798,9 @@
     "overlay_polkit_setup": "Configurar montagem sem palavra-passe …",
     "overlay_polkit_hint": "Instala o assistente de montagem no sistema e uma regra polkit. A partir dai a montagem funciona sem palavra-passe.",
     "deployment_wiki_link": "<a href=\"{url}\">Descrição detalhada no wiki do GitHub</a>",
-    "deployment_wiki_url": "https://github.com/Marc1326/Anvil-Organizer/wiki/Deployment-Methods-%E2%80%90-portugu%C3%AAs"
+    "deployment_wiki_url": "https://github.com/Marc1326/Anvil-Organizer/wiki/Deployment-Methods-%E2%80%90-portugu%C3%AAs",
+    "separate_profiles": "Separar perfis",
+    "separate_profiles_desc": "Cada perfil mostra apenas os seus próprios mods. Os mods comuns ficam no Default e são partilhados a partir dali (clique direito → Ativar em perfis …). Ao ativar, nada muda no jogo."
   },
   "mod_detail": {
     "open_in_explorer": "Abrir Mod no explorador",
@@ -1349,5 +1359,12 @@
     "text_classic": "As cores já foram aplicadas.\nO layout clássico com barra de menus e barra lateral do jogo aparece depois de reiniciar o Anvil.",
     "restart_now": "Reiniciar agora",
     "later": "Mais tarde"
+  },
+  "whats_new": {
+    "title": "Novidades do Anvil {version}",
+    "intro": "Algumas coisas mudaram desde a última atualização:",
+    "items": "• Temas: ficam apenas Anvil Dunkel, Anvil Hell e o novo Anvil Cyberpunk. O Cyberpunk tem a sua própria disposição em caixas. Se usavas outro tema, tens agora Anvil Dunkel.\n• Perfis: no perfil Default, clique direito → «Ativar em perfis …» ativa mods para outros perfis.\n• Separar perfis (novo, nas definições, desativado ao início): cada perfil mostra apenas os seus próprios mods.\n• Cópia de segurança: inclui agora ordem de carregamento, plugins, grupos e definições do jogo de todos os perfis.\n• Cyberpunk 2077: AudioXL e REDGraph são reconhecidos como frameworks.\n• Erros corrigidos, p. ex. uma falha em «Alterar cor do grupo»; um separador renomeado continua a ser um separador.",
+    "more": "Todas as alterações em detalhe estão no registo de alterações.",
+    "open_changelog": "Abrir registo de alterações"
   }
 }

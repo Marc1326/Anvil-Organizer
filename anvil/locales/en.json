@@ -122,7 +122,9 @@
     "rename_preset": "Rename preset...",
     "fix_preset": "Sort preset into place",
     "keep_file_names": "Keep file names",
-    "share_to_profiles": "Enable in profiles …"
+    "share_to_profiles": "Enable in profiles …",
+    "move_to_default": "Move to Default",
+    "move_to_profile": "Move to profile"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -443,7 +445,10 @@
     "keep_file_names_on": "{name}: file names stay unchanged",
     "keep_file_names_off": "{name}: file names are numbered again",
     "keep_file_names_failed": "{name}: could not save the marker",
-    "shared_changed": "Profiles for mods from Default changed: {names}"
+    "shared_changed": "Profiles for mods from Default changed: {names}",
+    "moved_to_profile": "Moved to “{profile}”: {names}",
+    "profiles_separated": "Profiles separated: every mod now belongs to the profile it is enabled in. Mods enabled in several profiles are kept in Default and shared.",
+    "profiles_joined": "Profiles no longer separated: every profile shows all mods again."
   },
   "batch_query": {
     "title": "Query All Nexus Info",
@@ -486,7 +491,10 @@
     "shared_only_in_default": "Switch this mod in the Default profile (right-click → Enable in profiles …).",
     "shared_save_failed": "The selection could not be saved.",
     "shared_kept_by_separator": "Some mods stay enabled in the deselected profile because their whole separator is shared with it.",
-    "shared_separator_only_in_default": "Set up this separator in the Default profile (right-click → Enable in profiles …)."
+    "shared_separator_only_in_default": "Set up this separator in the Default profile (right-click → Enable in profiles …).",
+    "moved_to_profile": "{count} entries moved to “{profile}”",
+    "moved_one_to_profile": "1 entry moved to “{profile}”",
+    "move_changes_sharing": "Not possible here: this move would change what is shared from Default. Move it in the Default profile."
   },
   "error": {
     "install_failed_title": "Installation Failed",
@@ -790,7 +798,9 @@
     "overlay_polkit_setup": "Set up password-free mounting …",
     "overlay_polkit_hint": "Installs the mount helper system-wide plus a polkit rule. Mounting then runs without a password prompt.",
     "deployment_wiki_link": "<a href=\"{url}\">Detailed description in the GitHub Wiki</a>",
-    "deployment_wiki_url": "https://github.com/Marc1326/Anvil-Organizer/wiki/Deployment-Methods"
+    "deployment_wiki_url": "https://github.com/Marc1326/Anvil-Organizer/wiki/Deployment-Methods",
+    "separate_profiles": "Separate profiles",
+    "separate_profiles_desc": "Every profile shows only its own mods. Common mods live in Default and are shared from there (right-click → Enable in profiles …). Turning this on changes nothing in the game."
   },
   "mod_detail": {
     "open_in_explorer": "Open Mod in Explorer",
@@ -1349,5 +1359,12 @@
     "text_classic": "The colors are already applied.\nThe classic layout with menu bar and game sidebar appears after restarting Anvil.",
     "restart_now": "Restart now",
     "later": "Later"
+  },
+  "whats_new": {
+    "title": "New in Anvil {version}",
+    "intro": "A few things have changed since the last update:",
+    "items": "• Designs: only Anvil Dunkel, Anvil Hell and the new Anvil Cyberpunk remain. Cyberpunk has its own layout with boxes. If you used another design, you now get Anvil Dunkel.\n• Profiles: in the Default profile, right-click → “Enable in profiles …” turns mods on for other profiles.\n• Separate profiles (new, in the settings, off at first): every profile shows only its own mods.\n• Backup: now includes load order, plugins, groups and game settings of all profiles.\n• Cyberpunk 2077: AudioXL and REDGraph are recognised as frameworks.\n• Bug fixes, e.g. a crash on “Change group colour”; a renamed separator stays a separator.",
+    "more": "All changes in detail are listed in the changelog.",
+    "open_changelog": "Open changelog"
   }
 }

@@ -353,6 +353,14 @@ class _Fenster:
     _can_share = _MW._can_share
     _share_entries = _MW._share_entries
     _refresh_profile_counts = _MW._refresh_profile_counts
+    _sync_all_profiles = _MW._sync_all_profiles
+    _shared_exclude = _MW._shared_exclude
+    _enforce_owners = _MW._enforce_owners
+    _split_owned = _MW._split_owned
+    _adopt_new_mods = _MW._adopt_new_mods
+    _separation_on = _MW._separation_on
+    _owner_order = _MW._owner_order
+    _owner_keep = _MW._owner_keep
     del _MW
 
     def __init__(self, view, profiles, profil, eintraege):
@@ -363,6 +371,17 @@ class _Fenster:
         self._current_mod_entries = eintraege
         self._profiles = profiles
         self._profile_bar = None
+        self.getrennt = False
+        fenster = self
+
+        class _IM:
+            def current_instance(self):
+                return "Spiel"
+
+            def load_instance(self, _n):
+                return {"separate_profiles": "true" if fenster.getrennt else "false"}
+
+        self.instance_manager = _IM()
 
     def _get_profile_list(self):
         return ["Default", "Leicht", "Schwer"]

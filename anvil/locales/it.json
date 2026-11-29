@@ -122,7 +122,9 @@
     "rename_preset": "Rinomina preimpostazione...",
     "fix_preset": "Sistema il preset",
     "keep_file_names": "Non modificare i nomi dei file",
-    "share_to_profiles": "Attiva nei profili …"
+    "share_to_profiles": "Attiva nei profili …",
+    "move_to_default": "Sposta in Default",
+    "move_to_profile": "Sposta nel profilo"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -443,7 +445,10 @@
     "keep_file_names_on": "{name}: i nomi dei file restano invariati",
     "keep_file_names_off": "{name}: i nomi dei file vengono di nuovo numerati",
     "keep_file_names_failed": "{name}: impossibile salvare il contrassegno",
-    "shared_changed": "Profili delle mod da Default modificati: {names}"
+    "shared_changed": "Profili delle mod da Default modificati: {names}",
+    "moved_to_profile": "Spostato in «{profile}»: {names}",
+    "profiles_separated": "Profili separati: ogni mod appartiene ora al profilo in cui è attiva. Ciò che è attivo in più profili resta in Default e viene condiviso.",
+    "profiles_joined": "Profili non più separati: ogni profilo mostra di nuovo tutte le mod."
   },
   "batch_query": {
     "title": "Richiedi info Nexus per tutti",
@@ -486,7 +491,10 @@
     "shared_only_in_default": "Questa mod si cambia nel profilo Default (clic destro → Attiva nei profili …).",
     "shared_save_failed": "Impossibile salvare la selezione.",
     "shared_kept_by_separator": "Alcune mod restano attive nel profilo deselezionato perché tutto il loro separatore è condiviso con esso.",
-    "shared_separator_only_in_default": "Questo separatore si imposta nel profilo Default (clic destro → Attiva nei profili …)."
+    "shared_separator_only_in_default": "Questo separatore si imposta nel profilo Default (clic destro → Attiva nei profili …).",
+    "moved_to_profile": "{count} voci spostate in «{profile}»",
+    "moved_one_to_profile": "1 voce spostata in «{profile}»",
+    "move_changes_sharing": "Qui non è possibile: lo spostamento cambierebbe ciò che è condiviso da Default. Spostalo nel profilo Default."
   },
   "error": {
     "install_failed_title": "Installazione fallita",
@@ -790,7 +798,9 @@
     "overlay_polkit_setup": "Configura montaggio senza password …",
     "overlay_polkit_hint": "Installa l'assistente di montaggio a livello di sistema e una regola polkit. Da quel momento il montaggio funziona senza password.",
     "deployment_wiki_link": "<a href=\"{url}\">Descrizione dettagliata nel wiki GitHub</a>",
-    "deployment_wiki_url": "https://github.com/Marc1326/Anvil-Organizer/wiki/Deployment-Methods-%E2%80%90-italiano"
+    "deployment_wiki_url": "https://github.com/Marc1326/Anvil-Organizer/wiki/Deployment-Methods-%E2%80%90-italiano",
+    "separate_profiles": "Separa i profili",
+    "separate_profiles_desc": "Ogni profilo mostra solo le proprie mod. Le mod comuni stanno in Default e vengono condivise da lì (clic destro → Attiva nei profili …). Attivandolo, nel gioco non cambia nulla."
   },
   "mod_detail": {
     "open_in_explorer": "Apri Mod in esplora risorse",
@@ -1349,5 +1359,12 @@
     "text_classic": "I colori sono già applicati.\nIl layout classico con barra dei menu e barra laterale del gioco compare dopo il riavvio di Anvil.",
     "restart_now": "Riavvia ora",
     "later": "Più tardi"
+  },
+  "whats_new": {
+    "title": "Novità di Anvil {version}",
+    "intro": "Alcune cose sono cambiate dall'ultimo aggiornamento:",
+    "items": "• Temi: restano solo Anvil Dunkel, Anvil Hell e il nuovo Anvil Cyberpunk. Cyberpunk ha una propria disposizione a riquadri. Se usavi un altro tema, ora hai Anvil Dunkel.\n• Profili: nel profilo Default, clic destro → «Attiva nei profili …» attiva le mod per altri profili.\n• Separa i profili (nuovo, nelle impostazioni, inizialmente disattivato): ogni profilo mostra solo le proprie mod.\n• Backup: ora include ordine di caricamento, plugin, gruppi e impostazioni di gioco di tutti i profili.\n• Cyberpunk 2077: AudioXL e REDGraph sono riconosciuti come framework.\n• Errori corretti, ad es. un arresto con «Cambia colore gruppo»; un separatore rinominato resta un separatore.",
+    "more": "Tutte le modifiche in dettaglio sono nel changelog.",
+    "open_changelog": "Apri changelog"
   }
 }

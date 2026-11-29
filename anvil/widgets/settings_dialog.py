@@ -311,6 +311,7 @@ class SettingsDialog(
                 idata["game_path"] = self._le_game_path.text()
                 idata["local_inis"] = self._cb_local_inis.isChecked()
                 idata["local_saves"] = self._cb_local_saves.isChecked()
+                idata["separate_profiles"] = self._cb_separate_profiles.isChecked()
                 idata["keep_mods_deployed"] = (
                     self._cb_keep_deployed.isChecked()
                     and not self._radio_overlay.isChecked()

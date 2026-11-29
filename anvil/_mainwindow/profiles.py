@@ -16,7 +16,7 @@ from anvil.core.profile_settings import (
     rename_owner,
     switch_profile_settings,
 )
-from anvil.core import shared_mods
+from anvil.core import mod_owners, shared_mods
 from anvil.core.mod_list_io import read_active_mods, write_active_mods
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import _active_instance_paths
@@ -82,6 +82,7 @@ class _ProfilesMixin:
         # Ein frueheres Profil gleichen Namens (geloescht, aus einer Sicherung)
         # soll dem neuen keine geteilten Mods vererben.
         shared_mods.remove_profile(profiles_dir, name)
+        mod_owners.remove_profile(profiles_dir, name)
         # Copy active_mods.json from Default profile (basis template)
         default_profile = profiles_dir / "Default"
         default_active = default_profile / "active_mods.json"
@@ -154,6 +155,7 @@ class _ProfilesMixin:
         # Ziele eines frueheren Profils gleichen Namens nicht erben
         shared_mods.remove_profile(profiles_dir, new_name)
         shared_mods.rename_profile(profiles_dir, old_name, new_name)
+        mod_owners.rename_profile(profiles_dir, old_name, new_name)
 
         # Update every active-profile consumer together.
         if self._current_profile_path and self._current_profile_path.name == old_name:
@@ -261,7 +263,7 @@ class _ProfilesMixin:
 
         # 4. Load active mods from new profile and update checkboxes only.
         # Vorher die geteilten Mods aus Default eintragen.
-        if shared_mods.sync_profiles(profiles_dir, self._shared_order()):
+        if self._sync_all_profiles():
             self._refresh_profile_counts()
         new_active = read_active_mods(self._current_profile_path)
         self._apply_active_state(new_active)
@@ -412,6 +414,8 @@ class _ProfilesMixin:
                 return
 
         shared_mods.remove_profile(profiles_dir, name)
+        # Seine Mods gehen nach Default -- verloren geht nichts
+        mod_owners.remove_profile(profiles_dir, name)
 
         # Gelöschtes Profil aus Order-Datei entfernen
         order_file = profiles_dir / "profiles_order.json"
@@ -448,6 +452,9 @@ class _ProfilesMixin:
 
         if was_active:
             self._on_profile_changed(new_active)
+        elif self._separation_on():
+            # Die Mods des geloeschten Profils gehoeren jetzt Default
+            self._refresh_shared_view()
 
         Toast(self, tr("toast.profile_deleted", name=name))
 

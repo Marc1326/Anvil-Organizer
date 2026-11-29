@@ -349,9 +349,11 @@ class _MenusMixin:
         )
         _center_on_parent(dlg)
         was_keeping = self.keeps_mods_deployed()
+        war_getrennt = self._separation_on()
         accepted = dlg.exec() == SettingsDialog.DialogCode.Accepted
         if accepted:
             self._apply_keep_deployed_change(was_keeping)
+            self._apply_separation_change(war_getrennt)
         # Re-read API key (SSO/manual entry saves immediately, even before OK)
         new_key = SettingsDialog.load_api_key()
         if new_key:

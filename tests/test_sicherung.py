@@ -51,6 +51,7 @@ def _fenster(inst, plugin=None, idata=None):
         _current_profile_path=paths.profiles / "Default",
         _current_instance_paths=paths,
         _current_plugin=plugin,
+        _separation_on=lambda: False,
         _game_running=False,
         _game_panel=mock.Mock(**{
             "is_game_running.return_value": False,

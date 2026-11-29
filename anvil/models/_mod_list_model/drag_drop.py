@@ -52,6 +52,8 @@ class _DragDropMixin:
         """
         if action == Qt.DropAction.IgnoreAction:
             return True
+        # Nur was dieses Ablegen wirklich bewegt, zaehlt
+        self._last_moved = None
         if not data.hasFormat(MIME_MOD_ROWS):
             return False  # URL-Drops werden von _DropTreeView.dropEvent() behandelt
 
@@ -153,6 +155,9 @@ class _DragDropMixin:
             row_data = self._rows.pop(source_row)
             self._rows.insert(target, row_data)
         self.endMoveRows()
+        # Was gezogen wurde -- die Liste kann Eintraege ausblenden, die beim
+        # Speichern an ihrem Platz bleiben muessen
+        self._last_moved = [row_data.folder_name]
         self._update_priorities()
         return True
 
@@ -187,6 +192,7 @@ class _DragDropMixin:
             self._rows.insert(adjusted_target + i, row_data)
 
         self.layoutChanged.emit()
+        self._last_moved = [r.folder_name for r in extracted]
         self._update_priorities()
         return True
 
@@ -232,6 +238,7 @@ class _DragDropMixin:
                 self._rows.insert(target + i, row_data)
 
         self.endMoveRows()
+        self._last_moved = [block[0].folder_name]
         self._update_priorities()
         return True
 
@@ -281,6 +288,7 @@ class _DragDropMixin:
                 self._rows.insert(target + i, row_data)
 
         self.endMoveRows()
+        self._last_moved = [r.folder_name for r in block]
         self._update_priorities()
         return True
 

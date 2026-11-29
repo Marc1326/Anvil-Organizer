@@ -7,8 +7,10 @@ from anvil.core.mod_list_io import (
     write_active_mods,
     write_global_modlist,
     merge_hidden_order,
+    apply_visible_move,
 )
 from anvil.core.translator import tr
+from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _active_instance_paths
 
 
@@ -154,9 +156,13 @@ class _ModlistMixin:
         # 2. Write active mods to current profile. Was aus Default geteilt
         # ist, bleibt an -- geschaltet wird es nur dort.
         erzwungen = getattr(self, "_shared_forced", set())
+        # Bei getrennten Profilen: was einem anderen Profil gehoert, ist aus
+        verboten = getattr(self, "_owner_forbidden", set())
         for e in eigene:
             if e.name in erzwungen:
                 e.enabled = True
+            elif e.name in verboten:
+                e.enabled = False
         active_mods = {e.name for e in eigene if e.enabled}
         write_active_mods(self._current_profile_path, active_mods)
 
@@ -293,12 +299,30 @@ class _ModlistMixin:
         # Block haengt am naechsten sichtbaren Nachbarn, sonst rutscht eine
         # Mod, die man hinter seinen Vorgaenger zieht, unter ihn. Einzeln
         # geteilte Mods bleiben wie Presets bei ihrem Vorgaenger.
-        reihenfolge = merge_hidden_order(
-            [e.name for e in new_entries],
-            [e.name for e in self._current_mod_entries],
-            versteckt,
-            anchor_next=versteckt & getattr(self, "_shared_block", set()),
-        )
+        gezogen = getattr(model, "_last_moved", None)
+        model._last_moved = None
+        vorher = [e.name for e in self._current_mod_entries]
+        neu_sichtbar = [e.name for e in new_entries]
+        if self._separation_on():
+            # Getrennte Profile: hier fehlen die Mods der anderen Profile
+            # mitten in der Liste. Bewegt wird nur, was gezogen wurde --
+            # haengten sie an einem Nachbarn, zoegen sie mit ihm um.
+            reihenfolge = apply_visible_move(
+                vorher, [n for n in vorher if n not in versteckt],
+                neu_sichtbar, gezogen, self._together_fn(mit_aktuellem=True),
+                self._together_fn())
+            if self._sharing_would_change(vorher, reihenfolge):
+                # Ausserhalb von Default darf ein Zug nicht aendern, was aus
+                # Default geteilt ist -- sonst gingen Mods in anderen
+                # Profilen an oder aus. Zug zuruecknehmen.
+                self._refresh_shared_view()
+                Toast(self, tr("toast.move_changes_sharing"))
+                return
+        else:
+            reihenfolge = merge_hidden_order(
+                neu_sichtbar, vorher, versteckt,
+                anchor_next=versteckt & getattr(self, "_shared_block", set()),
+            )
         # Nach Namen gruppiert, damit zwei gleichnamige Eintraege nicht
         # zu einem verschmelzen -- fruehe Rettung war objektweise.
         nach_name: dict[str, list] = {}
@@ -410,7 +434,10 @@ class _ModlistMixin:
 
     def _update_active_count(self) -> None:
         """Update the active mod counter in the profile bar."""
-        mods = [e for e in self._current_mod_entries if not e.is_separator]
+        # Bei getrennten Profilen zaehlen die Mods der anderen nicht mit
+        fremd = getattr(self, "_owner_hidden", set())
+        mods = [e for e in self._current_mod_entries
+                if not e.is_separator and e.name not in fremd]
         active = sum(1 for e in mods if e.enabled)
         self._profile_bar.update_active_count(active, len(mods))
         bar_value = getattr(self._toolbar, "active_label", None)

@@ -19,7 +19,12 @@ Das Design **Anvil Cyberpunk** hat einen eigenen Aufbau mit Kästen. Es fällt k
 
 **Design wechseln:** Die Farben wechseln wie bisher sofort. Der Aufbau wird beim Start gebaut — wer zwischen Dunkel/Hell und Cyberpunk wechselt (in den Einstellungen oder mit dem Hell/Dunkel-Knopf), bekommt den Hinweis mit **„Jetzt neu starten“**. Anvil räumt dann wie beim Beenden auf und startet von selbst neu; „Später“ lässt den Aufbau bis zum nächsten Start, wie er ist.
 
+### Profile
+- **Mods aus Default in anderen Profilen einschalten:** Im Profil Default per Rechtsklick „In Profilen aktivieren …“ — je Profil ein Schalter, für eine Mod oder einen ganzen Trenner (dann auch für Mods, die später darunter landen). In den anderen Profilen stehen diese Mods unten im Bereich „Aus Default“, sind dort immer an und werden nur in Default geschaltet. Teilen aufheben schaltet sie dort wieder aus. Frameworks werden nicht geteilt.
+- **Profile trennen** (Einstellungen → Allgemein, anfangs aus): Jedes Profil zeigt nur seine eigenen Mods, gemeinsame liegen in Default und werden von dort geteilt. Beim Einschalten sortiert Anvil jede Mod in das Profil, in dem sie an ist (in mehreren Profilen an → Default und geteilt); im Spiel ändert sich nichts. Neu installierte Mods gehören dem aktuellen Profil. Rechtsklick „Nach Default verschieben“ bzw. in Default „In Profil verschieben“ — das An/Aus wandert mit. Wird eine Mod unter einem geteilten Trenner in ein Profil verschoben, gilt der Trenner für sie nicht mehr. Die Mods eines gelöschten Profils gehen nach Default, ebenso Mods eines Profils, das es nicht mehr gibt. Ein neu angelegtes Profil beginnt leer — Gemeinsames teilt man aus Default. Ausschalten zeigt wieder alles und nimmt das Teilen zurück, das beim Einschalten entstanden ist.
+
 ### Änderungen
+- Nach einem Update zeigt Anvil einmal das Fenster **„Was ist neu“** (nicht bei einer frischen Installation).
 - **Von den bisherigen Designs bleiben nur „Anvil Dunkel" und „Anvil Hell"** (neu dazu kommt „Cyberpunk", siehe unten). Die neun alten Themes (Dracula, Nord, Cyberpunk, Paper Dark …) sind entfernt, ebenso eigene .qss-Dateien und der Farbeditor dafür. Wer ein altes Theme benutzt hat, sieht nach dem Update „Anvil Dunkel". Akzentfarbe und Zeilenhöhe lassen sich weiter einstellen. Im Ordner-Menü der Werkzeugleiste fehlt deshalb auch „Anvil-Styles-Ordner öffnen".
 - „Nach Updates suchen" steht jetzt im Hilfe-Menü (nur bei einer Installation aus dem Git-Repository).
 - Ausgegraute Platzhalter in Menüs, Kontextmenü und Einstellungen, die nie funktioniert haben, sind entfernt. Der Spenden-Knopf ist vorerst weg.
@@ -30,6 +35,7 @@ Das Design **Anvil Cyberpunk** hat einen eigenen Aufbau mit Kästen. Es fällt k
 - **Die Sicherung nimmt mehr mit:** pro Profil Plugin-Liste, Gruppen und Spiel-Einstellungen, dazu An/Aus der Frameworks, eigene Eigenschaften und die FOMOD-Auswahl jeder Mod. Später dazugekommene Plugins behalten beim Wiederherstellen Platz und Zustand. Die gesicherten Spiel-INIs des Profils, dem die INIs im Spiel gerade gehören, schreibt Anvil wie beim Profilwechsel ins Spiel (überschreiben, nie löschen) — außer das Spiel läuft oder „Lokale INIs" ist aus.
 
 ### Fixes
+- „Mod umbenennen“ auf einem Trenner machte daraus eine gewöhnliche Mod (die Endung fehlte). Er bleibt jetzt ein Trenner.
 - Einstellungen → Style: Der gewählte Knopf (z. B. „Komfortabel“, „Violett“) schneidet seine fette Schrift nicht mehr ab.
 - In der Spiel-Seitenleiste war kein Reiter ausgewählt (leere Seite statt „Daten“). Im Log hatten Symbol und Uhrzeit jedes Eintrags einen eigenen Strich.
 - **Eine Sicherung bringt die Ladereihenfolge wieder zurück.** Bisher fehlten die echte Reihenfolge und welche Mods an waren. Jetzt sind Reihenfolge und Aktiv-Status aller Profile enthalten. Später installierte Mods behalten beim Wiederherstellen Platz und Zustand.

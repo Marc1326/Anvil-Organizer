@@ -121,6 +121,7 @@ class _SeparatorsMixin:
           selbst in den Presets-Bereich.
         * **aus Default Geteiltes** -- steht hier nicht in der Liste und
           wird nur in Default verwaltet.
+        * **Mods anderer Profile** (Profile getrennt) -- hier unsichtbar.
         """
         frameworks = {
             e.name for e in self._current_mod_entries
@@ -132,6 +133,7 @@ class _SeparatorsMixin:
             and name not in frameworks
             and name not in self._stray_presets_of
             and name not in getattr(self, "_shared_namen", set())
+            and name not in getattr(self, "_owner_hidden", set())
         ]
 
     def _offer_tidy_catch_all(self) -> None:
@@ -315,7 +317,18 @@ class _SeparatorsMixin:
         # Ordnernamen, nicht ueber die Zeilennummer -- die Liste blendet
         # gesperrte Frameworks und Presets aus, dadurch zeigen beide
         # Zaehlungen auf verschiedene Stellen.
+        vorher = list(global_list)
         global_list.insert(self._separator_insert_pos(global_list), folder_name)
+        global_list = self._keep_group_after_new_separator(global_list, folder_name)
+        if self._separation_on() and self._sharing_would_change(vorher, global_list):
+            # Wie beim Ziehen: ausserhalb von Default nichts am Teilen aendern
+            try:
+                sep_path.rmdir()
+            except OSError:
+                pass
+            from anvil.widgets.toast import Toast
+            Toast(self, tr("toast.move_changes_sharing"))
+            return
         write_global_modlist(profiles_dir, global_list)
 
         # Separator als aktiv markieren

@@ -122,7 +122,9 @@
     "rename_preset": "Renommer le préréglage...",
     "fix_preset": "Ranger le préréglage",
     "keep_file_names": "Ne pas modifier les noms de fichiers",
-    "share_to_profiles": "Activer dans les profils …"
+    "share_to_profiles": "Activer dans les profils …",
+    "move_to_default": "Déplacer vers Default",
+    "move_to_profile": "Déplacer vers le profil"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -443,7 +445,10 @@
     "keep_file_names_on": "{name} : les noms de fichiers restent inchangés",
     "keep_file_names_off": "{name} : les noms de fichiers sont de nouveau numérotés",
     "keep_file_names_failed": "{name} : impossible d'enregistrer le marqueur",
-    "shared_changed": "Profils des mods depuis Default modifiés : {names}"
+    "shared_changed": "Profils des mods depuis Default modifiés : {names}",
+    "moved_to_profile": "Déplacé vers « {profile} » : {names}",
+    "profiles_separated": "Profils séparés : chaque mod appartient désormais au profil où il est activé. Ce qui est activé dans plusieurs profils reste dans Default et est partagé.",
+    "profiles_joined": "Profils non séparés : chaque profil affiche de nouveau tous les mods."
   },
   "batch_query": {
     "title": "Interroger toutes les infos Nexus",
@@ -486,7 +491,10 @@
     "shared_only_in_default": "Ce mod se règle dans le profil Default (clic droit → Activer dans les profils …).",
     "shared_save_failed": "La sélection n'a pas pu être enregistrée.",
     "shared_kept_by_separator": "Certains mods restent activés dans le profil décoché, car tout leur séparateur y est partagé.",
-    "shared_separator_only_in_default": "Ce séparateur se règle dans le profil Default (clic droit → Activer dans les profils …)."
+    "shared_separator_only_in_default": "Ce séparateur se règle dans le profil Default (clic droit → Activer dans les profils …).",
+    "moved_to_profile": "{count} entrées déplacées vers « {profile} »",
+    "moved_one_to_profile": "1 entrée déplacée vers « {profile} »",
+    "move_changes_sharing": "Impossible ici : ce déplacement modifierait ce qui est partagé depuis Default. Déplace-le dans le profil Default."
   },
   "error": {
     "install_failed_title": "Installation échouée",
@@ -790,7 +798,9 @@
     "overlay_polkit_setup": "Configurer le montage sans mot de passe …",
     "overlay_polkit_hint": "Installe l'assistant de montage au niveau systeme et une regle polkit. Le montage fonctionne ensuite sans mot de passe.",
     "deployment_wiki_link": "<a href=\"{url}\">Description détaillée dans le wiki GitHub</a>",
-    "deployment_wiki_url": "https://github.com/Marc1326/Anvil-Organizer/wiki/Deployment-Methods-%E2%80%90-fran%C3%A7ais"
+    "deployment_wiki_url": "https://github.com/Marc1326/Anvil-Organizer/wiki/Deployment-Methods-%E2%80%90-fran%C3%A7ais",
+    "separate_profiles": "Séparer les profils",
+    "separate_profiles_desc": "Chaque profil n'affiche que ses propres mods. Les mods communs sont dans Default et partagés depuis là (clic droit → Activer dans les profils …). L'activer ne change rien dans le jeu."
   },
   "mod_detail": {
     "open_in_explorer": "Ouvrir le Mod dans l'explorateur",
@@ -1349,5 +1359,12 @@
     "text_classic": "Les couleurs sont déjà appliquées.\nLa disposition classique avec barre de menus et panneau latéral du jeu apparaît après le redémarrage d’Anvil.",
     "restart_now": "Redémarrer maintenant",
     "later": "Plus tard"
+  },
+  "whats_new": {
+    "title": "Nouveautés d'Anvil {version}",
+    "intro": "Quelques changements depuis la dernière mise à jour :",
+    "items": "• Thèmes : il ne reste qu'Anvil Dunkel, Anvil Hell et le nouveau Anvil Cyberpunk. Cyberpunk a sa propre disposition en cadres. Si vous utilisiez un autre thème, vous avez maintenant Anvil Dunkel.\n• Profils : dans le profil Default, clic droit → « Activer dans les profils … » active des mods pour d'autres profils.\n• Séparer les profils (nouveau, dans les paramètres, désactivé au départ) : chaque profil n'affiche que ses propres mods.\n• Sauvegarde : inclut désormais l'ordre de chargement, les plugins, les groupes et les réglages du jeu de tous les profils.\n• Cyberpunk 2077 : AudioXL et REDGraph sont reconnus comme frameworks.\n• Corrections, p. ex. un plantage avec « Changer la couleur du groupe » ; un séparateur renommé reste un séparateur.",
+    "more": "Tous les changements en détail figurent dans le journal des modifications.",
+    "open_changelog": "Ouvrir le journal"
   }
 }

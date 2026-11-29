@@ -82,6 +82,17 @@ class _GeneralTabMixin:
         self._cb_local_saves.setChecked(
             str(self._idata.get("local_saves", "false")).lower() in ("true", "1"))
         prof_layout.addWidget(self._setting_row(self._cb_local_saves))
+        self._cb_separate_profiles = QCheckBox(tr("settings.separate_profiles"))
+        self._cb_separate_profiles.setToolTip(tr("settings.separate_profiles_desc"))
+        self._cb_separate_profiles.setChecked(
+            str(self._idata.get("separate_profiles", "false")).lower()
+            in ("true", "1"))
+        sep_hint = QLabel(tr("settings.separate_profiles_desc"))
+        sep_hint.setWordWrap(True)
+        # BG3 fuehrt seine Mods anders -- dort gibt es das nicht
+        if str(self._idata.get("game_short_name", "")) != "baldursgate3":
+            prof_layout.addWidget(self._setting_row(self._cb_separate_profiles))
+            prof_layout.addWidget(sep_hint)
 
         scroll_layout.addWidget(prof_grp)
 

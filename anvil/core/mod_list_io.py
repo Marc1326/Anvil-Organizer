@@ -241,8 +241,9 @@ def rename_mod_globally(
 
     # 3. Geteilte Mods aus Default mitziehen (Import erst hier:
     # shared_mods importiert dieses Modul)
-    from anvil.core import shared_mods
+    from anvil.core import mod_owners, shared_mods
     shared_mods.rename_mod(profiles_dir, old_name, new_name)
+    mod_owners.rename_mod(profiles_dir, old_name, new_name)
 
 
 def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
@@ -270,8 +271,9 @@ def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
             write_active_mods(profile_dir, active)
 
     # 3. Geteilte Mods aus Default mitziehen (Import erst hier, s. o.)
-    from anvil.core import shared_mods
+    from anvil.core import mod_owners, shared_mods
     shared_mods.remove_mod(profiles_dir, mod_name)
+    mod_owners.remove_mod(profiles_dir, mod_name)
 
 
 def merge_hidden_order(
@@ -340,4 +342,182 @@ def merge_hidden_order(
     for uebrig in anhang.values():
         ergebnis.extend(uebrig)
     ergebnis.extend(wartend)
+    return ergebnis
+
+
+def keep_hidden_in_group(order: list[str], sep_index: int, own_end: int,
+                         hidden: set[str], together=None,
+                         pulled: list[str] | None = None) -> list[str]:
+    """Ein Trenner wurde mitten in eine Gruppe gesetzt -- Unsichtbares dahinter
+    bleibt in seiner alten Gruppe.
+
+    Hinter dem Trenner (ab *own_end*, davor steht sein eigener Inhalt) bis zum
+    naechsten Trenner geriete alles Unsichtbare unter ihn. Es wird vor den
+    Trenner geholt -- aber nur, wenn das im Spiel nichts aendert: es springt
+    ueber Mods hinweg und wechselt mit ihnen die Ladereihenfolge. Das darf
+    nur, wer mit keiner von ihnen in einem Profil zusammen an ist
+    (*together*(a, b) -> bool; ohne Angabe nie).
+    """
+    if together is None:
+        def together(_a, _b):
+            return False
+    ende = own_end
+    while ende < len(order) and not order[ende].endswith("_separator"):
+        ende += 1
+    block = order[sep_index:own_end]
+    hindernisse = [n for n in block[1:] if not n.endswith("_separator")]
+    vor: list[str] = []
+    rest: list[str] = []
+    for name in order[own_end:ende]:
+        if name in hidden and not any(together(name, h) for h in hindernisse):
+            vor.append(name)
+        else:
+            rest.append(name)
+            hindernisse.append(name)
+    if not vor:
+        return list(order)
+    if pulled is not None:
+        pulled.extend(vor)
+    return order[:sep_index] + vor + block + rest + order[ende:]
+
+
+def apply_visible_move(previous: list[str], visible_before: list[str],
+                       visible_after: list[str],
+                       moved: list[str] | None = None,
+                       together=None, together_net=None) -> list[str]:
+    """Nur das Gezogene bewegen -- alles Unsichtbare bleibt, wo es ist.
+
+    Bei getrennten Profilen stehen die Mods der anderen Profile mitten in der
+    Liste. Haengt man sie an einen sichtbaren Nachbarn, wandern sie mit,
+    sobald der gezogen wird. Hier wird nur bestimmt, was sich bewegt hat
+    (alles ausser der laengsten unveraenderten Folge), und genau das an
+    seinen neuen Platz gesetzt: direkt hinter seinen sichtbaren Vorgaenger.
+
+    Ein gezogener Trenner nimmt alles mit, was in der Datei unter ihm steht,
+    auch Unsichtbares -- sonst blieben dessen Mods unter dem Trenner davor.
+
+    Args:
+        previous: Vollstaendige Reihenfolge vor dem Ziehen.
+        visible_before: Sichtbare Reihenfolge vor dem Ziehen.
+        visible_after: Sichtbare Reihenfolge nach dem Ziehen.
+        moved: Was wirklich gezogen wurde. Ohne Angabe wird es geschaetzt --
+            bei zwei vertauschten Nachbarn ist das nicht eindeutig.
+        together: siehe ``keep_hidden_in_group`` -- fuer einen Trenner, der
+            mitten in eine Gruppe gezogen wird.
+        together_net: dasselbe fuers Sicherheitsnetz (ohne Angabe: *together*).
+
+    Returns:
+        Vollstaendige neue Reihenfolge.
+    """
+    from difflib import SequenceMatcher
+
+    if visible_before == visible_after:
+        return list(previous)
+    if moved:
+        gezogen = set(moved)
+        bewegt = [n for n in visible_after if n in gezogen]
+    else:
+        gleich: set[str] = set()
+        matcher = SequenceMatcher(None, visible_before, visible_after,
+                                  autojunk=False)
+        for block in matcher.get_matching_blocks():
+            gleich.update(visible_after[block.b:block.b + block.size])
+        bewegt = [n for n in visible_after if n not in gleich]
+    if not bewegt:
+        return list(previous)
+
+    # Einheiten: ein gezogener Trenner mit allem darunter, sonst der Eintrag
+    einheit: dict[str, list[str]] = {}
+    in_einheit: set[str] = set()
+    for name in bewegt:
+        if name in in_einheit:
+            continue
+        teile = [name]
+        if name.endswith("_separator") and name in previous:
+            for folgender in previous[previous.index(name) + 1:]:
+                if folgender.endswith("_separator"):
+                    break
+                teile.append(folgender)
+        einheit[name] = teile
+        in_einheit.update(teile)
+
+    ergebnis = [n for n in previous if n not in in_einheit]
+    sichtbar = set(visible_after)
+    vorgeholt: list[str] = []
+    davor: str | None = None  # sichtbarer Vorgaenger in der neuen Anzeige
+    for name in visible_after:
+        if name in einheit:
+            # Hinter den Vorgaenger, ganz oben ohne ihn. Eine Mod kommt direkt
+            # dahinter -- vor einen unsichtbaren Trenner-Block, sonst geriete
+            # sie unter einen fremden Trenner. Ein Trenner kommt erst hinter
+            # die unsichtbaren Mods, die dem Vorgaenger folgen: die gehoeren
+            # zu dessen Trenner und duerfen nicht unter den neuen rutschen.
+            pos = (ergebnis.index(davor) + 1
+                   if davor is not None and davor in ergebnis else 0)
+            if name.endswith("_separator"):
+                while (pos < len(ergebnis) and ergebnis[pos] not in sichtbar
+                       and not ergebnis[pos].endswith("_separator")):
+                    pos += 1
+            ergebnis[pos:pos] = einheit[name]
+            if name.endswith("_separator"):
+                versteckt = set(previous) - sichtbar
+                ergebnis = keep_hidden_in_group(
+                    ergebnis, pos, pos + len(einheit[name]), versteckt, together,
+                    vorgeholt)
+        davor = name
+    # Was nirgends hinpasste (sollte nicht vorkommen), geht nicht verloren
+    for name in previous:
+        if name not in ergebnis:
+            ergebnis.append(name)
+    gezogen_sichtbar = {n for teile in einheit.values() for n in teile if n in sichtbar}
+    bewegt = in_einheit | set(vorgeholt)
+    netz = together_net if together_net is not None else together
+    return _keep_load_order(ergebnis, previous, sichtbar, gezogen_sichtbar, netz,
+                            bewegt)
+
+
+def _keep_load_order(ergebnis: list[str], previous: list[str], sichtbar: set[str],
+                     gezogen: set[str], together,
+                     bewegt: set[str] | None = None) -> list[str]:
+    """Sicherheitsnetz: die Ladereihenfolge anderer Profile bleibt, wie sie war.
+
+    Eine unsichtbare Mod darf mit einem Trenner wandern oder vor ihn geholt
+    werden -- aber nie so, dass sie mit einer Mod, mit der sie in einem
+    Profil zusammen an ist, die Reihenfolge tauscht. Nur was der Nutzer
+    selbst gezogen hat, darf das. Wer doch getauscht hat, kommt an seinen
+    alten Platz zurueck (hinter seinen alten Vorgaenger unter dem, was
+    stehen geblieben ist).
+    """
+    if together is None:
+        return ergebnis
+    alt = {n: i for i, n in enumerate(previous)}
+
+    def ist_mod(n: str) -> bool:
+        return not n.endswith("_separator")
+
+    versteckt = [n for n in previous if n not in sichtbar and ist_mod(n)]
+    pruefbar = [n for n in previous if ist_mod(n) and n not in gezogen]
+    partner = {h: [x for x in pruefbar if x != h and together(h, x)]
+               for h in versteckt}
+    # Fest: was sicher in alter Reihenfolge steht -- alles, was nicht bewegt
+    # wurde (auch Unsichtbares und Trenner), und was hier schon
+    # zurueckgesetzt wurde. Zurueckgesetzt wird nur Bewegtes.
+    if bewegt is None:
+        bewegt = set(gezogen) | {n for n in previous if n not in sichtbar}
+    fest = {n for n in previous if n not in bewegt}
+    for _ in range(len(versteckt) + 1):
+        pos = {n: i for i, n in enumerate(ergebnis)}
+        falsch = next((h for h in versteckt if h not in fest and any(
+            (alt[h] < alt[x]) != (pos[h] < pos[x]) for x in partner[h])), None)
+        if falsch is None:
+            break
+        ergebnis.remove(falsch)
+        anker = None
+        for n in reversed(previous[:alt[falsch]]):
+            if n in fest:
+                anker = n
+                break
+        stelle = ergebnis.index(anker) + 1 if anker is not None else 0
+        ergebnis.insert(stelle, falsch)
+        fest.add(falsch)
     return ergebnis

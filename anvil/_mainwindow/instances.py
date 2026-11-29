@@ -188,6 +188,9 @@ class _InstancesMixin:
         self._shared_forced = set()
         self._shared_block = set()
         self._shared_geteilt = set()
+        self._owner_hidden = set()
+        self._owner_block = set()
+        self._owner_forbidden = set()
         self._stray_presets_of = {}
 
         # Collapsed Separators leeren (KERN-FIX fuer den gemeldeten Bug)

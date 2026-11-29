@@ -42,6 +42,17 @@ class _SharedModsMixin:
         if auffrischen is not None:
             auffrischen()
 
+    def _sync_all_profiles(self) -> set[str]:
+        """Geteiltes eintragen, bei getrennten Profilen Fremdes ausschalten.
+
+        Returns:
+            Namen der Profile, deren active_mods.json sich geaendert hat.
+        """
+        geaendert = shared_mods.sync_profiles(
+            _active_instance_paths(self).profiles, self._shared_order(),
+            self._shared_exclude())
+        return geaendert | self._enforce_owners()
+
     def _sync_shared_mods(self) -> bool:
         """Geteilte Mods in alle Profile eintragen.
 
@@ -50,8 +61,7 @@ class _SharedModsMixin:
         """
         if not self._shared_available():
             return False
-        geaendert = shared_mods.sync_profiles(
-            _active_instance_paths(self).profiles, self._shared_order())
+        geaendert = self._sync_all_profiles()
         if geaendert:
             self._refresh_profile_counts()
         if self._shared_profile() not in geaendert:
@@ -75,12 +85,15 @@ class _SharedModsMixin:
         if not self._shared_available():
             self._mod_list_view.load_shared([])
             return visible_entries
+        # Bei getrennten Profilen zuerst zuordnen (neu installiert, noch nie
+        # sortiert) -- sonst teilt und schaltet der Abgleich nach alter Lage
+        self._adopt_new_mods()
         self._sync_shared_mods()
         profiles_dir = _active_instance_paths(self).profiles
         order = self._shared_order()
         profil = self._shared_profile()
         data = shared_mods.load_shared(profiles_dir)
-        namen = shared_mods.shared_names(data, profil, order)
+        namen = shared_mods.shared_names(data, profil, order, self._shared_exclude())
         self._shared_forced = {n for n in namen if not shared_mods.is_separator(n)}
         # Der Block steht in der modlist.txt mit Frameworks -- ohne sie
         # liefe das Einfuegen und Umsortieren an ihnen in den Block hinein.
@@ -136,7 +149,9 @@ class _SharedModsMixin:
                 "framework": name in frameworks,
             })
         self._mod_list_view.load_shared(eintraege)
-        return [e for e in visible_entries if e.name not in self._shared_namen]
+        rest = [e for e in visible_entries if e.name not in self._shared_namen]
+        # Bei getrennten Profilen fehlen ausserdem die Mods der anderen
+        return self._split_owned(rest)
 
     def _refresh_shared_view(self) -> None:
         """Liste neu aufbauen, ohne die Mods neu einzulesen.
@@ -165,6 +180,9 @@ class _SharedModsMixin:
         """True, wenn die Liste fuer das aktuelle Profil anders aussehen muss."""
         if not self._shared_available():
             return bool(getattr(self, "_shared_namen", set()))
+        if self._separation_on():
+            # Jedes Profil zeigt andere Mods
+            return True
         namen = set(shared_mods.shared_names(
             shared_mods.load_shared(_active_instance_paths(self).profiles),
             self._shared_profile(), self._shared_order()))
@@ -213,9 +231,12 @@ class _SharedModsMixin:
         return bool(self._share_entries(rows))
 
     def _share_entries(self, rows: list[int]) -> list:
+        # Bei getrennten Profilen teilt Default nur, was ihm gehoert -- ein
+        # Trenner eines anderen Profils wuerde sonst still nichts teilen
+        fremd = self._shared_exclude()
         return [e for e in (self._entry_for_row(r) for r in rows)
                 if e is not None and not e.is_foreign
-                and not e.is_direct_install]
+                and not e.is_direct_install and e.name not in fremd]
 
     def _ctx_share_to_profiles(self, rows: list[int]) -> None:
         from anvil.dialogs.share_profiles_dialog import ShareProfilesDialog
@@ -232,7 +253,10 @@ class _SharedModsMixin:
             if e.is_separator:
                 return set()
             trenner = shared_mods.separator_of(e.name, order)
-            return set(data.separators.get(trenner, ())) if trenner else set()
+            if not trenner:
+                return set()
+            return (set(data.separators.get(trenner, ()))
+                    - set(data.exceptions.get(e.name, ())))
 
         zustand: dict[str, Qt.CheckState] = {}
         gesperrt: set[str] = set()
@@ -291,7 +315,7 @@ class _SharedModsMixin:
         if not shared_mods.save_shared(profiles_dir, data):
             Toast(self, tr("toast.shared_save_failed"))
             return
-        if shared_mods.sync_profiles(profiles_dir, order):
+        if self._sync_all_profiles():
             self._refresh_profile_counts()
         namen = ", ".join(e.display_name or e.name for e in eintraege[:3])
         if len(eintraege) > 3:

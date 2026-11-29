@@ -122,7 +122,9 @@
     "rename_preset": "Preset umbenennen...",
     "fix_preset": "Preset einsortieren",
     "keep_file_names": "Dateinamen nicht ändern",
-    "share_to_profiles": "In Profilen aktivieren …"
+    "share_to_profiles": "In Profilen aktivieren …",
+    "move_to_default": "Nach Default verschieben",
+    "move_to_profile": "In Profil verschieben"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -443,7 +445,10 @@
     "keep_file_names_on": "{name}: Dateinamen bleiben unverändert",
     "keep_file_names_off": "{name}: Dateinamen werden wieder durchnummeriert",
     "keep_file_names_failed": "{name}: Merker konnte nicht gespeichert werden",
-    "shared_changed": "Profile für Mods aus Default geändert: {names}"
+    "shared_changed": "Profile für Mods aus Default geändert: {names}",
+    "moved_to_profile": "Nach „{profile}“ verschoben: {names}",
+    "profiles_separated": "Profile getrennt: Jede Mod gehört jetzt dem Profil, in dem sie an ist. Was in mehreren Profilen an ist, liegt in Default und wird geteilt.",
+    "profiles_joined": "Profile nicht mehr getrennt: Jedes Profil zeigt wieder alle Mods."
   },
   "batch_query": {
     "title": "Alle Nexus-Infos abrufen",
@@ -486,7 +491,10 @@
     "shared_only_in_default": "Diese Mod schaltest du im Profil Default (Rechtsklick → In Profilen aktivieren …).",
     "shared_save_failed": "Die Auswahl konnte nicht gespeichert werden.",
     "shared_kept_by_separator": "Manche Mods bleiben im abgewählten Profil an, weil ihr ganzer Trenner dorthin geteilt ist.",
-    "shared_separator_only_in_default": "Diesen Trenner stellst du im Profil Default ein (Rechtsklick → In Profilen aktivieren …)."
+    "shared_separator_only_in_default": "Diesen Trenner stellst du im Profil Default ein (Rechtsklick → In Profilen aktivieren …).",
+    "moved_to_profile": "{count} Einträge nach „{profile}“ verschoben",
+    "moved_one_to_profile": "1 Eintrag nach „{profile}“ verschoben",
+    "move_changes_sharing": "So geht das hier nicht: Der Zug würde ändern, was aus Default geteilt ist. Verschiebe es im Profil Default."
   },
   "error": {
     "install_failed_title": "Installation fehlgeschlagen",
@@ -790,7 +798,9 @@
     "overlay_polkit_setup": "Mount ohne Passwort einrichten …",
     "overlay_polkit_hint": "Installiert das Mount-Helferskript systemweit plus eine polkit-Regel. Danach läuft das Einhängen ohne Passwort-Abfrage.",
     "deployment_wiki_link": "<a href=\"{url}\">Ausführliche Beschreibung im GitHub-Wiki</a>",
-    "deployment_wiki_url": "https://github.com/Marc1326/Anvil-Organizer/wiki/Deployment-Methods-%E2%80%90-deutsch"
+    "deployment_wiki_url": "https://github.com/Marc1326/Anvil-Organizer/wiki/Deployment-Methods-%E2%80%90-deutsch",
+    "separate_profiles": "Profile trennen",
+    "separate_profiles_desc": "Jedes Profil zeigt nur seine eigenen Mods. Gemeinsame Mods liegen in Default und werden von dort geteilt (Rechtsklick → In Profilen aktivieren …). Beim Einschalten bleibt im Spiel alles, wie es ist."
   },
   "mod_detail": {
     "open_in_explorer": "Mod im Explorer öffnen",
@@ -1349,5 +1359,12 @@
     "text_classic": "Die Farben sind schon übernommen.\nDer gewohnte Aufbau mit Menüleiste und Spiel-Seitenleiste kommt nach einem Neustart von Anvil.",
     "restart_now": "Jetzt neu starten",
     "later": "Später"
+  },
+  "whats_new": {
+    "title": "Neu in Anvil {version}",
+    "intro": "Seit dem letzten Update hat sich einiges geändert:",
+    "items": "• Designs: Es gibt nur noch Anvil Dunkel, Anvil Hell und neu Anvil Cyberpunk. Cyberpunk hat einen eigenen Aufbau mit Kästen. Wer ein anderes Design hatte, bekommt Anvil Dunkel.\n• Profile: Im Profil Default kannst du Mods per Rechtsklick „In Profilen aktivieren …“ für andere Profile einschalten.\n• Profile trennen (neu, in den Einstellungen, anfangs aus): Jedes Profil zeigt nur seine eigenen Mods.\n• Sicherung: nimmt jetzt Reihenfolge, Plugins, Gruppen und Spiel-Einstellungen aller Profile mit.\n• Cyberpunk 2077: AudioXL und REDGraph werden als Frameworks erkannt.\n• Fehler behoben, z. B. Absturz bei „Gruppenfarbe ändern“; ein umbenannter Trenner bleibt ein Trenner.",
+    "more": "Alle Änderungen im Einzelnen stehen im Changelog.",
+    "open_changelog": "Changelog öffnen"
   }
 }
