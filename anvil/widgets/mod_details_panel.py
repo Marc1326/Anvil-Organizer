@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QLabel, QSizePolicy, QTabWidget, QToolButton, QVBoxLayout, QWidget,
@@ -18,45 +18,48 @@ from PySide6.QtWidgets import (
 
 from anvil.core.translator import tr
 from anvil.dialogs.mod_detail_dialog import (
-    _build_categories_tab,
     _build_conflicts_tab,
     _build_filetree_tab,
-    _build_images_tab,
-    _build_ini_tab,
     _build_nexus_tab,
-    _build_optional_esps_tab,
     _build_presets_tab,
-    _build_textfiles_tab,
-    mod_has_presets,
-    refresh_categories_layout,
 )
+from anvil.widgets.mod_details_cet import build_cet_block
 from anvil.widgets.panel_box import PanelBox
 
 DETAILS_MIN_WIDTH = 260
 
-# Schlüssel, Reitertitel, Baustein. args = Daten der Mod (siehe show_mod)
+def _is_cyberpunk(game_plugin) -> bool:
+    return "cyberpunk" in (getattr(game_plugin, "GameShortName", "") or "").lower()
+
+
+def _build_overview(args: dict) -> QWidget:
+    """Nexus-Infos; bei Cyberpunk darüber die CET-Codes aus den Textdateien."""
+    seite = QWidget()
+    lay = QVBoxLayout(seite)
+    lay.setContentsMargins(0, 0, 0, 0)
+    lay.setSpacing(6)
+    if _is_cyberpunk(args.get("game_plugin")):
+        block = build_cet_block(args["mod_path"])
+        if block is not None:
+            lay.addWidget(block)
+    lay.addWidget(_build_nexus_tab(args["mod_path"]), 1)
+    return seite
+
+
+# Schlüssel, Reitertitel, Baustein. args = Daten der Mod (siehe show_mod).
+# Nur vier Reiter -- alles andere bleibt im Detail-Dialog (Doppelklick).
 _TABS: tuple[tuple[str, str, Callable[[dict], QWidget]], ...] = (
-    ("overview", "mod_details.tab_overview",
-     lambda a: _build_nexus_tab(a["mod_path"])),
+    ("overview", "mod_details.tab_overview", _build_overview),
     ("files", "mod_details.tab_files",
      lambda a: _build_filetree_tab(a["mod_path"])),
+    ("requirements", "mod_details.tab_requirements",
+     lambda a: _build_presets_tab(
+         a["mod_path"], a["game_plugin"], a["installed_nexus_ids"] or {},
+         a["requirements_cache"])),
     ("conflicts", "mod_detail.tab_conflicts",
      lambda a: _build_conflicts_tab(
          a["mod_name"], a["all_mods"], a["game_plugin"],
          mod_index=a["mod_index"], archive_hashes=a["archive_hashes"])),
-    ("categories", "mod_detail.tab_categories",
-     lambda a: _build_categories_tab(
-         a["category_manager"], a["mod_entry"], a["mod_path"])),
-    ("textfiles", "mod_detail.tab_textfiles",
-     lambda a: _build_textfiles_tab(a["mod_path"])),
-    ("ini", "mod_detail.tab_ini", lambda a: _build_ini_tab(a["mod_path"])),
-    ("images", "mod_detail.tab_images", lambda a: _build_images_tab(a["mod_path"])),
-    ("esps", "mod_detail.tab_optional_esps",
-     lambda a: _build_optional_esps_tab(a["mod_path"])),
-    ("preset_reqs", "mod_detail.tab_preset_reqs",
-     lambda a: _build_presets_tab(
-         a["mod_path"], a["game_plugin"], a["installed_nexus_ids"] or {},
-         a["requirements_cache"])),
 )
 
 
@@ -230,10 +233,6 @@ class ModDetailsPanel(PanelBox):
         entry = args.get("mod_entry")
         self._name.setText(getattr(entry, "display_name", "") or args["mod_name"])
         self._meta.setText(self._meta_text(entry))
-        presets = mod_has_presets(args["mod_path"], args["game_plugin"])
-        self._tabs.setTabVisible(self.tab_index("preset_reqs"), presets)
-        if not self._tabs.isTabVisible(self._tabs.currentIndex()):
-            self._tabs.setCurrentIndex(0)
         self._ensure_built(self._tabs.currentIndex())
 
     @staticmethod
@@ -258,9 +257,6 @@ class ModDetailsPanel(PanelBox):
         self._built.add(index)
         page = _TABS[index][2](self._args)
         self._pages[index].layout().addWidget(page)
-        if _TABS[index][0] == "categories":
-            # Die Chips brauchen die echte Breite
-            QTimer.singleShot(0, page, lambda p=page: refresh_categories_layout(p))
 
     def built_tabs(self) -> set[str]:
         """Welche Reiter schon Inhalt haben (für Tests)."""

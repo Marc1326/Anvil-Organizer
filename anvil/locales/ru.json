@@ -1347,6 +1347,13 @@
     "none": "Щёлкните по моду, чтобы увидеть сведения.",
     "tab_overview": "Обзор",
     "picture_tooltip": "Превью с Nexus – щелчок открывает страницу на Nexus",
+    "tab_requirements": "Требования",
+    "cet_title": "Коды CET ({count})",
+    "cet_copy": "Копировать",
+    "cet_copy_tip": "Скопировать в буфер обмена и вставить в консоль CET",
+    "cet_copied": "Скопировано ✓",
+    "cet_show_text": "Показать текстовые файлы",
+    "cet_hide_text": "Скрыть текстовые файлы",
     "tab_files": "Файлы",
     "nexus_id": "Nexus {id}"
   },

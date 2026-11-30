@@ -34,6 +34,13 @@ def mod_has_presets(mod_path: str, game_plugin) -> bool:
     return False
 
 
+# Laufende Abrufe -- der Faden darf nicht mit seiner Seite verschwinden:
+# im Kasten Mod-Details wird die Seite bei jedem Mod-Wechsel weggeraeumt.
+_LAUFEND: set = set()
+# (Spiel, Mod-ID) -> laufender Abruf: wer schnell durchklickt, startet keinen zweiten
+_ABRUFE: dict = {}
+
+
 class _RequirementsLoader(QThread):
     """Holt die Liste, ohne die Oberflaeche einzufrieren."""
 
@@ -51,6 +58,9 @@ class _RequirementsLoader(QThread):
             self.fertig.emit(nr.fetch(self._domain, self._mod_id))
         except nr.RequirementsError as exc:
             self.schiefgegangen.emit(str(exc))
+        except Exception as exc:  # noqa: BLE001 -- unerwartete Antwort von Nexus
+            # Sonst stuende die Seite ewig auf „Wird geladen …“
+            self.schiefgegangen.emit(str(exc) or type(exc).__name__)
 
 
 def _build_presets_tab(mod_path: str, game_plugin, installed_ids: dict,
@@ -166,26 +176,48 @@ def _build_presets_tab(mod_path: str, game_plugin, installed_ids: dict,
         if cache_path is not None else None
     )
 
+    import shiboken6
+
     def _laden():
+        # Schon weggeraeumt oder abgehaengt (Kasten: Mod gewechselt)
+        if not shiboken6.isValid(btn) or page.parent() is None:
+            return
         btn.setEnabled(False)
         status.setText(_tr("preset_reqs.loading"))
-        lader = _RequirementsLoader(domain, mod_id, page)
+        schluessel = (domain, mod_id)
+        lader = _ABRUFE.get(schluessel)
+        neu = lader is None
+        if neu:
+            lader = _RequirementsLoader(domain, mod_id)
 
         def _ok(eintraege):
             if cache_path is not None:
                 nr.save_cache(Path(cache_path), domain, mod_id, eintraege)
-            _zeigen(eintraege)
-            btn.setEnabled(True)
+            if shiboken6.isValid(tree):
+                _zeigen(eintraege)
+                btn.setEnabled(True)
 
         def _fehler(text):
-            status.setText(_tr("preset_reqs.error", error=text))
-            btn.setEnabled(True)
+            if shiboken6.isValid(status):
+                status.setText(_tr("preset_reqs.error", error=text))
+                btn.setEnabled(True)
 
         lader.fertig.connect(_ok)
         lader.schiefgegangen.connect(_fehler)
-        # Referenz halten, sonst raeumt Python den Thread waehrend des
-        # Laufs ab und Qt beendet ihn hart.
-        page._lader = lader
+        if not neu:
+            return
+        # Ohne Elternteil und mit eigener Referenz bis zum Ende -- sonst
+        # nimmt die weggeraeumte Seite den laufenden Faden mit.
+        _LAUFEND.add(lader)
+        _ABRUFE[schluessel] = lader
+
+        def _ende():
+            _LAUFEND.discard(lader)
+            if _ABRUFE.get(schluessel) is lader:
+                del _ABRUFE[schluessel]
+
+        lader.finished.connect(_ende)
+        lader.finished.connect(lader.deleteLater)
         lader.start()
 
     btn.clicked.connect(lambda _checked=False: _laden())

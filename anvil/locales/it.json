@@ -1347,6 +1347,13 @@
     "none": "Fai clic su una mod per vederne i dettagli.",
     "tab_overview": "Panoramica",
     "picture_tooltip": "Immagine di anteprima da Nexus – clic per aprire la pagina Nexus",
+    "tab_requirements": "Requisiti",
+    "cet_title": "Codici CET ({count})",
+    "cet_copy": "Copia",
+    "cet_copy_tip": "Copia negli appunti, poi incolla nella console CET",
+    "cet_copied": "Copiato ✓",
+    "cet_show_text": "Mostra i file di testo",
+    "cet_hide_text": "Nascondi i file di testo",
     "tab_files": "File",
     "nexus_id": "Nexus {id}"
   },

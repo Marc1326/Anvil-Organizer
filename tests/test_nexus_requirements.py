@@ -189,7 +189,10 @@ def test_abruf_laeuft_nicht_im_hauptfaden() -> None:
     start = DIALOG.index("def _build_presets_tab")
     block = DIALOG[start:DIALOG.index("def _build_conflicts_tab")]
     assert "lader.start()" in block
-    assert "page._lader = lader" in block, "Thread muss referenziert bleiben"
+    # Referenz bis zum Ende, aber nicht an der Seite -- die raeumt der
+    # Kasten Mod-Details bei jedem Mod-Wechsel weg (30.11.2026)
+    assert "_LAUFEND.add(lader)" in block, "Thread muss referenziert bleiben"
+    assert "_RequirementsLoader(domain, mod_id)" in block
 
 
 def test_alle_texte_in_allen_sprachen() -> None:

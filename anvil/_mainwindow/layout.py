@@ -329,7 +329,7 @@ class _LayoutMixin:
             lambda *_: self._details_timer.start())
         # Neu laden, Instanzwechsel, Umbenennen: Qt leert die Auswahl ohne
         # currentChanged. Der Kasten darf dann keine alte Mod mehr zeigen —
-        # ihr Kategorien-Reiter würde sonst einen gelöschten Ordner anlegen.
+        # sonst liest er einen Ordner, den es nicht mehr gibt.
         proxy = self._mod_list_view._proxy_model
         proxy.modelReset.connect(self._reset_mod_details)
         # Filtern und Sortieren: nur nachsehen, ob die Mod noch da ist
