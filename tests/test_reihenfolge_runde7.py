@@ -424,3 +424,41 @@ ergebnis["menue"] = [x.name for x in fenster._move_entries([z.index("G_separator
     assert e["owners"].get("v1") == "Vanilla"
     assert e["geteilt"]
     assert e["menue"] == []
+
+
+def test_geteilte_mod_laesst_sich_im_zielprofil_ziehen(hauptfenster_prozess):
+    """Marc 30.11.: eine aus Default geteilte (graue) Mod in Vanilla nach oben
+    ziehen -- sie bleibt dort, auch nach dem Neuladen, und bleibt an."""
+    e = hauptfenster_prozess(_AUFBAU_A + """
+data = sm.load_shared(profiles)
+data.mods["s_def"] = ["Vanilla"]
+sm.save_shared(profiles, data)
+fenster._sync_shared_mods()
+fenster._reload_mod_list()
+ergebnis["vorher"] = zeilen()
+ergebnis["geteilt"] = sorted(getattr(fenster, "_shared_namen", set()))
+quelle = model.index(zeilen().index("s_def"), 0)
+ansicht = fenster._mod_list_view
+proxy = ansicht._tree.model() if hasattr(ansicht, "_tree") else ansicht.model()
+ergebnis["ziehbar"] = bool(proxy.flags(proxy.mapFromSource(quelle))
+                           & Qt.ItemFlag.ItemIsDragEnabled)
+ergebnis["gezogen"] = bool(ziehen("s_def", zeilen().index("a1")))
+fenster._on_mods_reordered()
+ergebnis["nachher"] = zeilen()
+wechsel("Solo")
+wechsel("Vanilla")
+ergebnis["neu_geladen"] = zeilen()
+ergebnis["datei"] = read_profile_modlist(profiles / "Vanilla", profiles)
+ergebnis["aktiv"] = sorted(read_active_mods(profiles / "Vanilla"))
+ergebnis["default"] = read_profile_modlist(profiles / "Default", profiles)
+""")
+    assert "s_def" in e["geteilt"]
+    # Neu Geteiltes steht zuerst unten
+    assert e["vorher"].index("s_def") > e["vorher"].index("b1")
+    assert e["ziehbar"]
+    assert e["gezogen"]
+    for liste in (e["nachher"], e["neu_geladen"], e["datei"]):
+        assert liste.index("s_def") == liste.index("a1") - 1, liste
+    assert "s_def" in e["aktiv"]
+    # Default behaelt seine eigene Reihenfolge
+    assert e["default"].index("s_def") > e["default"].index("S_separator")
