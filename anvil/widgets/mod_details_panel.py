@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Callable
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QLabel, QTabWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QTabWidget, QToolButton, QVBoxLayout, QWidget
 
 from anvil.core.translator import tr
 from anvil.dialogs.mod_detail_dialog import (
@@ -91,6 +91,13 @@ class ModDetailsPanel(PanelBox):
             self._pages.append(page)
             self._tabs.addTab(page, tr(title_key))
         self._tabs.currentChanged.connect(self._ensure_built)
+        # Die Pfeile schieben die Leiste nur so weit, bis der halb verdeckte
+        # Reiter ganz zu sehen ist -- oft wenige Pixel, das wirkt wie tot.
+        # Deshalb wechseln sie zusaetzlich den Reiter.
+        for knopf, schritt in (("ScrollLeftButton", -1), ("ScrollRightButton", 1)):
+            pfeil = bar.findChild(QToolButton, knopf)
+            if pfeil is not None:
+                pfeil.clicked.connect(lambda _c=False, s=schritt: self._step_tab(s))
         self.body.addWidget(self._tabs, 1)
 
         self._empty = QLabel(tr("mod_details.none"))
@@ -99,6 +106,15 @@ class ModDetailsPanel(PanelBox):
         self._empty.setWordWrap(True)
         self.body.addWidget(self._empty, 1)
         self.show_mod(None)
+
+    def _step_tab(self, schritt: int) -> None:
+        """Zum naechsten sichtbaren Reiter in Richtung *schritt* (±1)."""
+        i = self._tabs.currentIndex() + schritt
+        while 0 <= i < self._tabs.count():
+            if self._tabs.isTabVisible(i):
+                self._tabs.setCurrentIndex(i)
+                return
+            i += schritt
 
     def set_provider(self, provider: Callable[[str], dict | None]) -> None:
         """provider(ordnername) liefert die Daten der Mod oder None."""

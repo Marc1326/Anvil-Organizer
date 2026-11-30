@@ -228,3 +228,34 @@ def test_details_bauen_reiter_erst_beim_zeigen(app, tmp_path):
     assert panel.current_folder() is None and panel.built_tabs() == set()
     assert not panel._tabs.isVisibleTo(panel)
     panel.deleteLater()
+
+
+def test_pfeile_der_reiterleiste_wechseln_den_reiter(app):
+    """Marc 30.11.: die Pfeile reagierten scheinbar nicht -- der erste Klick
+    schob die Leiste oft nur um wenige Pixel. Jetzt wechselt ein Klick den
+    Reiter (unsichtbare werden uebersprungen)."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QToolButton
+    panel = ModDetailsPanel()
+    panel.resize(300, 500)
+    panel._tabs.show()
+    panel.show()
+    app.processEvents()
+    bar = panel._tabs.tabBar()
+    rechts = bar.findChild(QToolButton, "ScrollRightButton")
+    links = bar.findChild(QToolButton, "ScrollLeftButton")
+    assert rechts.isVisible()
+    QTest.mouseClick(rechts, Qt.MouseButton.LeftButton)
+    assert panel._tabs.currentIndex() == 1
+    QTest.mouseClick(rechts, Qt.MouseButton.LeftButton)
+    assert panel._tabs.currentIndex() == 2
+    QTest.mouseClick(links, Qt.MouseButton.LeftButton)
+    assert panel._tabs.currentIndex() == 1
+    # Unsichtbare Reiter werden uebersprungen, am Ende bleibt er stehen
+    letzter = bar.count() - 1
+    panel._tabs.setTabVisible(letzter, False)
+    panel._tabs.setCurrentIndex(letzter - 1)
+    panel._step_tab(1)
+    assert panel._tabs.currentIndex() == letzter - 1
+    panel.deleteLater()
