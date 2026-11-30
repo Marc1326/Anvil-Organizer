@@ -11,7 +11,11 @@ from anvil.core.ui_helpers import _center_on_parent
 from anvil.widgets.toast import Toast
 from anvil.core.instance_paths import resolve_instance_paths
 from anvil.core.mod_entry import scan_mods_directory
-from anvil.core.mod_list_io import ensure_global_modlist
+from anvil.core.mod_list_io import (
+    ensure_global_modlist, ensure_profile_modlists, fill_missing_profile_modlists,
+    profile_modlists_active, read_global_modlist, read_profile_modlist,
+    shared_changed_elsewhere, write_global_modlist, write_profile_modlist,
+)
 from anvil.version import APP_VERSION
 from anvil.core.nxm_handler import get_nxm_arg
 from anvil.core.desktop_shortcut import get_launch_instance_arg
@@ -183,11 +187,8 @@ class _InstancesMixin:
         # Presets der alten Instanz unter der neuen Liste.
         self._mod_list_view.load_presets([])
         self._preset_namen = set()
-        self._mod_list_view.load_shared([])
         self._shared_namen = set()
         self._shared_forced = set()
-        self._shared_block = set()
-        self._shared_geteilt = set()
         self._owner_hidden = set()
         self._owner_block = set()
         self._owner_forbidden = set()
@@ -462,6 +463,7 @@ class _InstancesMixin:
         profiles_dir.mkdir(parents=True, exist_ok=True)
 
         ensure_global_modlist(profiles_dir, instance_paths.mods)
+        self._switch_to_profile_orders(instance_path, instance_paths)
 
         profile_folders = sorted([d.name for d in profiles_dir.iterdir() if d.is_dir() and not d.is_symlink()])
         if not profile_folders:
@@ -535,12 +537,14 @@ class _InstancesMixin:
             e for e in self._current_mod_entries
             if not e.is_direct_install or e.name in offen
         ]
-        # Aus Default geteilte Mods und Presets bekommen eigene Bereiche.
+        # Aus Default Geteiltes wird gekennzeichnet, Presets bekommen einen
+        # eigenen Bereich.
         visible_entries = self._split_shared(visible_entries)
         visible_entries = self._split_presets(plugin, visible_entries)
         # Erst jetzt: der Abgleich mit Default kann Mods eingeschaltet haben
         conflict_data = self._compute_conflict_data()
-        mod_rows = [mod_entry_to_row(e, conflict_data, self._group_manager) for e in visible_entries]
+        mod_rows = self._mark_shared_rows(
+            [mod_entry_to_row(e, conflict_data, self._group_manager) for e in visible_entries])
         self._mod_list_view.source_model().set_mods(mod_rows)
         # Provide visible entries to proxy for filter logic
         self._mod_list_view._proxy_model.set_mod_entries(visible_entries)
@@ -629,4 +633,62 @@ class _InstancesMixin:
             if prop_set or cat_set or nexus_set:
                 self._filter_panel.restore_state(prop_set, cat_set, nexus_set)
 
+        return True
+
+    def _switch_to_profile_orders(self, instance_path: Path, paths) -> None:
+        """Einmalig: die gemeinsame Reihenfolge wird die jedes Profils.
+
+        Vorher legt Anvil eine Sicherung an. Scheitert die, wird trotzdem
+        umgestellt -- dabei geht nichts verloren, die gemeinsame Liste bleibt.
+        Danach bei jedem Laden: Hat jemand anderes (eine aeltere Anvil-Version)
+        die gemeinsame Liste geschrieben, wird sie -- wieder nach einer
+        Sicherung -- die Reihenfolge von Default. Weicht sie sonst ab (eben
+        neu angelegt, Schreibfehler), wird sie aus Default nachgeschrieben.
+        Profile ohne eigene Liste bekommen die von Default.
+        """
+        profiles_dir = paths.profiles
+        default = profiles_dir / "Default"
+        gemeinsam = read_global_modlist(profiles_dir)
+        if not profile_modlists_active(profiles_dir):
+            if not gemeinsam:
+                # Neue oder leere Instanz: nichts zu sichern, nichts zu melden
+                ensure_profile_modlists(profiles_dir)
+                return
+            gesichert = self._backup_before_order_change(instance_path, paths)
+            if ensure_profile_modlists(profiles_dir):
+                self._log_panel.add_log("info", tr(
+                    "log.profile_orders_created" if gesichert
+                    else "log.profile_orders_created_no_backup"))
+            return
+        if default.is_dir() and (default / "modlist.txt").is_file():
+            eigene = read_profile_modlist(default, profiles_dir)
+            if shared_changed_elsewhere(profiles_dir):
+                gesichert = self._backup_before_order_change(instance_path, paths)
+                write_profile_modlist(default, gemeinsam, profiles_dir)
+                print("[PROFILES] shared order changed by an older version — "
+                      "taken over as the order of Default", flush=True)
+                self._log_panel.add_log("info", tr(
+                    "log.profile_order_from_old_version" if gesichert
+                    else "log.profile_order_from_old_version_no_backup"))
+            elif eigene != gemeinsam:
+                write_global_modlist(profiles_dir, eigene)
+        for name in fill_missing_profile_modlists(profiles_dir):
+            print(f"[PROFILES] {name}: own order created from Default", flush=True)
+
+    def _backup_before_order_change(self, instance_path: Path, paths) -> bool:
+        """Sicherung vor einer Umstellung der Reihenfolge. True bei Erfolg."""
+        from datetime import datetime
+        from anvil.core.backup_io import create_backup_zip
+        stempel = datetime.now().strftime("%Y_%m_%d_%H_%M_%S")
+        ziel = paths.backups / f"backup_{stempel}.zip"
+        try:
+            paths.backups.mkdir(parents=True, exist_ok=True)
+            if not ziel.exists():
+                create_backup_zip(ziel, instance_path, paths.profiles, paths.mods)
+            print(f"[PROFILES] backup before changing the order: {ziel}", flush=True)
+        except Exception as exc:  # zipfile wirft auch ValueError (Zeit vor 1980)
+            ziel.unlink(missing_ok=True)
+            print(f"[PROFILES] backup before changing the order failed: {exc}",
+                  flush=True)
+            return False
         return True

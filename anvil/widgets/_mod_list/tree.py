@@ -94,7 +94,7 @@ class _DropTreeView(QTreeView):
         hidden: set[int] = set()
         current_sep_collapsed = False
         # Eine Gruppe ohne Kopfzeile laesst sich nicht aufklappen -- etwa wenn
-        # der Kopf aus Default geteilt ist und unten in „Aus Default“ steht.
+        # der Kopf bei getrennten Profilen einem anderen Profil gehoert.
         mit_kopf = {
             source.data(source.index(r, 0), ROLE_GROUP_NAME) or ""
             for r in range(source.rowCount())

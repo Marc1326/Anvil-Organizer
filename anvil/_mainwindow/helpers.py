@@ -135,3 +135,26 @@ def _active_instance_paths(window) -> InstancePaths:
     if instance_path is None:
         raise RuntimeError("no active instance paths")
     return resolve_instance_paths(instance_path, {})
+
+
+def _order_profile(window) -> Path:
+    """Profil, dessen Reihenfolge gerade gilt."""
+    profil = getattr(window, "_current_profile_path", None)
+    if profil is not None:
+        return profil
+    return _active_instance_paths(window).profiles / "Default"
+
+
+def _read_order(window) -> list[str]:
+    """Reihenfolge des aktuellen Profils."""
+    from anvil.core.mod_list_io import read_profile_modlist
+    return read_profile_modlist(_order_profile(window),
+                                _active_instance_paths(window).profiles)
+
+
+def _write_order(window, names: list[str]) -> None:
+    """Reihenfolge des aktuellen Profils schreiben; Neues kommt auch in die
+    anderen Profile."""
+    from anvil.core.mod_list_io import write_profile_modlist
+    write_profile_modlist(_order_profile(window), names,
+                          _active_instance_paths(window).profiles)

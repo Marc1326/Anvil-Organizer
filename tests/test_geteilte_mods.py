@@ -10,8 +10,9 @@ from PySide6.QtCore import Qt
 from anvil.core import shared_mods as sm
 from anvil.core.mod_entry import ModEntry
 from anvil.core.mod_list_io import (
-    merge_hidden_order, read_active_mods, remove_mod_globally,
-    rename_mod_globally, write_active_mods, write_global_modlist,
+    merge_hidden_order, read_active_mods, read_global_modlist,
+    read_profile_modlist, remove_mod_globally, rename_mod_globally,
+    write_active_mods, write_global_modlist, write_profile_modlist,
 )
 
 ORDER = [
@@ -218,37 +219,11 @@ def test_profil_loeschen_raeumt_auf(profiles):
 
 # ── Reihenfolge in einem Zielprofil ──────────────────────────────────
 
-def test_gezogene_mod_rutscht_nicht_in_den_unsichtbaren_trenner():
-    """Im Profil Leicht fehlt der Block Optimierung. Wer eine Mod ans Ende
-    von Allgemein zieht, darf sie nicht unter Optimierung verlieren."""
-    versteckt = {"Optimierung_separator", "Opt 1", "Opt 2"}
-    sichtbar_vorher = [n for n in ORDER if n not in versteckt]
-    assert sichtbar_vorher == ["Allgemein_separator", "Mod A", "Mod B",
-                               "Grafik_separator", "Gfx"]
-    # Gfx ans Ende von Allgemein gezogen
-    sichtbar = ["Allgemein_separator", "Mod A", "Mod B", "Gfx",
-                "Grafik_separator"]
-    neu = merge_hidden_order(sichtbar, ORDER, versteckt, anchor_next=versteckt)
-    assert neu == ["Allgemein_separator", "Mod A", "Mod B", "Gfx",
-                   "Optimierung_separator", "Opt 1", "Opt 2",
-                   "Grafik_separator"]
-    assert sm.separator_of("Gfx", neu) == "Allgemein_separator"
-
-
 def test_ohne_anker_bleibt_alles_beim_alten():
     """Presets haengen weiter an ihrem Vorgaenger."""
     alt = ["A_separator", "M1", "P1", "M2"]
     assert merge_hidden_order(["A_separator", "M2", "M1"], alt, {"P1"}) == [
         "A_separator", "M2", "M1", "P1"]
-
-
-def test_block_am_ende_geht_nicht_verloren():
-    alt = ["A_separator", "M1", "Opt_separator", "O1"]
-    versteckt = {"Opt_separator", "O1"}
-    neu = merge_hidden_order(["M1", "A_separator"], alt, versteckt,
-                             anchor_next=versteckt)
-    assert sorted(neu) == sorted(alt)
-    assert neu[-2:] == ["Opt_separator", "O1"]
 
 
 # ── Sicherung ────────────────────────────────────────────────────────
@@ -262,40 +237,6 @@ def test_sicherung_nimmt_die_liste_mit(tmp_path, profiles):
     create_backup_zip(ziel, tmp_path, profiles, mods)
     with zipfile.ZipFile(ziel) as zf:
         assert "profiles/Default/shared_mods.json" in zf.namelist()
-
-
-# ── Bereich „Aus Default“ ────────────────────────────────────────────
-
-def test_bereich_zeigt_mods_und_laesst_nicht_schalten(qt_widgets):
-    from anvil.core.translator import tr
-    from anvil.widgets.mod_list import ModListView
-    v = ModListView()
-    qt_widgets.addWidget(v)
-    assert v._sh_container.isHidden()
-    v.load_shared([{"folder": "Opt 1", "name": "Opt 1",
-                    "separator": "Optimierung", "enabled": True}])
-    assert not v._sh_container.isHidden()
-    assert v._sh_label._status == tr("label.shared_only_in_default")
-    item = v._sh_tree.topLevelItem(0)
-    assert item.text(1) == "Opt 1"
-    assert item.text(2) == "Optimierung"
-
-    abgelehnt = []
-    v.shared_toggle_refused.connect(abgelehnt.append)
-    item.setCheckState(0, Qt.CheckState.Unchecked)
-    assert item.checkState(0) == Qt.CheckState.Checked
-    assert abgelehnt == ["Opt 1"]
-
-    v.load_shared([])
-    assert v._sh_container.isHidden()
-
-
-def test_bereich_hat_kein_eigenes_stylesheet(qt_widgets):
-    from anvil.widgets.mod_list import ModListView
-    v = ModListView()
-    qt_widgets.addWidget(v)
-    for w in (v._sh_container, v._sh_tree, v._sh_label):
-        assert w.styleSheet() == ""
 
 
 def test_dialog_liefert_auswahl(qt_widgets):
@@ -347,7 +288,11 @@ class _Fenster:
     _shared_order = _MW._shared_order
     _sync_shared_mods = _MW._sync_shared_mods
     _split_shared = _MW._split_shared
-    _shared_view_stale = _MW._shared_view_stale
+    _default_order = _MW._default_order
+    _follow_order_on_disk = _MW._follow_order_on_disk
+    _store_new_folders = _MW._store_new_folders
+    _mark_shared_rows = _MW._mark_shared_rows
+    _refuse_shared_toggle = _MW._refuse_shared_toggle
     _write_current_modlist = _MW._write_current_modlist
     _share_targets = _MW._share_targets
     _can_share = _MW._can_share
@@ -396,7 +341,8 @@ def _eintraege():
             for n in ORDER]
 
 
-def test_zielprofil_zeigt_geteiltes_im_bereich(qt_widgets, profiles):
+def test_zielprofil_zeigt_geteiltes_an_seinem_platz(qt_widgets, profiles):
+    """Im Zielprofil steht Geteiltes in der Liste -- neu geteilt ganz unten."""
     from anvil.widgets.mod_list import ModListView
     v = ModListView()
     qt_widgets.addWidget(v)
@@ -405,10 +351,16 @@ def test_zielprofil_zeigt_geteiltes_im_bereich(qt_widgets, profiles):
     f = _Fenster(v, profiles, "Leicht", eintraege)
 
     rest = f._split_shared(list(eintraege))
-    assert [e.name for e in rest] == ["Allgemein_separator", "Mod A", "Mod B",
-                                      "Grafik_separator", "Gfx"]
-    assert v._sh_tree.topLevelItemCount() == 2
-    assert v._sh_tree.topLevelItem(0).text(2) == "Optimierung"
+    unten = ["Allgemein_separator", "Mod A", "Mod B", "Grafik_separator", "Gfx",
+             "Optimierung_separator", "Opt 1", "Opt 2"]
+    assert [e.name for e in rest] == unten
+    assert [e.name for e in f._current_mod_entries] == unten
+    assert read_profile_modlist(profiles / "Leicht") == unten
+    # Default und die gemeinsame Liste bleiben, wie sie sind
+    assert read_profile_modlist(profiles / "Default") == ORDER
+    assert read_global_modlist(profiles) == ORDER
+    assert f._shared_namen == {"Optimierung_separator", "Opt 1", "Opt 2"}
+    assert f._shared_forced == {"Opt 1", "Opt 2"}
     # Gleich eingeschaltet, nicht erst nach einem Neustart
     an = {e.name for e in eintraege if e.enabled}
     assert an == {"Opt 1", "Opt 2"}
@@ -421,8 +373,8 @@ def test_default_zeigt_alles_in_der_liste(qt_widgets, profiles):
     _teilen(profiles, Optimierung_separator=["Leicht"])
     eintraege = _eintraege()
     f = _Fenster(v, profiles, "Default", eintraege)
-    assert len(f._split_shared(list(eintraege))) == len(ORDER)
-    assert v._sh_container.isHidden()
+    assert [e.name for e in f._split_shared(list(eintraege))] == ORDER
+    assert f._shared_namen == set()
 
 
 def test_menuepunkt_nur_im_default(qt_widgets, profiles):
@@ -458,21 +410,6 @@ def test_ausschalten_im_zielprofil_wirkt_nicht(qt_widgets, profiles):
     assert read_active_mods(profiles / "Leicht") == {"Opt 1", "Opt 2"}
 
 
-def test_wechsel_braucht_neuen_aufbau(qt_widgets, profiles):
-    from anvil.widgets.mod_list import ModListView
-    v = ModListView()
-    qt_widgets.addWidget(v)
-    _teilen(profiles, Optimierung_separator=["Leicht"])
-    eintraege = _eintraege()
-    f = _Fenster(v, profiles, "Default", eintraege)
-    f._split_shared(list(eintraege))
-    assert not f._shared_view_stale()
-    f._current_profile_path = profiles / "Leicht"
-    assert f._shared_view_stale()
-    f._current_profile_path = profiles / "Schwer"
-    assert not f._shared_view_stale()
-
-
 # ── Echtes Hauptfenster ──────────────────────────────────────────────
 
 def test_ablauf_im_echten_hauptfenster(hauptfenster_prozess):
@@ -480,8 +417,10 @@ def test_ablauf_im_echten_hauptfenster(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess("""
         from pathlib import Path
         from anvil.core import shared_mods as sm
-        from anvil.core.mod_list_io import write_global_modlist, read_active_mods
+        from anvil.core.mod_list_io import (
+            write_global_modlist, read_active_mods, read_profile_modlist)
         import anvil.dialogs.share_profiles_dialog as dlg_mod
+        import anvil._mainwindow.shared as geteilt_mod
 
         inst = Path.home() / "inst"
         profiles = inst / ".profiles"
@@ -518,37 +457,52 @@ def test_ablauf_im_echten_hauptfenster(hauptfenster_prozess):
 
         fenster._on_profile_changed("Leicht")
         ergebnis["leicht_zeilen"] = [r.folder_name for r in model._rows]
-        ergebnis["bereich"] = [fenster._mod_list_view._sh_tree.topLevelItem(i).text(1)
-                               for i in range(fenster._mod_list_view._sh_tree.topLevelItemCount())]
-        ergebnis["bereich_sichtbar"] = not fenster._mod_list_view._sh_container.isHidden()
+        ergebnis["leicht_geteilt"] = [r.folder_name for r in model._rows if r.is_shared]
         ergebnis["menue_in_leicht"] = fenster._can_share([0])
 
+        # Ausschalten in Leicht wird zurueckgenommen
+        meldungen = []
+        geteilt_mod.Toast = lambda _p, text, **_k: meldungen.append(text)
+        opt = next(i for i, r in enumerate(model._rows) if r.folder_name == "Opt 1")
+        model.setData(model.index(opt, 0), Qt.CheckState.Unchecked.value,
+                      Qt.ItemDataRole.CheckStateRole)
+        ergebnis["opt_an"] = model._rows[opt].enabled
+        ergebnis["meldung"] = meldungen == [tr("toast.shared_only_in_default")]
+        ergebnis["leicht_aktiv_danach"] = sorted(read_active_mods(profiles / "Leicht"))
+        ergebnis["grau"] = model.data(model.index(opt, 1),
+                                      Qt.ItemDataRole.ForegroundRole) is not None
+        ergebnis["hinweis"] = model.data(model.index(opt, 1),
+                                         Qt.ItemDataRole.ToolTipRole)
+
         fenster._on_profile_changed("Default")
-        ergebnis["zurueck_zeilen"] = len(model._rows)
-        ergebnis["bereich_zurueck"] = not fenster._mod_list_view._sh_container.isHidden()
+        ergebnis["zurueck_zeilen"] = [r.folder_name for r in model._rows]
+        ergebnis["default_geteilt"] = [r.folder_name for r in model._rows if r.is_shared]
+        ergebnis["default_liste"] = read_profile_modlist(profiles / "Default")
     """)
+    from anvil.core.translator import tr
+    order = ["Allgemein_separator", "Mod A", "Optimierung_separator",
+             "Opt 1", "Opt 2", "Grafik_separator", "Gfx"]
     assert ergebnis["default_zeilen"] == 7
     assert ergebnis["kann_teilen"]
     assert ergebnis["ziele"] == ["Leicht"]
     assert ergebnis["leicht_aktiv"] == ["Opt 1", "Opt 2"]
+    # In Leicht an seinem Platz -- neu geteilt ganz unten
     assert ergebnis["leicht_zeilen"] == ["Allgemein_separator", "Mod A",
-                                         "Grafik_separator", "Gfx"]
-    assert ergebnis["bereich"] == ["Opt 1", "Opt 2"]
-    assert ergebnis["bereich_sichtbar"]
+                                         "Grafik_separator", "Gfx",
+                                         "Optimierung_separator", "Opt 1", "Opt 2"]
+    assert ergebnis["leicht_geteilt"] == ["Optimierung_separator", "Opt 1", "Opt 2"]
     assert not ergebnis["menue_in_leicht"]
-    assert ergebnis["zurueck_zeilen"] == 7
-    assert not ergebnis["bereich_zurueck"]
+    assert ergebnis["opt_an"] is True
+    assert ergebnis["meldung"]
+    assert ergebnis["leicht_aktiv_danach"] == ["Opt 1", "Opt 2"]
+    assert ergebnis["grau"]
+    assert ergebnis["hinweis"] == tr("tooltip.shared_from_default")
+    assert ergebnis["zurueck_zeilen"] == order
+    assert ergebnis["default_geteilt"] == []
+    assert ergebnis["default_liste"] == order
 
 
 # ── Einfuegen, Umsortieren, Frameworks, Gruppen ──────────────────────
-
-def test_block_nur_aus_geteilten_trennern():
-    data = sm.SharedMods(mods={"Mod B": ["Leicht"]},
-                         separators={"Optimierung_separator": ["Leicht"]})
-    assert sm.separator_block_names(data, "Leicht", ORDER) == {
-        "Optimierung_separator", "Opt 1", "Opt 2"}
-    assert sm.separator_block_names(data, "Default", ORDER) == set()
-
 
 def test_einfuegen_vor_den_unsichtbaren_block():
     """Drop auf den zugeklappten Trenner Allgemein: Ziel ist die Zeile
@@ -569,31 +523,6 @@ def test_einfuegen_am_ende_vor_geteiltem_schlussblock():
 
 def test_einfuegen_ohne_block_bleibt():
     assert sm.before_block(ORDER, 3, set()) == 3
-
-
-def test_einzeln_geteilte_mod_behaelt_ihren_trenner():
-    """Fall a: einzeln geteilte Mod B am Ende von Allgemein; im Zielprofil
-    wird der Block Optimierung nach oben gezogen."""
-    order = ["Allg_separator", "Mod A", "Mod B", "Opt_separator", "Opt1",
-             "Gfx_separator", "Gfx"]
-    versteckt = {"Mod B"}
-    block = set()  # nur Mod B einzeln geteilt
-    sichtbar = ["Opt_separator", "Opt1", "Allg_separator", "Mod A",
-                "Gfx_separator", "Gfx"]
-    neu = merge_hidden_order(sichtbar, order, versteckt,
-                             anchor_next=versteckt & block)
-    assert sm.separator_of("Mod B", neu) == "Allg_separator"
-
-
-def test_einzeln_geteilte_mod_rutscht_nicht_unter_fremden_trenner():
-    """Fall b: Block Gfx ans Ende gezogen; Mod B darf nicht unter den fuer
-    ein anderes Profil geteilten Trenner Opt geraten."""
-    order = ["Allg_separator", "Mod A", "Mod B", "Gfx_separator", "Gfx",
-             "Opt_separator", "Opt1"]
-    sichtbar = ["Allg_separator", "Mod A", "Opt_separator", "Opt1",
-                "Gfx_separator", "Gfx"]
-    neu = merge_hidden_order(sichtbar, order, {"Mod B"}, anchor_next=set())
-    assert sm.separator_of("Mod B", neu) == "Allg_separator"
 
 
 def test_trenner_wird_beim_umbenennen_zur_mod(profiles):
@@ -618,18 +547,6 @@ def test_sicherung_spielt_die_liste_zurueck(tmp_path, profiles):
         "Optimierung_separator": ["Leicht"]}
 
 
-def test_leerer_geteilter_trenner_bekommt_eine_zeile(qt_widgets, profiles):
-    from anvil.widgets.mod_list import ModListView
-    v = ModListView()
-    qt_widgets.addWidget(v)
-    _teilen(profiles, Grafik_separator=["Leicht"])
-    eintraege = [e for e in _eintraege() if e.name != "Gfx"]
-    f = _Fenster(v, profiles, "Leicht", eintraege)
-    f._split_shared(list(eintraege))
-    assert v._sh_tree.topLevelItemCount() == 1
-    assert v._sh_tree.topLevelItem(0).text(2) == "Grafik"
-
-
 def test_frameworks_werden_nie_geteilt(qt_widgets, profiles):
     from anvil.widgets.mod_list import ModListView
     v = ModListView()
@@ -641,9 +558,8 @@ def test_frameworks_werden_nie_geteilt(qt_widgets, profiles):
     f = _Fenster(v, profiles, "Leicht", eintraege)
     # Gesperrt: steht nicht in der Liste, sondern im Frameworks-Bereich
     f._split_shared([e for e in eintraege if e is not fw])
-    namen = [v._sh_tree.topLevelItem(i).text(1)
-             for i in range(v._sh_tree.topLevelItemCount())]
-    assert namen == ["Opt 1"]
+    assert "Opt 2" not in f._shared_namen
+    assert "Opt 1" in f._shared_namen
     assert "Opt 2" not in read_active_mods(profiles / "Leicht")
     zeile = eintraege.index(fw)
     assert not _Fenster(v, profiles, "Default", eintraege)._can_share([zeile])
@@ -769,44 +685,6 @@ def test_umbenennen_und_neues_profil_im_echten_fenster(hauptfenster_prozess):
 
 # ── Frameworks im Block, Mehrfachauswahl, Hinweise ───────────────────
 
-def test_framework_im_block_haelt_das_einfuegen_nicht_auf(qt_widgets, profiles):
-    """Gesperrtes Framework am Ende des geteilten Trenners: eine im
-    Zielprofil installierte Mod gehoert trotzdem vor den Block."""
-    from anvil.widgets.mod_list import ModListView
-    v = ModListView()
-    qt_widgets.addWidget(v)
-    _teilen(profiles, Optimierung_separator=["Leicht"])
-    order = ORDER[:6] + ["FW"] + ORDER[6:]
-    eintraege = [ModEntry(name=n, is_separator=n.endswith("_separator"),
-                          display_name=n.removesuffix("_separator"))
-                 for n in order]
-    next(e for e in eintraege if e.name == "FW").is_direct_install = True
-    f = _Fenster(v, profiles, "Leicht", eintraege)
-    f._split_shared([e for e in eintraege if e.name != "FW"])
-    assert "FW" in f._shared_block
-    pos = sm.before_block(order, order.index("Grafik_separator"), f._shared_block)
-    assert order[pos - 1] == "Mod B"
-
-
-def test_offenes_framework_im_block_wandert_mit(qt_widgets, profiles):
-    from anvil.widgets.mod_list import ModListView
-    v = ModListView()
-    qt_widgets.addWidget(v)
-    _teilen(profiles, Optimierung_separator=["Leicht"])
-    eintraege = _eintraege()
-    fw = next(e for e in eintraege if e.name == "Opt 2")
-    fw.is_direct_install = True
-    f = _Fenster(v, profiles, "Leicht", eintraege)
-    rest = f._split_shared(list(eintraege))
-    assert "Opt 2" not in [e.name for e in rest]
-    namen = [v._sh_tree.topLevelItem(i).text(1)
-             for i in range(v._sh_tree.topLevelItemCount())]
-    assert namen == ["Opt 1", "Opt 2"]
-    # Angezeigt, aber nicht zwangsweise eingeschaltet
-    assert "Opt 2" not in f._shared_forced
-    assert "Opt 2" not in read_active_mods(profiles / "Leicht")
-
-
 def test_mehrfachauswahl_legt_keine_doppelten_eintraege_an(qt_widgets, profiles,
                                                            monkeypatch):
     from anvil.mainwindow import MainWindow
@@ -842,24 +720,13 @@ def test_profil_umbenennen_erbt_keine_alten_ziele(profiles):
     assert sm.load_shared(profiles).separators == {"Optimierung_separator": ["Alt"]}
 
 
-def test_leere_trennerzeile_hat_eigenen_hinweis(qt_widgets):
-    from anvil.core.translator import tr
-    from anvil.widgets.mod_list import ModListView
-    v = ModListView()
-    qt_widgets.addWidget(v)
-    v.load_shared([{"folder": "Grafik_separator", "name": "x", "separator": "Grafik",
-                    "enabled": True, "empty_separator": True}])
-    assert v._sh_tree.topLevelItem(0).toolTip(1) == tr(
-        "tooltip.shared_separator_from_default")
-
-
 def test_installieren_und_umsortieren_im_zielprofil(hauptfenster_prozess):
-    """Beides darf nichts unter den unsichtbaren geteilten Trenner schieben."""
+    """Beides aendert nur die Reihenfolge des Zielprofils."""
     ergebnis = hauptfenster_prozess("""
         import zipfile
         from pathlib import Path
         from anvil.core import shared_mods as sm
-        from anvil.core.mod_list_io import write_global_modlist, read_global_modlist
+        from anvil.core.mod_list_io import write_global_modlist, read_profile_modlist
         import anvil._mainwindow.install as inst_mod
 
         inst = Path.home() / "inst"
@@ -884,8 +751,8 @@ def test_installieren_und_umsortieren_im_zielprofil(hauptfenster_prozess):
         # Gfx ans Ende von Allgemein ziehen (vor Grafik)
         assert model._move_single_row(3, 2)
         fenster._on_mods_reordered()
-        neu = read_global_modlist(profiles)
-        ergebnis["gfx_trenner"] = sm.separator_of("Gfx", neu)
+        ergebnis["leicht"] = read_profile_modlist(profiles / "Leicht")
+        ergebnis["default"] = read_profile_modlist(profiles / "Default")
 
         # Archiv auf die Zeile von Grafik fallen lassen
         inst_mod.QuickInstallDialog.exec = lambda self: 1
@@ -895,15 +762,24 @@ def test_installieren_und_umsortieren_im_zielprofil(hauptfenster_prozess):
         ziel = next(i for i, r in enumerate(model._rows)
                     if r.folder_name == "Grafik_separator")
         fenster._install_archives([z], insert_at=ziel)
-        neu = read_global_modlist(profiles)
+        neu = read_profile_modlist(profiles / "Leicht")
         ergebnis["neu"] = [n for n in neu if n not in order]
         ergebnis["neu_trenner"] = [sm.separator_of(n, neu) for n in ergebnis["neu"]]
+        ergebnis["default_danach"] = read_profile_modlist(profiles / "Default")
     """)
     assert ergebnis["zeilen"] == ["Allgemein_separator", "Mod A",
-                                  "Grafik_separator", "Gfx"]
-    assert ergebnis["gfx_trenner"] == "Allgemein_separator"
+                                  "Grafik_separator", "Gfx",
+                                  "Optimierung_separator", "Opt 1"]
+    assert ergebnis["leicht"] == ["Allgemein_separator", "Mod A", "Gfx",
+                                  "Grafik_separator",
+                                  "Optimierung_separator", "Opt 1"]
+    order = ["Allgemein_separator", "Mod A", "Optimierung_separator",
+             "Opt 1", "Grafik_separator", "Gfx"]
+    assert ergebnis["default"] == order
     assert ergebnis["neu"], "nichts installiert"
     assert ergebnis["neu_trenner"] == ["Allgemein_separator"]
+    # In Default steht die neue Mod ganz oben (aus)
+    assert ergebnis["default_danach"] == ergebnis["neu"] + order
 
 
 # ── Frameworks im Bereich, Trenner ersetzt Einzeleintraege ───────────
@@ -957,97 +833,6 @@ def test_trenner_teilen_ersetzt_eintraege_darunter(qt_widgets, profiles, monkeyp
     assert "Opt 1" not in sm.load_shared(profiles).mods
     _teilen_per_dialog(monkeypatch, f, [zeile], {"Leicht": Qt.CheckState.Unchecked})
     assert read_active_mods(profiles / "Leicht") == set()
-
-
-def test_offenes_framework_im_bereich_ist_schaltbar(qt_widgets, profiles):
-    from anvil.core.translator import tr
-    from anvil.widgets.mod_list import ModListView
-    v = ModListView()
-    qt_widgets.addWidget(v)
-    _teilen(profiles, Optimierung_separator=["Leicht"])
-    eintraege = _eintraege()
-    next(e for e in eintraege if e.name == "Opt 2").is_direct_install = True
-    f = _Fenster(v, profiles, "Leicht", eintraege)
-    f._split_shared(list(eintraege))
-    item = v._sh_tree.topLevelItem(1)
-    assert item.text(1) == "Opt 2"
-    assert item.toolTip(1) == tr("tooltip.shared_framework")
-    assert v._sh_label._status == tr("label.shared_only_mods_in_default")
-    geschaltet, abgelehnt = [], []
-    v.shared_framework_toggled.connect(lambda n, an: geschaltet.append((n, an)))
-    v.shared_toggle_refused.connect(abgelehnt.append)
-    item.setCheckState(0, Qt.CheckState.Checked)
-    assert geschaltet == [("Opt 2", True)]
-    assert abgelehnt == []
-    assert item.checkState(0) == Qt.CheckState.Checked
-    # Die Liste gilt danach nicht als veraltet
-    assert not f._shared_view_stale()
-
-
-def test_framework_zeile_im_echten_fenster(hauptfenster_prozess):
-    """Schalten erreicht Liste und Framework-Zustand; nach dem Wechsel
-    zeigt der Bereich den Haken des neuen Profils."""
-    ergebnis = hauptfenster_prozess("""
-        from pathlib import Path
-        from anvil.core import shared_mods as sm
-        from anvil.core.mod_list_io import (
-            write_global_modlist, read_active_mods, write_active_mods)
-
-        inst = Path.home() / "inst"
-        profiles = inst / ".profiles"
-        for p in ("Default", "Leicht", "Schwer"):
-            (profiles / p).mkdir(parents=True)
-        order = ["Optimierung_separator", "Opt 1", "FW", "Grafik_separator", "Gfx"]
-        for n in order:
-            (inst / ".mods" / n).mkdir(parents=True)
-        write_global_modlist(profiles, order)
-        write_active_mods(profiles / "Schwer", {"FW"})
-
-        geschaltet = []
-        fenster._unlocked_framework_mods = lambda: {"FW"}
-        fenster._sync_framework_active = lambda n, an: geschaltet.append((n, an))
-        fenster._current_instance_path = inst
-        fenster._current_profile_path = profiles / "Default"
-        fenster._reload_mod_list()
-        for e in fenster._current_mod_entries:
-            if e.name == "FW":
-                e.is_direct_install = True
-        # Erst teilen, wenn FW als Framework erkannt ist
-        sm.save_shared(profiles, sm.SharedMods(
-            separators={"Optimierung_separator": ["Leicht", "Schwer"]}))
-        fenster._on_profile_changed("Leicht")
-        baum = fenster._mod_list_view._sh_tree
-
-        def fw_zeile():
-            for i in range(baum.topLevelItemCount()):
-                if baum.topLevelItem(i).text(1) == "FW":
-                    return baum.topLevelItem(i)
-
-        ergebnis["leicht_haken"] = fw_zeile().checkState(0) == Qt.CheckState.Checked
-        fenster._compute_conflict_data = lambda: {"Gfx": "frisch"}
-        neu_gemalt = []
-        fenster._mod_list_view.source_model().dataChanged.connect(
-            lambda *a: neu_gemalt.append(1))
-        fw_zeile().setCheckState(0, Qt.CheckState.Checked)
-        ergebnis["neu_gemalt"] = bool(neu_gemalt)
-        ergebnis["konflikt"] = next(r.conflicts for r in
-                                    fenster._mod_list_view.source_model()._rows
-                                    if r.folder_name == "Gfx")
-        ergebnis["geschaltet"] = geschaltet
-        ergebnis["leicht_aktiv"] = sorted(read_active_mods(profiles / "Leicht"))
-        fenster._on_profile_changed("Schwer")
-        ergebnis["schwer_haken"] = fw_zeile().checkState(0) == Qt.CheckState.Checked
-        fw_zeile().setCheckState(0, Qt.CheckState.Unchecked)
-        fenster._on_profile_changed("Leicht")
-        ergebnis["leicht_wieder"] = fw_zeile().checkState(0) == Qt.CheckState.Checked
-    """)
-    assert ergebnis["leicht_haken"] is False
-    assert ergebnis["konflikt"] == "frisch"
-    assert ergebnis["neu_gemalt"]
-    assert ergebnis["geschaltet"] == [["FW", True], ["FW", False]]
-    assert "FW" in ergebnis["leicht_aktiv"]
-    assert ergebnis["schwer_haken"] is True
-    assert ergebnis["leicht_wieder"] is True
 
 
 def test_profilkarten_zeigen_neue_zahl_nach_dem_teilen(hauptfenster_prozess):
@@ -1138,8 +923,8 @@ def test_profilkarten_nach_umsortieren_in_default(hauptfenster_prozess):
 
 
 def test_profilkarten_nach_profilwechsel(hauptfenster_prozess):
-    """Wechsel zwischen zwei Zielprofilen mit gleicher Teilung: die Liste
-    wird nicht neu aufgebaut, der Abgleich beim Wechsel muss reichen."""
+    """Wechsel zwischen zwei Zielprofilen mit gleicher Teilung: der Abgleich
+    beim Wechsel traegt das Geteilte ein, bevor die Liste neu gelesen wird."""
     ergebnis = hauptfenster_prozess("""
         from pathlib import Path
         from anvil.core import shared_mods as sm
@@ -1218,3 +1003,174 @@ def test_dialog_schaltet_mit_der_maus(qt_widgets):
     assert dlg.auswahl()["Leicht"] == Qt.CheckState.Checked
     QTest.mouseClick(liste.viewport(), Qt.MouseButton.LeftButton, pos=schalter)
     assert dlg.auswahl()["Leicht"] == Qt.CheckState.Unchecked
+
+
+# ── Reihenfolge pro Profil: Geteiltes ganz unten ─────────────────────
+
+def test_neu_geteilte_mod_kommt_im_zielprofil_nach_unten(profiles):
+    _teilen(profiles, Mod__A=["Leicht"])
+    sm.sync_profiles(profiles, ORDER)
+    assert read_profile_modlist(profiles / "Leicht")[-1] == "Mod A"
+    assert read_profile_modlist(profiles / "Schwer") == ORDER
+    assert read_profile_modlist(profiles / "Default") == ORDER
+
+
+def test_schon_eingeschaltete_mod_bleibt_an_ihrem_platz(profiles):
+    """Wer sie im Profil schon an hatte, hat ihren Platz gewaehlt -- im Spiel
+    darf sich durch das Teilen nichts aendern."""
+    write_active_mods(profiles / "Leicht", {"Mod A"})
+    _teilen(profiles, Mod__A=["Leicht"])
+    sm.sync_profiles(profiles, ORDER)
+    assert read_profile_modlist(profiles / "Leicht") == ORDER
+
+
+def test_neue_mod_unter_geteiltem_trenner_reiht_sich_bei_ihm_ein(profiles):
+    """Der Trenner steht schon unten -- die neue Mod kommt ans Ende seiner
+    Gruppe, nicht ans Ende der Liste."""
+    _teilen(profiles, Allgemein_separator=["Leicht"])
+    sm.sync_profiles(profiles, ORDER)
+    leicht = read_profile_modlist(profiles / "Leicht")
+    assert leicht[-3:] == ["Allgemein_separator", "Mod A", "Mod B"]
+    # Gfx kommt in Default unter Allgemein, in Leicht steht schon etwas dahinter
+    eigen = leicht + ["Eigen_separator", "Eigene"]
+    write_profile_modlist(profiles / "Leicht", eigen)
+    neu = ["Allgemein_separator", "Mod A", "Mod B", "Gfx",
+           "Optimierung_separator", "Opt 1", "Opt 2", "Grafik_separator"]
+    sm.sync_profiles(profiles, neu)
+    leicht = read_profile_modlist(profiles / "Leicht")
+    assert sm.separator_of("Gfx", leicht) == "Allgemein_separator"
+    assert leicht[-2:] == ["Eigen_separator", "Eigene"]
+
+
+def test_reihenfolge_im_zielprofil_aendert_das_teilen_nicht(profiles):
+    """Was unter einem geteilten Trenner steht, entscheidet Default."""
+    _teilen(profiles, Optimierung_separator=["Leicht"])
+    sm.sync_profiles(profiles, ORDER)
+    # In Leicht Gfx unter Optimierung gezogen
+    write_profile_modlist(profiles / "Leicht", [
+        "Allgemein_separator", "Mod A", "Mod B", "Grafik_separator",
+        "Optimierung_separator", "Opt 1", "Opt 2", "Gfx"])
+    sm.sync_profiles(profiles, read_profile_modlist(profiles / "Default"))
+    assert read_active_mods(profiles / "Leicht") == {"Opt 1", "Opt 2"}
+
+
+def test_aus_geteiltem_wird_nicht_verschoben(profiles):
+    """Aufheben schaltet aus, der Platz bleibt."""
+    _teilen(profiles, Optimierung_separator=["Leicht"])
+    sm.sync_profiles(profiles, ORDER)
+    vorher = read_profile_modlist(profiles / "Leicht")
+    _teilen(profiles, Optimierung_separator=[])
+    sm.sync_profiles(profiles, ORDER)
+    assert read_profile_modlist(profiles / "Leicht") == vorher
+
+
+def test_geteilte_zeile_ist_gedaempft_und_erklaert(qt_widgets):
+    from anvil.core.translator import tr
+    from anvil.models.mod_list_model import ModListModel, ModRow
+    m = ModListModel()
+    m.set_mods([ModRow(True, "Opt 1", folder_name="Opt 1", is_shared=True),
+                ModRow(True, "Eigen", folder_name="Eigen"),
+                ModRow(True, "Opt", folder_name="Opt_separator",
+                       is_separator=True, is_shared=True)])
+    assert m.data(m.index(0, 1), Qt.ItemDataRole.ForegroundRole) is not None
+    assert m.data(m.index(1, 1), Qt.ItemDataRole.ForegroundRole) is None
+    assert m.data(m.index(0, 1), Qt.ItemDataRole.ToolTipRole) == tr(
+        "tooltip.shared_from_default")
+    assert m.data(m.index(2, 1), Qt.ItemDataRole.ToolTipRole) == tr(
+        "tooltip.shared_separator_from_default")
+
+
+def test_alle_ausschalten_laesst_geteiltes_an(qt_widgets, profiles, monkeypatch):
+    from anvil.mainwindow import MainWindow
+    from anvil.models.mod_list_model import mod_entry_to_row
+    from anvil.widgets.mod_list import ModListView
+    v = ModListView()
+    qt_widgets.addWidget(v)
+    _teilen(profiles, Optimierung_separator=["Leicht"])
+    eintraege = _eintraege()
+    f = _Fenster(v, profiles, "Leicht", eintraege)
+    sichtbar = f._split_shared(list(eintraege))
+    for e in eintraege:
+        e.enabled = True
+    zeilen = f._mark_shared_rows([mod_entry_to_row(e, {}) for e in sichtbar])
+    v.source_model().set_mods(zeilen)
+    f._bg3_installer = None
+    f._schedule_redeploy = lambda: None
+    f._update_active_count = lambda: None
+    MainWindow._ctx_enable_selected(f, list(range(len(zeilen))), False)
+    an = {r.folder_name for r in v.source_model()._rows
+          if r.enabled and not r.is_separator}
+    assert an == {"Opt 1", "Opt 2"}
+    assert {n for n in read_active_mods(profiles / "Leicht")
+            if not n.endswith("_separator")} == {"Opt 1", "Opt 2"}
+
+
+def test_geteilter_trenner_mit_eigenen_mods_bleibt_stehen(profiles):
+    """Steht im Zielprofil schon eine eigene Mod unter dem Trenner, behaelt
+    sie ihren Trenner -- das Geteilte reiht sich dort ein."""
+    eigen = ["Allgemein_separator", "Mod A", "Mod B",
+             "Optimierung_separator", "Leicht Eigen", "Opt 1", "Opt 2",
+             "Grafik_separator", "Gfx"]
+    write_profile_modlist(profiles / "Leicht", eigen, propagate=False)
+    _teilen(profiles, Optimierung_separator=["Leicht"])
+    sm.sync_profiles(profiles, ORDER)
+    leicht = read_profile_modlist(profiles / "Leicht")
+    assert sm.separator_of("Leicht Eigen", leicht) == "Optimierung_separator"
+    assert sm.separator_of("Opt 1", leicht) == "Optimierung_separator"
+    assert sm.separator_of("Opt 2", leicht) == "Optimierung_separator"
+
+
+def test_einzeln_geteilte_mod_bleibt_bei_trenner_mit_zielpfad(profiles):
+    """Grafik hat einen eigenen Zielpfad -- Gfx muss auch im Zielprofil unter
+    ihm stehen, sonst landete sie im Spiel woanders."""
+    _teilen(profiles, Gfx=["Leicht"])
+    sm.sync_profiles(profiles, ORDER, pinned={"Grafik_separator"})
+    leicht = read_profile_modlist(profiles / "Leicht")
+    assert sm.separator_of("Gfx", leicht) == "Grafik_separator"
+
+
+def test_einzeln_geteilte_mod_ohne_zielpfad_kommt_ans_ende(profiles):
+    _teilen(profiles, Mod__A=["Leicht"])
+    sm.sync_profiles(profiles, ORDER, pinned={"Grafik_separator"})
+    leicht = read_profile_modlist(profiles / "Leicht")
+    # Ganz unten -- aber nicht unter den Trenner mit Zielpfad
+    assert leicht[-3:] == ["Mod A", "Grafik_separator", "Gfx"]
+    sm.sync_profiles(profiles, ORDER)
+
+
+def test_einzeln_geteilte_mod_rutscht_nicht_unter_geteilten_schlusstrenner(profiles):
+    """Grafik ist geteilt und steht in Leicht unten -- Mod A gehoert nicht
+    darunter (und schon gar nicht unter einen Trenner mit Zielpfad)."""
+    _teilen(profiles, Grafik_separator=["Leicht"], Mod__A=["Leicht"])
+    sm.sync_profiles(profiles, ORDER)
+    leicht = read_profile_modlist(profiles / "Leicht")
+    assert sm.separator_of("Mod A", leicht) != "Grafik_separator"
+    assert leicht[-2:] == ["Grafik_separator", "Gfx"]
+
+
+def test_hauptfenster_gibt_nur_trenner_mit_zielpfad_als_pinned(qt_widgets, profiles, monkeypatch):
+    from anvil.widgets.mod_list import ModListView
+    v = ModListView()
+    qt_widgets.addWidget(v)
+    eintraege = _eintraege()
+    next(e for e in eintraege if e.name == "Grafik_separator").deploy_path = "bin/x64"
+    f = _Fenster(v, profiles, "Default", eintraege)
+    gesehen = {}
+
+    def aufzeichnen(_d, _order, _exclude=frozenset(), pinned=frozenset(), owners=None):
+        gesehen["pinned"] = set(pinned)
+        return set()
+    monkeypatch.setattr(sm, "sync_profiles", aufzeichnen)
+    f._sync_all_profiles()
+    assert gesehen["pinned"] == {"Grafik_separator"}
+
+
+def test_geteiltes_rutscht_nicht_unter_trenner_anderer_profile(profiles):
+    """Bei getrennten Profilen steht ganz unten oft ein Trenner von Schwer --
+    in Leicht unsichtbar. Mod A kommt davor."""
+    write_profile_modlist(profiles / "Leicht", ORDER + ["SchwerNeu_separator"],
+                          propagate=False)
+    _teilen(profiles, Mod__A=["Leicht"])
+    sm.sync_profiles(profiles, ORDER, owners={"SchwerNeu_separator": "Schwer"})
+    leicht = read_profile_modlist(profiles / "Leicht")
+    assert leicht[-2:] == ["Mod A", "SchwerNeu_separator"]

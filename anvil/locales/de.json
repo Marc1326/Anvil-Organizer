@@ -232,7 +232,7 @@
     "share_title": "In Profilen aktivieren",
     "share_header": "„{name}“ ist in diesen Profilen an:",
     "share_header_many": "{count} ausgewählte Einträge sind in diesen Profilen an:",
-    "share_explanation": "Dort steht die Mod unten im Bereich „Aus Default“ und ist immer an. Ein Trenner nimmt alle Mods mit, die unter ihm liegen – auch spätere.",
+    "share_explanation": "Dort steht die Mod ausgegraut in der Liste – neu geteilt ganz unten, die eigenen Mods des Profils gewinnen – und ist immer an. Ein Trenner nimmt alle Mods mit, die unter ihm liegen – auch spätere.",
     "share_via_separator": "{name} (über den Trenner)",
     "share_partly": "{name} (bei manchen der gewählten an)"
   },
@@ -275,8 +275,7 @@
     "stray_preset": "Diese Mod enthält ein Preset an einer Stelle, an der das Spiel nicht danach sucht.\nRechtsklick → „Preset einsortieren“ rückt es gerade.",
     "keep_file_names": "Anvil lässt die Dateinamen dieser Mod unverändert.\nIhre Position in der Liste wirkt dadurch nicht mehr, und eine gleichnamige Datei einer anderen Mod kann zusätzlich im Spiel liegen.",
     "shared_from_default": "Diese Mod wurde im Profil Default für dieses Profil eingeschaltet. Ändern kannst du das nur dort (Rechtsklick → In Profilen aktivieren …).",
-    "shared_separator_from_default": "Dieser Trenner ist im Profil Default für dieses Profil geteilt. Mods, die du dort unter ihn legst, sind hier automatisch an.",
-    "shared_framework": "Dieses Framework steht unter einem Trenner, der aus Default geteilt ist. Frameworks werden nicht geteilt – du schaltest es hier wie gewohnt."
+    "shared_separator_from_default": "Dieser Trenner ist im Profil Default für dieses Profil geteilt. Mods, die du dort unter ihn legst, sind hier automatisch an."
   },
   "label": {
     "active": "Aktiv:",
@@ -340,12 +339,7 @@
     "header_variant": "Variante",
     "variant_female": "weiblich",
     "variant_male": "männlich",
-    "presets_of_kind": "{kind}-Presets",
-    "shared_from_default": "Aus Default",
-    "header_separator": "Trenner",
-    "shared_only_in_default": "nur im Profil Default änderbar",
-    "shared_empty_separator": "(noch keine Mods)",
-    "shared_only_mods_in_default": "Mods nur im Profil Default änderbar, Frameworks hier"
+    "presets_of_kind": "{kind}-Presets"
   },
   "placeholder": {
     "filter": "Filter",
@@ -448,7 +442,11 @@
     "shared_changed": "Profile für Mods aus Default geändert: {names}",
     "moved_to_profile": "Nach „{profile}“ verschoben: {names}",
     "profiles_separated": "Profile getrennt: Jede Mod gehört jetzt dem Profil, in dem sie an ist. Was in mehreren Profilen an ist, liegt in Default und wird geteilt.",
-    "profiles_joined": "Profile nicht mehr getrennt: Jedes Profil zeigt wieder alle Mods."
+    "profile_orders_created": "Jedes Profil hat jetzt seine eigene Ladereihenfolge. Vorher wurde eine Sicherung angelegt; im Spiel ändert sich nichts.",
+    "profiles_joined": "Profile nicht mehr getrennt: Jedes Profil zeigt wieder alle Mods.",
+    "profile_order_from_old_version": "Eine ältere Anvil-Version hat die Reihenfolge geändert. Sie gilt jetzt für das Profil Default; vorher wurde eine Sicherung angelegt.",
+    "profile_order_from_old_version_no_backup": "Eine ältere Anvil-Version hat die Reihenfolge geändert. Sie gilt jetzt für das Profil Default (eine Sicherung ließ sich nicht anlegen).",
+    "profile_orders_created_no_backup": "Jedes Profil hat jetzt seine eigene Ladereihenfolge; im Spiel ändert sich nichts. Eine Sicherung ließ sich vorher nicht anlegen."
   },
   "batch_query": {
     "title": "Alle Nexus-Infos abrufen",
@@ -491,10 +489,8 @@
     "shared_only_in_default": "Diese Mod schaltest du im Profil Default (Rechtsklick → In Profilen aktivieren …).",
     "shared_save_failed": "Die Auswahl konnte nicht gespeichert werden.",
     "shared_kept_by_separator": "Manche Mods bleiben im abgewählten Profil an, weil ihr ganzer Trenner dorthin geteilt ist.",
-    "shared_separator_only_in_default": "Diesen Trenner stellst du im Profil Default ein (Rechtsklick → In Profilen aktivieren …).",
     "moved_to_profile": "{count} Einträge nach „{profile}“ verschoben",
-    "moved_one_to_profile": "1 Eintrag nach „{profile}“ verschoben",
-    "move_changes_sharing": "So geht das hier nicht: Der Zug würde ändern, was aus Default geteilt ist. Verschiebe es im Profil Default."
+    "moved_one_to_profile": "1 Eintrag nach „{profile}“ verschoben"
   },
   "error": {
     "install_failed_title": "Installation fehlgeschlagen",
@@ -1363,7 +1359,7 @@
   "whats_new": {
     "title": "Neu in Anvil {version}",
     "intro": "Seit dem letzten Update hat sich einiges geändert:",
-    "items": "• Designs: Es gibt nur noch Anvil Dunkel, Anvil Hell und neu Anvil Cyberpunk. Cyberpunk hat einen eigenen Aufbau mit Kästen. Wer ein anderes Design hatte, bekommt Anvil Dunkel.\n• Profile: Im Profil Default kannst du Mods per Rechtsklick „In Profilen aktivieren …“ für andere Profile einschalten.\n• Profile trennen (neu, in den Einstellungen, anfangs aus): Jedes Profil zeigt nur seine eigenen Mods.\n• Sicherung: nimmt jetzt Reihenfolge, Plugins, Gruppen und Spiel-Einstellungen aller Profile mit.\n• Cyberpunk 2077: AudioXL und REDGraph werden als Frameworks erkannt.\n• Fehler behoben, z. B. Absturz bei „Gruppenfarbe ändern“; ein umbenannter Trenner bleibt ein Trenner.",
+    "items": "• Designs: Es gibt nur noch Anvil Dunkel, Anvil Hell und neu Anvil Cyberpunk. Cyberpunk hat einen eigenen Aufbau mit Kästen. Wer ein anderes Design hatte, bekommt Anvil Dunkel.\n• Profile: Im Profil Default kannst du Mods per Rechtsklick „In Profilen aktivieren …“ für andere Profile einschalten.\n• Profile trennen (neu, in den Einstellungen, anfangs aus): Jedes Profil zeigt nur seine eigenen Mods.\n• Reihenfolge pro Profil: Jedes Profil hat jetzt seine eigene Ladereihenfolge mit eigenen Trennern. Beim ersten Start übernimmt jedes Profil die bisherige Reihenfolge, vorher legt Anvil eine Sicherung an. Aus Default Geteiltes steht ausgegraut in der Liste, neue Profile beginnen leer.\n• Sicherung: nimmt jetzt Reihenfolge, Plugins, Gruppen und Spiel-Einstellungen aller Profile mit.\n• Cyberpunk 2077: AudioXL und REDGraph werden als Frameworks erkannt.\n• Fehler behoben, z. B. Absturz bei „Gruppenfarbe ändern“; ein umbenannter Trenner bleibt ein Trenner.",
     "more": "Alle Änderungen im Einzelnen stehen im Changelog.",
     "open_changelog": "Changelog öffnen"
   }

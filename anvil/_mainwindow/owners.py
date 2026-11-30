@@ -24,6 +24,7 @@ class _ModOwnersMixin:
         return {e.name for e in self._current_mod_entries if e.is_direct_install}
 
     def _owner_order(self) -> list[str]:
+        """Reihenfolge des aktuellen Profils (was unter welchem Trenner steht)."""
         return [e.name for e in self._current_mod_entries if not e.is_foreign]
 
     def _shared_exclude(self) -> set[str]:
@@ -37,7 +38,7 @@ class _ModOwnersMixin:
         if not self._separation_on():
             return set()
         return mod_owners.enforce_owners(
-            _active_instance_paths(self).profiles, self._owner_order(),
+            _active_instance_paths(self).profiles, self._default_order(),
             self._owner_keep())
 
     def _adopt_new_mods(self) -> None:
@@ -46,41 +47,25 @@ class _ModOwnersMixin:
         if not self._separation_on():
             return
         mod_owners.adopt_new(
-            _active_instance_paths(self).profiles, self._owner_order(),
+            _active_instance_paths(self).profiles, self._default_order(),
             self._current_profile_path.name, self._owner_keep())
 
-    def _together_fn(self, mit_aktuellem: bool = False):
-        """Sind zwei Mods in irgendeinem Profil zusammen an?
+    def _together_fn(self):
+        """Sind zwei Mods im aktuellen Profil (Stand im Speicher) zusammen an?
 
-        Nur dann aendert ein Tausch ihrer Reihenfolge etwas im Spiel.
-        *mit_aktuellem*: auch das aktuelle Profil (Stand im Speicher) -- fuers
-        Vorholen vor einen Trenner, das ueber Mods springt, die niemand
-        gezogen hat. Das Sicherheitsnetz zaehlt es nicht: dort ordnet der
-        Nutzer selbst, und ein ausgeblendetes Preset soll mit seinem Trenner
-        wandern.
+        Nur dann aendert ein Tausch ihrer Reihenfolge etwas im Spiel. Die
+        anderen Profile haben ihre eigene Reihenfolge -- ein Zug hier
+        aendert an ihnen nichts.
         """
-        from anvil.core.mod_list_io import read_active_mods
-        profiles_dir = _active_instance_paths(self).profiles
-        an: dict[str, set[str]] = {}
-        aktuell = self._current_profile_path.name
-        for profil in mod_owners._real_profiles(profiles_dir):
-            if profil == aktuell:
-                if not mit_aktuellem:
-                    continue
-                namen = {e.name for e in self._current_mod_entries
-                         if e.enabled and not e.is_foreign}
-            else:
-                namen = read_active_mods(profiles_dir / profil)
-            for name in namen:
-                an.setdefault(name, set()).add(profil)
-        return lambda a, b: bool(an.get(a, set()) & an.get(b, set()))
+        an = {e.name for e in self._current_mod_entries
+              if e.enabled and not e.is_foreign}
+        return lambda a, b: a in an and b in an
 
     def _split_owned(self, visible_entries: list) -> list:
         """Mods anderer Profile aus der Liste nehmen.
 
-        Wie bei Presets und „Aus Default“ bleiben die Eintraege in
-        ``_current_mod_entries`` -- nur so behalten sie ihren Platz in der
-        modlist.txt.
+        Wie bei Presets bleiben die Eintraege in ``_current_mod_entries`` --
+        nur so behalten sie ihren Platz in der modlist.txt des Profils.
         """
         self._owner_hidden: set[str] = set()
         self._owner_block: set[str] = set()
@@ -93,16 +78,23 @@ class _ModOwnersMixin:
         profil = self._current_profile_path.name
         owners = mod_owners.load_owners(profiles_dir)
         sichtbar = mod_owners.visible_names(owners, profil, order)
-        # Offene Frameworks stehen in jedem Profil -- samt ihrem Trenner
+        # Offene Frameworks stehen in jedem Profil, Geteiltes aus Default
+        # in seinen Zielprofilen -- samt ihrem Trenner
         offen = {e.name for e in visible_entries if e.is_direct_install}
+        geteilt = getattr(self, "_shared_namen", set())
         sichtbar |= offen
         trenner = ""
         for name in order:
             if mod_owners.is_separator(name):
                 trenner = name
-            elif name in offen and trenner:
+            elif not trenner:
+                continue
+            elif name in offen:
                 sichtbar.add(trenner)
-        geteilt = getattr(self, "_shared_namen", set())
+            elif name in geteilt and mod_owners.owner_of(trenner, owners) in (
+                    mod_owners.DEFAULT_PROFILE, profil):
+                # Der Trenner eines anderen Profils bleibt unsichtbar
+                sichtbar.add(trenner)
         self._owner_hidden = {
             n for n in order if n not in sichtbar and n not in geteilt}
         self._owner_block = mod_owners.hidden_separator_blocks(
@@ -127,44 +119,38 @@ class _ModOwnersMixin:
             return [mod_owners.DEFAULT_PROFILE]
         return [p for p in self._get_profile_list() if p != aktuell]
 
-    def _sharing_would_change(self, vorher: list[str], nachher: list[str]) -> bool:
-        """Aendert die neue Reihenfolge, was aus Default geteilt ist?
-
-        In Default ist das gewollt (eine Mod in einen geteilten Trenner
-        ziehen), in jedem anderen Profil nicht.
-        """
-        if self._current_profile_path.name == mod_owners.DEFAULT_PROFILE:
-            return False
-        from anvil.core import shared_mods
-        profiles_dir = _active_instance_paths(self).profiles
-        data = shared_mods.load_shared(profiles_dir)
-        if not data.separators:
-            return False
-        ohne = self._shared_exclude()
-        # Wie der Abgleich: ohne Frameworks (und fremde Mods stehen nicht drin)
-        keep = self._owner_keep()
-        vorher = [n for n in vorher if n not in keep]
-        nachher = [n for n in nachher if n not in keep]
-        for profil in mod_owners._real_profiles(profiles_dir):
-            if (set(shared_mods.shared_names(data, profil, vorher, ohne))
-                    != set(shared_mods.shared_names(data, profil, nachher, ohne))):
-                return True
-        return False
-
     def _keep_group_after_new_separator(self, order: list[str], name: str) -> list[str]:
         """Neuer Trenner mitten in einer Gruppe: Unsichtbares bleibt in ihr."""
         if not self._separation_on() or name not in order:
             return order
         from anvil.core.mod_list_io import keep_hidden_in_group
         pos = order.index(name)
-        versteckt = (getattr(self, "_owner_hidden", set())
-                     | getattr(self, "_shared_namen", set()))
-        return keep_hidden_in_group(order, pos, pos + 1, versteckt,
-                                    self._together_fn(mit_aktuellem=True))
+        return keep_hidden_in_group(order, pos, pos + 1,
+                                    getattr(self, "_owner_hidden", set()),
+                                    self._together_fn())
 
     def _move_entries(self, rows: list[int]) -> list:
-        return [e for e in (self._entry_for_row(r) for r in rows)
-                if e is not None and not e.is_foreign and not e.is_direct_install]
+        # Aus Default Geteiltes gehoert Default -- verschieben geht nur dort
+        zeilen = self._mod_list_view.source_model()._rows
+        geteilt = {zeilen[r].folder_name for r in rows
+                   if 0 <= r < len(zeilen) and getattr(zeilen[r], "is_shared", False)}
+        eintraege = [e for e in (self._entry_for_row(r) for r in rows)
+                     if e is not None and not e.is_foreign and not e.is_direct_install
+                     and e.name not in geteilt]
+        if not eintraege or self._in_default_profile():
+            return eintraege
+        # Nur anbieten, was wirklich wandert: Eigenes oder ein Trenner mit
+        # eigenen Mods darunter (ein Default-Trenner ueber Geteiltem nicht)
+        owners = mod_owners.load_owners(_active_instance_paths(self).profiles)
+        aktuell = self._current_profile_path.name
+        kinder = mod_owners._children(self._owner_order())
+
+        def eigen(name):
+            return mod_owners.owner_of(name, owners) == aktuell
+
+        return [e for e in eintraege
+                if eigen(e.name) or (e.is_separator and any(
+                    eigen(k) for k in kinder.get(e.name, ())))]
 
     def _ctx_move_to_profile(self, rows: list[int], ziel: str) -> None:
         if ziel not in self._move_targets():
@@ -175,12 +161,30 @@ class _ModOwnersMixin:
         profiles_dir = _active_instance_paths(self).profiles
         # Der aktuelle Stand muss auf der Platte sein, bevor er umzieht
         self._write_current_modlist()
+        from anvil.core.mod_list_io import (
+            place_like, read_active_mods, read_profile_modlist,
+            write_profile_modlist)
+        ziel_pfad = profiles_dir / ziel
+        # Was im Ziel schon an ist (z. B. aus Default geteilt), behaelt dort
+        # seinen Platz -- sonst aenderte sich die Ladereihenfolge im Ziel
+        an_vorher = read_active_mods(ziel_pfad)
         verschoben = mod_owners.move(
             profiles_dir, [e.name for e in eintraege], ziel,
             self._owner_order(), self._owner_keep(),
-            from_profile=self._current_profile_path.name)
+            from_profile=self._current_profile_path.name,
+            shared_order=self._default_order())
         if not verschoben:
             return
+        # Im Zielprofil an derselben Stelle wie hier -- sonst stuende es dort
+        # oben (neu) bzw. unten (Trenner), mit anderer Ladereihenfolge und
+        # ohne den Zielpfad seines Trenners
+        write_profile_modlist(
+            ziel_pfad,
+            place_like(read_profile_modlist(ziel_pfad, profiles_dir),
+                       self._owner_order(),
+                       [n for n in verschoben if n not in an_vorher],
+                       an_vorher),
+            profiles_dir, propagate=False)
         anzeige = {e.name: e.display_name or e.name
                    for e in self._current_mod_entries}
         namen = ", ".join(anzeige.get(n, n) for n in verschoben[:3])
@@ -208,11 +212,11 @@ class _ModOwnersMixin:
         if jetzt:
             # Erst sichern, was gerade an ist -- danach sortieren
             self._write_current_modlist()
-            mod_owners.auto_sort(profiles_dir, self._owner_order(),
+            mod_owners.auto_sort(profiles_dir, self._default_order(),
                                  self._owner_keep())
             self._log_panel.add_log("info", tr("log.profiles_separated"))
         else:
-            mod_owners.forget_known(profiles_dir, self._owner_order())
+            mod_owners.forget_known(profiles_dir, self._default_order())
             self._log_panel.add_log("info", tr("log.profiles_joined"))
         self._reload_mod_list()
         self._refresh_profile_counts()

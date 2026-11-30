@@ -52,19 +52,15 @@ class _MergeModMixin:
             )
             return
 
-        # modlist.txt aktualisieren: _merged_ an Position 0
+        # _merged_ in jeder Reihenfolge an Position 0
         try:
             from anvil.core.mod_list_io import (
-                read_global_modlist,
-                write_global_modlist,
+                put_first_everywhere,
                 read_active_mods,
                 write_active_mods,
             )
 
-            order = read_global_modlist(self._profiles_dir)
-            order = [n for n in order if n != "_merged_"]
-            order.insert(0, "_merged_")
-            write_global_modlist(self._profiles_dir, order)
+            put_first_everywhere(self._profiles_dir, "_merged_")
 
             # In ALLEN Profilen aktivieren
             for profile_dir in self._profiles_dir.iterdir():

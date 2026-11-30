@@ -8,14 +8,16 @@ Die Liste liegt in ``.profiles/Default/shared_mods.json``::
       "applied": {"Profil 1": ["Mod A", "Mod B"]}
     }
 
-Ein geteilter Trenner teilt alles, was in der Reihenfolge unter ihm steht,
-auch Mods, die spaeter dazukommen. ``applied`` merkt sich, was zuletzt in die
+Ein geteilter Trenner teilt alles, was in der Reihenfolge von Default unter
+ihm steht, auch Mods, die spaeter dazukommen. ``applied`` merkt sich, was zuletzt in die
 ``active_mods.json`` eines Profils geschrieben wurde -- nur so laesst sich
 beim Aufheben sagen, welche Mods wieder ausgeschaltet werden muessen.
 
 Die geteilten Mods stehen zusaetzlich in der ``active_mods.json`` des
 Zielprofils. Deploy, Zaehler und Konflikte brauchen deshalb nichts davon zu
 wissen, und eine aeltere Anvil-Version sieht sie einfach als aktive Mods.
+In der Reihenfolge des Zielprofils kommt neu Geteiltes ganz nach unten
+(niedrigste Prioritaet) -- die eigenen Mods des Profils gewinnen.
 """
 
 from __future__ import annotations
@@ -25,7 +27,10 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from anvil.core.mod_list_io import read_active_mods, write_active_mods
+from anvil.core.mod_list_io import (
+    read_active_mods, read_profile_modlist, write_active_mods,
+    write_profile_modlist,
+)
 
 SHARED_FILE = "shared_mods.json"
 DEFAULT_PROFILE = "Default"
@@ -129,9 +134,11 @@ def save_shared(profiles_dir: Path, data: SharedMods) -> bool:
 
 def shared_names(data: SharedMods, profile: str, order: list[str],
                  exclude=frozenset()) -> list[str]:
-    """Alles, was in *profile* aus Default kommt, in Ladereihenfolge.
+    """Alles, was in *profile* aus Default kommt, in der Reihenfolge *order*
+    (der von Default -- nur dort entscheidet sich, was unter einem geteilten
+    Trenner steht).
 
-    Geteilte Trenner stehen mit drin, damit die Liste sie ausblenden kann.
+    Geteilte Trenner stehen mit drin, damit die Liste sie kennzeichnen kann.
     Im Profil Default selbst ist nichts geteilt. *exclude*: Namen, die nicht
     mehr Default gehoeren (Profile trennen) -- die teilt Default nicht.
     """
@@ -155,29 +162,9 @@ def shared_names(data: SharedMods, profile: str, order: list[str],
     return ergebnis
 
 
-def separator_block_names(data: SharedMods, profile: str,
-                           order: list[str]) -> set[str]:
-    """Nur die Eintraege, die ueber einen geteilten Trenner kommen (samt Trenner).
-
-    Dieser Block fehlt im Zielprofil als Ganzes. Wer dort etwas einfuegt
-    oder verschiebt, muss davor bleiben -- sonst landet es unter dem
-    unsichtbaren Trenner. Einzeln geteilte Mods gehoeren nicht dazu, sie
-    bleiben bei ihrem sichtbaren Trenner.
-    """
-    if not profile or profile == DEFAULT_PROFILE:
-        return set()
-    ergebnis: set[str] = set()
-    unter_geteiltem = False
-    for name in order:
-        if is_separator(name):
-            unter_geteiltem = profile in data.separators.get(name, ())
-        if unter_geteiltem:
-            ergebnis.add(name)
-    return ergebnis
-
-
 def before_block(order: list[str], pos: int, block: set[str]) -> int:
-    """Einfuegestelle *pos* vor einen direkt davor liegenden Block ziehen."""
+    """Einfuegestelle *pos* vor einen direkt davor liegenden Block ziehen
+    (ausgeblendete Trenner samt Mods, Profile trennen)."""
     while pos > 0 and order[pos - 1] in block:
         pos -= 1
     return pos
@@ -219,16 +206,25 @@ def _real_profiles(profiles_dir: Path) -> list[str]:
 
 
 def sync_profiles(profiles_dir: Path, order: list[str],
-                  exclude=frozenset()) -> set[str]:
+                  exclude=frozenset(), pinned=frozenset(),
+                  owners=None) -> set[str]:
     """Traegt die geteilten Mods in die ``active_mods.json`` aller Profile ein.
 
-    Neu Geteiltes wird eingeschaltet, nicht mehr Geteiltes, das hier
-    eingeschaltet wurde, wieder aus. Welche Mods und Profile geteilt sind,
-    aendert sich dabei nie -- fehlt ein Mod-Ordner nur gerade (Laufwerk
-    nicht eingehaengt), darf die Einstellung nicht verlorengehen.
+    *order*: Reihenfolge von Default (ohne Frameworks). *pinned*: Trenner
+    mit eigenem Zielpfad -- eine einzeln geteilte Mod darunter bleibt auch
+    im Zielprofil bei ihm, sonst landete sie im Spiel woanders. *owners*
+    (Profile trennen, Name -> Profil): unter die Trenner anderer Profile,
+    im Zielprofil unsichtbar, rutscht nichts Geteiltes.
+    Neu Geteiltes wird eingeschaltet und kommt in der Reihenfolge des
+    Zielprofils ganz nach unten -- war es dort schon an, bleibt es, wo es
+    ist. Nicht mehr Geteiltes, das hier eingeschaltet wurde, geht wieder aus.
+    Welche Mods und Profile geteilt sind, aendert sich dabei nie -- fehlt ein
+    Mod-Ordner nur gerade (Laufwerk nicht eingehaengt), darf die
+    Einstellung nicht verlorengehen.
 
     Returns:
-        Namen der Profile, deren ``active_mods.json`` sich geaendert hat.
+        Namen der Profile, deren ``active_mods.json`` oder Reihenfolge sich
+        geaendert hat.
     """
     data = load_shared(profiles_dir)
     if data.is_empty() or not order:
@@ -250,6 +246,11 @@ def sync_profiles(profiles_dir: Path, order: list[str],
             if soll != aktiv:
                 write_active_mods(pfad, soll)
                 geaendert.add(name)
+            fremd = {n for n, p in (owners or {}).items()
+                     if is_separator(n) and p not in (DEFAULT_PROFILE, name)}
+            if _move_to_bottom(profiles_dir, pfad, neu - alt - aktiv,
+                               data, name, order, exclude, pinned, fremd):
+                geaendert.add(name)
         else:
             # Profil gibt es nicht (mehr) -- nichts zu merken
             neu = set()
@@ -264,6 +265,74 @@ def sync_profiles(profiles_dir: Path, order: list[str],
     if geaendert_liste:
         save_shared(profiles_dir, data)
     return geaendert
+
+
+def _move_to_bottom(profiles_dir: Path, pfad: Path, namen: set[str],
+                    data: SharedMods, profile: str, order: list[str],
+                    exclude, pinned=frozenset(),
+                    hidden=frozenset()) -> bool:
+    """Neu Geteiltes ans Ende der Reihenfolge von *profile*.
+
+    Reihenfolge und Trenner kommen aus Default (*order*). Ein Trenner, dessen
+    geteilte Mods alle neu sind und unter dem im Profil nichts anderes steht,
+    kommt mit ihnen nach unten. Sonst reiht sich eine neue Mod am Ende ihres
+    Trenners ein. Das gilt fuer geteilte Trenner und fuer Trenner mit eigenem
+    Zielpfad (*pinned*); jede andere einzeln geteilte Mod kommt ans Ende --
+    vor eine Schlussgruppe mit geteiltem oder solchem Trenner.
+    True, wenn sich etwas geaendert hat.
+    """
+    if not namen:
+        return False
+    liste = read_profile_modlist(pfad, profiles_dir)
+    if not liste:
+        return False
+    geteilt = shared_names(data, profile, order, exclude)
+    geteilt_set = set(geteilt)
+    rest = [n for n in liste if n not in namen]
+    unten: set[str] = set()
+    # Unter diese Trenner darf keine fremde Mod rutschen: geteilte (dort
+    # gilt das Teilen aus Default) und solche mit eigenem Zielpfad
+    # (und unsichtbare Trenner anderer Profile, *hidden*)
+    sperre = ({n for n in geteilt_set if is_separator(n)} | set(pinned)
+              | set(hidden))
+    for name in [n for n in order if n in namen]:
+        trenner = separator_of(name, order)
+        if not trenner or (trenner not in geteilt_set and trenner not in pinned):
+            rest.insert(_bottom_position(rest, sperre), name)
+            continue
+        kinder = [k for k in separator_children(trenner, order) if k in geteilt_set]
+        if (trenner not in unten and all(k in namen for k in kinder)
+                and not separator_children(trenner, rest)):
+            # Der ganze Trenner ist neu hier und hat hier nichts Eigenes unter
+            # sich: mit nach unten. Sonst bleibt er -- seine Mods behalten
+            # ihren Trenner (und dessen Zielpfad), Neues reiht sich bei ihm ein.
+            if trenner in rest:
+                rest.remove(trenner)
+            rest.append(trenner)
+            unten.add(trenner)
+        if trenner not in rest:
+            rest.append(name)
+            continue
+        pos = rest.index(trenner) + 1
+        while pos < len(rest) and not is_separator(rest[pos]):
+            pos += 1
+        rest.insert(pos, name)
+    if rest == liste:
+        return False
+    write_profile_modlist(pfad, rest, profiles_dir, propagate=False)
+    return True
+
+
+def _bottom_position(liste: list[str], sperre: set[str]) -> int:
+    """Stelle ganz unten -- aber vor einer Schlussgruppe, deren Trenner in
+    *sperre* steht (sonst geriete die Mod unter diesen Trenner)."""
+    pos = len(liste)
+    while True:
+        kopf = next((i for i in range(pos - 1, -1, -1)
+                     if is_separator(liste[i])), None)
+        if kopf is None or liste[kopf] not in sperre:
+            return pos
+        pos = kopf
 
 
 def rename_mod(profiles_dir: Path, old: str, new: str) -> None:

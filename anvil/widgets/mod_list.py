@@ -64,8 +64,6 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
     fw_active_toggle = Signal(dict)  # Left-click on framework status column
     preset_toggled = Signal(str, bool)  # Mod-Ordnername + neuer Zustand
     preset_context_menu_requested = Signal(QPoint, str)  # global pos + Ordnername
-    shared_toggle_refused = Signal(str)  # Ordnername: Schalter liegt in Default
-    shared_framework_toggled = Signal(str, bool)  # entsperrtes Framework im Bereich
     reorder_blocked = Signal()  # forwarded from _DropTreeView
     frameworks_changed = Signal(int, str)  # Anzahl, Status („alle installiert")
     view_features_changed = Signal(bool)  # Sortieren/Spaltenwahl an (aus bei BG3)
@@ -249,64 +247,17 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         ps_container.setVisible(False)
         self._ps_container = ps_container
 
-        # ── Aus Default (unter den Frameworks) ───────────────────
-        # Mods, die im Profil Default fuer dieses Profil eingeschaltet
-        # wurden. Sie sind an, geschaltet wird aber nur in Default.
-        sh_container = QWidget()
-        sh_layout = QVBoxLayout(sh_container)
-        sh_layout.setContentsMargins(0, 0, 0, 0)
-        sh_layout.setSpacing(0)
-        self._sh_tree = QTreeWidget(sh_container)
-        self._sh_label = CollapsibleSectionBar(
-            tr("label.shared_from_default"), "shared_mods", self._sh_tree,
-            container=sh_container,
-            default_collapsed=True,
-            bar_height=_SECTION_BAR_HEIGHT,
-        )
-        self._sh_label.set_count(0)
-        sh_layout.addWidget(self._sh_label)
-        self._sh_tree.setHeaderLabels([
-            "",
-            tr("label.name"),
-            tr("label.header_separator"),
-        ])
-        self._sh_check_delegate = CheckboxDelegate(self._sh_tree, show_grip=False)
-        self._sh_tree.setItemDelegateForColumn(0, self._sh_check_delegate)
-        self._sh_tree.itemChanged.connect(self._on_sh_item_changed)
-        self._sh_tree.setRootIsDecorated(False)
-        self._sh_tree.setIndentation(0)
-        self._sh_tree.setAlternatingRowColors(True)
-        self._sh_tree.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self._sh_tree.setUniformRowHeights(True)
-        self._sh_tree.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        sh_hdr = self._sh_tree.header()
-        sh_hdr.setStretchLastSection(False)
-        sh_hdr.setCascadingSectionResizes(True)
-        sh_hdr.setMinimumSectionSize(30)
-        sh_hdr.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        sh_hdr.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
-        self._sh_tree.setColumnWidth(0, _check_col_width(with_grip=False))
-        self._sh_tree.setColumnWidth(1, 300)
-        self._sh_tree.setColumnWidth(2, 180)
-        self._ph_shared = PersistentHeader(sh_hdr, "shared_mods")
-        sh_layout.addWidget(self._sh_tree)
-        sh_container.setMinimumHeight(_SECTION_BAR_HEIGHT)
-        sh_container.setVisible(False)
-        self._sh_container = sh_container
-
-        # Splitter: mod list (top) + presets + frameworks + Aus Default
+        # Splitter: mod list (top) + presets + frameworks
         self._splitter = QSplitter(Qt.Orientation.Vertical)
         self._tree.setMinimumHeight(_MOD_LIST_MIN)
         self._splitter.addWidget(self._tree)
         self._splitter.addWidget(ps_container)
         self._splitter.addWidget(fw_container)
-        self._splitter.addWidget(sh_container)
         # Waechst das Fenster, bekommt nur die Mod-Liste den Platz dazu --
         # die Bereiche darunter behalten ihre Hoehe
         self._splitter.setStretchFactor(0, 1)
         self._splitter.setStretchFactor(1, 0)
         self._splitter.setStretchFactor(2, 0)
-        self._splitter.setStretchFactor(3, 0)
         self._splitter.setChildrenCollapsible(False)
         self._splitter.splitterMoved.connect(self._on_lower_splitter_moved)
         # Die Leiste ist der Griff: festhalten und ziehen macht den
@@ -318,9 +269,6 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
             lambda versatz: self._drag_section(fw_container, versatz))
         self._ps_label.drag_finished.connect(self._end_section_drag)
         self._fw_label.drag_finished.connect(self._end_section_drag)
-        self._sh_label.dragged.connect(
-            lambda versatz: self._drag_section(sh_container, versatz))
-        self._sh_label.drag_finished.connect(self._end_section_drag)
         self._open_heights: dict[QWidget, int] = {}
         self._drag_container = None
         self._griff_start: list[int] | None = None
@@ -331,15 +279,12 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
             lambda offen: self._on_section_toggled(ps_container, offen))
         self._fw_label.toggled.connect(
             lambda offen: self._on_section_toggled(fw_container, offen))
-        self._sh_label.toggled.connect(
-            lambda offen: self._on_section_toggled(sh_container, offen))
         # Hide frameworks section by default (shown when load_frameworks is called)
         fw_container.setVisible(False)
         self._fw_container = fw_container
         ps_container.installEventFilter(self)
         fw_container.installEventFilter(self)
-        sh_container.installEventFilter(self)
-        for griff in (1, 2, 3):
+        for griff in (1, 2):
             self._splitter.handle(griff).installEventFilter(self)
         layout.addWidget(self._splitter)
 

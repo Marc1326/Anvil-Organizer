@@ -165,11 +165,11 @@ class _DeployMixin:
                     if self._profiles_path is not None
                     else self._instance_path / ".profiles"
                 )
-                from anvil.core.mod_list_io import read_global_modlist, read_active_mods
-                global_order = read_global_modlist(profiles_dir)
+                from anvil.core.mod_list_io import read_profile_modlist, read_active_mods
                 profile_path = profiles_dir / self._current_profile_name
+                profile_order = read_profile_modlist(profile_path, profiles_dir)
                 active_mods = read_active_mods(profile_path)
-                enabled = [n for n in global_order if n in active_mods]
+                enabled = [n for n in profile_order if n in active_mods]
 
                 # In sResourceArchiveList2 gewinnt der letzte Eintrag. Die
                 # Mod-Liste hat die staerkste Mod oben, also von unten nach

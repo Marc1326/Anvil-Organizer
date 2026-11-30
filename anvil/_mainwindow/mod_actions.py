@@ -106,6 +106,9 @@ class _ModActionsMixin:
                 r = model._rows[row]
                 if r.is_separator:
                     continue
+                # Aus Default Geteiltes schaltet man nur dort
+                if r.folder_name in getattr(self, "_shared_forced", set()):
+                    continue
                 # Fremde Mods liegen im Spielordner und werden ueber ihren
                 # Dateinamen geschaltet. Ohne das hier wuerde der Haken
                 # umspringen, die Datei aber aktiv bleiben -- und beim
@@ -180,7 +183,11 @@ class _ModActionsMixin:
             if src:
                 source_sep_counts[src] = source_sep_counts.get(src, 0) + 1
 
+        zeilen_vorher = model._rows
         model._move_multiple_rows(filtered, target)
+        if model._rows is not zeilen_vorher:
+            # Nach dem Zug neu aufgebaut -- die Zahlen stimmen schon
+            return
 
         # Update child_counts: source separators lose mods, target gains them
         for sep_folder, count in source_sep_counts.items():
@@ -464,6 +471,9 @@ class _ModActionsMixin:
             self._mod_index.rebuild()
 
         include_ext = self._settings().value("ModList/show_external_mods", True, type=bool)
+        # Von Hand in den Spielordner kopierte Mods stehen in keiner Liste --
+        # sie bleiben, sonst fehlten sie z. B. nach jedem Profilwechsel
+        fremde = [e for e in self._current_mod_entries if e.is_foreign]
         self._current_mod_entries = scan_mods_directory(
             self._current_instance_path, self._current_profile_path,
             include_external=include_ext,
@@ -471,7 +481,9 @@ class _ModActionsMixin:
             mods_path=_active_instance_paths(self).mods,
             profiles_path=_active_instance_paths(self).profiles,
             catch_all=self._catch_all_separator(),
-        )
+        ) + fremde
+        for platz, eintrag in enumerate(self._current_mod_entries):
+            eintrag.priority = platz
         # Re-mark direct-install mods
         plugin = self._current_plugin
         direct_patterns = getattr(plugin, "GameDirectInstallMods", []) if plugin else []
@@ -497,7 +509,8 @@ class _ModActionsMixin:
         visible_entries = self._split_presets(self._current_plugin, visible_entries)
         # Erst jetzt: der Abgleich mit Default kann Mods eingeschaltet haben
         conflict_data = self._compute_conflict_data()
-        mod_rows = [mod_entry_to_row(e, conflict_data, self._group_manager) for e in visible_entries]
+        mod_rows = self._mark_shared_rows(
+            [mod_entry_to_row(e, conflict_data, self._group_manager) for e in visible_entries])
         self._mod_list_view.source_model().set_mods(mod_rows)
         self._mod_list_view._proxy_model.set_mod_entries(visible_entries)
         self._mod_list_view._tree._apply_separator_filter()

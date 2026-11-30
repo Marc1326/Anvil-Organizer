@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QMessageBox
 from anvil.core.ui_helpers import _center_on_parent
-from anvil.core.mod_list_io import read_active_mods, read_global_modlist
+from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
 from anvil.core.translator import tr
+from anvil._mainwindow.helpers import _active_instance_paths
 
 
 class _ToolsMixin:
@@ -87,15 +88,15 @@ class _ToolsMixin:
             return
 
         instance_path = self._current_instance_path
-        mods_dir = instance_path / ".mods"
-        profiles_dir = instance_path / ".profiles"
+        paths = _active_instance_paths(self)
+        mods_dir = paths.mods
+        profiles_dir = paths.profiles
 
         # Aktive Mods aus aktuellem Profil lesen
-        active = read_active_mods(
-            profiles_dir / self._profile_bar.current_profile()
-        )
+        profile_path = profiles_dir / self._profile_bar.current_profile()
+        active = read_active_mods(profile_path)
         active_names = [
-            n for n in read_global_modlist(profiles_dir)
+            n for n in read_profile_modlist(profile_path, profiles_dir)
             if n in active and n != "_merged_"
         ]
 

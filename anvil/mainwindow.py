@@ -196,8 +196,6 @@ class MainWindow(
         self._preset_namen: set[str] = set()
         self._shared_namen: set[str] = set()
         self._shared_forced: set[str] = set()
-        self._shared_block: set[str] = set()
-        self._shared_geteilt: set[str] = set()
         self._owner_hidden: set[str] = set()
         self._owner_block: set[str] = set()
         self._owner_forbidden: set[str] = set()
@@ -237,10 +235,6 @@ class MainWindow(
         self._mod_list_view.fw_archives_dropped.connect(self._on_fw_archives_dropped)
         self._mod_list_view.fw_active_toggle.connect(self._on_fw_active_toggle)
         self._mod_list_view.preset_toggled.connect(self._on_preset_toggled)
-        self._mod_list_view.shared_toggle_refused.connect(
-            self._on_shared_toggle_refused)
-        self._mod_list_view.shared_framework_toggled.connect(
-            self._on_shared_framework_toggled)
         self._mod_list_view.preset_context_menu_requested.connect(
             self._on_preset_context_menu)
         self._mod_list_view.reorder_blocked.connect(

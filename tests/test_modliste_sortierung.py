@@ -1315,6 +1315,23 @@ def test_a6_bg3_zweig_schaltet_sortieren_vor_dem_laden_aus(app, neu, home, tmp_p
     assert _anzeige(ansicht) == QUELLE
 
 
+def test_bg3_bekommt_keine_eigene_reihenfolge_pro_profil(app, neu, home, tmp_path):
+    """BG3 hat seine eigene Reihenfolge -- beim Oeffnen wird nichts umgestellt."""
+    from anvil.core.mod_list_io import PROFILE_MODLISTS_MARKER, write_global_modlist
+    from anvil.mainwindow import MainWindow
+
+    profiles = tmp_path / "instanzen" / "BG3" / ".profiles"
+    (profiles / "Default").mkdir(parents=True)
+    write_global_modlist(profiles, ["A_separator", "a1"])
+    fenster = _FensterInstanz(neu(), tmp_path / "instanzen")
+    aufrufe = []
+    fenster._switch_to_profile_orders = lambda *a, **k: aufrufe.append(a)
+    assert MainWindow._apply_instance(fenster, "BG3") is True
+    assert aufrufe == []
+    assert not (profiles / PROFILE_MODLISTS_MARKER).exists()
+    assert not (profiles / "Default" / "modlist.txt").exists()
+
+
 def test_c4_nach_bg3_kommen_sortieren_und_spaltenwahl_zurueck(hauptfenster_prozess):
     # Echtes Hauptfenster: BG3 -> normale Instanz und BG3 -> keine Instanz
     ergebnis = hauptfenster_prozess("""

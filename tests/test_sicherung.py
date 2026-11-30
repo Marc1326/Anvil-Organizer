@@ -309,12 +309,13 @@ def test_schreibgeschuetzte_reihenfolge_wird_gemeldet(instanz) -> None:
     paths = fenster._current_instance_paths
     zip_path = _sichern(fenster)
     write_global_modlist(paths.profiles, ["Mod C", "Mod B", "Mod A"])
-    gesperrt = paths.profiles / "modlist.txt"
-    gesperrt.chmod(0o444)
+    # Geschrieben wird ueber eine Zwischendatei -- gesperrt sein muss der Ordner
+    gesperrt = paths.profiles
+    gesperrt.chmod(0o555)
     try:
         toast = _wiederherstellen(fenster, zip_path)
     finally:
-        gesperrt.chmod(0o644)
+        gesperrt.chmod(0o755)
     assert toast.call_args.args[1].startswith(
         mw.tr("toast.backup_restore_partial", name=zip_path.name, error="")[:20])
 

@@ -17,7 +17,9 @@ from anvil.core.profile_settings import (
     switch_profile_settings,
 )
 from anvil.core import mod_owners, shared_mods
-from anvil.core.mod_list_io import read_active_mods, write_active_mods
+from anvil.core.mod_list_io import (
+    read_profile_modlist, write_active_mods, write_profile_modlist,
+)
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import _active_instance_paths
 
@@ -41,7 +43,7 @@ class _ProfilesMixin:
         self._profile_bar.set_profiles(self._get_profile_list(), active=active)
 
     def _on_profile_created(self, name: str) -> None:
-        """Handle new profile creation - create folder and copy Default's active_mods."""
+        """Handle new profile creation - create folder with its own order, no mod on."""
         if not self._current_instance_path:
             self._profile_creation_failed(name, tr("toast.profile_no_instance"))
             return
@@ -83,17 +85,18 @@ class _ProfilesMixin:
         # soll dem neuen keine geteilten Mods vererben.
         shared_mods.remove_profile(profiles_dir, name)
         mod_owners.remove_profile(profiles_dir, name)
-        # Copy active_mods.json from Default profile (basis template)
+        # Das neue Profil beginnt leer: Reihenfolge wie Default, keine Mod an.
+        # Was Default mit ihm teilt, schaltet der Abgleich beim Wechsel ein.
         default_profile = profiles_dir / "Default"
-        default_active = default_profile / "active_mods.json"
+        eigene = [e.name for e in self._current_mod_entries if not e.is_foreign]
+        order = read_profile_modlist(default_profile, profiles_dir)
+        drin = set(order)
+        # Was Default (noch) nicht kennt, ganz oben -- sonst gaelte es beim
+        # Einlesen als neu und waere an
+        order = [n for n in eigene if n not in drin] + order
+        write_active_mods(new_profile_dir, set())
+        write_profile_modlist(new_profile_dir, order, profiles_dir, propagate=False)
         try:
-            if default_active.exists():
-                shutil.copy(default_active, new_profile_dir / "active_mods.json")
-            else:
-                # If Default has no active_mods.json yet, create one with current state
-                active_mods = {e.name for e in self._current_mod_entries if e.enabled and not e.is_foreign}
-                write_active_mods(new_profile_dir, active_mods)
-
             # Plugin activation and order are profile-specific too.
             default_plugins = default_profile / "plugins.txt"
             if default_plugins.is_file():
@@ -173,11 +176,8 @@ class _ProfilesMixin:
         Toast(self, tr("toast.profile_renamed", old=old_name, new=new_name))
 
     def _on_profile_changed(self, name: str) -> None:
-        """Handle profile switch - update checkboxes only, keep order.
-
-        The global modlist.txt (load order) is shared across profiles.
-        Only active_mods.json differs per profile.
-        """
+        """Handle profile switch - every profile has its own order and
+        active mods, so the list is read in again."""
         if not self._current_instance_path or not is_valid_profile_name(name):
             return
 
@@ -261,17 +261,10 @@ class _ProfilesMixin:
                 data["selected_profile"] = name
                 self.instance_manager.save_instance(current_instance, data)
 
-        # 4. Load active mods from new profile and update checkboxes only.
-        # Vorher die geteilten Mods aus Default eintragen.
-        if self._sync_all_profiles():
-            self._refresh_profile_counts()
-        new_active = read_active_mods(self._current_profile_path)
-        self._apply_active_state(new_active)
-        # In Default stehen alle Mods in der Liste, anderswo fehlen die
-        # geteilten -- dann muss die Liste neu aufgebaut werden. Ebenso,
-        # wenn Frameworks im Bereich stehen: deren Haken ist je Profil anders.
-        if self._shared_view_stale() or (self._shared_namen - self._shared_geteilt):
-            self._refresh_shared_view()
+        # 4. Reihenfolge und An/Aus des neuen Profils einlesen. Der Abgleich
+        # mit Default laeuft dabei, wenn die Eintraege schon zum neuen Profil
+        # gehoeren -- mit den alten stuende Default in falscher Reihenfolge.
+        self._reload_mod_list()
 
         # 5. Collapsed separators für neues Profil laden
         if s.value("ModList/collapse_per_profile", False, type=bool) and self._current_profile_path:
@@ -364,32 +357,6 @@ class _ProfilesMixin:
         if errors:
             self.statusBar().showMessage(
                 tr("status.profile_settings_failed"), 8000)
-
-    def _apply_active_state(self, active_mods: set[str]) -> None:
-        """Update checkbox state for all mods without reloading.
-
-        Args:
-            active_mods: Set of mod names that should be enabled.
-        """
-        # Update internal entries
-        for entry in self._current_mod_entries:
-            entry.enabled = entry.name in active_mods
-
-        # Update model rows to reflect new state
-        model = self._mod_list_view.source_model()
-        for i, row_data in enumerate(model._rows):
-            folder = row_data.folder_name
-            new_enabled = folder in active_mods
-            if row_data.enabled != new_enabled:
-                row_data.enabled = new_enabled
-
-        # Notify view that data changed
-        model.dataChanged.emit(
-            model.index(0, 0),
-            model.index(model.rowCount() - 1, model.columnCount() - 1),
-        )
-
-        self._update_active_count()
 
     def _on_profile_deleted(self, name: str) -> None:
         """Handle profile deletion request."""

@@ -232,7 +232,7 @@
     "share_title": "Attiva nei profili",
     "share_header": "«{name}» è attiva in questi profili:",
     "share_header_many": "{count} voci selezionate sono attive in questi profili:",
-    "share_explanation": "Lì la mod compare in basso nella sezione «Da Default» ed è sempre attiva. Un separatore include tutte le mod sotto di esso, anche quelle aggiunte dopo.",
+    "share_explanation": "Lì la mod compare in grigio nella lista – le nuove condivisioni vanno in fondo, vincono le mod proprie del profilo – ed è sempre attiva. Un separatore include tutte le mod sotto di esso, anche quelle aggiunte dopo.",
     "share_via_separator": "{name} (tramite il separatore)",
     "share_partly": "{name} (attivo per alcuni dei selezionati)"
   },
@@ -275,8 +275,7 @@
     "stray_preset": "Questa mod contiene un preset in un punto in cui il gioco non lo cerca mai.\nTasto destro → «Sistema il preset» lo corregge.",
     "keep_file_names": "Anvil lascia invariati i nomi dei file di questa mod.\nLa sua posizione nell'elenco non ha più effetto e un file con lo stesso nome di un'altra mod può trovarsi anch'esso nel gioco.",
     "shared_from_default": "Questa mod è stata attivata per questo profilo dal profilo Default. Puoi cambiarlo solo lì (clic destro → Attiva nei profili …).",
-    "shared_separator_from_default": "Questo separatore è condiviso con questo profilo dal profilo Default. Le mod che metti sotto di esso lì sono attive qui automaticamente.",
-    "shared_framework": "Questo framework si trova sotto un separatore condiviso da Default. I framework non vengono condivisi: lo attivi qui come al solito."
+    "shared_separator_from_default": "Questo separatore è condiviso con questo profilo dal profilo Default. Le mod che metti sotto di esso lì sono attive qui automaticamente."
   },
   "label": {
     "active": "Attivo:",
@@ -340,12 +339,7 @@
     "header_variant": "Variante",
     "variant_female": "femminile",
     "variant_male": "maschile",
-    "presets_of_kind": "Preset {kind}",
-    "shared_from_default": "Da Default",
-    "header_separator": "Separatore",
-    "shared_only_in_default": "modificabile solo nel profilo Default",
-    "shared_empty_separator": "(ancora nessuna mod)",
-    "shared_only_mods_in_default": "mod modificabili solo nel profilo Default, framework qui"
+    "presets_of_kind": "Preset {kind}"
   },
   "placeholder": {
     "filter": "Filtra",
@@ -448,7 +442,11 @@
     "shared_changed": "Profili delle mod da Default modificati: {names}",
     "moved_to_profile": "Spostato in «{profile}»: {names}",
     "profiles_separated": "Profili separati: ogni mod appartiene ora al profilo in cui è attiva. Ciò che è attivo in più profili resta in Default e viene condiviso.",
-    "profiles_joined": "Profili non più separati: ogni profilo mostra di nuovo tutte le mod."
+    "profile_orders_created": "Ogni profilo ha ora il proprio ordine di caricamento. Prima è stato creato un backup; nel gioco non cambia nulla.",
+    "profiles_joined": "Profili non più separati: ogni profilo mostra di nuovo tutte le mod.",
+    "profile_order_from_old_version": "Una versione precedente di Anvil ha cambiato l’ordine di caricamento. Ora vale per il profilo Default; prima è stato creato un backup.",
+    "profile_order_from_old_version_no_backup": "Una versione precedente di Anvil ha cambiato l’ordine di caricamento. Ora vale per il profilo Default (non è stato possibile creare un backup).",
+    "profile_orders_created_no_backup": "Ogni profilo ha ora il proprio ordine di caricamento; nel gioco non cambia nulla. Non è stato possibile creare prima un backup."
   },
   "batch_query": {
     "title": "Richiedi info Nexus per tutti",
@@ -491,10 +489,8 @@
     "shared_only_in_default": "Questa mod si cambia nel profilo Default (clic destro → Attiva nei profili …).",
     "shared_save_failed": "Impossibile salvare la selezione.",
     "shared_kept_by_separator": "Alcune mod restano attive nel profilo deselezionato perché tutto il loro separatore è condiviso con esso.",
-    "shared_separator_only_in_default": "Questo separatore si imposta nel profilo Default (clic destro → Attiva nei profili …).",
     "moved_to_profile": "{count} voci spostate in «{profile}»",
-    "moved_one_to_profile": "1 voce spostata in «{profile}»",
-    "move_changes_sharing": "Qui non è possibile: lo spostamento cambierebbe ciò che è condiviso da Default. Spostalo nel profilo Default."
+    "moved_one_to_profile": "1 voce spostata in «{profile}»"
   },
   "error": {
     "install_failed_title": "Installazione fallita",
@@ -1363,7 +1359,7 @@
   "whats_new": {
     "title": "Novità di Anvil {version}",
     "intro": "Alcune cose sono cambiate dall'ultimo aggiornamento:",
-    "items": "• Temi: restano solo Anvil Dunkel, Anvil Hell e il nuovo Anvil Cyberpunk. Cyberpunk ha una propria disposizione a riquadri. Se usavi un altro tema, ora hai Anvil Dunkel.\n• Profili: nel profilo Default, clic destro → «Attiva nei profili …» attiva le mod per altri profili.\n• Separa i profili (nuovo, nelle impostazioni, inizialmente disattivato): ogni profilo mostra solo le proprie mod.\n• Backup: ora include ordine di caricamento, plugin, gruppi e impostazioni di gioco di tutti i profili.\n• Cyberpunk 2077: AudioXL e REDGraph sono riconosciuti come framework.\n• Errori corretti, ad es. un arresto con «Cambia colore gruppo»; un separatore rinominato resta un separatore.",
+    "items": "• Temi: restano solo Anvil Dunkel, Anvil Hell e il nuovo Anvil Cyberpunk. Cyberpunk ha una propria disposizione a riquadri. Se usavi un altro tema, ora hai Anvil Dunkel.\n• Profili: nel profilo Default, clic destro → «Attiva nei profili …» attiva le mod per altri profili.\n• Separa i profili (nuovo, nelle impostazioni, inizialmente disattivato): ogni profilo mostra solo le proprie mod.\n• Ordine per profilo: ogni profilo ha ora il proprio ordine di caricamento con i propri separatori. Al primo avvio ogni profilo riprende l’ordine precedente; prima Anvil crea un backup. Ciò che è condiviso da Default appare in grigio nella lista, i nuovi profili iniziano vuoti.\n• Backup: ora include ordine di caricamento, plugin, gruppi e impostazioni di gioco di tutti i profili.\n• Cyberpunk 2077: AudioXL e REDGraph sono riconosciuti come framework.\n• Errori corretti, ad es. un arresto con «Cambia colore gruppo»; un separatore rinominato resta un separatore.",
     "more": "Tutte le modifiche in dettaglio sono nel changelog.",
     "open_changelog": "Apri changelog"
   }

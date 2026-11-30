@@ -17,7 +17,7 @@ from anvil.core.grb_forge import (
     ForgeImport,
     append_repoint,
 )
-from anvil.core.mod_list_io import read_active_mods, read_global_modlist
+from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
 
 
 _MOD_FILE = re.compile(r"^(?P<extension>\d+)_-_(?P<name>.+?)(?:\.data)+$")
@@ -288,7 +288,7 @@ class GRBDeployer:
 
     def _ordered_active_mods(self) -> list[str]:
         active = read_active_mods(self.profile_path)
-        order = read_global_modlist(self.profiles_path)
+        order = read_profile_modlist(self.profile_path, self.profiles_path)
         if not order:
             return sorted(active)
         return [name for name in order if name in active]

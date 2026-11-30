@@ -232,7 +232,7 @@
     "share_title": "Activer dans les profils",
     "share_header": "« {name} » est activé dans ces profils :",
     "share_header_many": "{count} entrées sélectionnées sont activées dans ces profils :",
-    "share_explanation": "Là-bas, le mod figure en bas dans la section « Depuis Default » et reste toujours activé. Un séparateur inclut tous les mods placés en dessous, y compris les suivants.",
+    "share_explanation": "Là-bas, le mod apparaît grisé dans la liste – tout nouveau partage va tout en bas, les mods propres au profil l’emportent – et reste toujours activé. Un séparateur inclut tous les mods placés en dessous, y compris les suivants.",
     "share_via_separator": "{name} (via le séparateur)",
     "share_partly": "{name} (activé pour certains des éléments choisis)"
   },
@@ -275,8 +275,7 @@
     "stray_preset": "Ce mod contient un préréglage à un endroit où le jeu ne le cherche jamais.\nClic droit → « Ranger le préréglage » corrige cela.",
     "keep_file_names": "Anvil laisse les noms de fichiers de ce mod inchangés.\nSa position dans la liste n'a plus d'effet, et un fichier du même nom provenant d'un autre mod peut aussi se trouver dans le jeu.",
     "shared_from_default": "Ce mod a été activé pour ce profil depuis le profil Default. Tu ne peux le modifier que là-bas (clic droit → Activer dans les profils …).",
-    "shared_separator_from_default": "Ce séparateur est partagé avec ce profil depuis le profil Default. Les mods que tu places en dessous là-bas sont activés ici automatiquement.",
-    "shared_framework": "Ce framework se trouve sous un séparateur partagé depuis Default. Les frameworks ne sont pas partagés : tu le règles ici comme d'habitude."
+    "shared_separator_from_default": "Ce séparateur est partagé avec ce profil depuis le profil Default. Les mods que tu places en dessous là-bas sont activés ici automatiquement."
   },
   "label": {
     "active": "Actif :",
@@ -340,12 +339,7 @@
     "header_variant": "Variante",
     "variant_female": "féminin",
     "variant_male": "masculin",
-    "presets_of_kind": "Préréglages {kind}",
-    "shared_from_default": "Depuis Default",
-    "header_separator": "Séparateur",
-    "shared_only_in_default": "modifiable uniquement dans le profil Default",
-    "shared_empty_separator": "(pas encore de mods)",
-    "shared_only_mods_in_default": "mods modifiables uniquement dans le profil Default, frameworks ici"
+    "presets_of_kind": "Préréglages {kind}"
   },
   "placeholder": {
     "filter": "Filtrer",
@@ -448,7 +442,11 @@
     "shared_changed": "Profils des mods depuis Default modifiés : {names}",
     "moved_to_profile": "Déplacé vers « {profile} » : {names}",
     "profiles_separated": "Profils séparés : chaque mod appartient désormais au profil où il est activé. Ce qui est activé dans plusieurs profils reste dans Default et est partagé.",
-    "profiles_joined": "Profils non séparés : chaque profil affiche de nouveau tous les mods."
+    "profile_orders_created": "Chaque profil a désormais son propre ordre de chargement. Une sauvegarde a d’abord été créée ; rien ne change dans le jeu.",
+    "profiles_joined": "Profils non séparés : chaque profil affiche de nouveau tous les mods.",
+    "profile_order_from_old_version": "Une ancienne version d’Anvil a modifié l’ordre de chargement. Il s’applique désormais au profil Default ; une sauvegarde a d’abord été créée.",
+    "profile_order_from_old_version_no_backup": "Une ancienne version d’Anvil a modifié l’ordre de chargement. Il s’applique désormais au profil Default (la sauvegarde a échoué).",
+    "profile_orders_created_no_backup": "Chaque profil a désormais son propre ordre de chargement ; rien ne change dans le jeu. La sauvegarde préalable a échoué."
   },
   "batch_query": {
     "title": "Interroger toutes les infos Nexus",
@@ -491,10 +489,8 @@
     "shared_only_in_default": "Ce mod se règle dans le profil Default (clic droit → Activer dans les profils …).",
     "shared_save_failed": "La sélection n'a pas pu être enregistrée.",
     "shared_kept_by_separator": "Certains mods restent activés dans le profil décoché, car tout leur séparateur y est partagé.",
-    "shared_separator_only_in_default": "Ce séparateur se règle dans le profil Default (clic droit → Activer dans les profils …).",
     "moved_to_profile": "{count} entrées déplacées vers « {profile} »",
-    "moved_one_to_profile": "1 entrée déplacée vers « {profile} »",
-    "move_changes_sharing": "Impossible ici : ce déplacement modifierait ce qui est partagé depuis Default. Déplace-le dans le profil Default."
+    "moved_one_to_profile": "1 entrée déplacée vers « {profile} »"
   },
   "error": {
     "install_failed_title": "Installation échouée",
@@ -1363,7 +1359,7 @@
   "whats_new": {
     "title": "Nouveautés d'Anvil {version}",
     "intro": "Quelques changements depuis la dernière mise à jour :",
-    "items": "• Thèmes : il ne reste qu'Anvil Dunkel, Anvil Hell et le nouveau Anvil Cyberpunk. Cyberpunk a sa propre disposition en cadres. Si vous utilisiez un autre thème, vous avez maintenant Anvil Dunkel.\n• Profils : dans le profil Default, clic droit → « Activer dans les profils … » active des mods pour d'autres profils.\n• Séparer les profils (nouveau, dans les paramètres, désactivé au départ) : chaque profil n'affiche que ses propres mods.\n• Sauvegarde : inclut désormais l'ordre de chargement, les plugins, les groupes et les réglages du jeu de tous les profils.\n• Cyberpunk 2077 : AudioXL et REDGraph sont reconnus comme frameworks.\n• Corrections, p. ex. un plantage avec « Changer la couleur du groupe » ; un séparateur renommé reste un séparateur.",
+    "items": "• Thèmes : il ne reste qu'Anvil Dunkel, Anvil Hell et le nouveau Anvil Cyberpunk. Cyberpunk a sa propre disposition en cadres. Si vous utilisiez un autre thème, vous avez maintenant Anvil Dunkel.\n• Profils : dans le profil Default, clic droit → « Activer dans les profils … » active des mods pour d'autres profils.\n• Séparer les profils (nouveau, dans les paramètres, désactivé au départ) : chaque profil n'affiche que ses propres mods.\n• Ordre par profil : chaque profil a désormais son propre ordre de chargement avec ses propres séparateurs. Au premier démarrage, chaque profil reprend l’ordre précédent ; Anvil crée d’abord une sauvegarde. Ce qui est partagé depuis Default apparaît grisé dans la liste, les nouveaux profils commencent vides.\n• Sauvegarde : inclut désormais l'ordre de chargement, les plugins, les groupes et les réglages du jeu de tous les profils.\n• Cyberpunk 2077 : AudioXL et REDGraph sont reconnus comme frameworks.\n• Corrections, p. ex. un plantage avec « Changer la couleur du groupe » ; un séparateur renommé reste un séparateur.",
     "more": "Tous les changements en détail figurent dans le journal des modifications.",
     "open_changelog": "Ouvrir le journal"
   }

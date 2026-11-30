@@ -303,3 +303,55 @@ def test_doppeltes_preset_bleibt_nicht_im_temp_liegen(tmp_path: Path) -> None:
     fenster._install_presets_from(temp, Path("a.zip"))
 
     assert not list(temp.rglob("*.preset")), "Preset liegt noch im Temp-Ordner"
+
+
+def test_preset_kommt_in_die_reihenfolge_des_offenen_profils(tmp_path: Path) -> None:
+    """Jedes Profil hat seine eigene Reihenfolge: das Preset steht im offenen
+    Profil unter dem Trenner, Default behaelt seine Reihenfolge (oben neu)."""
+    from anvil.core.mod_list_io import (
+        ensure_profile_modlists, read_profile_modlist, write_global_modlist,
+        write_profile_modlist)
+    fenster = _Fenster(tmp_path)
+    profiles = tmp_path / ".profiles"
+    (profiles / "Vanilla").mkdir()
+    for n in ("Mod A", "Presets_separator"):
+        (tmp_path / ".mods" / n).mkdir()
+    write_global_modlist(profiles, ["Presets_separator", "Mod A"])
+    ensure_profile_modlists(profiles)
+    write_profile_modlist(profiles / "Vanilla", ["Mod A", "Presets_separator"])
+    fenster._current_profile_path = profiles / "Vanilla"
+
+    fenster._install_presets_from(_paket(tmp_path, "Bad Corpo"), Path("a.zip"))
+
+    neu = [n for n in _preset_mods(fenster) if n not in ("Mod A", "Presets_separator")]
+    assert len(neu) == 1
+    assert read_profile_modlist(profiles / "Vanilla") == [
+        "Mod A", "Presets_separator", neu[0]]
+    assert read_profile_modlist(profiles / "Default") == [
+        neu[0], "Presets_separator", "Mod A"]
+
+
+def test_preset_trenner_kommt_in_die_reihenfolge_des_offenen_profils(tmp_path: Path, monkeypatch) -> None:
+    from types import SimpleNamespace
+    from anvil.mainwindow import MainWindow
+    import anvil._mainwindow.presets as presets_modul
+    from anvil.core.mod_list_io import (
+        ensure_profile_modlists, read_profile_modlist, write_global_modlist,
+        write_profile_modlist)
+    monkeypatch.setattr(presets_modul, "get_text_input", lambda *a, **k: ("Presets", True))
+    fenster = _Fenster(tmp_path)
+    profiles = tmp_path / ".profiles"
+    (profiles / "Vanilla").mkdir()
+    for n in ("Mod A", "Mod B"):
+        (tmp_path / ".mods" / n).mkdir()
+    write_global_modlist(profiles, ["Mod B", "Mod A"])
+    ensure_profile_modlists(profiles)
+    write_profile_modlist(profiles / "Vanilla", ["Mod A", "Mod B"])
+    fenster._current_profile_path = profiles / "Vanilla"
+    fenster.instance_manager = SimpleNamespace(current_instance=lambda: None)
+    fenster._PRESET_SEP_KEY = MainWindow._PRESET_SEP_KEY
+
+    assert MainWindow._ask_preset_separator(fenster) == "Presets_separator"
+
+    assert read_profile_modlist(profiles / "Vanilla") == ["Mod A", "Mod B", "Presets_separator"]
+    assert read_profile_modlist(profiles / "Default") == ["Mod B", "Mod A", "Presets_separator"]

@@ -122,3 +122,21 @@ def test_fremdeintraege_bleiben_vor_den_anvil_archiven(tmp_path: Path) -> None:
         "Fremd.ba2", "NochEins.ba2",
         "anvil_Unten.ba2", "anvil_Mitte.ba2", "anvil_Oben.ba2",
     ]
+
+
+def test_archive_folgen_der_reihenfolge_des_profils(tmp_path: Path, monkeypatch) -> None:
+    """Jedes Profil hat seine eigene Reihenfolge -- gepackt wird nach der des
+    Profils, mit dem gestartet wird."""
+    from anvil.core.mod_list_io import ensure_profile_modlists, write_profile_modlist
+    monkeypatch.setattr("anvil.core.ba2_packer.BA2Packer", _Packer)
+    panel = _panel(tmp_path)
+    profiles = panel._profiles_path
+    (profiles / "Andere").mkdir()
+    write_active_mods(profiles / "Andere", set(REIHENFOLGE))
+    ensure_profile_modlists(profiles)
+    write_profile_modlist(profiles / "Andere", ["Unten", "Oben", "Mitte"])
+    panel._current_profile_name = "Andere"
+
+    GamePanel.silent_deploy(panel)
+
+    assert _Packer.letzte.gepackt == ["Mitte", "Oben", "Unten"]

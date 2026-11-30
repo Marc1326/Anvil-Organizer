@@ -13,14 +13,14 @@ from anvil.core.mod_entry import ModEntry
 from anvil.core.mod_list_io import (
     read_active_mods,
     write_active_mods,
-    read_global_modlist,
-    write_global_modlist,
     catch_all_position,
     separator_label,
 )
 from anvil.models.mod_list_model import mod_entry_to_row, COL_COUNT
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import (
+    _active_instance_paths, _read_order, _write_order,
+)
 
 
 class _SeparatorsMixin:
@@ -66,7 +66,6 @@ class _SeparatorsMixin:
 
         folder = f"{tr('separator.catch_all_default')}_separator"
         mods_dir = _active_instance_paths(self).mods
-        profiles_dir = _active_instance_paths(self).profiles
 
         try:
             (mods_dir / folder).mkdir(parents=True, exist_ok=True)
@@ -74,10 +73,10 @@ class _SeparatorsMixin:
             print(f"catch-all separator: {exc}", file=sys.stderr)
             return ""
 
-        order = read_global_modlist(profiles_dir)
+        order = _read_order(self)
         if folder not in order:
             order.append(folder)
-            write_global_modlist(profiles_dir, order)
+            _write_order(self, order)
 
         if self._current_profile_path:
             aktiv = read_active_mods(self._current_profile_path)
@@ -119,8 +118,7 @@ class _SeparatorsMixin:
         * **verirrte Presets** -- ein Preset am falschen Ort ist immer
           noch ein Preset. Es gehoert geraderueckt, danach wandert es von
           selbst in den Presets-Bereich.
-        * **aus Default Geteiltes** -- steht hier nicht in der Liste und
-          wird nur in Default verwaltet.
+        * **aus Default Geteiltes** -- wird nur in Default verwaltet.
         * **Mods anderer Profile** (Profile getrennt) -- hier unsichtbar.
         """
         frameworks = {
@@ -154,8 +152,7 @@ class _SeparatorsMixin:
         if not preset_sep:
             return
 
-        profiles_dir = _active_instance_paths(self).profiles
-        order = read_global_modlist(profiles_dir)
+        order = _read_order(self)
         fremd = self._tidy_kandidaten(order, preset_sep)
         if not fremd:
             return
@@ -190,11 +187,11 @@ class _SeparatorsMixin:
 
         # Neu einlesen: das Anlegen des Trenners hat die Liste schon
         # geschrieben.
-        order = read_global_modlist(profiles_dir)
+        order = _read_order(self)
         uebrig = [name for name in order if name not in fremd]
         pos = catch_all_position(uebrig, sammel)
         uebrig[pos:pos] = fremd
-        write_global_modlist(profiles_dir, uebrig)
+        _write_order(self, uebrig)
 
         self._reload_mod_list()
         self.statusBar().showMessage(
@@ -226,13 +223,12 @@ class _SeparatorsMixin:
 
     def _add_mod_to_order(self, name: str) -> None:
         """Eine neue Mod in die Ladereihenfolge aufnehmen."""
-        profiles_dir = _active_instance_paths(self).profiles
         sammel = self._ensure_catch_all_separator()
-        order = read_global_modlist(profiles_dir)
+        order = _read_order(self)
         if name in order:
             return
         order.insert(catch_all_position(order, sammel), name)
-        write_global_modlist(profiles_dir, order)
+        _write_order(self, order)
 
     # ── Context menu actions ───────────────────────────────────────
 
@@ -310,26 +306,15 @@ class _SeparatorsMixin:
             )
             return
 
-        # Globale Modlist aktualisieren (nicht Legacy per-Profile)
-        profiles_dir = _active_instance_paths(self).profiles
-        global_list = read_global_modlist(profiles_dir)
+        # Reihenfolge des Profils; in den anderen kommt er ans Ende
+        order = _read_order(self)
         # Position: vor der aktuellen Auswahl, oder ganz oben. Ueber den
         # Ordnernamen, nicht ueber die Zeilennummer -- die Liste blendet
         # gesperrte Frameworks und Presets aus, dadurch zeigen beide
         # Zaehlungen auf verschiedene Stellen.
-        vorher = list(global_list)
-        global_list.insert(self._separator_insert_pos(global_list), folder_name)
-        global_list = self._keep_group_after_new_separator(global_list, folder_name)
-        if self._separation_on() and self._sharing_would_change(vorher, global_list):
-            # Wie beim Ziehen: ausserhalb von Default nichts am Teilen aendern
-            try:
-                sep_path.rmdir()
-            except OSError:
-                pass
-            from anvil.widgets.toast import Toast
-            Toast(self, tr("toast.move_changes_sharing"))
-            return
-        write_global_modlist(profiles_dir, global_list)
+        order.insert(self._separator_insert_pos(order), folder_name)
+        order = self._keep_group_after_new_separator(order, folder_name)
+        _write_order(self, order)
 
         # Separator als aktiv markieren
         active = read_active_mods(self._current_profile_path)

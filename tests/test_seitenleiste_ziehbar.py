@@ -53,9 +53,6 @@ class _ModListeStumm:
     def restore_preset_widths(self):
         pass
 
-    def restore_shared_widths(self):
-        pass
-
 
 class _Fenster(QWidget):
     """Nachbau des Hauptfensters: echte Splitter, echtes GamePanel."""

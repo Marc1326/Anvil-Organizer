@@ -274,7 +274,6 @@ class _ViewStateMixin:
         self._mod_list_view.restore_column_widths()
         self._mod_list_view.restore_framework_widths()
         self._mod_list_view.restore_preset_widths()
-        self._mod_list_view.restore_shared_widths()
 
         # BG3 mod list — visible when BG3 instance is active
         if self._bg3_mod_list is not None:

@@ -1,8 +1,11 @@
 """Load order and active mods of an instance.
 
-``.profiles/modlist.txt`` holds the load order shared by all profiles,
-each profile folder (e.g. ``.profiles/Default/``) holds its enabled mods
-in ``active_mods.json``.
+Each profile folder (e.g. ``.profiles/Default/``) holds its own load order
+in ``modlist.txt`` and its enabled mods in ``active_mods.json``. The
+order of Default is also written to ``.profiles/modlist.txt`` -- older
+Anvil versions only know that one list. Until the switch to one list per
+profile has run (marker file ``profile_modlists.json``), every profile
+reads ``.profiles/modlist.txt``.
 
 Format of ``modlist.txt``::
 
@@ -21,10 +24,14 @@ Format of ``modlist.txt``::
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
 _HEADER_V2 = "# Managed by Anvil Organizer v2\n"
+MODLIST_FILE = "modlist.txt"
+PROFILE_MODLISTS_MARKER = "profile_modlists.json"
+_DEFAULT_PROFILE = "Default"
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -83,20 +90,7 @@ def write_active_mods(profile_path: Path, active_mods: set[str]) -> None:
         )
 
 
-def read_global_modlist(profiles_dir: Path) -> list[str]:
-    """Read global ``modlist.txt`` from the .profiles directory.
-
-    The global modlist contains only the load order (all mods listed).
-    Active/inactive state comes from profile-specific active_mods.json.
-
-    Args:
-        profiles_dir: Path to the .profiles directory
-                      (e.g. ``instance_path/.profiles/``).
-
-    Returns:
-        List of mod names in load order (first = highest priority).
-    """
-    modlist = profiles_dir / "modlist.txt"
+def _read_list(modlist: Path) -> list[str]:
     if not modlist.is_file():
         return []
 
@@ -122,6 +116,42 @@ def read_global_modlist(profiles_dir: Path) -> list[str]:
             result.append(line)
 
     return result
+
+
+def _write_list(modlist: Path, mod_names: list[str]) -> bool:
+    lines = [_HEADER_V2]
+    for name in mod_names:
+        lines.append(f"+{name}\n")
+    try:
+        modlist.parent.mkdir(parents=True, exist_ok=True)
+        if modlist.is_symlink():
+            modlist.write_text("".join(lines), encoding="utf-8")
+        else:
+            # Erst ganz schreiben, dann tauschen -- ein Absturz mittendrin
+            # hinterlaesst nie eine halbe Liste
+            tmp = modlist.with_name(modlist.name + ".anvil_tmp")
+            tmp.write_text("".join(lines), encoding="utf-8")
+            os.replace(tmp, modlist)
+    except OSError as exc:
+        print(
+            f"mod_list_io: failed to write {modlist}: {exc}",
+            file=sys.stderr,
+        )
+        return False
+    return True
+
+
+def read_global_modlist(profiles_dir: Path) -> list[str]:
+    """Read ``.profiles/modlist.txt`` (order of Default, for older versions).
+
+    Args:
+        profiles_dir: Path to the .profiles directory
+                      (e.g. ``instance_path/.profiles/``).
+
+    Returns:
+        List of mod names in load order (first = highest priority).
+    """
+    return _read_list(profiles_dir / MODLIST_FILE)
 
 
 def _is_separator_name(name: str) -> bool:
@@ -163,30 +193,306 @@ def catch_all_position(order: list[str], catch_all: str) -> int:
     return pos
 
 
-def write_global_modlist(profiles_dir: Path, mod_names: list[str]) -> None:
-    """Write global ``modlist.txt`` to the .profiles directory.
+def write_global_modlist(profiles_dir: Path, mod_names: list[str]) -> bool:
+    """Write ``.profiles/modlist.txt``.
 
     All mods are written with '+' prefix (order-only, no enabled state).
-    Uses the v2 header to indicate the new separator-before-mods format.
+    Anvil itself keeps it equal to the order of Default
+    (``write_profile_modlist``).
 
     Args:
         profiles_dir: Path to the .profiles directory.
         mod_names: List of mod names in desired load order.
+
+    Returns:
+        True, wenn geschrieben wurde.
     """
-    modlist = profiles_dir / "modlist.txt"
+    if not _write_list(profiles_dir / MODLIST_FILE, mod_names):
+        return False
+    if profile_modlists_active(profiles_dir):
+        _remember_shared(profiles_dir, mod_names)
+    return True
 
-    lines = [_HEADER_V2]
-    for name in mod_names:
-        lines.append(f"+{name}\n")
 
+# ─────────────────────────────────────────────────────────────────────
+# Reihenfolge pro Profil
+# ─────────────────────────────────────────────────────────────────────
+
+def profile_modlists_active(profiles_dir: Path) -> bool:
+    """True, sobald jedes Profil seine eigene Reihenfolge hat."""
+    return (profiles_dir / PROFILE_MODLISTS_MARKER).is_file()
+
+
+def _list_hash(mod_names: list[str]) -> str:
+    import hashlib
+    return hashlib.sha256("\n".join(mod_names).encode("utf-8")).hexdigest()
+
+
+def _write_marker(profiles_dir: Path, mod_names: list[str]) -> bool:
     try:
-        profiles_dir.mkdir(parents=True, exist_ok=True)
-        modlist.write_text("".join(lines), encoding="utf-8")
+        (profiles_dir / PROFILE_MODLISTS_MARKER).write_text(
+            json.dumps({"version": 1, "shared": _list_hash(mod_names)}),
+            encoding="utf-8")
     except OSError as exc:
-        print(
-            f"mod_list_io: failed to write {modlist}: {exc}",
-            file=sys.stderr,
-        )
+        print(f"mod_list_io: failed to mark {profiles_dir}: {exc}", file=sys.stderr)
+        return False
+    return True
+
+
+def _remember_shared(profiles_dir: Path, mod_names: list[str]) -> None:
+    """Merkt sich, was Anvil zuletzt in die gemeinsame Liste geschrieben hat."""
+    _write_marker(profiles_dir, mod_names)
+
+
+def shared_changed_elsewhere(profiles_dir: Path) -> bool:
+    """Hat jemand anderes (eine aeltere Anvil-Version) die gemeinsame Liste
+    geschrieben? Nur, wenn sie lesbar und nicht leer ist und von dem
+    abweicht, was Anvil zuletzt selbst hineingeschrieben hat."""
+    try:
+        daten = json.loads((profiles_dir / PROFILE_MODLISTS_MARKER)
+                           .read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    gemerkt = daten.get("shared") if isinstance(daten, dict) else None
+    if not isinstance(gemerkt, str):
+        return False
+    gemeinsam = read_global_modlist(profiles_dir)
+    return bool(gemeinsam) and _list_hash(gemeinsam) != gemerkt
+
+
+def fill_missing_profile_modlists(profiles_dir: Path) -> list[str]:
+    """Profile ohne eigene ``modlist.txt`` (von einer aelteren Version oder
+    von Hand angelegt) bekommen die Reihenfolge von Default als eigene --
+    sonst folgten sie ihr dauerhaft.
+
+    Returns:
+        Die Namen der ergaenzten Profile.
+    """
+    if not profile_modlists_active(profiles_dir):
+        return []
+    vorlage = read_profile_modlist(profiles_dir / _DEFAULT_PROFILE, profiles_dir)
+    ergaenzt = []
+    for profil in _profile_dirs(profiles_dir):
+        if not (profil / MODLIST_FILE).exists() and _write_list(
+                profil / MODLIST_FILE, vorlage):
+            ergaenzt.append(profil.name)
+    return ergaenzt
+
+
+def _profile_dirs(profiles_dir: Path) -> list[Path]:
+    if not profiles_dir.is_dir():
+        return []
+    try:
+        return sorted(p for p in profiles_dir.iterdir()
+                      if p.is_dir() and not p.is_symlink())
+    except OSError:
+        return []
+
+
+def ensure_profile_modlists(profiles_dir: Path) -> bool:
+    """Umstellung: die gemeinsame Liste wird die Liste jedes Profils.
+
+    Danach hat jedes Profil dieselbe Reihenfolge wie vorher -- im Spiel
+    aendert sich nichts. Eine alte ``<Profil>/modlist.txt`` aus Versionen vor
+    der gemeinsamen Liste wird nicht gelesen, sondern als
+    ``modlist.txt.old`` beiseitegelegt. Die Markierung kommt erst, wenn alle
+    Profile geschrieben sind; scheitert etwas, laeuft es beim naechsten
+    Mal noch einmal.
+
+    Returns:
+        True, wenn umgestellt wurde.
+    """
+    if profile_modlists_active(profiles_dir) or not profiles_dir.is_dir():
+        return False
+    gemeinsam = read_global_modlist(profiles_dir)
+    for profil in _profile_dirs(profiles_dir):
+        datei = profil / MODLIST_FILE
+        alt = profil / (MODLIST_FILE + ".old")
+        try:
+            if datei.is_file() and not datei.is_symlink() and not alt.exists():
+                os.replace(datei, alt)
+        except OSError as exc:
+            print(f"mod_list_io: failed to keep {datei}: {exc}", file=sys.stderr)
+            return False
+        if not _write_list(datei, gemeinsam):
+            return False
+    if not _write_marker(profiles_dir, gemeinsam):
+        return False
+    print(f"mod_list_io: every profile has its own order now ({profiles_dir})",
+          flush=True)
+    return True
+
+
+def read_profile_modlist(profile_path: Path,
+                         profiles_dir: Path | None = None) -> list[str]:
+    """Reihenfolge eines Profils (erster Eintrag = hoechste Prioritaet).
+
+    Vor der Umstellung oder ohne eigene Datei gilt ``.profiles/modlist.txt``.
+    """
+    if profiles_dir is None:
+        profiles_dir = profile_path.parent
+    eigene = profile_path / MODLIST_FILE
+    if profile_modlists_active(profiles_dir) and eigene.is_file():
+        return _read_list(eigene)
+    return read_global_modlist(profiles_dir)
+
+
+def _store_profile_list(profiles_dir: Path, profile_path: Path,
+                        mod_names: list[str]) -> bool:
+    ok = _write_list(profile_path / MODLIST_FILE, mod_names)
+    if profile_path.name == _DEFAULT_PROFILE:
+        # Fuer aeltere Anvil-Versionen: die kennen nur diese Liste
+        ok = write_global_modlist(profiles_dir, mod_names) and ok
+    return ok
+
+
+def write_profile_modlist(profile_path: Path, mod_names: list[str],
+                          profiles_dir: Path | None = None, *,
+                          propagate: bool = True) -> None:
+    """Reihenfolge eines Profils schreiben.
+
+    *propagate*: Was die anderen Profile noch nicht kennen (neu installiert,
+    neu angelegt), kommt dort dazu -- Mods ganz oben, Trenner ganz unten,
+    damit ein neuer Trenner keine fremden Mods unter sich zieht. Dort ist es
+    aus, solange es niemand einschaltet.
+    """
+    if profiles_dir is None:
+        profiles_dir = profile_path.parent
+    ensure_profile_modlists(profiles_dir)
+    if not profile_modlists_active(profiles_dir):
+        # Umstellung gescheitert: wie vorher die gemeinsame Liste
+        write_global_modlist(profiles_dir, mod_names)
+        return
+    _store_profile_list(profiles_dir, profile_path, mod_names)
+    if propagate:
+        _add_to_other_profiles(profiles_dir, profile_path.name, mod_names)
+
+
+def _add_to_other_profiles(profiles_dir: Path, current: str,
+                           mod_names: list[str]) -> None:
+    for profil in _profile_dirs(profiles_dir):
+        if profil.name == current:
+            continue
+        liste = read_profile_modlist(profil, profiles_dir)
+        da = set(liste)
+        fehlt = [n for n in dict.fromkeys(mod_names) if n not in da]
+        if not fehlt:
+            continue
+        mods = [n for n in fehlt if not _is_separator_name(n)]
+        trenner = [n for n in fehlt if _is_separator_name(n)]
+        _store_profile_list(profiles_dir, profil, mods + liste + trenner)
+
+
+def _each_modlist(profiles_dir: Path, aendern) -> None:
+    """*aendern*(Liste) -> Liste auf jede Reihenfolge anwenden: jedes
+    Profil und ``.profiles/modlist.txt``."""
+    if profile_modlists_active(profiles_dir):
+        for profil in _profile_dirs(profiles_dir):
+            if not (profil / MODLIST_FILE).is_file():
+                continue
+            liste = _read_list(profil / MODLIST_FILE)
+            neu = aendern(list(liste))
+            if neu != liste:
+                _write_list(profil / MODLIST_FILE, neu)
+    gemeinsam = read_global_modlist(profiles_dir)
+    neu = aendern(list(gemeinsam))
+    if neu != gemeinsam:
+        write_global_modlist(profiles_dir, neu)
+
+
+def place_like(target: list[str], source: list[str], names,
+               active=frozenset()) -> list[str]:
+    """*names* in *target* so einreihen, wie sie in *source* stehen.
+
+    Gearbeitet wird in Gruppen (Trenner + die Mods darunter), damit nichts
+    seinen Trenner verliert: Was bleibt, bleibt in seiner Gruppe aus *target*.
+    Ein mitwandernder Trenner nimmt seine Gruppe aus *target* mit und kommt
+    hinter die Gruppe des Trenners, der in *source* vor ihm steht. Eine
+    mitwandernde Mod kommt in die Gruppe ihres Trenners aus *source*, hinter
+    ihren naechsten Vorgaenger dort. Steht unter einem mitwandernden Trenner
+    in *target* schon etwas, das dort an ist (*active*), bleibt er an seinem
+    Platz -- sonst aenderte sich die Ladereihenfolge im Zielprofil.
+    """
+    menge = set(names)
+    wandert = [n for n in source if n in menge]
+    if not wandert:
+        return list(target)
+
+    # "" = die Mods ganz oben, unter keinem Trenner
+    gruppen: dict[str, list[str]] = {"": []}
+    kopf = ""
+    for n in target:
+        if _is_separator_name(n):
+            kopf = n
+            gruppen[n] = []
+        elif n not in menge:
+            gruppen[kopf].append(n)
+    bleibt = {n for n in menge if _is_separator_name(n)
+              and any(m in active for m in gruppen.get(n, ()))}
+    folge = [""] + [n for n in target if _is_separator_name(n)
+                    and (n not in menge or n in bleibt)]
+    trenner_von: dict[str, str] = {}
+    kopf = ""
+    for n in source:
+        if _is_separator_name(n):
+            kopf = n
+        else:
+            trenner_von[n] = kopf
+
+    def gruppe_von(name):
+        if name in folge:
+            return name
+        return next((k for k in folge if name in gruppen[k]), None)
+
+    letzter_trenner = None
+    letzte_mod: dict[str, str] = {}
+    for name in wandert:
+        stelle = source.index(name)
+        if name in bleibt:
+            continue
+        if _is_separator_name(name):
+            gruppen.setdefault(name, [])
+            vor = next((v for v in reversed(source[:stelle])
+                        if _is_separator_name(v) and v in folge), "")
+            stelle_neu = folge.index(vor) + 1
+            if letzter_trenner is not None:
+                stelle_neu = max(stelle_neu, folge.index(letzter_trenner) + 1)
+            folge.insert(stelle_neu, name)
+            letzter_trenner = name
+            continue
+        kopf = trenner_von.get(name, "")
+        if kopf in folge:
+            beginn = source.index(kopf) + 1 if kopf else 0
+            kandidaten = source[beginn:stelle]
+        else:
+            # Ihr Trenner fehlt hier -- hinter den naechsten Vorgaenger
+            kandidaten = source[:stelle]
+            anker = next((v for v in reversed(kandidaten)
+                          if gruppe_von(v) is not None), None)
+            kopf = gruppe_von(anker) if anker is not None else ""
+        glieder = gruppen[kopf]
+        pos = 0
+        for v in reversed(kandidaten):
+            if v in glieder:
+                pos = glieder.index(v) + 1
+                break
+        if kopf in letzte_mod:
+            pos = max(pos, glieder.index(letzte_mod[kopf]) + 1)
+        glieder.insert(pos, name)
+        letzte_mod[kopf] = name
+
+    ergebnis: list[str] = []
+    for k in folge:
+        if k:
+            ergebnis.append(k)
+        ergebnis.extend(gruppen[k])
+    return ergebnis
+
+
+def put_first_everywhere(profiles_dir: Path, name: str) -> None:
+    """*name* in jeder Reihenfolge ganz nach oben (hoechste Prioritaet)."""
+    _each_modlist(profiles_dir,
+                  lambda liste: [name] + [n for n in liste if n != name])
 
 
 def ensure_global_modlist(profiles_dir: Path, mods_dir: Path) -> bool:
@@ -215,17 +521,16 @@ def ensure_global_modlist(profiles_dir: Path, mods_dir: Path) -> bool:
 def rename_mod_globally(
     profiles_dir: Path, old_name: str, new_name: str,
 ) -> None:
-    """Rename a mod in global modlist.txt and active_mods.json in ALL profiles.
+    """Rename a mod in every modlist.txt and active_mods.json of ALL profiles.
 
     Args:
         profiles_dir: Path to the .profiles directory.
         old_name: Current mod name.
         new_name: New mod name.
     """
-    # 1. Update global modlist.txt
-    order = read_global_modlist(profiles_dir)
-    updated = [new_name if n == old_name else n for n in order]
-    write_global_modlist(profiles_dir, updated)
+    # 1. Jede Reihenfolge
+    _each_modlist(profiles_dir, lambda liste: [
+        new_name if n == old_name else n for n in liste])
 
     # 2. Update active_mods.json in every profile
     if not profiles_dir.is_dir():
@@ -247,17 +552,15 @@ def rename_mod_globally(
 
 
 def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
-    """Remove a mod from global modlist.txt and active_mods.json in ALL profiles.
+    """Remove a mod from every modlist.txt and active_mods.json of ALL profiles.
 
     Args:
         profiles_dir: Path to the .profiles directory.
         mod_name: Name of the mod to remove.
     """
-    # 1. Update global modlist.txt
-    order = read_global_modlist(profiles_dir)
-    filtered = [n for n in order if n != mod_name]
-    if len(filtered) != len(order):
-        write_global_modlist(profiles_dir, filtered)
+    # 1. Jede Reihenfolge
+    _each_modlist(profiles_dir, lambda liste: [
+        n for n in liste if n != mod_name])
 
     # 2. Update active_mods.json in every profile
     if not profiles_dir.is_dir():
@@ -278,7 +581,6 @@ def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
 
 def merge_hidden_order(
     visible: list[str], previous: list[str], hidden: set[str],
-    anchor_next: set[str] = frozenset(),
 ) -> list[str]:
     """Reihe ausgeblendete Eintraege wieder an ihrem alten Platz ein.
 
@@ -292,16 +594,10 @@ def merge_hidden_order(
     ausgeblendeter Eintrag vorher stand, und er landet wieder dort. Stand er
     ganz oben, bleibt er ganz oben.
 
-    Eintraege in *anchor_next* haengen stattdessen am naechsten sichtbaren
-    Nachbarn. Das brauchen ausgeblendete Trenner (geteilte Mods aus Default):
-    hinter dem Vorgaenger eingereiht, wuerde eine dorthin gezogene Mod unter
-    den unsichtbaren Trenner rutschen.
-
     Args:
         visible: Neue Reihenfolge der sichtbaren Namen.
         previous: Vollstaendige Reihenfolge vor dem Umsortieren.
         hidden: Namen, die nicht in der Liste stehen.
-        anchor_next: Teil von *hidden*, der vor seinem Nachfolger bleibt.
 
     Returns:
         Vollstaendige Reihenfolge, sichtbare wie ausgeblendete.
@@ -310,44 +606,27 @@ def merge_hidden_order(
         return list(visible)
 
     # Zu jedem sichtbaren Namen die ausgeblendeten, die ihm vorher folgten
-    # bzw. (anchor_next) ihm vorausgingen.
     anhang: dict[str | None, list[str]] = {}
-    davor: dict[str, list[str]] = {}
-    wartend: list[str] = []
     vorgaenger: str | None = None
     for name in previous:
         if name in hidden:
-            if name in anchor_next:
-                wartend.append(name)
-            elif wartend:
-                # Hinter einem wartenden Eintrag bleibt die Reihenfolge
-                wartend.append(name)
-            else:
-                anhang.setdefault(vorgaenger, []).append(name)
+            anhang.setdefault(vorgaenger, []).append(name)
         else:
-            if wartend:
-                davor.setdefault(name, []).extend(wartend)
-                wartend = []
             vorgaenger = name
 
     ergebnis: list[str] = list(anhang.pop(None, []))
     for name in visible:
-        ergebnis.extend(davor.pop(name, []))
         ergebnis.append(name)
         ergebnis.extend(anhang.pop(name, []))
     # Nachbarn, die es nicht mehr gibt: der Rest kommt ans Ende, damit
     # kein Eintrag verlorengeht.
-    for uebrig in davor.values():
-        ergebnis.extend(uebrig)
     for uebrig in anhang.values():
         ergebnis.extend(uebrig)
-    ergebnis.extend(wartend)
     return ergebnis
 
 
 def keep_hidden_in_group(order: list[str], sep_index: int, own_end: int,
-                         hidden: set[str], together=None,
-                         pulled: list[str] | None = None) -> list[str]:
+                         hidden: set[str], together=None) -> list[str]:
     """Ein Trenner wurde mitten in eine Gruppe gesetzt -- Unsichtbares dahinter
     bleibt in seiner alten Gruppe.
 
@@ -355,7 +634,7 @@ def keep_hidden_in_group(order: list[str], sep_index: int, own_end: int,
     naechsten Trenner geriete alles Unsichtbare unter ihn. Es wird vor den
     Trenner geholt -- aber nur, wenn das im Spiel nichts aendert: es springt
     ueber Mods hinweg und wechselt mit ihnen die Ladereihenfolge. Das darf
-    nur, wer mit keiner von ihnen in einem Profil zusammen an ist
+    nur, wer mit keiner von ihnen im aktuellen Profil zusammen an ist
     (*together*(a, b) -> bool; ohne Angabe nie).
     """
     if together is None:
@@ -376,15 +655,13 @@ def keep_hidden_in_group(order: list[str], sep_index: int, own_end: int,
             hindernisse.append(name)
     if not vor:
         return list(order)
-    if pulled is not None:
-        pulled.extend(vor)
     return order[:sep_index] + vor + block + rest + order[ende:]
 
 
 def apply_visible_move(previous: list[str], visible_before: list[str],
                        visible_after: list[str],
                        moved: list[str] | None = None,
-                       together=None, together_net=None) -> list[str]:
+                       together=None) -> list[str]:
     """Nur das Gezogene bewegen -- alles Unsichtbare bleibt, wo es ist.
 
     Bei getrennten Profilen stehen die Mods der anderen Profile mitten in der
@@ -404,7 +681,6 @@ def apply_visible_move(previous: list[str], visible_before: list[str],
             bei zwei vertauschten Nachbarn ist das nicht eindeutig.
         together: siehe ``keep_hidden_in_group`` -- fuer einen Trenner, der
             mitten in eine Gruppe gezogen wird.
-        together_net: dasselbe fuers Sicherheitsnetz (ohne Angabe: *together*).
 
     Returns:
         Vollstaendige neue Reihenfolge.
@@ -443,7 +719,6 @@ def apply_visible_move(previous: list[str], visible_before: list[str],
 
     ergebnis = [n for n in previous if n not in in_einheit]
     sichtbar = set(visible_after)
-    vorgeholt: list[str] = []
     davor: str | None = None  # sichtbarer Vorgaenger in der neuen Anzeige
     for name in visible_after:
         if name in einheit:
@@ -462,62 +737,10 @@ def apply_visible_move(previous: list[str], visible_before: list[str],
             if name.endswith("_separator"):
                 versteckt = set(previous) - sichtbar
                 ergebnis = keep_hidden_in_group(
-                    ergebnis, pos, pos + len(einheit[name]), versteckt, together,
-                    vorgeholt)
+                    ergebnis, pos, pos + len(einheit[name]), versteckt, together)
         davor = name
     # Was nirgends hinpasste (sollte nicht vorkommen), geht nicht verloren
     for name in previous:
         if name not in ergebnis:
             ergebnis.append(name)
-    gezogen_sichtbar = {n for teile in einheit.values() for n in teile if n in sichtbar}
-    bewegt = in_einheit | set(vorgeholt)
-    netz = together_net if together_net is not None else together
-    return _keep_load_order(ergebnis, previous, sichtbar, gezogen_sichtbar, netz,
-                            bewegt)
-
-
-def _keep_load_order(ergebnis: list[str], previous: list[str], sichtbar: set[str],
-                     gezogen: set[str], together,
-                     bewegt: set[str] | None = None) -> list[str]:
-    """Sicherheitsnetz: die Ladereihenfolge anderer Profile bleibt, wie sie war.
-
-    Eine unsichtbare Mod darf mit einem Trenner wandern oder vor ihn geholt
-    werden -- aber nie so, dass sie mit einer Mod, mit der sie in einem
-    Profil zusammen an ist, die Reihenfolge tauscht. Nur was der Nutzer
-    selbst gezogen hat, darf das. Wer doch getauscht hat, kommt an seinen
-    alten Platz zurueck (hinter seinen alten Vorgaenger unter dem, was
-    stehen geblieben ist).
-    """
-    if together is None:
-        return ergebnis
-    alt = {n: i for i, n in enumerate(previous)}
-
-    def ist_mod(n: str) -> bool:
-        return not n.endswith("_separator")
-
-    versteckt = [n for n in previous if n not in sichtbar and ist_mod(n)]
-    pruefbar = [n for n in previous if ist_mod(n) and n not in gezogen]
-    partner = {h: [x for x in pruefbar if x != h and together(h, x)]
-               for h in versteckt}
-    # Fest: was sicher in alter Reihenfolge steht -- alles, was nicht bewegt
-    # wurde (auch Unsichtbares und Trenner), und was hier schon
-    # zurueckgesetzt wurde. Zurueckgesetzt wird nur Bewegtes.
-    if bewegt is None:
-        bewegt = set(gezogen) | {n for n in previous if n not in sichtbar}
-    fest = {n for n in previous if n not in bewegt}
-    for _ in range(len(versteckt) + 1):
-        pos = {n: i for i, n in enumerate(ergebnis)}
-        falsch = next((h for h in versteckt if h not in fest and any(
-            (alt[h] < alt[x]) != (pos[h] < pos[x]) for x in partner[h])), None)
-        if falsch is None:
-            break
-        ergebnis.remove(falsch)
-        anker = None
-        for n in reversed(previous[:alt[falsch]]):
-            if n in fest:
-                anker = n
-                break
-        stelle = ergebnis.index(anker) + 1 if anker is not None else 0
-        ergebnis.insert(stelle, falsch)
-        fest.add(falsch)
     return ergebnis

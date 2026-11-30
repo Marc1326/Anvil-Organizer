@@ -218,7 +218,6 @@ class _ColumnsMixin:
         self._tree.setColumnWidth(COL_CHECK, _check_col_width())
         self._fw_tree.setColumnWidth(0, _check_col_width(with_grip=False))
         self._ps_tree.setColumnWidth(0, _check_col_width(with_grip=False))
-        self._sh_tree.setColumnWidth(0, _check_col_width(with_grip=False))
         # ALLE Spalten verriegelt (nicht ziehbar), Name- bzw.
         # Beschreibungs-Spalte dehnt sich als Füller bis zur Panelkante
         # (Vorlage: Name = 1fr).
@@ -234,14 +233,9 @@ class _ColumnsMixin:
         for col in range(ps_hdr.count()):
             ps_hdr.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
         ps_hdr.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        sh_hdr = self._sh_tree.header()
-        for col in range(sh_hdr.count()):
-            sh_hdr.setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
-        sh_hdr.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self._widen_visible_columns()
 
     def flush_column_widths(self) -> None:
         """Flush any pending debounced column-width write."""
         self._ph_frameworks.flush()
         self._ph_presets.flush()
-        self._ph_shared.flush()

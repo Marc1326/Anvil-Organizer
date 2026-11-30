@@ -313,9 +313,6 @@ class _Fenster:
     def _sync_shared_mods(self):
         return False
 
-    def _shared_view_stale(self):
-        return False
-
     def _separation_on(self):
         return False
 

@@ -35,7 +35,7 @@ from anvil.core.deploy_rules import (
     strip_root,
     target_rel,
 )
-from anvil.core.mod_list_io import read_active_mods, read_global_modlist
+from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
 
 __all__ = ["OverlayStage", "StageResult", "is_metadata_rel", "target_rel"]
 
@@ -204,7 +204,7 @@ class OverlayStage:
         Frameworks kommen immer mit, auch wenn sie im Profil nicht angehakt
         sind -- sie liegen in der Spielwurzel und das Spiel startet sonst nicht.
         """
-        order = read_global_modlist(self._profiles_dir)
+        order = read_profile_modlist(self._profile_path, self._profiles_dir)
         active = read_active_mods(self._profile_path)
         names: list[str] = []
         for name in order:
@@ -264,7 +264,7 @@ class OverlayStage:
             return {}
         zuordnung: dict[str, str] = {}
         aktueller = ""
-        for name in read_global_modlist(self._profiles_dir):
+        for name in read_profile_modlist(self._profile_path, self._profiles_dir):
             if name.endswith("_separator"):
                 aktueller = name
             else:

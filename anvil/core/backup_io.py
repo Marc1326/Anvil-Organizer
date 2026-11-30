@@ -1,5 +1,5 @@
 """Sicherungen einer Instanz als ZIP: Ladereihenfolge, Framework-Zustand,
-pro Profil aktive Mods, Plugin-Liste, Gruppen und Spiel-Einstellungen,
+pro Profil Reihenfolge, aktive Mods, Plugin-Liste, Gruppen und Spiel-Einstellungen,
 dazu Kategorien, eigene Eigenschaften und pro Mod meta.ini und
 FOMOD-Auswahl."""
 
@@ -15,16 +15,19 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from anvil.core.mod_list_io import (
-    read_active_mods, read_global_modlist, write_active_mods,
-    write_global_modlist,
+    MODLIST_FILE, profile_modlists_active, read_active_mods,
+    read_global_modlist, read_profile_modlist, write_active_mods,
+    write_global_modlist, write_profile_modlist,
 )
 from anvil.core.profile_name import safe_profile_directory
 from anvil.core.profile_settings import SETTINGS_DIR
 
-# Aeltere Sicherungen enthielten nur die Profil-modlist.txt, die seit der
-# gemeinsamen Liste in .profiles/ niemand mehr liest -- sie wird beim
-# Wiederherstellen uebergangen.
+# Gemeinsame Liste (= Reihenfolge von Default, fuer aeltere Versionen). Seit
+# Format 3 hat jedes Profil seine eigene modlist.txt. Sicherungen bis v1.9.0
+# enthielten eine alte Profil-modlist.txt aus der Zeit vor der gemeinsamen
+# Liste -- die wird beim Wiederherstellen uebergangen (Format < 3).
 _ORDER = "profiles/modlist.txt"
+_FORMAT = 3
 _ACTIVE = "active_mods.json"
 _MARKER = "anvil-backup.json"
 _FRAMEWORKS = "framework_state.json"
@@ -93,12 +96,16 @@ def create_backup_zip(zip_path: Path, instance_path: Path,
                       profiles_dir: Path, mods_dir: Path) -> int:
     """Schreibt die Sicherung und gibt die Zahl der Mods zurueck."""
     mod_count = 0
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+    # Dateizeiten vor 1980 kann ZIP nicht -- sonst bricht die Sicherung ab
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED,
+                         strict_timestamps=False) as zf:
         # Markiert das neue Format, auch wenn es noch keine Reihenfolge gibt
-        zf.writestr(_MARKER, json.dumps({"version": 2}))
-        order = profiles_dir / "modlist.txt"
+        zf.writestr(_MARKER, json.dumps({"version": _FORMAT}))
+        order = profiles_dir / MODLIST_FILE
         if order.is_file():
             zf.write(order, _ORDER)
+        # Vor der Umstellung sind die Profil-Listen alt und werden nicht gelesen
+        eigene_listen = profile_modlists_active(profiles_dir)
         frameworks = profiles_dir / _FRAMEWORKS
         if frameworks.is_file():
             zf.write(frameworks, f"profiles/{_FRAMEWORKS}")
@@ -106,6 +113,8 @@ def create_backup_zip(zip_path: Path, instance_path: Path,
             for datei in (_ACTIVE, *_PROFILE_FILES):
                 if (profile / datei).is_file():
                     zf.write(profile / datei, f"profiles/{name}/{datei}")
+            if eigene_listen and (profile / MODLIST_FILE).is_file():
+                zf.write(profile / MODLIST_FILE, f"profiles/{name}/{MODLIST_FILE}")
             store = profile / SETTINGS_DIR
             if store.is_dir():
                 for ini in sorted(store.iterdir()):
@@ -158,6 +167,8 @@ def restore_backup_zip(zip_path: Path, instance_path: Path,
     Die Spiel-Einstellungen werden nur in den Profilen ueberschrieben,
     nie geloescht -- die echten Dateien im Spiel schreibt der Aufrufer.
     Die Plugin-Liste wird wie die Reihenfolge zusammengefuehrt.
+    Jedes Profil bekommt seine gesicherte Reihenfolge; eine Sicherung aus der
+    Zeit mit einer Reihenfolge fuer alle gibt diese jedem Profil.
     ``mit_reihenfolge`` ist False, wenn die Sicherung aus einer aelteren
     Version stammt und keine Ladereihenfolge enthaelt.
     """
@@ -191,7 +202,18 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
     with zipfile.ZipFile(zip_path, "r") as zf:
         namen = zf.namelist()
         neues_format = _MARKER in namen or _ORDER in namen
+        format_nr = 0
+        if _MARKER in namen:
+            kennung = json.loads(zf.read(_MARKER).decode("utf-8"))
+            if isinstance(kennung, dict) and isinstance(kennung.get("version"), int):
+                format_nr = kennung["version"]
         order_bytes = zf.read(_ORDER) if _ORDER in namen else None
+        listen_bytes: dict[str, bytes] = {}
+        # Profile, die die Sicherung kennt (ein spaeter angelegtes behaelt
+        # seine Reihenfolge)
+        gesicherte_profile = {
+            n.split("/")[1] for n in namen
+            if n.startswith("profiles/") and n.count("/") >= 2}
         fw_name = f"profiles/{_FRAMEWORKS}"
         fw_bytes = zf.read(fw_name) if fw_name in namen else None
         aktiv_neu: dict[str, set[str]] = {}
@@ -210,6 +232,8 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
                 if teile[2] == _ACTIVE:
                     daten = _json_pruefen(_ACTIVE, zf.read(name))
                     aktiv_neu[teile[1]] = {str(m) for m in daten}
+                elif teile[2] == MODLIST_FILE and format_nr >= _FORMAT:
+                    listen_bytes[teile[1]] = zf.read(name)
                 elif teile[2] in _PROFILE_FILES:
                     dateien[profile[teile[1]] / teile[2]] = zf.read(name)
             elif teile[0] == "mods" and teile[2] in _MOD_FILES:
@@ -256,11 +280,12 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
         fw_zustand = _merge_frameworks(_json_pruefen(_FRAMEWORKS, fw_bytes),
                                        fw_datei, frameworks)
 
-    gesichert = None
-    if order_bytes is not None:
+    def liste_aus(daten: bytes) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / "modlist.txt").write_bytes(order_bytes)
-            gesichert = read_global_modlist(Path(tmp))
+            (Path(tmp) / MODLIST_FILE).write_bytes(daten)
+            return read_global_modlist(Path(tmp))
+
+    gemeinsam = liste_aus(order_bytes) if order_bytes is not None else None
 
     # Den neuen Stand komplett ausrechnen, bevor etwas geschrieben wird --
     # auch das Lesen des jetzigen Stands kann scheitern.
@@ -269,22 +294,39 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
     def vorhanden(mod: str) -> bool:
         return (mods_dir / mod).is_dir()
 
-    jetzt = read_global_modlist(profiles_dir)
-    reihenfolge = None
-    if gesichert is not None:
+    def zusammen(gesichert: list[str] | None, jetzt: list[str]):
+        if gesichert is None:
+            # Ohne gesicherte Reihenfolge ist jeder jetzige Mod "neu"
+            return None, set(jetzt)
         gesichert = [m for m in gesichert if vorhanden(m)]
-        reihenfolge = _merge_order(gesichert, jetzt)
-        neu_dazu = set(jetzt) - set(gesichert)
-    else:
-        # Ohne gesicherte Reihenfolge ist jeder jetzige Mod "neu"
-        neu_dazu = set(jetzt)
+        return _merge_order(gesichert, jetzt), set(jetzt) - set(gesichert)
+
+    # Jedes Profil bekommt seine eigene gesicherte Reihenfolge, aeltere
+    # Sicherungen (eine Liste fuer alle) die gemeinsame
+    reihenfolgen: dict[Path, list[str]] = {}
+    neu_dazu: dict[str, set[str]] = {}
+    for name, pfad in profile.items():
+        if name in listen_bytes:
+            gesichert = liste_aus(listen_bytes[name])
+        elif format_nr >= _FORMAT and name not in gesicherte_profile:
+            gesichert = None
+        else:
+            gesichert = gemeinsam
+        reihe, neu = zusammen(gesichert, read_profile_modlist(pfad, profiles_dir))
+        neu_dazu[name] = neu
+        if reihe is not None:
+            reihenfolgen[pfad] = reihe
+    # Ohne Profil Default haelt niemand die gemeinsame Liste aktuell
+    reihenfolge = None
+    if "Default" not in profile:
+        reihenfolge, _neu = zusammen(gemeinsam, read_global_modlist(profiles_dir))
     aktiv = {}
     for name, gesichert_aktiv in aktiv_neu.items():
         bisher = read_active_mods(profile[name])
         aktiv[profile[name]] = ({m for m in gesichert_aktiv if vorhanden(m)}
-                                | (bisher & neu_dazu))
+                                | (bisher & neu_dazu[name]))
     return {"neues_format": neues_format, "getrennt": getrennt,
-            "reihenfolge": reihenfolge,
+            "reihenfolge": reihenfolge, "reihenfolgen": reihenfolgen,
             "aktiv": aktiv, "dateien": dateien, "einstellungen": einstellungen,
             "frameworks": fw_zustand}
 
@@ -390,7 +432,15 @@ def _write_backup(plan: dict, profiles_dir: Path, instance_path: Path,
     if plan["reihenfolge"] is not None:
         write_global_modlist(profiles_dir, plan["reihenfolge"])
         if read_global_modlist(profiles_dir) != plan["reihenfolge"]:
-            raise OSError(f"{profiles_dir / 'modlist.txt'} nicht geschrieben")
+            raise OSError(f"{profiles_dir / MODLIST_FILE} nicht geschrieben")
+    for profile, reihe in plan["reihenfolgen"].items():
+        write_profile_modlist(profile, reihe, profiles_dir, propagate=False)
+        if read_profile_modlist(profile, profiles_dir) != reihe:
+            raise OSError(f"{profile / MODLIST_FILE} nicht geschrieben")
+        # Default schreibt die gemeinsame Liste mit (fuer aeltere Versionen)
+        if (profile.name == "Default"
+                and read_global_modlist(profiles_dir) != reihe):
+            raise OSError(f"{profiles_dir / MODLIST_FILE} nicht geschrieben")
     for profile, aktiv in plan["aktiv"].items():
         write_active_mods(profile, aktiv)
         if read_active_mods(profile) != aktiv:

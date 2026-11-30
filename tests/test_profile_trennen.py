@@ -270,7 +270,8 @@ _AUFBAU = """
 from pathlib import Path
 from anvil.core import mod_owners as mo, shared_mods as sm
 from anvil.core.mod_list_io import (
-    write_global_modlist, read_active_mods, write_active_mods, read_global_modlist)
+    write_global_modlist, read_active_mods, write_active_mods, read_global_modlist,
+    read_profile_modlist, write_profile_modlist)
 
 inst = Path.home() / "inst"
 profiles = inst / ".profiles"
@@ -298,8 +299,9 @@ def zeilen():
     return [r.folder_name for r in model._rows]
 
 def bereich():
-    baum = fenster._mod_list_view._sh_tree
-    return [baum.topLevelItem(i).text(1) for i in range(baum.topLevelItemCount())]
+    # Aus Default Geteiltes steht ausgegraut in der Liste
+    return [r.folder_name for r in model._rows
+            if r.is_shared and not r.is_separator]
 
 ergebnis["vorher"] = zeilen()
 getrennt[0] = True
@@ -318,12 +320,15 @@ fenster._on_profile_changed("Default")
 ergebnis["default"] = zeilen()
 """)
     assert len(ergebnis["vorher"]) == 10
-    assert ergebnis["vanilla"] == ["Vanilla_separator", "V1", "V2",
+    # Gemeinsam ist jetzt aus Default geteilt -- und bleibt an seinem Platz
+    assert ergebnis["vanilla"] == ["Allgemein_separator", "Gemeinsam",
+                                   "Vanilla_separator", "V1", "V2",
                                    "Vanilla2_separator", "V3"]
     assert ergebnis["vanilla_bereich"] == ["Gemeinsam"]
     # Im Spiel aendert sich nichts
     assert ergebnis["vanilla_aktiv"] == ["Gemeinsam", "V1", "V2", "V3"]
-    assert ergebnis["solo"] == ["Solo_separator", "S1"]
+    assert ergebnis["solo"] == ["Allgemein_separator", "Gemeinsam",
+                                "Solo_separator", "S1"]
     assert ergebnis["default"] == ["Allgemein_separator", "Gemeinsam", "Nirgends"]
 
 
@@ -339,10 +344,10 @@ ergebnis["aktiv"] = sorted(read_active_mods(profiles / "Vanilla"))
 def test_umsortieren_rutscht_nicht_in_fremden_trenner(hauptfenster_prozess):
     """V3 ans Ende von Vanilla ziehen: davor liegt der unsichtbare Solo-Block."""
     ergebnis = hauptfenster_prozess(_AUFBAU + """
-assert zeilen()[3] == "Vanilla2_separator"
-assert model._move_single_row(4, 3)
+assert zeilen()[5] == "Vanilla2_separator"
+assert model._move_single_row(6, 5)
 fenster._on_mods_reordered()
-neu = read_global_modlist(profiles)
+neu = read_profile_modlist(profiles / "Vanilla")
 ergebnis["trenner"] = sm.separator_of("V3", neu)
 ergebnis["solo_kinder"] = sm.separator_children("Solo_separator", neu)
 """)
@@ -451,7 +456,7 @@ with zipfile.ZipFile(z, "w") as zf:
     zf.writestr("Neu/data/neu.txt", "x")
 ziel = zeilen().index("Vanilla2_separator")
 fenster._install_archives([z], insert_at=ziel)
-neu = read_global_modlist(profiles)
+neu = read_profile_modlist(profiles / "Vanilla")
 dazu = [n for n in neu if n not in order]
 ergebnis["dazu"] = dazu
 ergebnis["trenner"] = [sm.separator_of(n, neu) for n in dazu]
@@ -612,7 +617,8 @@ for e in fenster._current_mod_entries:
 fenster._write_current_modlist()
 ergebnis["aktiv"] = sorted(read_active_mods(profiles / "Vanilla"))
 """)
-    assert ergebnis["vanilla"] == ["Vanilla_separator", "V1", "V2",
+    assert ergebnis["vanilla"] == ["Allgemein_separator", "Gemeinsam",
+                                   "Vanilla_separator", "V1", "V2",
                                    "Vanilla2_separator", "V3"]
     assert ergebnis["bereich"] == ["Gemeinsam"]
     assert ergebnis["aktiv"] == ["Gemeinsam", "V2", "V3"]
@@ -960,7 +966,8 @@ def test_dialog_sperrt_nicht_bei_ausnahme(qt_widgets, tmp_path, monkeypatch):
         _get_profile_list=lambda: ["Default", "Solo"],
         _shared_exclude=lambda: set())
     for name in ("_shared_available", "_shared_profile", "_in_default_profile",
-                 "_share_targets", "_can_share", "_share_entries", "_shared_order"):
+                 "_share_targets", "_can_share", "_share_entries", "_shared_order",
+                 "_default_order"):
         setattr(f, name, getattr(MainWindow, name).__get__(f))
     MainWindow._ctx_share_to_profiles(f, [1])
     assert gesehen["gesperrt"] == set()
@@ -1077,9 +1084,10 @@ def test_trenner_anlegen_im_echten_fenster(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_AUFBAU + """
 from PySide6.QtCore import QItemSelectionModel
 import anvil._mainwindow.separators as sp
-write_global_modlist(profiles, ["Allgemein_separator", "Gemeinsam", "Nirgends", "V1",
-                                "Vanilla_separator", "V2", "Solo_separator", "S1",
-                                "Vanilla2_separator", "V3"])
+write_profile_modlist(profiles / "Default", [
+    "Allgemein_separator", "Gemeinsam", "Nirgends", "V1",
+    "Vanilla_separator", "V2", "Solo_separator", "S1",
+    "Vanilla2_separator", "V3"])
 fenster._on_profile_changed("Default")
 fenster._reload_mod_list()
 view = fenster._mod_list_view
@@ -1089,7 +1097,7 @@ view._tree.selectionModel().select(
     | QItemSelectionModel.SelectionFlag.Rows)
 sp.get_text_input = lambda *a, **k: ("Neu", True)
 fenster._ctx_create_separator()
-neu = read_global_modlist(profiles)
+neu = read_profile_modlist(profiles / "Default")
 ergebnis["v1"] = sm.separator_of("V1", neu)
 ergebnis["nirgends"] = sm.separator_of("Nirgends", neu)
 """)
@@ -1098,55 +1106,6 @@ ergebnis["nirgends"] = sm.separator_of("Nirgends", neu)
 
 
 # ── Nach der vierten Pruefrunde ──────────────────────────────────────
-
-def test_ziehen_aendert_keine_fremde_ladereihenfolge():
-    """Zufallsprobe: in jedem Profil bleibt die Reihenfolge der aktiven Mods
-    gleich -- ausser bei dem, was gezogen wurde."""
-    import random
-    from anvil.core.mod_list_io import apply_visible_move as m
-    for seed in range(600):
-        rnd = random.Random(seed)
-        order = []
-        for k in range(rnd.randint(1, 5)):
-            order.append(f"S{k}_separator")
-            order += [f"m{k}_{j}" for j in range(rnd.randint(0, 4))]
-        mods = [n for n in order if not n.endswith("_separator")]
-        hidden = {n for n in mods if rnd.random() < 0.5}
-        profile = [{n for n in mods if rnd.random() < 0.4} for _ in range(3)]
-
-        def zusammen(a, b):
-            return any(a in p and b in p for p in profile)
-
-        sichtbar = [n for n in order if n not in hidden]
-        if len(sichtbar) < 2:
-            continue
-        x = rnd.choice(sichtbar)
-        block = [x]
-        if x.endswith("_separator"):
-            for n in sichtbar[sichtbar.index(x) + 1:]:
-                if n.endswith("_separator"):
-                    break
-                block.append(n)
-        rest = [n for n in sichtbar if n not in block]
-        pos = rnd.randint(0, len(rest))
-        danach = rest[:pos] + block + rest[pos:]
-        neu = m(order, sichtbar, danach, [x], together=zusammen)
-        assert sorted(neu) == sorted(order)
-        assert [n for n in neu if n not in hidden] == danach
-        for p in profile:
-            assert ([n for n in order if n in p and n not in block]
-                    == [n for n in neu if n in p and n not in block]), seed
-
-
-def test_trenner_nach_oben_dreht_nichts():
-    """Trenner B ueber V1 gezogen; D3 und G1 sind zusammen an."""
-    from anvil.core.mod_list_io import apply_visible_move as m
-    vorher = ["A_separator", "V1", "D3", "B_separator", "G1"]
-    sichtbar = ["A_separator", "V1", "B_separator"]
-    neu = m(vorher, sichtbar, ["A_separator", "B_separator", "V1"], ["B_separator"],
-            together=lambda a, b: {a, b} == {"D3", "G1"})
-    assert neu.index("D3") < neu.index("G1")
-
 
 def _geteilter_trenner_mit_fremder_mod(tmp_path):
     d = tmp_path / ".profiles"
@@ -1176,24 +1135,22 @@ def test_sortieren_teilt_keine_profilmods_ueber_trenner(tmp_path):
 
 
 def test_zusammen_an_im_echten_fenster(hauptfenster_prozess):
+    """Zusammen an zaehlt nur im aktuellen Profil -- die anderen haben ihre
+    eigene Reihenfolge, ein Zug hier aendert an ihnen nichts."""
     ergebnis = hauptfenster_prozess(_AUFBAU + """
 z = fenster._together_fn()
 ergebnis["vanilla"] = z("V1", "V2")
 ergebnis["getrennt"] = z("V1", "S1")
-ergebnis["geteilt"] = z("Gemeinsam", "S1")
-ergebnis["mit_aktuellem"] = fenster._together_fn(mit_aktuellem=True)("V1", "V2")
+ergebnis["nur_in_solo"] = z("Gemeinsam", "S1")
 for e in fenster._current_mod_entries:
     if e.name == "V2":
         e.enabled = False
-ergebnis["speicher"] = fenster._together_fn(mit_aktuellem=True)("V1", "V2")
+ergebnis["speicher"] = fenster._together_fn()("V1", "V2")
 """)
-    # Das Netz zaehlt nur die anderen Profile -- im aktuellen ordnet der
-    # Nutzer selbst (ein ausgeblendetes Preset soll mit seinem Trenner wandern)
-    assert not ergebnis["vanilla"]
-    assert ergebnis["geteilt"]
+    assert ergebnis["vanilla"]
     assert not ergebnis["getrennt"]
-    # Das Vorholen zaehlt das aktuelle Profil mit, mit dem Stand im Speicher
-    assert ergebnis["mit_aktuellem"]
+    assert not ergebnis["nur_in_solo"]
+    # Mit dem Stand im Speicher
     assert not ergebnis["speicher"]
 
 
@@ -1234,11 +1191,12 @@ ergebnis["aufrufe"] = len(aufrufe)
 
 
 def test_trenner_ziehen_im_fenster_haelt_ladereihenfolge(hauptfenster_prozess):
-    """In Default den Trenner B nach oben ziehen: die Solo-Mods X und Y (in
-    Default nicht zu sehen) behalten in Solo ihre Reihenfolge."""
+    """In Default den Trenner B nach oben ziehen: Solo hat seine eigene
+    Reihenfolge und behaelt sie."""
     ergebnis = hauptfenster_prozess("""
 from pathlib import Path
-from anvil.core.mod_list_io import write_global_modlist, write_active_mods, read_global_modlist
+from anvil.core.mod_list_io import (
+    write_global_modlist, write_active_mods, read_profile_modlist)
 inst = Path.home() / "inst"
 profiles = inst / ".profiles"
 for p in ("Default", "Solo"):
@@ -1257,11 +1215,12 @@ zeilen = [r.folder_name for r in model._rows]
 ergebnis["default"] = zeilen
 assert model._move_separator_block(zeilen.index("B_separator"), 0)
 fenster._on_mods_reordered()
-neu = read_global_modlist(profiles)
-ergebnis["x_vor_y"] = neu.index("X") < neu.index("Y")
+ergebnis["default_neu"] = read_profile_modlist(profiles / "Default")
+ergebnis["solo"] = read_profile_modlist(profiles / "Solo")
 """)
     assert ergebnis["default"] == ["A_separator", "D1", "B_separator", "D2"]
-    assert ergebnis["x_vor_y"]
+    assert ergebnis["default_neu"][0] == "B_separator"
+    assert ergebnis["solo"] == ["A_separator", "D1", "X", "B_separator", "D2", "Y"]
 
 
 def test_sicherung_meldet_getrennte_zeit(tmp_path, profiles):
@@ -1281,31 +1240,6 @@ def test_sicherung_meldet_getrennte_zeit(tmp_path, profiles):
 
 
 # ── Nach der fuenften Pruefrunde ─────────────────────────────────────
-
-def test_zug_der_das_teilen_aendert_wird_erkannt(tmp_path):
-    from types import SimpleNamespace
-    from anvil.mainwindow import MainWindow
-    d = tmp_path / ".profiles"
-    for name in ("Default", "Vanilla", "Solo"):
-        (d / name).mkdir(parents=True)
-    sm.save_shared(d, sm.SharedMods(separators={"G_separator": ["Vanilla"]}))
-    f = SimpleNamespace(_current_profile_path=d / "Solo",
-                        _current_instance_path=tmp_path,
-                        _shared_exclude=lambda: set(),
-                        _owner_keep=lambda: {"FW"})
-    vorher = ["G_separator", "d1", "X_separator", "x1"]
-    gleich = ["X_separator", "x1", "G_separator", "d1"]
-    anders = ["G_separator", "X_separator", "x1", "d1"]
-    assert not MainWindow._sharing_would_change(f, vorher, gleich)
-    assert MainWindow._sharing_would_change(f, vorher, anders)
-    f._current_profile_path = d / "Default"
-    assert not MainWindow._sharing_would_change(f, vorher, anders)
-    # Ein Framework zaehlt nicht mit -- wie beim Abgleich
-    f._current_profile_path = d / "Solo"
-    assert not MainWindow._sharing_would_change(
-        f, ["G_separator", "d1", "FW", "X_separator"],
-        ["G_separator", "d1", "X_separator", "FW"])
-
 
 def test_zuordnung_ohne_known_ist_keine_getrennte_zeit(tmp_path, profiles):
     from anvil.core.backup_io import create_backup_zip, restore_backup_zip
@@ -1353,106 +1287,24 @@ ergebnis["aufrufe"] = len(aufrufe)
     assert ergebnis["aufrufe"] == 1, ergebnis
 
 
-def test_neuer_trenner_beachtet_geteiltes(hauptfenster_prozess):
+def test_zug_im_zielprofil_aendert_nur_dieses_profil(hauptfenster_prozess):
+    """Jedes Profil hat seine eigene Reihenfolge: ein Zug in Vanilla aendert
+    weder Default noch das, was aus Default geteilt ist."""
     ergebnis = hauptfenster_prozess(_AUFBAU + """
-fenster._on_profile_changed("Default")
-fenster._owner_hidden = set()
-fenster._shared_namen = {"G1"}
-order = ["Allgemein_separator", "Gemeinsam", "Neu_separator", "Nirgends", "G1"]
-ergebnis["neu"] = fenster._keep_group_after_new_separator(order, "Neu_separator")
-""")
-    assert ergebnis["neu"][:3] == ["Allgemein_separator", "Gemeinsam", "G1"]
-
-
-def test_unbeteiligte_behalten_ihren_trenner():
-    """Zufallsprobe wie im echten Leben: ein Trenner ist nur unsichtbar, wenn
-    alle seine Mods es sind. Wer nicht unter dem gezogenen Trenner stand,
-    behaelt seinen Trenner, und keine Ladereihenfolge dreht sich."""
-    import random
-    from anvil.core.mod_list_io import apply_visible_move as m
-
-    def trenner_von(order):
-        ergebnis, t = {}, ""
-        for n in order:
-            if n.endswith("_separator"):
-                t = n
-            else:
-                ergebnis[n] = t
-        return ergebnis
-
-    for seed in range(800):
-        rnd = random.Random(seed)
-        order, kinder = [], {}
-        for k in range(rnd.randint(1, 5)):
-            t = f"S{k}_separator"
-            order.append(t)
-            kinder[t] = [f"m{k}_{j}" for j in range(rnd.randint(0, 4))]
-            order += kinder[t]
-        mods = [n for n in order if not n.endswith("_separator")]
-        hidden = {n for n in mods if rnd.random() < 0.45}
-        hidden |= {t for t, ks in kinder.items()
-                   if all(k in hidden for k in ks) and rnd.random() < 0.5}
-        profile = [{n for n in mods if rnd.random() < 0.4} for _ in range(3)]
-        sichtbar = [n for n in order if n not in hidden]
-        if len(sichtbar) < 2:
-            continue
-        x = rnd.choice(sichtbar)
-        block = [x]
-        if x.endswith("_separator"):
-            for n in sichtbar[sichtbar.index(x) + 1:]:
-                if n.endswith("_separator"):
-                    break
-                block.append(n)
-        rest = [n for n in sichtbar if n not in block]
-        pos = rnd.randint(0, len(rest))
-        danach = rest[:pos] + block + rest[pos:]
-        neu = m(order, sichtbar, danach, [x],
-                together=lambda a, b: any(a in p and b in p for p in profile))
-        alt_t, neu_t = trenner_von(order), trenner_von(neu)
-        ende = danach.index(x) + len(block)
-        # Mitten in eine Gruppe gelegt: was dort mit dem Gezogenen zusammen
-        # an ist, bleibt bewusst stehen (Wiki 6d) -- dann nur die Reihenfolge
-        mitten = (x.endswith("_separator") and ende < len(danach)
-                  and not danach[ende].endswith("_separator"))
-        for h in hidden:
-            if not h.endswith("_separator") and alt_t[h] != x and not mitten:
-                assert alt_t[h] == neu_t[h], (seed, h)
-        for p in profile:
-            assert ([n for n in order if n in p and n not in block]
-                    == [n for n in neu if n in p and n not in block]), seed
-
-
-def test_zug_der_das_teilen_aendert_wird_zurueckgenommen(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_AUFBAU + """
-import anvil._mainwindow.modlist as ml
-toasts = []
-ml.Toast = lambda parent, text, *a, **k: toasts.append(text)
-fenster._sharing_would_change = lambda a, b: True
-vorher = read_global_modlist(profiles)
-# Das Modell meldet den Zug selbst -- _on_mods_reordered laeuft dabei
-assert model._move_single_row(zeilen().index("V3"), 1)
-ergebnis["gleich"] = read_global_modlist(profiles) == vorher
+vorher = {p: read_profile_modlist(profiles / p) for p in ("Default", "Solo")}
+aktiv = {p: read_active_mods(profiles / p) for p in ("Default", "Vanilla", "Solo")}
+assert model._move_single_row(zeilen().index("V3"), 0)
 ergebnis["zeilen"] = zeilen()
-ergebnis["toasts"] = len(toasts)
+ergebnis["vanilla"] = read_profile_modlist(profiles / "Vanilla")
+ergebnis["andere_gleich"] = all(
+    read_profile_modlist(profiles / p) == liste for p, liste in vorher.items())
+ergebnis["aktiv_gleich"] = all(
+    read_active_mods(profiles / p) == menge for p, menge in aktiv.items())
 """)
-    assert ergebnis["gleich"]
-    assert ergebnis["zeilen"] == ["Vanilla_separator", "V1", "V2",
-                                  "Vanilla2_separator", "V3"]
-    assert ergebnis["toasts"] == 1
-
-
-def test_neuer_trenner_der_das_teilen_aendert_wird_abgelehnt(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_AUFBAU + """
-import anvil._mainwindow.separators as sp
-sp.get_text_input = lambda *a, **k: ("Neu", True)
-fenster._sharing_would_change = lambda a, b: True
-vorher = read_global_modlist(profiles)
-fenster._ctx_create_separator()
-ergebnis["gleich"] = read_global_modlist(profiles) == vorher
-ergebnis["ordner"] = (inst / ".mods" / "Neu_separator").exists()
-""")
-    assert ergebnis["gleich"]
-    assert not ergebnis["ordner"]
+    assert ergebnis["zeilen"][0] == "V3"
+    assert ergebnis["vanilla"][0] == "V3"
+    assert ergebnis["andere_gleich"]
+    assert ergebnis["aktiv_gleich"]
 
 
 def test_vorholen_dreht_aktuelles_profil_nicht():
@@ -1463,24 +1315,8 @@ def test_vorholen_dreht_aktuelles_profil_nicht():
     sichtbar = ["S0_separator", "m1", "S2_separator", "x1"]
     neu = m(vorher, sichtbar, ["S0_separator", "S2_separator", "x1", "m1"],
             ["S2_separator"],
-            together=lambda a, b: {a, b} == {"m1", "m2"},
-            together_net=lambda a, b: False)
+            together=lambda a, b: {a, b} == {"m1", "m2"})
     assert neu.index("m1") < neu.index("m2")
-
-
-def test_eigene_mod_unter_geteiltem_trenner_darf_ziehen(tmp_path):
-    from types import SimpleNamespace
-    from anvil.mainwindow import MainWindow
-    d = tmp_path / ".profiles"
-    for name in ("Default", "Vanilla", "Solo"):
-        (d / name).mkdir(parents=True)
-    sm.save_shared(d, sm.SharedMods(separators={"G_separator": ["Vanilla"]}))
-    f = SimpleNamespace(_current_profile_path=d / "Solo", _current_instance_path=tmp_path,
-                        _shared_exclude=lambda: {"s1"}, _owner_keep=lambda: set())
-    # s1 gehoert Solo -- dass es aus G herauswandert, aendert am Teilen nichts
-    assert not MainWindow._sharing_would_change(
-        f, ["G_separator", "d1", "s1", "X_separator"],
-        ["G_separator", "d1", "X_separator", "s1"])
 
 
 def test_geteiltes_zaehlt_nicht_als_fremd(hauptfenster_prozess):
@@ -1500,24 +1336,25 @@ def test_ausgeblendetes_preset_wandert_mit_seinem_trenner():
     sichtbar = ["A_separator", "a1", "G_separator", "g1"]
     neu = m(vorher, sichtbar, ["G_separator", "g1", "A_separator", "a1"],
             ["G_separator"],
-            together=lambda a, b: {a, b} == {"P", "a1"},
-            together_net=lambda a, b: False)
+            together=lambda a, b: {a, b} == {"P", "a1"})
     assert neu == ["G_separator", "g1", "P", "A_separator", "a1"]
 
 
 _GETEILT_HINTER_V2 = _AUFBAU + """
-write_global_modlist(profiles, ["Allgemein_separator", "Nirgends", "Vanilla_separator",
-                                "V1", "V2", "Gemeinsam", "Solo_separator", "S1",
-                                "Vanilla2_separator", "V3"])
+write_profile_modlist(profiles / "Vanilla", [
+    "Allgemein_separator", "Nirgends", "Vanilla_separator",
+    "V1", "V2", "Gemeinsam", "Solo_separator", "S1",
+    "Vanilla2_separator", "V3"])
 fenster._reload_mod_list()
 """
 
 
 def test_trenner_ziehen_dreht_geteiltes_im_aktuellen_profil_nicht(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_GETEILT_HINTER_V2 + """
-assert zeilen() == ["Vanilla_separator", "V1", "V2", "Vanilla2_separator", "V3"]
-assert model._move_separator_block(3, 2)
-neu = read_global_modlist(profiles)
+assert zeilen() == ["Vanilla_separator", "V1", "V2", "Gemeinsam",
+                    "Vanilla2_separator", "V3"]
+assert model._move_separator_block(4, 2)
+neu = read_profile_modlist(profiles / "Vanilla")
 ergebnis["v2_vor_gemeinsam"] = neu.index("V2") < neu.index("Gemeinsam")
 """)
     assert ergebnis["v2_vor_gemeinsam"]
@@ -1530,3 +1367,384 @@ neu = fenster._keep_group_after_new_separator(order, "Neu_separator")
 ergebnis["v2_vor_gemeinsam"] = neu.index("V2") < neu.index("Gemeinsam")
 """)
     assert ergebnis["v2_vor_gemeinsam"]
+
+
+def test_geteilte_mod_zeigt_keinen_fremden_trenner(hauptfenster_prozess):
+    """Gemeinsam steht in Vanilla unter dem Trenner von Solo -- der bleibt
+    in Vanilla unsichtbar."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+write_profile_modlist(profiles / "Vanilla", [
+    "Allgemein_separator", "Nirgends", "Vanilla_separator", "V1", "V2",
+    "Solo_separator", "S1", "Gemeinsam", "Vanilla2_separator", "V3"])
+fenster._reload_mod_list()
+ergebnis["zeilen"] = zeilen()
+""")
+    assert "Gemeinsam" in ergebnis["zeilen"]
+    assert "Solo_separator" not in ergebnis["zeilen"]
+
+
+def test_verschieben_nimmt_den_platz_ins_zielprofil_mit():
+    from anvil.core.mod_list_io import place_like
+    ziel = ["Neu", "A_separator", "a1", "B_separator", "b1", "Solo_separator"]
+    quelle = ["A_separator", "a1", "Solo_separator", "s1", "s2", "B_separator", "b1"]
+    neu = place_like(ziel, quelle, ["Solo_separator", "s1", "s2"])
+    assert neu == ["Neu", "A_separator", "a1", "Solo_separator", "s1", "s2",
+                   "B_separator", "b1"]
+
+
+def test_nach_default_verschieben_steht_dort_unter_seinem_trenner(hauptfenster_prozess):
+    """In Vanilla steht V3 unter Vanilla, in Default (noch) unter Vanilla2 --
+    nach dem Verschieben steht V3 in Default wie in Vanilla."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+write_profile_modlist(profiles / "Vanilla", [
+    "Allgemein_separator", "Gemeinsam", "Nirgends", "Vanilla_separator", "V1",
+    "V3", "V2", "Solo_separator", "S1", "Vanilla2_separator"], propagate=False)
+fenster._reload_mod_list()
+zeile = zeilen().index("V3")
+fenster._ctx_move_to_profile([zeile], "Default")
+default = read_profile_modlist(profiles / "Default")
+ergebnis["vorgaenger"] = default[default.index("V3") - 1]
+""")
+    assert ergebnis["vorgaenger"] == "V1"
+
+
+def test_verschobener_trenner_zieht_keine_fremden_mods_unter_sich():
+    from anvil.core.mod_list_io import place_like
+    ziel = ["A_separator", "a1", "Nirgends", "N3"]
+    quelle = ["A_separator", "a1", "Nirgends", "Neu_separator", "n1"]
+    neu = place_like(ziel, quelle, ["Neu_separator", "n1"])
+    assert neu == ["A_separator", "a1", "Nirgends", "N3", "Neu_separator", "n1"]
+
+
+def test_trenner_nach_default_verschieben_nimmt_default_mods_das_teilen_nicht(hauptfenster_prozess):
+    """Vanilla2 kommt in Default hinter die Gruppe Allgemein -- Nirgends bleibt
+    unter dem geteilten Trenner und in Vanilla an."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+data = sm.load_shared(profiles)
+data.separators["Allgemein_separator"] = ["Vanilla"]
+sm.save_shared(profiles, data)
+fenster._reload_mod_list()
+ergebnis["vorher"] = "Nirgends" in read_active_mods(profiles / "Vanilla")
+write_profile_modlist(profiles / "Vanilla", [
+    "Allgemein_separator", "Gemeinsam", "Vanilla2_separator", "V3",
+    "Vanilla_separator", "V1", "V2", "Solo_separator", "S1", "Nirgends"], propagate=False)
+fenster._reload_mod_list()
+fenster._ctx_move_to_profile([zeilen().index("Vanilla2_separator")], "Default")
+default = read_profile_modlist(profiles / "Default")
+ergebnis["trenner"] = sm.separator_of("Nirgends", default)
+ergebnis["nachher"] = "Nirgends" in read_active_mods(profiles / "Vanilla")
+""")
+    assert ergebnis["vorher"]
+    assert ergebnis["trenner"] == "Allgemein_separator"
+    assert ergebnis["nachher"]
+
+
+def test_verschobener_trenner_behaelt_seine_mods_trotz_unsichtbarer_dazwischen():
+    from anvil.core.mod_list_io import place_like
+    liste = ["Allg_separator", "Gem", "VanSep_separator", "Nirgends", "V1", "V2",
+             "Solo_separator", "S1"]
+    neu = place_like(liste, liste, ["VanSep_separator", "V1", "V2"])
+    assert sm.separator_of("V1", neu) == "VanSep_separator"
+    assert sm.separator_of("V2", neu) == "VanSep_separator"
+    # Nirgends stand schon unter dem Trenner und bleibt dort
+    assert sm.separator_of("Nirgends", neu) == "VanSep_separator"
+    assert neu == liste
+
+
+# ── Nach Runde 4: Trenner samt Mods in ein anderes Profil ──────────────
+
+_AUFBAU_GEMISCHT = """
+from pathlib import Path
+from anvil.core import mod_owners as mo, shared_mods as sm
+from anvil.core.mod_list_io import (
+    write_global_modlist, read_active_mods, write_active_mods,
+    read_profile_modlist, write_profile_modlist)
+
+inst = Path.home() / "inst"
+profiles = inst / ".profiles"
+for p in ("Default", "Vanilla", "Solo"):
+    (profiles / p).mkdir(parents=True)
+# Vor dem Trennen: Nirgends (nur in Default an) steht in der Gruppe von Vanilla
+order = ["Allgemein_separator", "Gemeinsam",
+         "Vanilla_separator", "V1", "V2",
+         "Solo_separator", "S1"]
+for n in order:
+    (inst / ".mods" / n).mkdir(parents=True)
+write_global_modlist(profiles, order)
+write_active_mods(profiles / "Default", {"Gemeinsam"})
+write_active_mods(profiles / "Vanilla", {"Gemeinsam", "V1", "V2"})
+write_active_mods(profiles / "Solo", {"Gemeinsam", "S1"})
+(profiles / "profiles_order.json").write_text('["Default", "Vanilla", "Solo"]')
+
+getrennt = [False]
+fenster._separation_on = lambda: getrennt[0] and fenster._bg3_installer is None
+fenster._current_instance_path = inst
+fenster._current_profile_path = profiles / "Vanilla"
+fenster._reload_mod_list()
+model = fenster._mod_list_view.source_model()
+def zeilen():
+    return [r.folder_name for r in model._rows]
+getrennt[0] = True
+fenster._apply_separation_change(False)
+"""
+
+
+def test_verschobener_trenner_nimmt_seine_mods_im_fenster_mit(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU_GEMISCHT + """
+data = sm.load_shared(profiles)
+data.separators["Allgemein_separator"] = ["Solo"]
+sm.save_shared(profiles, data)
+fenster._reload_mod_list()
+ergebnis["owners"] = mo.load_owners(profiles)
+ergebnis["vanilla_order"] = read_profile_modlist(profiles / "Vanilla")
+ergebnis["zeilen"] = zeilen()
+fenster._ctx_move_to_profile([zeilen().index("V1")], "Default")
+ergebnis["default_1"] = read_profile_modlist(profiles / "Default")
+ergebnis["zeilen_1"] = zeilen()
+ergebnis["v2_solo_vorher"] = "V2" in read_active_mods(profiles / "Solo")
+fenster._ctx_move_to_profile([zeilen().index("Vanilla_separator")], "Default")
+ergebnis["owners2"] = mo.load_owners(profiles)
+ergebnis["default"] = read_profile_modlist(profiles / "Default")
+fenster._current_profile_path = profiles / "Default"
+fenster._reload_mod_list()
+ergebnis["solo_aktiv"] = sorted(read_active_mods(profiles / "Solo"))
+ergebnis["solo_order"] = read_profile_modlist(profiles / "Solo")
+""")
+    d = ergebnis["default"]
+    assert d.index("Vanilla_separator") < d.index("V2"), ergebnis
+    assert sm.separator_of("V2", d) == "Vanilla_separator"
+    assert "V2" not in ergebnis["solo_aktiv"]
+    # V1 ging vorher allein nach Default und bleibt dort unter seinem Trenner
+    assert sm.separator_of("V1", d) == "Vanilla_separator"
+    assert "V1" not in ergebnis["solo_aktiv"]
+
+
+# ── Nach Runde 4: Geteiltes nicht unter fremde Trenner ─────────────────
+
+_AUFBAU_FREMD = """
+from pathlib import Path
+from anvil.core import mod_owners as mo, shared_mods as sm
+from anvil.core.mod_list_io import (
+    write_global_modlist, read_active_mods, write_active_mods, read_global_modlist,
+    read_profile_modlist, write_profile_modlist)
+
+inst = Path.home() / "inst"
+profiles = inst / ".profiles"
+for p in ("Default", "Vanilla", "Solo"):
+    (profiles / p).mkdir(parents=True)
+order = ["Allgemein_separator", "Gemeinsam", "Nirgends",
+         "Vanilla_separator", "V1", "V2",
+         "Solo_separator", "S1",
+         "Vanilla2_separator", "V3"]
+for n in order:
+    (inst / ".mods" / n).mkdir(parents=True)
+write_global_modlist(profiles, order)
+write_active_mods(profiles / "Vanilla", {"Gemeinsam", "V1", "V2", "V3"})
+write_active_mods(profiles / "Solo", {"Gemeinsam", "S1"})
+(profiles / "profiles_order.json").write_text('["Default", "Vanilla", "Solo"]')
+
+getrennt = [False]
+fenster._separation_on = lambda: getrennt[0] and fenster._bg3_installer is None
+fenster._current_instance_path = inst
+fenster._current_profile_path = profiles / "Vanilla"
+fenster._reload_mod_list()
+model = fenster._mod_list_view.source_model()
+
+def zeilen():
+    return [r.folder_name for r in model._rows]
+
+getrennt[0] = True
+fenster._apply_separation_change(False)
+"""
+
+
+def test_geteilte_mod_unter_fremdem_schlusstrenner(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU_FREMD + """
+# In Solo einen neuen Trenner anlegen: kommt in Vanilla ganz unten an
+fenster._on_profile_changed("Solo")
+(inst / ".mods" / "SoloNeu_separator").mkdir()
+(inst / ".mods" / "s2").mkdir()
+write_profile_modlist(profiles / "Solo",
+    read_profile_modlist(profiles / "Solo") + ["SoloNeu_separator", "s2"])
+fenster._reload_mod_list()
+ergebnis["solo"] = zeilen()
+ergebnis["owners"] = mo.load_owners(profiles)
+# In Default „Nirgends“ einzeln an Vanilla teilen
+fenster._on_profile_changed("Default")
+data = sm.load_shared(profiles)
+data.set_targets("Nirgends", ["Vanilla"])
+sm.save_shared(profiles, data)
+fenster._sync_all_profiles()
+ergebnis["vanilla_datei"] = read_profile_modlist(profiles / "Vanilla")
+fenster._on_profile_changed("Vanilla")
+ergebnis["vanilla_zeilen"] = [(r.folder_name, r.is_separator, r.is_shared, r.enabled) for r in model._rows]
+ergebnis["owner_block"] = sorted(fenster._owner_block)
+ergebnis["owner_hidden"] = sorted(fenster._owner_hidden)
+""")
+    datei = ergebnis["vanilla_datei"]
+    assert datei.index("Nirgends") < datei.index("SoloNeu_separator")
+    assert "Nirgends" not in ergebnis["owner_block"]
+
+
+# ── Nach Runde 5 ───────────────────────────────────────────────────────
+
+def test_verschobener_trenner_springt_nicht_ueber_seine_mods():
+    from anvil.core.mod_list_io import place_like
+    q = ["Allg_separator", "Gem", "VSep_separator", "V1", "V2",
+         "Solo_separator", "S1"]
+    assert place_like(q, q, ["VSep_separator", "V2"]) == q
+    q = ["Allg_separator", "Gem", "DSep_separator", "X", "D1", "D2",
+         "Solo_separator", "S1"]
+    assert place_like(q, q, ["DSep_separator", "D1", "D2"]) == q
+
+
+def test_mitwandernde_mods_behalten_ihre_reihenfolge_um_bleibende():
+    from anvil.core.mod_list_io import place_like
+    q = ["VSep_separator", "V2", "V1", "V3", "B_separator", "b1"]
+    assert place_like(q, q, ["VSep_separator", "V2", "V3"]) == q
+
+
+_AUFBAU_ZIEHEN = """
+from pathlib import Path
+from anvil.core.mod_list_io import (
+    write_global_modlist, write_active_mods, read_profile_modlist)
+
+inst = Path.home() / "inst"
+profiles = inst / ".profiles"
+for p in ("Default", "Vanilla", "Solo"):
+    (profiles / p).mkdir(parents=True)
+order = ["Allgemein_separator", "Gemeinsam", "Nirgends",
+         "Vanilla_separator", "V1", "V2",
+         "Solo_separator", "S1",
+         "Vanilla2_separator", "V3"]
+for n in order:
+    (inst / ".mods" / n).mkdir(parents=True)
+write_global_modlist(profiles, order)
+write_active_mods(profiles / "Vanilla", {"Gemeinsam", "V1", "V2", "V3"})
+write_active_mods(profiles / "Solo", {"Gemeinsam", "S1"})
+(profiles / "profiles_order.json").write_text('["Default", "Vanilla", "Solo"]')
+
+getrennt = [False]
+fenster._separation_on = lambda: getrennt[0] and fenster._bg3_installer is None
+fenster._current_instance_path = inst
+fenster._current_profile_path = profiles / "Vanilla"
+fenster._reload_mod_list()
+model = fenster._mod_list_view.source_model()
+
+def zeilen():
+    return [r.folder_name for r in model._rows]
+
+getrennt[0] = True
+fenster._apply_separation_change(False)
+"""
+
+
+def test_leerer_trenner_verschwindet_nach_dem_ziehen(hauptfenster_prozess):
+    """Gemeinsam war die letzte Mod unter Allgemein -- nach dem Wegziehen ist
+    der Trenner in Vanilla nicht mehr zu sehen, ohne Neuladen."""
+    ergebnis = hauptfenster_prozess(_AUFBAU_ZIEHEN + """
+ergebnis["vorher"] = zeilen()
+z = zeilen()
+model._move_single_row(z.index("Gemeinsam"), len(z))
+fenster._on_mods_reordered()
+ergebnis["nach_zug"] = zeilen()
+fenster._refresh_shared_view()
+ergebnis["neu_aufgebaut"] = zeilen()
+""")
+    assert "Allgemein_separator" in ergebnis["vorher"]
+    assert ergebnis["nach_zug"] == ergebnis["neu_aufgebaut"]
+    assert "Allgemein_separator" not in ergebnis["nach_zug"]
+
+
+def test_verschobene_mod_kommt_im_ziel_unter_ihren_trenner(hauptfenster_prozess):
+    """Der Vorgaenger von Nirgends (Gemeinsam) steht in Solo woanders --
+    Nirgends kommt dort trotzdem unter Allgemein, wie in Default."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+# In Default: Gemeinsam nach Solo geben
+fenster._on_profile_changed("Default")
+ergebnis["default_zeilen"] = zeilen()
+fenster._ctx_move_to_profile([zeilen().index("Gemeinsam")], "Solo")
+ergebnis["solo_1"] = read_profile_modlist(profiles / "Solo")
+# In Solo: Gemeinsam ans Ende (unter Solo_separator) ziehen
+fenster._on_profile_changed("Solo")
+ergebnis["solo_zeilen"] = zeilen()
+q = zeilen().index("Gemeinsam")
+assert model._move_single_row(q, len(zeilen()))
+fenster._on_mods_reordered()
+ergebnis["solo_2"] = read_profile_modlist(profiles / "Solo")
+# Zurueck nach Default: Nirgends (unter Allgemein, direkt nach dem
+# jetzt unsichtbaren Gemeinsam) nach Solo geben
+fenster._on_profile_changed("Default")
+ergebnis["default_zeilen2"] = zeilen()
+ergebnis["default_order"] = read_profile_modlist(profiles / "Default")
+fenster._ctx_move_to_profile([zeilen().index("Nirgends")], "Solo")
+ergebnis["solo_3"] = read_profile_modlist(profiles / "Solo")
+ergebnis["trenner_solo"] = sm.separator_of("Nirgends", ergebnis["solo_3"])
+ergebnis["trenner_default"] = sm.separator_of("Nirgends", ergebnis["default_order"])
+fenster._on_profile_changed("Solo")
+ergebnis["solo_zeilen3"] = zeilen()
+""")
+    assert ergebnis["trenner_solo"] == ergebnis["trenner_default"] == "Allgemein_separator"
+
+
+_ZIEHEN = """
+from PySide6.QtCore import QModelIndex
+from PySide6.QtCore import Qt as _Qt
+def ziehen(name, ziel):
+    q = zeilen().index(name)
+    mime = model.mimeData([model.index(q, 0)])
+    assert model.dropMimeData(mime, _Qt.DropAction.MoveAction, ziel, 0, QModelIndex())
+def falsche_zaehler():
+    falsch, trenner, echt = {}, None, {}
+    for r in model._rows:
+        if r.is_separator:
+            trenner = r
+            echt[r.folder_name] = 0
+        elif trenner is not None:
+            echt[trenner.folder_name] += 1
+    return {r.folder_name: (r.child_count, echt[r.folder_name])
+            for r in model._rows
+            if r.is_separator and r.child_count != echt[r.folder_name]}
+"""
+
+
+def test_kinderzahl_stimmt_nach_dem_ziehen_bei_trennung(hauptfenster_prozess):
+    """Der Neuaufbau nach dem Zug zaehlt schon richtig -- dropMimeData darf
+    nicht noch einmal nachrechnen."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + "getrennt[0] = True\nfenster._reload_mod_list()\n" + _ZIEHEN + """
+ziehen("V1", len(zeilen()))
+ergebnis["falsch"] = falsche_zaehler()
+ziehen("Vanilla_separator", 0)
+ergebnis["v2_trenner"] = sm.separator_of("V2", read_profile_modlist(profiles / "Vanilla"))
+""")
+    assert ergebnis["falsch"] == {}
+    assert ergebnis["v2_trenner"] == "Vanilla_separator"
+
+
+def test_kinderzahl_nach_mehrfachzug_bei_trennung(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + "getrennt[0] = True\nfenster._reload_mod_list()\n" + _ZIEHEN + """
+from PySide6.QtCore import QModelIndex
+from PySide6.QtCore import Qt as _Qt
+mime = model.mimeData([model.index(zeilen().index("V1"), 0), model.index(zeilen().index("V2"), 0)])
+assert model.dropMimeData(mime, _Qt.DropAction.MoveAction, len(zeilen()), 0, QModelIndex())
+ergebnis["zeilen"] = zeilen()
+ergebnis["falsch"] = falsche_zaehler()
+""")
+    assert ergebnis["zeilen"][-2:] == ["V1", "V2"]
+    assert ergebnis["falsch"] == {}
+
+
+def test_fenster_gibt_together_weiter(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + "getrennt[0] = True\nfenster._reload_mod_list()\n" + _ZIEHEN + """
+from anvil._mainwindow import modlist as ml
+echt = ml.apply_visible_move
+gesehen = []
+def aufzeichnen(*a, **k):
+    zusammen = a[4] if len(a) > 4 else k.get("together")
+    gesehen.append(zusammen("V1", "V2") if zusammen else None)
+    return echt(*a, **k)
+ml.apply_visible_move = aufzeichnen
+ziehen("V1", len(zeilen()))
+ergebnis["gesehen"] = gesehen
+""")
+    assert ergebnis["gesehen"] == [True]

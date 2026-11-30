@@ -4,7 +4,7 @@ A ``ModEntry`` holds all metadata for a single mod.  The
 :func:`scan_mods_directory` function builds a list of entries by
 merging data from three sources:
 
-1. ``modlist.txt`` — global load order (in .profiles/)
+1. ``modlist.txt`` — load order of the profile (``.profiles/<Profil>/``)
 2. ``active_mods.json`` — profile-specific enabled state
 3. ``meta.ini``   — display name, version, author, etc.
 4. Filesystem     — file count and total size (via ModIndex cache)
@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 from anvil.core.mod_list_io import (
     catch_all_position,
     read_active_mods,
-    read_global_modlist,
+    read_profile_modlist,
 )
 from anvil.core.mod_metadata import read_meta_ini
 
@@ -236,7 +236,7 @@ def scan_mods_directory(
 
     Merge logic:
 
-    1. Read global ``modlist.txt`` from ``.profiles/`` for load order.
+    1. Read the profile's ``modlist.txt`` for load order.
     2. Read ``active_mods.json`` from *profile_path* for enabled state.
     3. Scan ``.mods/`` under *instance_path* for actual mod folders.
     4. For each mod in ``modlist.txt`` that exists on disk: build entry.
@@ -266,8 +266,8 @@ def scan_mods_directory(
     mods_dir = mods_path if mods_path is not None else instance_path / ".mods"
     profiles_dir = profiles_path if profiles_path is not None else instance_path / ".profiles"
 
-    # 1. Globale Reihenfolge + aktive Mods des Profils
-    mod_order = read_global_modlist(profiles_dir)
+    # 1. Reihenfolge + aktive Mods des Profils
+    mod_order = read_profile_modlist(profile_path, profiles_dir)
     active_mods = read_active_mods(profile_path)
 
     # 2. Discover actual mod folders on disk

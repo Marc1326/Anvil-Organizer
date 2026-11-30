@@ -74,6 +74,9 @@ class _DragDropMixin:
         else:
             target = self.rowCount()
 
+        # Baut der Empfaenger von mods_reordered die Liste neu auf, stimmen
+        # deren Kinderzahlen schon -- dann nicht noch einmal anpassen.
+        zeilen_vorher = self._rows
         if len(source_rows) == 1:
             source_row = source_rows[0]
             if self._rows[source_row].is_separator:
@@ -84,7 +87,7 @@ class _DragDropMixin:
             # Single mod move — update child_counts of affected separators
             source_sep = self._find_parent_separator(source_row)
             result = self._move_single_row(source_row, target)
-            if result:
+            if result and self._rows is zeilen_vorher:
                 # Determine new position of the moved mod
                 new_pos = (target - 1) if source_row < target else target
                 target_sep = self._find_parent_separator(new_pos)
@@ -107,7 +110,7 @@ class _DragDropMixin:
                 if src:
                     source_sep_counts[src] = source_sep_counts.get(src, 0) + 1
             result = self._move_multiple_rows(mod_rows, target)
-            if result:
+            if result and self._rows is zeilen_vorher:
                 # Find target separator at landing position
                 adjusted = target
                 for r in sorted(mod_rows):

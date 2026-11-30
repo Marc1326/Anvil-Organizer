@@ -11,14 +11,14 @@ from anvil.core.ui_helpers import get_text_input
 from anvil.core.mod_list_io import (
     read_active_mods,
     write_active_mods,
-    read_global_modlist,
-    write_global_modlist,
 )
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import (
     _PRESET_SEP_COLOR,
     _has_installable_content,
     _active_instance_paths,
+    _read_order,
+    _write_order,
 )
 
 
@@ -61,7 +61,6 @@ class _PresetsMixin:
             return ""
 
         folder = f"{name.strip()}_separator"
-        profiles_dir = _active_instance_paths(self).profiles
         mods_dir = _active_instance_paths(self).mods
 
         (mods_dir / folder).mkdir(parents=True, exist_ok=True)
@@ -71,10 +70,10 @@ class _PresetsMixin:
         from anvil.core.mod_metadata import write_meta_ini
         write_meta_ini(mods_dir / folder, {"color": _PRESET_SEP_COLOR})
 
-        order = read_global_modlist(profiles_dir)
+        order = _read_order(self)
         if folder not in order:
             order.append(folder)
-            write_global_modlist(profiles_dir, order)
+            _write_order(self, order)
 
         if self._current_profile_path:
             aktiv = read_active_mods(self._current_profile_path)
@@ -367,6 +366,13 @@ class _PresetsMixin:
 
     def _on_preset_toggled(self, folder: str, enabled: bool) -> None:
         """Preset im eigenen Bereich an- oder abgeschaltet."""
+        if folder in getattr(self, "_shared_forced", set()):
+            # Aus Default geteilt: geschaltet wird nur dort
+            self._on_shared_toggle_refused(folder)
+            QTimer.singleShot(
+                0, lambda: self._load_preset_section(
+                    self._current_plugin, self._preset_namen))
+            return
         for e in self._current_mod_entries:
             if e.name == folder:
                 e.enabled = enabled
@@ -411,7 +417,6 @@ class _PresetsMixin:
             return False
 
         mods_dir = _active_instance_paths(self).mods
-        profiles_dir = _active_instance_paths(self).profiles
         angelegt: list[str] = []
         uebernommen: list[Path] = []
         doppelt: list[tuple[str, str]] = []
@@ -460,11 +465,11 @@ class _PresetsMixin:
 
                 # Direkt hinter den Trenner, damit alle Presets beisammen
                 # bleiben statt ans Listenende zu rutschen.
-                order = read_global_modlist(profiles_dir)
+                order = _read_order(self)
                 if name not in order:
                     pos = order.index(separator) + 1 if separator in order else len(order)
                     order.insert(pos, name)
-                    write_global_modlist(profiles_dir, order)
+                    _write_order(self, order)
                 if self._current_profile_path:
                     aktiv = read_active_mods(self._current_profile_path)
                     aktiv.add(name)

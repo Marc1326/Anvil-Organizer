@@ -24,12 +24,12 @@ from anvil.core.fomod_parser import (
 )
 from anvil.dialogs.fomod_dialog import FomodDialog
 from anvil.core.mod_list_io import (
-    read_global_modlist,
-    write_global_modlist,
     catch_all_position,
 )
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import _path_matches, _active_instance_paths
+from anvil._mainwindow.helpers import (
+    _path_matches, _active_instance_paths, _read_order, _write_order,
+)
 
 
 class _InstallMixin:
@@ -441,12 +441,11 @@ class _InstallMixin:
                             "repository": "Nexus",
                         })
 
-                profiles_dir = _active_instance_paths(self).profiles
                 # Ohne Zielzeile faengt der Auffang-Trenner den Zugang
                 # auf. Erst anlegen, dann lesen -- das Anlegen schreibt
                 # die Liste selbst.
                 sammel = "" if insert_at is not None else self._ensure_catch_all_separator()
-                mod_names = read_global_modlist(profiles_dir)
+                mod_names = _read_order(self)
                 if mod_path.name not in mod_names:
                     if insert_at is not None:
                         if _prev_inserted_name and _prev_inserted_name in mod_names:
@@ -466,14 +465,13 @@ class _InstallMixin:
                                 pos = mod_names.index(ref_name)
                             else:
                                 pos = len(mod_names)
-                            # Ein aus Default geteilter Trenner fehlt in
-                            # der Liste. Steht er direkt vor der Zielzeile,
-                            # gehoert die neue Mod davor -- nicht unter ihn.
+                            # Ein ausgeblendeter Trenner (anderes Profil)
+                            # fehlt in der Liste. Steht er direkt vor der
+                            # Zielzeile, gehoert die neue Mod davor.
                             from anvil.core.shared_mods import before_block
                             pos = before_block(
                                 mod_names, pos,
-                                getattr(self, "_shared_block", set())
-                                | getattr(self, "_owner_block", set()))
+                                getattr(self, "_owner_block", set()))
                         mod_names.insert(pos, mod_path.name)
                         _prev_inserted_name = mod_path.name
                     else:
@@ -481,7 +479,7 @@ class _InstallMixin:
                             catch_all_position(mod_names, sammel),
                             mod_path.name,
                         )
-                    write_global_modlist(profiles_dir, mod_names)
+                    _write_order(self, mod_names)
                 # enabled=False → do NOT add to active_mods.json (default = disabled)
                 installed.append(mod_path.name)
                 # Mark as installed in .meta

@@ -114,9 +114,10 @@ class _BackupMixin:
         if getrennt and not self._separation_on():
             # Eine Sicherung aus getrennter Zeit bringt deren Teilen und
             # Zuordnung mit -- ohne Trennung wirkten sie anders
-            from anvil.core.mod_list_io import read_global_modlist
-            from anvil.core.mod_owners import leave_separation
-            leave_separation(paths.profiles, read_global_modlist(paths.profiles))
+            from anvil.core.mod_list_io import read_profile_modlist
+            from anvil.core.mod_owners import DEFAULT_PROFILE, leave_separation
+            leave_separation(paths.profiles, read_profile_modlist(
+                paths.profiles / DEFAULT_PROFILE, paths.profiles))
 
         self._category_manager.load(self._current_instance_path)
         self._filter_panel.set_categories(self._category_manager.all_categories())

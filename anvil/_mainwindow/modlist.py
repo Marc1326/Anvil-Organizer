@@ -5,13 +5,11 @@ from __future__ import annotations
 from PySide6.QtWidgets import QMessageBox
 from anvil.core.mod_list_io import (
     write_active_mods,
-    write_global_modlist,
     merge_hidden_order,
     apply_visible_move,
 )
 from anvil.core.translator import tr
-from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _write_order
 
 
 class _ModlistMixin:
@@ -134,24 +132,21 @@ class _ModlistMixin:
     # ── Mod list persistence ─────────────────────────────────────────
 
     def _write_current_modlist(self) -> None:
-        """Write mod order globally and active state to profile.
+        """Write the profile's mod order and active state.
 
-        - Global modlist.txt in .profiles/ contains load order only
-        - Profile-specific active_mods.json contains enabled mod names
+        - ``<Profil>/modlist.txt`` holds the load order of this profile
+        - ``<Profil>/active_mods.json`` holds the enabled mod names
         """
         if self._current_profile_path is None or self._current_instance_path is None:
             return
-
-        profiles_dir = _active_instance_paths(self).profiles
 
         # Fremde Eintraege liegen ausserhalb von .mods/ und werden ueber
         # ihren Dateinamen geschaltet. Kaemen sie hier mit hinein, wuerde
         # Anvil Mods verwalten wollen, die es gar nicht besitzt.
         eigene = [e for e in self._current_mod_entries if not e.is_foreign]
 
-        # 1. Write global load order (all mod names)
-        mod_names = [e.name for e in eigene]
-        write_global_modlist(profiles_dir, mod_names)
+        # 1. Reihenfolge des Profils (alle Mod-Namen)
+        _write_order(self, [e.name for e in eigene])
 
         # 2. Write active mods to current profile. Was aus Default geteilt
         # ist, bleibt an -- geschaltet wird es nur dort.
@@ -205,6 +200,9 @@ class _ModlistMixin:
             return
 
         # ── Standard path ──
+        # Aus Default Geteiltes schaltet man nur dort
+        if self._refuse_shared_toggle(row):
+            return
         # Find matching entry by unique folder name
         for entry in self._current_mod_entries:
             if entry.name == row_data.folder_name:
@@ -295,10 +293,6 @@ class _ModlistMixin:
         gerettet = {id(e) for e in new_entries}
         versteckt = {e.name for e in self._current_mod_entries
                      if id(e) not in gerettet}
-        # Ein aus Default geteilter Trenner fehlt hier samt seinen Mods. Der
-        # Block haengt am naechsten sichtbaren Nachbarn, sonst rutscht eine
-        # Mod, die man hinter seinen Vorgaenger zieht, unter ihn. Einzeln
-        # geteilte Mods bleiben wie Presets bei ihrem Vorgaenger.
         gezogen = getattr(model, "_last_moved", None)
         model._last_moved = None
         vorher = [e.name for e in self._current_mod_entries]
@@ -307,22 +301,13 @@ class _ModlistMixin:
             # Getrennte Profile: hier fehlen die Mods der anderen Profile
             # mitten in der Liste. Bewegt wird nur, was gezogen wurde --
             # haengten sie an einem Nachbarn, zoegen sie mit ihm um.
+            # Die anderen Profile haben ihre eigene Reihenfolge -- ein Zug
+            # hier aendert an ihnen nichts.
             reihenfolge = apply_visible_move(
                 vorher, [n for n in vorher if n not in versteckt],
-                neu_sichtbar, gezogen, self._together_fn(mit_aktuellem=True),
-                self._together_fn())
-            if self._sharing_would_change(vorher, reihenfolge):
-                # Ausserhalb von Default darf ein Zug nicht aendern, was aus
-                # Default geteilt ist -- sonst gingen Mods in anderen
-                # Profilen an oder aus. Zug zuruecknehmen.
-                self._refresh_shared_view()
-                Toast(self, tr("toast.move_changes_sharing"))
-                return
+                neu_sichtbar, gezogen, self._together_fn())
         else:
-            reihenfolge = merge_hidden_order(
-                neu_sichtbar, vorher, versteckt,
-                anchor_next=versteckt & getattr(self, "_shared_block", set()),
-            )
+            reihenfolge = merge_hidden_order(neu_sichtbar, vorher, versteckt)
         # Nach Namen gruppiert, damit zwei gleichnamige Eintraege nicht
         # zu einem verschmelzen -- fruehe Rettung war objektweise.
         nach_name: dict[str, list] = {}
@@ -351,8 +336,9 @@ class _ModlistMixin:
         self._check_group_consistency_after_reorder(model)
         self._mod_list_view._tree._apply_separator_filter()
         # In Default kann eine Mod in einen geteilten Trenner gezogen worden
-        # sein -- dann ist sie jetzt in dessen Profilen an.
-        if self._sync_shared_mods() or self._shared_view_stale():
+        # sein -- dann ist sie jetzt in dessen Profilen an. Bei Trennung kann
+        # ein Trenner leer geworden sein, der hier nicht mehr zu sehen ist.
+        if self._sync_shared_mods() or self._separation_on():
             self._refresh_shared_view()
         self._schedule_redeploy()
 

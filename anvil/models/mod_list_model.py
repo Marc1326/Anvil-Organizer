@@ -364,8 +364,10 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             if c in (COL_VERSION, COL_PRIORITY) and theme_color("mono", ""):
                 return _mono_font()
         if role == Qt.ItemDataRole.ForegroundRole:
-            # Deaktivierte Mods gedämpft (Handoff: txt3)
-            if c == COL_NAME and not r.is_separator and not r.enabled:
+            # Deaktivierte Mods gedämpft (Handoff: txt3), ebenso was aus
+            # Default geteilt ist -- das schaltet man nur dort
+            if c == COL_NAME and (getattr(r, "is_shared", False)
+                                  or (not r.is_separator and not r.enabled)):
                 return QBrush(QColor(theme_color("txt3", "#666d78")))
         if role == Qt.ItemDataRole.ToolTipRole:
             if c == COL_CONFLICTS:
@@ -391,6 +393,9 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                 return tr("tooltip.direct_install")
             if getattr(r, "is_foreign", False) and c == COL_NAME:
                 return tr("foreign.tooltip")
+            if getattr(r, "is_shared", False) and c in (COL_CHECK, COL_NAME):
+                return tr("tooltip.shared_separator_from_default"
+                          if r.is_separator else "tooltip.shared_from_default")
             if getattr(r, "has_stray_preset", False) and c == COL_NAME:
                 return tr("tooltip.stray_preset")
             if (getattr(r, "keep_file_names", False)

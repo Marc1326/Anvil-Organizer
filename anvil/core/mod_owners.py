@@ -9,8 +9,12 @@ Fehlt eine Mod in ``owners``, gehoert sie Default. ``known`` sind alle Mods,
 die beim letzten Abgleich schon da waren -- was danach dazukommt, ist neu
 installiert und gehoert dem Profil, in dem man gerade ist. Die Datei wirkt nur, solange in der
 Instanz „Profile trennen“ an ist (``separate_profiles``). Ein Profil zeigt
-dann nur seine eigenen Mods; was aus Default geteilt ist, steht im Bereich
-„Aus Default“ (siehe ``shared_mods``).
+dann nur seine eigenen Mods; was aus Default geteilt ist, steht ausgegraut
+an seinem Platz in der Reihenfolge des Profils (siehe ``shared_mods``).
+
+Wo eine Funktion *order* bekommt, ist es die Reihenfolge von Default -- nur
+dort entscheidet sich, was unter einem geteilten Trenner steht. Ausnahmen
+(``visible_names``, ``move``) sagen es selbst.
 
 An/Aus bleibt in ``active_mods.json`` -- Deploy, Reihenfolge und Konflikte
 wissen von der Trennung nichts. Damit nichts Unsichtbares ins Spiel geht,
@@ -133,7 +137,7 @@ def owner_of(name: str, owners: dict[str, str]) -> str:
 
 def visible_names(owners: dict[str, str], profile: str,
                   order: list[str]) -> set[str]:
-    """Was *profile* in seiner Liste zeigt.
+    """Was *profile* in seiner Liste zeigt (*order*: seine Reihenfolge).
 
     Eigene Mods, dazu jeder Trenner, der dem Profil gehoert oder unter dem
     eine eigene Mod steht -- sonst stuende die Mod unter dem falschen Trenner.
@@ -418,9 +422,13 @@ def enforce_owners(profiles_dir: Path, order: list[str],
 
 def move(profiles_dir: Path, names: list[str], to_profile: str,
          order: list[str], keep: set[str] = frozenset(),
-         from_profile: str | None = None) -> list[str]:
+         from_profile: str | None = None,
+         shared_order: list[str] | None = None) -> list[str]:
     """Mods und Trenner einem anderen Profil geben.
 
+    *order*: Reihenfolge des Profils, in dem man verschiebt (welche Mods
+    unter einem Trenner stehen). *shared_order*: Reihenfolge von Default,
+    fuer geteilte Trenner (ohne Angabe: *order*).
     Ein Trenner nimmt seine Mods mit (ausser *keep*) -- mit
     *from_profile* nur die, die diesem Profil gehoeren: Mods anderer Profile
     unter demselben Trenner sind dort unsichtbar und bleiben, wo sie sind.
@@ -460,7 +468,8 @@ def move(profiles_dir: Path, names: list[str], to_profile: str,
 
     data = shared_mods.load_shared(profiles_dir)
     shared_geaendert = False
-    trenner_von = {k: t for t, ks in kinder.items() for k in ks}
+    trenner_von = {k: t for t, ks in _children(
+        order if shared_order is None else shared_order).items() for k in ks}
     verschoben: list[str] = []
     for name in alle:
         von = owner_of(name, owners)
@@ -482,7 +491,16 @@ def move(profiles_dir: Path, names: list[str], to_profile: str,
                     data.exceptions.pop(name, None)
                 shared_geaendert = True
         if not is_separator(name) and name in aktiv(von):
-            aktiv(von).discard(name)
+            quell_trenner = next((t for t, ks in kinder.items() if name in ks), "")
+            if (to_profile == DEFAULT_PROFILE and von != DEFAULT_PROFILE
+                    and (von in data.separators.get(quell_trenner, ())
+                         and quell_trenner not in owners
+                         or von in data.mods.get(name, ()))):
+                # Teilt Default es zurueck, bleibt es dort an seinem Platz an
+                data.applied[von] = sorted(set(data.applied.get(von, ())) | {name})
+                shared_geaendert = True
+            else:
+                aktiv(von).discard(name)
             aktiv(to_profile).add(name)
         if to_profile == DEFAULT_PROFILE:
             owners.pop(name, None)

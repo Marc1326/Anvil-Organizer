@@ -27,9 +27,9 @@ from typing import Any
 from anvil.core.mod_list_io import (
     catch_all_position,
     read_active_mods,
-    read_global_modlist,
+    read_profile_modlist,
     write_active_mods,
-    write_global_modlist,
+    write_profile_modlist,
 )
 from anvil.core.mod_metadata import read_meta_ini, write_meta_ini
 from anvil.version import APP_VERSION
@@ -152,7 +152,7 @@ def build_manifest(
 ) -> CollectionManifest:
     """Build a CollectionManifest from the current instance state.
 
-    Reads global modlist, active_mods, and all meta.ini files to
+    Reads the profile's modlist, active_mods, and all meta.ini files to
     assemble the mod list with full metadata.
 
     Args:
@@ -171,7 +171,7 @@ def build_manifest(
     profiles_dir = profiles_path if profiles_path is not None else instance_path / ".profiles"
     mods_dir = mods_path if mods_path is not None else instance_path / ".mods"
 
-    mod_order = read_global_modlist(profiles_dir)
+    mod_order = read_profile_modlist(profile_path, profiles_dir)
     active_mods = read_active_mods(profile_path)
 
     mods: list[CollectionMod] = []
@@ -379,7 +379,7 @@ def apply_collection(
 ) -> int:
     """Apply a collection to the current instance.
 
-    Updates the global modlist order and profile active_mods.
+    Updates the profile's modlist order and active_mods.
     Creates separator folders if missing.  Optionally updates
     categories.json and mod category assignments.
 
@@ -450,7 +450,7 @@ def apply_collection(
 
     # Was auf der Platte liegt, aber nicht in der Sammlung steht, geht
     # hinter den Auffang-Trenner -- ohne einen ans Ende, wie bisher.
-    existing_order = read_global_modlist(profiles_dir)
+    existing_order = read_profile_modlist(profile_path, profiles_dir)
     uebrig = [
         name for name in existing_order
         if name not in new_order and name in on_disk
@@ -459,8 +459,8 @@ def apply_collection(
         pos = catch_all_position(new_order, catch_all)
         new_order[pos:pos] = uebrig
 
-    # Write new global modlist
-    write_global_modlist(profiles_dir, new_order)
+    # Reihenfolge des Profils; neue Eintraege kommen auch in die anderen
+    write_profile_modlist(profile_path, new_order, profiles_dir)
 
     # Write new active mods for this profile
     write_active_mods(profile_path, new_active)

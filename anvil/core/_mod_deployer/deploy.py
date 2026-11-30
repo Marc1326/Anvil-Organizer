@@ -25,7 +25,7 @@ from anvil.core.deploy_rules import (
     is_metadata_rel,
     strip_root,
 )
-from anvil.core.mod_list_io import read_global_modlist, read_active_mods
+from anvil.core.mod_list_io import read_profile_modlist, read_active_mods
 
 
 def _luecke(result, name: str, grund: str) -> None:
@@ -102,12 +102,12 @@ class _DeployMixin:
                 )
                 return result
 
-        # Read global modlist for order + profile's active mods
+        # Order and active mods of the profile
         print(f"[DEPLOY] Profile: {self._profile_path}", flush=True)
-        global_order = read_global_modlist(self._profiles_dir)
+        profile_order = read_profile_modlist(self._profile_path, self._profiles_dir)
         active_mods = read_active_mods(self._profile_path)
         enabled_mods = [
-            (name, idx) for idx, name in enumerate(global_order)
+            (name, idx) for idx, name in enumerate(profile_order)
             if name in active_mods
         ]
 
@@ -116,7 +116,7 @@ class _DeployMixin:
         print(f"[DEPLOY] direct_patterns: {self._direct_patterns}", flush=True)
         if self._direct_patterns:
             seen = {name for name, _ in enabled_mods}
-            for idx, name in enumerate(global_order):
+            for idx, name in enumerate(profile_order):
                 if name not in seen and self.is_direct_install(name):
                     mod_dir = self._mods_path / name
                     if mod_dir.is_dir():
@@ -140,7 +140,7 @@ class _DeployMixin:
         mod_to_separator: dict[str, str] = {}
         if self._separator_deploy_paths:
             current_sep = ""
-            for name in global_order:
+            for name in profile_order:
                 if name.endswith("_separator"):
                     current_sep = name
                 else:

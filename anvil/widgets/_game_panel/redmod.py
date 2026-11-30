@@ -72,16 +72,17 @@ class _RedmodMixin:
         if not mods_path.is_dir():
             return False
 
-        from anvil.core.mod_list_io import read_global_modlist, read_active_mods
+        from anvil.core.mod_list_io import read_profile_modlist, read_active_mods
         profiles_dir = (
             self._profiles_path
             if self._profiles_path is not None
             else self._instance_path / ".profiles"
         )
-        global_order = read_global_modlist(profiles_dir)
-        active_mods = read_active_mods(profiles_dir / self._current_profile_name)
+        profile_path = profiles_dir / self._current_profile_name
+        profile_order = read_profile_modlist(profile_path, profiles_dir)
+        active_mods = read_active_mods(profile_path)
 
-        for mod_name in global_order:
+        for mod_name in profile_order:
             if mod_name not in active_mods:
                 continue
             mod_dir = mods_path / mod_name

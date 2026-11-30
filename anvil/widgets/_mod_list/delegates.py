@@ -322,7 +322,11 @@ class GroupNameDelegate(QStyledItemDelegate):
         font = painter.font()
         font.setBold(True)
         painter.setFont(font)
-        painter.setPen(QPen(QColor(theme_color("txt", "#e7e9ed"))))
+        # Ein aus Default geteilter Trenner kommt gedaempft (ForegroundRole)
+        vorgabe = index.data(Qt.ItemDataRole.ForegroundRole)
+        farbe = (vorgabe.color() if isinstance(vorgabe, QBrush)
+                 else QColor(theme_color("txt", "#e7e9ed")))
+        painter.setPen(QPen(farbe))
         text_rect = QRect(rect.x() + 16, rect.y(), rect.width() - 18, rect.height())
         text = index.data(Qt.ItemDataRole.DisplayRole) or ""
         painter.drawText(text_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, text)
