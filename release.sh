@@ -1,6 +1,7 @@
 #!/bin/bash
 # Release-Script für Anvil Organizer
 # Usage: ./release.sh 1.4.5
+#        ./release.sh 2.0.0b1 --beta   (Vorab-Version, nicht von main)
 #
 # Macht automatisch:
 # 1. Version-Bump in allen Dateien
@@ -13,14 +14,41 @@
 
 set -euo pipefail
 
-if [ $# -ne 1 ]; then
-    echo "Usage: ./release.sh <VERSION>"
+BETA=false
+if [ $# -eq 2 ] && [ "$2" = "--beta" ]; then
+    BETA=true
+elif [ $# -ne 1 ]; then
+    echo "Usage: ./release.sh <VERSION> [--beta]"
     echo "Beispiel: ./release.sh 1.4.5"
+    echo "Beta:     ./release.sh 2.0.0b1 --beta"
     exit 1
 fi
 
 VERSION="$1"
 TAG="v${VERSION}"
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+
+# Kein Bindestrich: pkgver (AUR) und Version: (RPM) vertragen keinen.
+if [ "$BETA" = true ]; then
+    if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(a|b|rc)[0-9]+$ ]]; then
+        echo "Fehler: Beta-Version muss so aussehen: 2.0.0b1 (oder 2.0.0rc1)"
+        exit 1
+    fi
+    # Git-Nutzer holen sich jeden Commit auf main ueber die Update-Pruefung.
+    if [ "$BRANCH" = "main" ]; then
+        echo "Fehler: Eine Beta nicht von main veroeffentlichen (z. B. vom Zweig beta)."
+        exit 1
+    fi
+else
+    if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "Fehler: Version muss so aussehen: 1.9.1 (Beta: --beta anhaengen)"
+        exit 1
+    fi
+    if [ "$BRANCH" != "main" ]; then
+        echo "Fehler: Normale Versionen nur von main (jetzt: $BRANCH)."
+        exit 1
+    fi
+fi
 
 # Prüfen ob wir im richtigen Verzeichnis sind
 if [ ! -f "anvil/version.py" ]; then
@@ -42,6 +70,7 @@ fi
 
 echo "========================================="
 echo "  Anvil Organizer Release $TAG"
+[ "$BETA" = true ] && echo "  BETA (Pre-release) vom Zweig $BRANCH"
 echo "========================================="
 echo ""
 
@@ -53,14 +82,19 @@ sed -i "s/^version = .*/version = \"${VERSION}\"/" pyproject.toml
 sed -i "s/^VERSION=.*/VERSION=\"${VERSION}\"/" build-appimage.sh
 sed -i "s/^Version:.*/Version:        ${VERSION}/" packaging/rpm/anvil-organizer.spec
 sed -i "s/^version:.*/version: '${VERSION}'/" packaging/snap/snapcraft.yaml
-sed -i "s/^pkgver=.*/pkgver=${VERSION}/" packaging/aur/PKGBUILD
+# Das AUR-Paket bekommt nur normale Versionen, sonst landet die Beta bei allen.
+[ "$BETA" = false ] && sed -i "s/^pkgver=.*/pkgver=${VERSION}/" packaging/aur/PKGBUILD
 
 echo "  ✓ anvil/version.py"
 echo "  ✓ pyproject.toml"
 echo "  ✓ build-appimage.sh"
 echo "  ✓ packaging/rpm/anvil-organizer.spec"
 echo "  ✓ packaging/snap/snapcraft.yaml"
-echo "  ✓ packaging/aur/PKGBUILD (Prüfsumme folgt nach dem Tag)"
+if [ "$BETA" = false ]; then
+    echo "  ✓ packaging/aur/PKGBUILD (Prüfsumme folgt nach dem Tag)"
+else
+    echo "  – packaging/aur/PKGBUILD bleibt (Beta)"
+fi
 
 # --- 2. Commit + Push ---
 echo ""
@@ -69,7 +103,7 @@ git add anvil/version.py pyproject.toml build-appimage.sh \
     packaging/rpm/anvil-organizer.spec packaging/snap/snapcraft.yaml \
     packaging/aur/PKGBUILD
 git commit -m "$TAG"
-git push origin main
+git push origin "$BRANCH"
 echo "  ✓ Commit gepusht"
 
 # --- 3. Tag + Push + Draft ---
@@ -82,12 +116,16 @@ echo "  ✓ Tag gepusht — GitHub Actions gestartet"
 # Draft-Release SOFORT nach Tag-Push erstellen — verhindert Race-Condition
 # (Workflows finden das existierende Draft und laden ihre Assets hoch,
 #  statt dass jeder Workflow versucht sein eigenes Draft zu erstellen)
-gh release create "$TAG" --draft --title "$TAG" --notes "Release $TAG" \
+# Pre-release: releases/latest (Installer) uebergeht es.
+PRE_FLAG=()
+[ "$BETA" = true ] && PRE_FLAG=(--prerelease)
+gh release create "$TAG" --draft "${PRE_FLAG[@]}" --title "$TAG" --notes "Release $TAG" \
     install-flatpak.sh \
     Anvil-Organizer-installer.sh
 echo "  ✓ Draft-Release erstellt (+ Installer-Scripts)"
 
 # AUR-Pruefsumme: geht erst jetzt, den Tarball gibt es erst mit dem Tag.
+if [ "$BETA" = false ]; then
 echo ""
 echo "      AUR-Prüfsumme holen ..."
 TARBALL_URL="https://github.com/Marc1326/Anvil-Organizer/archive/refs/tags/${TAG}.tar.gz"
@@ -111,6 +149,7 @@ else
     git commit -q -m "AUR checksum for $TAG"
     git push -q origin main
     echo "  ✓ PKGBUILD-Prüfsumme aktualisiert und gepusht"
+fi
 fi
 
 # --- 4. Warten auf Builds ---
@@ -175,19 +214,22 @@ if [ ${#FAILED_BUILDS[@]} -gt 0 ]; then
     echo ""
     echo "Build wiederholen, dann erneut publizieren:"
     echo "  gh run rerun <ID> --failed"
-    echo "  gh release edit $TAG --draft=false"
+    echo "  gh release edit $TAG --draft=false${PRE_FLAG[*]:+ --prerelease}"
     exit 1
 fi
 
 echo "[5/7] Draft-Release publizieren ..."
-gh release edit "$TAG" --draft=false
+# --prerelease noch einmal: die Build-Workflows bearbeiten das Draft mit.
+gh release edit "$TAG" --draft=false "${PRE_FLAG[@]}"
 echo "  ✓ Release $TAG ist live!"
 
 # --- 6. Desktop-Entry aktualisieren ---
 echo ""
 echo "[6/7] Desktop-Entry aktualisieren ..."
 DESKTOP_FILE="$HOME/.local/share/applications/anvil-organizer.desktop"
-if [ -f "$DESKTOP_FILE" ]; then
+if [ "$BETA" = true ]; then
+    echo "  – bleibt bei der normalen Version (Beta)"
+elif [ -f "$DESKTOP_FILE" ]; then
     APPIMAGE_PATH="$(pwd)/release/Anvil_Organizer-${VERSION}-x86_64.AppImage"
     sed -i "s|^Exec=.*|Exec=\"${APPIMAGE_PATH}\" %u|" "$DESKTOP_FILE"
     echo "  ✓ Desktop-Entry auf $VERSION aktualisiert"
@@ -219,8 +261,8 @@ gh release download "$TAG" --pattern "$FLATPAK_NAME" --dir "$RELEASE_DIR" --clob
 cp install-flatpak.sh "${RELEASE_DIR}/"
 cp Anvil-Organizer-installer.sh "${RELEASE_DIR}/"
 
-# Symlink aktualisieren
-ln -sf "$APPIMAGE_NAME" "${RELEASE_DIR}/Anvil_Organizer-latest.AppImage"
+# Symlink aktualisieren (nicht fuer eine Beta)
+[ "$BETA" = false ] && ln -sf "$APPIMAGE_NAME" "${RELEASE_DIR}/Anvil_Organizer-latest.AppImage"
 
 # ZIP erstellen (AppImage + Flatpak + Installer-Scripts)
 cd "$RELEASE_DIR"
