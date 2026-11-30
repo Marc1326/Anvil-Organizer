@@ -382,6 +382,7 @@ class _PresetsMixin:
                 "warning", f"Preset nicht gefunden: {folder}")
             return
         self._write_current_modlist()
+        self._after_own_toggle([folder], enabled)
         self._update_active_count()
         # Wie bei den Mods: liegt das Deployment dauerhaft im Spiel, muss
         # der Schalter dort auch ankommen.

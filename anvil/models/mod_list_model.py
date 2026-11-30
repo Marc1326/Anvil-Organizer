@@ -48,6 +48,11 @@ from anvil.models._mod_list_model.drag_drop import _DragDropMixin
 _MONO_FONT: QFont | None = None
 
 
+def _shared_color() -> str:
+    """Farbe fuer aus Default Geteiltes: Zweitfarbe des Themes, sonst Akzent."""
+    return theme_color("accent2", "") or theme_color("accent", "#5b8def")
+
+
 def _mono_font() -> QFont:
     global _MONO_FONT
     if _MONO_FONT is None:
@@ -364,11 +369,12 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             if c in (COL_VERSION, COL_PRIORITY) and theme_color("mono", ""):
                 return _mono_font()
         if role == Qt.ItemDataRole.ForegroundRole:
-            # Deaktivierte Mods gedämpft (Handoff: txt3), ebenso was aus
-            # Default geteilt ist -- das schaltet man nur dort
-            if c == COL_NAME and (getattr(r, "is_shared", False)
-                                  or (not r.is_separator and not r.enabled)):
+            if c == COL_NAME and not r.is_separator and not r.enabled:
+                # Deaktivierte Mods gedämpft (Handoff: txt3)
                 return QBrush(QColor(theme_color("txt3", "#666d78")))
+            if c == COL_NAME and r.is_separator and getattr(r, "is_shared", False):
+                # Aus Default geteilt: eigene Farbe statt grau (Mods: Hintergrund)
+                return QBrush(QColor(_shared_color()))
         if role == Qt.ItemDataRole.ToolTipRole:
             if c == COL_CONFLICTS:
                 # Setting 5: Tooltip for separator showing aggregated conflict count
@@ -426,6 +432,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                 return QBrush(QColor(theme_color("panel2", "#20242a")))
             if r.is_error:
                 return _tinted(theme_color("warn", "#b8923f"), 60)
+            if getattr(r, "is_shared", False):
+                return _tinted(_shared_color(), 55)
             if r.is_framework:
                 return _tinted(theme_color("ok", "#4cae7d"), 28)
             # Fremde Mods gehoeren Anvil nicht -- sie sollen sich auch so

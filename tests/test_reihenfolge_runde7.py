@@ -399,7 +399,8 @@ ergebnis["vanilla_2"] = read_profile_modlist(profiles / "Vanilla")
 ergebnis["vanilla_aktiv2"] = sorted(read_active_mods(profiles / "Vanilla"))
 ergebnis["default_2"] = read_profile_modlist(profiles / "Default")
 ergebnis["owners2"] = mo.load_owners(profiles)
-ergebnis["shared2"] = sm.load_shared(profiles).__dict__
+ergebnis["shared2"] = {k: v for k, v in sm.load_shared(profiles).__dict__.items()
+                      if k != "default_on"}
 """)
     for k, v in e.items(): print(k, v)
     an = set(e["vanilla_aktiv1"])

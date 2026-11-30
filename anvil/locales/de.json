@@ -232,7 +232,7 @@
     "share_title": "In Profilen aktivieren",
     "share_header": "„{name}“ ist in diesen Profilen an:",
     "share_header_many": "{count} ausgewählte Einträge sind in diesen Profilen an:",
-    "share_explanation": "Dort steht die Mod ausgegraut in der Liste – neu geteilt ganz unten, die eigenen Mods des Profils gewinnen – und ist immer an. Ein Trenner nimmt alle Mods mit, die unter ihm liegen – auch spätere.",
+    "share_explanation": "Dort ist die Mod farbig hinterlegt – neu geteilt ganz unten, die eigenen Mods des Profils gewinnen. Sie ist dort an, solange sie in Default an ist; geschaltet wird nur in Default. Ein Trenner nimmt alle Mods mit, die unter ihm liegen – auch spätere.",
     "share_via_separator": "{name} (über den Trenner)",
     "share_partly": "{name} (bei manchen der gewählten an)"
   },
@@ -1359,7 +1359,7 @@
   "whats_new": {
     "title": "Neu in Anvil {version}",
     "intro": "Seit dem letzten Update hat sich einiges geändert:",
-    "items": "• Designs: Es gibt nur noch Anvil Dunkel, Anvil Hell und neu Anvil Cyberpunk. Cyberpunk hat einen eigenen Aufbau mit Kästen. Wer ein anderes Design hatte, bekommt Anvil Dunkel.\n• Profile: Im Profil Default kannst du Mods per Rechtsklick „In Profilen aktivieren …“ für andere Profile einschalten.\n• Profile trennen (neu, in den Einstellungen, anfangs aus): Jedes Profil zeigt nur seine eigenen Mods.\n• Reihenfolge pro Profil: Jedes Profil hat jetzt seine eigene Ladereihenfolge mit eigenen Trennern. Beim ersten Start übernimmt jedes Profil die bisherige Reihenfolge, vorher legt Anvil eine Sicherung an. Aus Default Geteiltes steht ausgegraut in der Liste, neue Profile beginnen leer.\n• Sicherung: nimmt jetzt Reihenfolge, Plugins, Gruppen und Spiel-Einstellungen aller Profile mit.\n• Cyberpunk 2077: AudioXL und REDGraph werden als Frameworks erkannt.\n• Fehler behoben, z. B. Absturz bei „Gruppenfarbe ändern“; ein umbenannter Trenner bleibt ein Trenner.",
+    "items": "• Designs: Es gibt nur noch Anvil Dunkel, Anvil Hell und neu Anvil Cyberpunk. Cyberpunk hat einen eigenen Aufbau mit Kästen. Wer ein anderes Design hatte, bekommt Anvil Dunkel.\n• Profile: Im Profil Default kannst du Mods per Rechtsklick „In Profilen aktivieren …“ für andere Profile einschalten.\n• Profile trennen (neu, in den Einstellungen, anfangs aus): Jedes Profil zeigt nur seine eigenen Mods.\n• Reihenfolge pro Profil: Jedes Profil hat jetzt seine eigene Ladereihenfolge mit eigenen Trennern. Beim ersten Start übernimmt jedes Profil die bisherige Reihenfolge, vorher legt Anvil eine Sicherung an. Aus Default Geteiltes ist farbig hinterlegt und lädt nur, solange es in Default an ist, neue Profile beginnen leer.\n• Sicherung: nimmt jetzt Reihenfolge, Plugins, Gruppen und Spiel-Einstellungen aller Profile mit.\n• Cyberpunk 2077: AudioXL und REDGraph werden als Frameworks erkannt.\n• Fehler behoben, z. B. Absturz bei „Gruppenfarbe ändern“; ein umbenannter Trenner bleibt ein Trenner.",
     "more": "Alle Änderungen im Einzelnen stehen im Changelog.",
     "open_changelog": "Changelog öffnen"
   }

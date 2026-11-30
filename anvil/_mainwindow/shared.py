@@ -32,6 +32,36 @@ class _SharedModsMixin:
     def _in_default_profile(self) -> bool:
         return self._shared_profile() == shared_mods.DEFAULT_PROFILE
 
+    def _after_own_toggle(self, names, enabled: bool) -> None:
+        """Nach dem Schalten eigener Mods (Liste, Sammel-Schalter, Presets).
+
+        In Default: der Schalter dort gilt fuer alle Profile, die es teilt --
+        gleich abgleichen. Anderswo: wer eine geteilte, in Default gerade
+        ausgeschaltete Mod hier selbst anschaltet, behaelt sie an; der
+        naechste Abgleich darf sie nicht wieder ausschalten.
+        """
+        if not self._shared_available() or self._current_profile_path is None:
+            return
+        if self._in_default_profile():
+            self._sync_shared_mods()
+            return
+        if not enabled:
+            return
+        profiles_dir = _active_instance_paths(self).profiles
+        data = shared_mods.load_shared(profiles_dir)
+        profil = self._shared_profile()
+        gemerkt = data.applied.get(profil)
+        if not gemerkt:
+            return
+        rest = [n for n in gemerkt if n not in set(names)]
+        if len(rest) == len(gemerkt):
+            return
+        if rest:
+            data.applied[profil] = rest
+        else:
+            del data.applied[profil]
+        shared_mods.save_shared(profiles_dir, data)
+
     def _default_order(self) -> list[str]:
         """Reihenfolge von Default (ohne fremde Mods) -- nur dort entscheidet
         sich, was unter einem geteilten Trenner steht.
@@ -161,7 +191,7 @@ class _SharedModsMixin:
         """Geteiltes abgleichen und kennzeichnen.
 
         Aus Default Geteiltes bleibt an seinem Platz in der Reihenfolge des
-        Profils, ausgegraut und nur in Default schaltbar. Bei getrennten
+        Profils, eingefaerbt und nur in Default schaltbar. Bei getrennten
         Profilen fehlen danach die Mods der anderen Profile.
         """
         self._shared_namen: set[str] = set()
@@ -188,7 +218,7 @@ class _SharedModsMixin:
         return self._split_owned(visible_entries)
 
     def _mark_shared_rows(self, rows: list) -> list:
-        """Zeilen aus Default kennzeichnen (ausgegraut, eigener Tooltip)."""
+        """Zeilen aus Default kennzeichnen (eingefaerbt, eigener Tooltip)."""
         geteilt = getattr(self, "_shared_namen", set())
         for zeile in rows:
             zeile.is_shared = zeile.folder_name in geteilt

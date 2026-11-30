@@ -75,6 +75,8 @@ def test_umstellung_an_marcs_echten_profilen(tmp_path):
     quelle = Path.home() / ".anvil-organizer" / "instances" / "Cyberpunk 2077" / ".profiles"
     if not (quelle / "modlist.txt").is_file():
         pytest.skip("keine echte Instanz")
+    if profile_modlists_active(quelle):
+        pytest.skip("echte Instanz ist schon umgestellt")
     kopie = tmp_path / ".profiles"
     shutil.copytree(quelle, kopie, symlinks=True)
     vorher = read_global_modlist(kopie)
@@ -352,6 +354,8 @@ def test_wechsel_nach_default_teilt_nach_der_reihenfolge_von_default(hauptfenste
             (inst / ".mods" / n).mkdir(parents=True)
         write_global_modlist(profiles, order)
         ensure_profile_modlists(profiles)
+        from anvil.core.mod_list_io import write_active_mods
+        write_active_mods(profiles / "Default", {"Opt1", "Gfx"})
         write_profile_modlist(profiles / "Vanilla",
                               ["Opt_separator", "Opt1", "Gfx", "Gfx_separator"])
         sm.save_shared(profiles, sm.SharedMods(separators={"Opt_separator": ["Leicht"]}))

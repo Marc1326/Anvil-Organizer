@@ -9,9 +9,13 @@ Die Liste liegt in ``.profiles/Default/shared_mods.json``::
     }
 
 Ein geteilter Trenner teilt alles, was in der Reihenfolge von Default unter
-ihm steht, auch Mods, die spaeter dazukommen. ``applied`` merkt sich, was zuletzt in die
-``active_mods.json`` eines Profils geschrieben wurde -- nur so laesst sich
-beim Aufheben sagen, welche Mods wieder ausgeschaltet werden muessen.
+ihm steht, auch Mods, die spaeter dazukommen. ``applied`` merkt sich, was
+ein Profil aus Default bekommt -- nur so laesst sich beim Aufheben sagen,
+welche Mods wieder ausgeschaltet werden muessen.
+
+Der Schalter in Default gilt fuer alle Profile: eine dort ausgeschaltete Mod
+kommt in kein Profil, bleibt aber geteilt eingestellt und in ``applied``
+gemerkt. Schaltet Default sie wieder an, steht sie an ihrem alten Platz.
 
 Die geteilten Mods stehen zusaetzlich in der ``active_mods.json`` des
 Zielprofils. Deploy, Zaehler und Konflikte brauchen deshalb nichts davon zu
@@ -45,6 +49,9 @@ class SharedMods:
     # Mod -> Profile, fuer die ihr geteilter Trenner NICHT gilt (die Mod
     # wurde bei getrennten Profilen dorthin verschoben)
     exceptions: dict[str, list[str]] = field(default_factory=dict)
+    # Was in Default an ist (nicht gespeichert). Default ist der Hauptschalter:
+    # eine dort ausgeschaltete Mod kommt in kein Profil. None: nicht bekannt
+    default_on: set[str] | None = field(default=None, compare=False)
 
     def is_empty(self) -> bool:
         return not (self.mods or self.separators or self.applied
@@ -87,6 +94,19 @@ def _string_map(wert) -> dict[str, list[str]]:
     return ergebnis
 
 
+def _default_on(profiles_dir: Path) -> set[str] | None:
+    """Was in Default an ist -- None, wenn es die Datei nicht gibt oder sie
+    unlesbar ist (dann gilt der Hauptschalter nicht, statt alles auszuschalten)."""
+    datei = profiles_dir / DEFAULT_PROFILE / "active_mods.json"
+    try:
+        daten = json.loads(datei.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(daten, list):
+        return None
+    return {n for n in daten if isinstance(n, str)}
+
+
 def load_shared(profiles_dir: Path) -> SharedMods:
     datei = _shared_path(profiles_dir)
     if not datei.is_file():
@@ -103,6 +123,7 @@ def load_shared(profiles_dir: Path) -> SharedMods:
         separators=_string_map(daten.get("separators")),
         applied=_string_map(daten.get("applied")),
         exceptions=_string_map(daten.get("exceptions")),
+        default_on=_default_on(profiles_dir),
     )
 
 
@@ -133,7 +154,7 @@ def save_shared(profiles_dir: Path, data: SharedMods) -> bool:
 
 
 def shared_names(data: SharedMods, profile: str, order: list[str],
-                 exclude=frozenset()) -> list[str]:
+                 exclude=frozenset(), switched=True) -> list[str]:
     """Alles, was in *profile* aus Default kommt, in der Reihenfolge *order*
     (der von Default -- nur dort entscheidet sich, was unter einem geteilten
     Trenner steht).
@@ -141,6 +162,9 @@ def shared_names(data: SharedMods, profile: str, order: list[str],
     Geteilte Trenner stehen mit drin, damit die Liste sie kennzeichnen kann.
     Im Profil Default selbst ist nichts geteilt. *exclude*: Namen, die nicht
     mehr Default gehoeren (Profile trennen) -- die teilt Default nicht.
+    *switched*: nur, was in Default an ist (der Schalter dort gilt fuer alle
+    Profile); False: alles, was geteilt eingestellt ist. Ein Trenner zaehlt
+    nur mit, wenn unter ihm etwas mitkommt.
     """
     if not profile or profile == DEFAULT_PROFILE:
         return []
@@ -159,7 +183,23 @@ def shared_names(data: SharedMods, profile: str, order: list[str],
                          and profile not in data.exceptions.get(name, ()))
         if ueber_trenner or profile in data.mods.get(name, ()):
             ergebnis.append(name)
-    return ergebnis
+    if not switched or data.default_on is None:
+        return ergebnis
+    an = data.default_on
+    mods = {n for n in ergebnis if not is_separator(n) and n in an}
+    if not mods:
+        return []
+    # Geteilte Trenner, unter denen fuer dieses Profil nichts mehr an ist,
+    # fallen mit weg
+    mit_kind: set[str] = set()
+    trenner = ""
+    for name in order:
+        if is_separator(name):
+            trenner = name
+        elif name in mods and trenner:
+            mit_kind.add(trenner)
+    return [n for n in ergebnis
+            if (n in mit_kind if is_separator(n) else n in mods)]
 
 
 def before_block(order: list[str], pos: int, block: set[str]) -> int:
@@ -238,6 +278,9 @@ def sync_profiles(profiles_dir: Path, order: list[str],
             continue
         neu = {n for n in shared_names(data, name, order, exclude)
                if not is_separator(n)}
+        eingestellt = {n for n in shared_names(data, name, order, exclude,
+                                               switched=False)
+                       if not is_separator(n)}
         alt = set(data.applied.get(name, []))
         if name in profile:
             pfad = profiles_dir / name
@@ -253,10 +296,13 @@ def sync_profiles(profiles_dir: Path, order: list[str],
                 geaendert.add(name)
         else:
             # Profil gibt es nicht (mehr) -- nichts zu merken
-            neu = set()
-        if neu:
-            if sorted(neu) != data.applied.get(name):
-                data.applied[name] = sorted(neu)
+            neu = eingestellt = set()
+        # In Default nur ausgeschaltet: bleibt gemerkt. Schaltet Default es
+        # wieder an, kommt es an seinen alten Platz statt neu nach unten.
+        merken = neu | (alt & eingestellt)
+        if merken:
+            if sorted(merken) != data.applied.get(name):
+                data.applied[name] = sorted(merken)
                 geaendert_liste = True
         elif name in data.applied:
             del data.applied[name]
@@ -293,7 +339,8 @@ def _move_to_bottom(profiles_dir: Path, pfad: Path, namen: set[str],
     # Unter diese Trenner darf keine fremde Mod rutschen: geteilte (dort
     # gilt das Teilen aus Default) und solche mit eigenem Zielpfad
     # (und unsichtbare Trenner anderer Profile, *hidden*)
-    sperre = ({n for n in geteilt_set if is_separator(n)} | set(pinned)
+    eingestellt = shared_names(data, profile, order, exclude, switched=False)
+    sperre = ({n for n in eingestellt if is_separator(n)} | set(pinned)
               | set(hidden))
     for name in [n for n in order if n in namen]:
         trenner = separator_of(name, order)

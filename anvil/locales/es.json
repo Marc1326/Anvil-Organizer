@@ -232,7 +232,7 @@
     "share_title": "Activar en perfiles",
     "share_header": "«{name}» está activado en estos perfiles:",
     "share_header_many": "{count} entradas seleccionadas están activadas en estos perfiles:",
-    "share_explanation": "Allí el mod aparece en gris en la lista – lo recién compartido va al final, ganan los mods propios del perfil – y siempre está activado. Un separador incluye todos los mods que hay debajo, también los posteriores.",
+    "share_explanation": "Allí el mod aparece con fondo de color – lo recién compartido va al final, ganan los mods propios del perfil. Está activado mientras esté activado en Default; solo se activa o desactiva en Default. Un separador incluye todos los mods que hay debajo, también los posteriores.",
     "share_via_separator": "{name} (por el separador)",
     "share_partly": "{name} (activado en algunos de los seleccionados)"
   },
@@ -1359,7 +1359,7 @@
   "whats_new": {
     "title": "Novedades de Anvil {version}",
     "intro": "Algunas cosas han cambiado desde la última actualización:",
-    "items": "• Diseños: solo quedan Anvil Dunkel, Anvil Hell y el nuevo Anvil Cyberpunk. Cyberpunk tiene su propia disposición con cajas. Si usabas otro diseño, ahora tienes Anvil Dunkel.\n• Perfiles: en el perfil Default, clic derecho → «Activar en perfiles …» activa mods para otros perfiles.\n• Separar perfiles (nuevo, en los ajustes, desactivado al principio): cada perfil muestra solo sus propios mods.\n• Orden por perfil: cada perfil tiene ahora su propio orden de carga con sus propios separadores. En el primer inicio cada perfil adopta el orden anterior; antes Anvil crea una copia de seguridad. Lo compartido desde Default aparece en gris en la lista, los perfiles nuevos empiezan vacíos.\n• Copia de seguridad: ahora incluye orden de carga, plugins, grupos y ajustes del juego de todos los perfiles.\n• Cyberpunk 2077: AudioXL y REDGraph se reconocen como frameworks.\n• Errores corregidos, p. ej. un cierre al «Cambiar color de grupo»; un separador renombrado sigue siendo separador.",
+    "items": "• Diseños: solo quedan Anvil Dunkel, Anvil Hell y el nuevo Anvil Cyberpunk. Cyberpunk tiene su propia disposición con cajas. Si usabas otro diseño, ahora tienes Anvil Dunkel.\n• Perfiles: en el perfil Default, clic derecho → «Activar en perfiles …» activa mods para otros perfiles.\n• Separar perfiles (nuevo, en los ajustes, desactivado al principio): cada perfil muestra solo sus propios mods.\n• Orden por perfil: cada perfil tiene ahora su propio orden de carga con sus propios separadores. En el primer inicio cada perfil adopta el orden anterior; antes Anvil crea una copia de seguridad. Lo compartido desde Default aparece con fondo de color y solo se carga mientras esté activado en Default, los perfiles nuevos empiezan vacíos.\n• Copia de seguridad: ahora incluye orden de carga, plugins, grupos y ajustes del juego de todos los perfiles.\n• Cyberpunk 2077: AudioXL y REDGraph se reconocen como frameworks.\n• Errores corregidos, p. ej. un cierre al «Cambiar color de grupo»; un separador renombrado sigue siendo separador.",
     "more": "Todos los cambios en detalle están en el registro de cambios.",
     "open_changelog": "Abrir registro de cambios"
   }

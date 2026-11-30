@@ -135,6 +135,9 @@ class _ModActionsMixin:
         )
         if self._bg3_installer is None:
             self._write_current_modlist()
+            self._after_own_toggle(
+                [model._rows[r].folder_name for r in rows
+                 if 0 <= r < len(model._rows)], enabled)
             self._schedule_redeploy()
         self._update_active_count()
 

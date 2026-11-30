@@ -215,6 +215,7 @@ class _ModlistMixin:
         self._sync_framework_active(row_data.folder_name, enabled)
 
         self._write_current_modlist()
+        self._after_own_toggle([row_data.folder_name], enabled)
         self._update_active_count()
         self._schedule_redeploy()
         # ── Konflikte neu berechnen ──

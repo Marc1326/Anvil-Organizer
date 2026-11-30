@@ -322,7 +322,7 @@ class GroupNameDelegate(QStyledItemDelegate):
         font = painter.font()
         font.setBold(True)
         painter.setFont(font)
-        # Ein aus Default geteilter Trenner kommt gedaempft (ForegroundRole)
+        # Ein aus Default geteilter Trenner kommt eingefaerbt (ForegroundRole)
         vorgabe = index.data(Qt.ItemDataRole.ForegroundRole)
         farbe = (vorgabe.color() if isinstance(vorgabe, QBrush)
                  else QColor(theme_color("txt", "#e7e9ed")))

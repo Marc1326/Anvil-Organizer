@@ -44,8 +44,27 @@ def test_sortieren_aendert_im_spiel_nichts(profiles):
     mo.auto_sort(profiles, ORDER)
     sm.sync_profiles(profiles, ORDER, set(mo.load_owners(profiles)))
     mo.enforce_owners(profiles, ORDER)
-    for p, menge in vorher.items():
-        assert read_active_mods(profiles / p) == menge, p
+    for p in ("Vanilla", "Solo"):
+        assert read_active_mods(profiles / p) == vorher[p], p
+    # Default ist der Hauptschalter: Geteiltes ist dort an
+    assert read_active_mods(profiles / "Default") == vorher["Default"] | {"Gemeinsam"}
+
+
+def test_einschalten_mit_default_aus_verliert_nichts(profiles):
+    """Prueferbefund 30.11.: in mehreren Profilen an, in Default aus (Datei da)."""
+    write_active_mods(profiles / "Default", set())
+    mo.auto_sort(profiles, ORDER)
+    sm.sync_profiles(profiles, ORDER, set(mo.load_owners(profiles)))
+    mo.enforce_owners(profiles, ORDER)
+    assert "Gemeinsam" in read_active_mods(profiles / "Vanilla")
+    assert "Gemeinsam" in read_active_mods(profiles / "Solo")
+    assert read_active_mods(profiles / "Default") == {"Gemeinsam"}
+    # Ausschalten: Default wieder wie vorher, die Profile behalten ihre Mod
+    mo.forget_known(profiles, ORDER)
+    sm.sync_profiles(profiles, ORDER)
+    assert read_active_mods(profiles / "Default") == set()
+    assert "Gemeinsam" in read_active_mods(profiles / "Vanilla")
+    assert "Gemeinsam" in read_active_mods(profiles / "Solo")
 
 
 def test_auch_in_default_an_bleibt_in_default(profiles):
@@ -519,6 +538,7 @@ def test_aus_geteiltem_trenner_verschoben_bleibt_draussen(tmp_path):
         (d / name).mkdir(parents=True)
     order = ["Opt_separator", "O1", "O2"]
     write_global_modlist(d, order)
+    write_active_mods(d / "Default", {"O1", "O2"})
     data = sm.SharedMods(separators={"Opt_separator": ["Solo"]})
     sm.save_shared(d, data)
     sm.sync_profiles(d, order)
@@ -1420,6 +1440,7 @@ def test_trenner_nach_default_verschieben_nimmt_default_mods_das_teilen_nicht(ha
     """Vanilla2 kommt in Default hinter die Gruppe Allgemein -- Nirgends bleibt
     unter dem geteilten Trenner und in Vanilla an."""
     ergebnis = hauptfenster_prozess(_AUFBAU + """
+write_active_mods(profiles / "Default", read_active_mods(profiles / "Default") | {"Nirgends"})
 data = sm.load_shared(profiles)
 data.separators["Allgemein_separator"] = ["Vanilla"]
 sm.save_shared(profiles, data)

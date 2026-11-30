@@ -88,7 +88,7 @@ class ModRow:
         self.install_ts = install_ts
         self.total_size = total_size
         self.archive_key = archive_key
-        # Aus Default geteilt: ausgegraut, nur dort schaltbar
+        # Aus Default geteilt: eingefaerbt, nur dort schaltbar
         self.is_shared = is_shared
 
 

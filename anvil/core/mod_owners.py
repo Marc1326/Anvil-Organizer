@@ -7,10 +7,11 @@ Die Zuordnung liegt in ``.profiles/Default/mod_owners.json``::
 
 Fehlt eine Mod in ``owners``, gehoert sie Default. ``known`` sind alle Mods,
 die beim letzten Abgleich schon da waren -- was danach dazukommt, ist neu
-installiert und gehoert dem Profil, in dem man gerade ist. Die Datei wirkt nur, solange in der
-Instanz „Profile trennen“ an ist (``separate_profiles``). Ein Profil zeigt
-dann nur seine eigenen Mods; was aus Default geteilt ist, steht ausgegraut
-an seinem Platz in der Reihenfolge des Profils (siehe ``shared_mods``).
+installiert und gehoert dem Profil, in dem man gerade ist. Die Datei wirkt
+nur, solange in der Instanz „Profile trennen“ an ist (``separate_profiles``).
+Ein Profil zeigt dann nur seine eigenen Mods; was aus Default geteilt (und
+dort an) ist, steht eingefaerbt an seinem Platz in der Reihenfolge des
+Profils (siehe ``shared_mods``).
 
 Wo eine Funktion *order* bekommt, ist es die Reihenfolge von Default -- nur
 dort entscheidet sich, was unter einem geteilten Trenner steht. Ausnahmen
@@ -83,6 +84,14 @@ def _load_auto_shared(profiles_dir: Path) -> dict[str, list[str]]:
     return {n: [p for p in ziele if isinstance(p, str)]
             for n, ziele in roh.items()
             if isinstance(n, str) and isinstance(ziele, list)}
+
+
+def _load_auto_default_on(profiles_dir: Path) -> set[str]:
+    """Was das Einschalten in Default angeschaltet hat (fuers Ausschalten)."""
+    roh = _read(profiles_dir).get("auto_default_on")
+    if not isinstance(roh, list):
+        return set()
+    return {n for n in roh if isinstance(n, str) and n}
 
 
 def load_known(profiles_dir: Path) -> set[str] | None:
@@ -220,7 +229,8 @@ def auto_sort(profiles_dir: Path, order: list[str],
     for p in profile:
         # Was einem Profil gehoert, teilt Default nicht -- auch nicht ueber
         # einen geteilten Trenner (sonst landete es beim Sortieren in Default)
-        for n in shared_mods.shared_names(data, p, order, set(alt)):
+        for n in shared_mods.shared_names(data, p, order, set(alt),
+                                          switched=False):
             geteilt_nach.setdefault(n, set()).add(p)
     neu: dict[str, str] = {}
     teilen: dict[str, set[str]] = {}
@@ -267,6 +277,10 @@ def auto_sort(profiles_dir: Path, order: list[str],
         noch = set(ziele) & set(data.targets(name))
         if noch:
             auto[name] = sorted(noch)
+    # Default ist der Hauptschalter fuer Geteiltes: was so geteilt wird, muss
+    # dort an sein, sonst ginge es in den Profilen aus
+    default_an_alt = _load_auto_default_on(profiles_dir)
+    default_an_neu: set[str] = set()
     if teilen:
         for name, ziele in teilen.items():
             neu_dazu = ziele - set(data.targets(name))
@@ -274,6 +288,11 @@ def auto_sort(profiles_dir: Path, order: list[str],
             if neu_dazu:
                 auto[name] = sorted(set(auto.get(name, [])) | neu_dazu)
         shared_mods.save_shared(profiles_dir, data)
+        default_pfad = profiles_dir / DEFAULT_PROFILE
+        default_an = read_active_mods(default_pfad)
+        default_an_neu = set(teilen) - default_an
+        if default_an_neu:
+            write_active_mods(default_pfad, default_an | default_an_neu)
     inhalt: dict = {
         "owners": {n: p for n, p in neu.items() if p != DEFAULT_PROFILE},
         "known": sorted(set(order)),
@@ -281,6 +300,9 @@ def auto_sort(profiles_dir: Path, order: list[str],
     if auto:
         # Fuers Ausschalten: dieses Teilen nimmt Anvil dann wieder zurueck
         inhalt["auto_shared"] = auto
+    noch_default = (default_an_alt & set(auto)) | default_an_neu
+    if noch_default:
+        inhalt["auto_default_on"] = sorted(noch_default)
     _write(profiles_dir, inhalt)
     return neu
 
@@ -311,9 +333,14 @@ def undo_auto_shared(profiles_dir: Path, data=None) -> None:
                     if not gemerkt:
                         del data.applied[profil]
         shared_mods.save_shared(profiles_dir, data)
-    if auto:
+    # Was nur fuers Teilen in Default angeschaltet wurde, geht dort wieder aus
+    default_an = _load_auto_default_on(profiles_dir)
+    if default_an:
+        pfad = profiles_dir / DEFAULT_PROFILE
+        write_active_mods(pfad, read_active_mods(pfad) - default_an)
+    if auto or default_an:
         _write(profiles_dir, {k: v for k, v in _read(profiles_dir).items()
-                              if k != "auto_shared"})
+                              if k not in ("auto_shared", "auto_default_on")})
 
 
 def forget_known(profiles_dir: Path, order: list[str] | None = None) -> None:

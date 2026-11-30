@@ -232,7 +232,7 @@
     "share_title": "Enable in profiles",
     "share_header": "“{name}” is enabled in these profiles:",
     "share_header_many": "{count} selected entries are enabled in these profiles:",
-    "share_explanation": "There the mod is greyed out in the list – newly shared ones go to the very bottom, so the profile’s own mods win – and is always enabled. A separator includes every mod below it – later ones too.",
+    "share_explanation": "There the mod has a tinted background – newly shared ones go to the very bottom, so the profile’s own mods win. It is enabled there as long as it is enabled in Default; you switch it only in Default. A separator includes every mod below it – later ones too.",
     "share_via_separator": "{name} (via the separator)",
     "share_partly": "{name} (enabled for some of the selected)"
   },
@@ -1359,7 +1359,7 @@
   "whats_new": {
     "title": "New in Anvil {version}",
     "intro": "A few things have changed since the last update:",
-    "items": "• Designs: only Anvil Dunkel, Anvil Hell and the new Anvil Cyberpunk remain. Cyberpunk has its own layout with boxes. If you used another design, you now get Anvil Dunkel.\n• Profiles: in the Default profile, right-click → “Enable in profiles …” turns mods on for other profiles.\n• Separate profiles (new, in the settings, off at first): every profile shows only its own mods.\n• Load order per profile: every profile now has its own load order with its own separators. On first start every profile takes over the previous order; Anvil makes a backup first. Mods shared from Default are greyed out in the list, new profiles start empty.\n• Backup: now includes load order, plugins, groups and game settings of all profiles.\n• Cyberpunk 2077: AudioXL and REDGraph are recognised as frameworks.\n• Bug fixes, e.g. a crash on “Change group colour”; a renamed separator stays a separator.",
+    "items": "• Designs: only Anvil Dunkel, Anvil Hell and the new Anvil Cyberpunk remain. Cyberpunk has its own layout with boxes. If you used another design, you now get Anvil Dunkel.\n• Profiles: in the Default profile, right-click → “Enable in profiles …” turns mods on for other profiles.\n• Separate profiles (new, in the settings, off at first): every profile shows only its own mods.\n• Load order per profile: every profile now has its own load order with its own separators. On first start every profile takes over the previous order; Anvil makes a backup first. Mods shared from Default have a tinted background and load only while they are enabled in Default, new profiles start empty.\n• Backup: now includes load order, plugins, groups and game settings of all profiles.\n• Cyberpunk 2077: AudioXL and REDGraph are recognised as frameworks.\n• Bug fixes, e.g. a crash on “Change group colour”; a renamed separator stays a separator.",
     "more": "All changes in detail are listed in the changelog.",
     "open_changelog": "Open changelog"
   }

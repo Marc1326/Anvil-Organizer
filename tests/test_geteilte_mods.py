@@ -287,6 +287,7 @@ class _Fenster:
     _in_default_profile = _MW._in_default_profile
     _shared_order = _MW._shared_order
     _sync_shared_mods = _MW._sync_shared_mods
+    _after_own_toggle = _MW._after_own_toggle
     _split_shared = _MW._split_shared
     _default_order = _MW._default_order
     _follow_order_on_disk = _MW._follow_order_on_disk
@@ -431,6 +432,9 @@ def test_ablauf_im_echten_hauptfenster(hauptfenster_prozess):
         for n in order:
             (inst / ".mods" / n).mkdir(parents=True)
         write_global_modlist(profiles, order)
+        # Default ist der Hauptschalter: was geteilt wird, ist dort an
+        from anvil.core.mod_list_io import write_active_mods
+        write_active_mods(profiles / "Default", {"Mod A", "Opt 1", "Opt 2", "Gfx"})
         (profiles / "profiles_order.json").write_text('["Default", "Leicht"]')
 
         fenster._current_instance_path = inst
@@ -470,7 +474,7 @@ def test_ablauf_im_echten_hauptfenster(hauptfenster_prozess):
         ergebnis["meldung"] = meldungen == [tr("toast.shared_only_in_default")]
         ergebnis["leicht_aktiv_danach"] = sorted(read_active_mods(profiles / "Leicht"))
         ergebnis["grau"] = model.data(model.index(opt, 1),
-                                      Qt.ItemDataRole.ForegroundRole) is not None
+                                      Qt.ItemDataRole.BackgroundRole) is not None
         ergebnis["hinweis"] = model.data(model.index(opt, 1),
                                          Qt.ItemDataRole.ToolTipRole)
 
@@ -899,6 +903,8 @@ def test_profilkarten_nach_umsortieren_in_default(hauptfenster_prozess):
         for n in order:
             (inst / ".mods" / n).mkdir(parents=True)
         write_global_modlist(profiles, order)
+        from anvil.core.mod_list_io import write_active_mods
+        write_active_mods(profiles / "Default", {"Opt 1", "Gfx"})
         sm.save_shared(profiles, sm.SharedMods(
             separators={"Optimierung_separator": ["Leicht"]}))
 
@@ -940,6 +946,7 @@ def test_profilkarten_nach_profilwechsel(hauptfenster_prozess):
         for n in order:
             (inst / ".mods" / n).mkdir(parents=True)
         write_global_modlist(profiles, order)
+        write_active_mods(profiles / "Default", {"Opt 1", "Opt 2", "Gfx"})
         sm.save_shared(profiles, sm.SharedMods(
             separators={"Optimierung_separator": ["Leicht", "Schwer"]}))
 
@@ -1064,7 +1071,7 @@ def test_aus_geteiltem_wird_nicht_verschoben(profiles):
     assert read_profile_modlist(profiles / "Leicht") == vorher
 
 
-def test_geteilte_zeile_ist_gedaempft_und_erklaert(qt_widgets):
+def test_geteilte_zeile_ist_markiert_und_erklaert(qt_widgets):
     from anvil.core.translator import tr
     from anvil.models.mod_list_model import ModListModel, ModRow
     m = ModListModel()
@@ -1072,8 +1079,18 @@ def test_geteilte_zeile_ist_gedaempft_und_erklaert(qt_widgets):
                 ModRow(True, "Eigen", folder_name="Eigen"),
                 ModRow(True, "Opt", folder_name="Opt_separator",
                        is_separator=True, is_shared=True)])
-    assert m.data(m.index(0, 1), Qt.ItemDataRole.ForegroundRole) is not None
+    # Marc 30.11.: geteilte Mods nicht grau, sondern dezent eingefaerbt
+    assert m.data(m.index(0, 1), Qt.ItemDataRole.ForegroundRole) is None
+    assert m.data(m.index(0, 1), Qt.ItemDataRole.BackgroundRole) is not None
     assert m.data(m.index(1, 1), Qt.ItemDataRole.ForegroundRole) is None
+    assert m.data(m.index(1, 1), Qt.ItemDataRole.BackgroundRole) is None
+    # Der geteilte Trenner: Name in der Farbe, nicht im Grau ausgeschalteter Mods
+    from PySide6.QtGui import QColor
+    from anvil.styles.dark_theme import theme_color
+    farbe = m.data(m.index(2, 1), Qt.ItemDataRole.ForegroundRole).color().name()
+    assert farbe != QColor(theme_color("txt3", "#666d78")).name()
+    hinten = m.data(m.index(0, 1), Qt.ItemDataRole.BackgroundRole).color()
+    assert hinten.name() == farbe and hinten.alpha() < 80
     assert m.data(m.index(0, 1), Qt.ItemDataRole.ToolTipRole) == tr(
         "tooltip.shared_from_default")
     assert m.data(m.index(2, 1), Qt.ItemDataRole.ToolTipRole) == tr(
@@ -1174,3 +1191,180 @@ def test_geteiltes_rutscht_nicht_unter_trenner_anderer_profile(profiles):
     sm.sync_profiles(profiles, ORDER, owners={"SchwerNeu_separator": "Schwer"})
     leicht = read_profile_modlist(profiles / "Leicht")
     assert leicht[-2:] == ["Mod A", "SchwerNeu_separator"]
+
+
+# ── Marc 30.11.: Default ist der Hauptschalter ───────────────────────
+
+def test_in_default_ausgeschaltet_kommt_in_kein_profil(profiles):
+    write_active_mods(profiles / "Default", {"Mod A", "Opt 1"})
+    _teilen(profiles, Optimierung_separator=["Leicht"])
+    sm.sync_profiles(profiles, ORDER)
+    # Opt 2 ist in Default aus: weder an noch geteilt sichtbar
+    assert read_active_mods(profiles / "Leicht") == {"Opt 1"}
+    assert sm.shared_names(sm.load_shared(profiles), "Leicht", ORDER) == [
+        "Optimierung_separator", "Opt 1"]
+    # Eingestellt bleibt das Teilen trotzdem
+    assert sm.shared_names(sm.load_shared(profiles), "Leicht", ORDER,
+                           switched=False) == [
+        "Optimierung_separator", "Opt 1", "Opt 2"]
+
+
+def test_trenner_ohne_eingeschaltetes_faellt_weg(profiles):
+    write_active_mods(profiles / "Default", {"Mod A"})
+    _teilen(profiles, Optimierung_separator=["Leicht"])
+    assert sm.shared_names(sm.load_shared(profiles), "Leicht", ORDER) == []
+
+
+def test_default_aus_und_wieder_an_behaelt_den_platz(profiles):
+    write_active_mods(profiles / "Default", {"Opt 1", "Opt 2"})
+    _teilen(profiles, Optimierung_separator=["Leicht"])
+    sm.sync_profiles(profiles, ORDER)
+    # In Leicht von Hand nach oben gezogen
+    liste = read_profile_modlist(profiles / "Leicht")
+    liste.remove("Opt 1")
+    liste.insert(0, "Opt 1")
+    write_profile_modlist(profiles / "Leicht", liste, profiles, propagate=False)
+    # In Default aus: in Leicht aus, aber gemerkt
+    write_active_mods(profiles / "Default", {"Opt 2"})
+    sm.sync_profiles(profiles, ORDER)
+    assert read_active_mods(profiles / "Leicht") == {"Opt 2"}
+    assert "Opt 1" in sm.load_shared(profiles).applied["Leicht"]
+    # Wieder an: zurueck an den Platz, den Leicht ihr gegeben hat
+    write_active_mods(profiles / "Default", {"Opt 1", "Opt 2"})
+    sm.sync_profiles(profiles, ORDER)
+    assert read_active_mods(profiles / "Leicht") == {"Opt 1", "Opt 2"}
+    assert read_profile_modlist(profiles / "Leicht")[0] == "Opt 1"
+
+
+def test_aufheben_bei_ausgeschalteter_mod_vergisst_sie(profiles):
+    write_active_mods(profiles / "Default", {"Opt 1", "Opt 2"})
+    _teilen(profiles, Optimierung_separator=["Leicht"])
+    sm.sync_profiles(profiles, ORDER)
+    write_active_mods(profiles / "Default", {"Opt 2"})
+    sm.sync_profiles(profiles, ORDER)
+    _teilen(profiles, Optimierung_separator=[])
+    sm.sync_profiles(profiles, ORDER)
+    assert read_active_mods(profiles / "Leicht") == set()
+    assert "Leicht" not in sm.load_shared(profiles).applied
+
+
+def test_schalten_in_default_wirkt_sofort(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess("""
+        from pathlib import Path
+        from anvil.core import shared_mods as sm
+        from anvil.core.mod_list_io import (
+            write_global_modlist, write_active_mods, read_active_mods)
+        inst = Path.home() / "inst"
+        profiles = inst / ".profiles"
+        for p in ("Default", "Leicht"):
+            (profiles / p).mkdir(parents=True)
+        order = ["Optimierung_separator", "Opt 1", "Opt 2", "Grafik_separator", "Gfx"]
+        for n in order:
+            (inst / ".mods" / n).mkdir(parents=True)
+        write_global_modlist(profiles, order)
+        write_active_mods(profiles / "Default", {"Opt 1", "Opt 2"})
+        sm.save_shared(profiles, sm.SharedMods(
+            separators={"Optimierung_separator": ["Leicht"]}))
+        (profiles / "profiles_order.json").write_text('["Default", "Leicht"]')
+        fenster._current_instance_path = inst
+        fenster._current_profile_path = profiles / "Default"
+        fenster._reload_mod_list()
+        model = fenster._mod_list_view.source_model()
+        ergebnis["vorher"] = sorted(read_active_mods(profiles / "Leicht"))
+        zeile = next(i for i, r in enumerate(model._rows) if r.folder_name == "Opt 1")
+        model.setData(model.index(zeile, 0), Qt.CheckState.Unchecked.value,
+                      Qt.ItemDataRole.CheckStateRole)
+        ergebnis["aus"] = sorted(read_active_mods(profiles / "Leicht"))
+        model.setData(model.index(zeile, 0), Qt.CheckState.Checked.value,
+                      Qt.ItemDataRole.CheckStateRole)
+        ergebnis["an"] = sorted(read_active_mods(profiles / "Leicht"))
+        fenster._on_profile_changed("Leicht")
+        ergebnis["leicht_zeilen"] = [r.folder_name for r in model._rows if r.is_shared]
+    """)
+    assert ergebnis["vorher"] == ["Opt 1", "Opt 2"]
+    assert ergebnis["aus"] == ["Opt 2"]
+    assert ergebnis["an"] == ["Opt 1", "Opt 2"]
+    assert ergebnis["leicht_zeilen"] == ["Optimierung_separator", "Opt 1", "Opt 2"]
+
+
+def test_trenner_zaehlt_nur_mit_was_fuer_das_profil_mitkommt(profiles):
+    write_active_mods(profiles / "Default", {"Opt 1"})
+    data = _teilen(profiles, Optimierung_separator=["Leicht"])
+    data.exceptions["Opt 1"] = ["Leicht"]
+    sm.save_shared(profiles, data)
+    assert sm.shared_names(sm.load_shared(profiles), "Leicht", ORDER) == []
+
+
+def test_einzeln_geteiltes_rutscht_nicht_unter_ausgeschalteten_trenner(profiles):
+    order = ["Allgemein_separator", "Mod A", "Mod B",
+             "Optimierung_separator", "Opt 1", "Opt 2"]
+    write_global_modlist(profiles, order)
+    write_active_mods(profiles / "Default", {"Mod B"})
+    _teilen(profiles, Optimierung_separator=["Leicht"], Mod__B=["Leicht"])
+    sm.sync_profiles(profiles, order)
+    liste = read_profile_modlist(profiles / "Leicht")
+    assert sm.separator_of("Mod B", liste) != "Optimierung_separator", liste
+
+
+def test_kaputte_default_datei_schaltet_nichts_aus(profiles):
+    write_active_mods(profiles / "Default", {"Opt 1", "Opt 2"})
+    _teilen(profiles, Optimierung_separator=["Leicht"])
+    sm.sync_profiles(profiles, ORDER)
+    (profiles / "Default" / "active_mods.json").write_text("{kaputt")
+    assert sm.load_shared(profiles).default_on is None
+    sm.sync_profiles(profiles, ORDER)
+    assert read_active_mods(profiles / "Leicht") == {"Opt 1", "Opt 2"}
+
+
+_AUFBAU_SCHALTER = """
+    from pathlib import Path
+    from anvil.core import shared_mods as sm
+    from anvil.core.mod_list_io import (
+        write_global_modlist, write_active_mods, read_active_mods)
+    inst = Path.home() / "inst"
+    profiles = inst / ".profiles"
+    for p in ("Default", "Leicht"):
+        (profiles / p).mkdir(parents=True)
+    order = ["Optimierung_separator", "Opt 1", "Opt 2", "Grafik_separator", "Gfx"]
+    for n in order:
+        (inst / ".mods" / n).mkdir(parents=True)
+    write_global_modlist(profiles, order)
+    (profiles / "profiles_order.json").write_text('["Default", "Leicht"]')
+    sm.save_shared(profiles, sm.SharedMods(
+        separators={"Optimierung_separator": ["Leicht"]}))
+    fenster._current_instance_path = inst
+    model = fenster._mod_list_view.source_model()
+    def zeile(name):
+        return next(i for i, r in enumerate(model._rows) if r.folder_name == name)
+"""
+
+
+def test_alle_aus_in_default_wirkt_sofort(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU_SCHALTER + """
+    write_active_mods(profiles / "Default", {"Opt 1", "Opt 2"})
+    fenster._current_profile_path = profiles / "Default"
+    fenster._reload_mod_list()
+    ergebnis["vorher"] = sorted(read_active_mods(profiles / "Leicht"))
+    fenster._ctx_enable_selected([zeile("Opt 1"), zeile("Opt 2")], False)
+    ergebnis["nachher"] = sorted(read_active_mods(profiles / "Leicht"))
+    """)
+    assert ergebnis["vorher"] == ["Opt 1", "Opt 2"]
+    assert ergebnis["nachher"] == []
+
+
+def test_selbst_angeschaltet_springt_nicht_zurueck(hauptfenster_prozess):
+    """Ohne Trennung: geteilt, in Default aus -- im Zielprofil selbst an."""
+    ergebnis = hauptfenster_prozess(_AUFBAU_SCHALTER + """
+    write_active_mods(profiles / "Default", {"Opt 1", "Opt 2"})
+    fenster._current_profile_path = profiles / "Default"
+    fenster._reload_mod_list()
+    fenster._ctx_enable_selected([zeile("Opt 1")], False)
+    fenster._on_profile_changed("Leicht")
+    ergebnis["vorher"] = sorted(read_active_mods(profiles / "Leicht"))
+    model.setData(model.index(zeile("Opt 1"), 0), Qt.CheckState.Checked.value,
+                  Qt.ItemDataRole.CheckStateRole)
+    fenster._reload_mod_list()
+    ergebnis["nachher"] = sorted(read_active_mods(profiles / "Leicht"))
+    """)
+    assert ergebnis["vorher"] == ["Opt 2"]
+    assert ergebnis["nachher"] == ["Opt 1", "Opt 2"]
