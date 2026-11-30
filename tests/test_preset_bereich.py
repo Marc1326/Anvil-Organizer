@@ -554,6 +554,9 @@ class _FensterToggle:
     def _schedule_redeploy(self):
         self.redeploy += 1
 
+    def _after_own_toggle(self, names, enabled):
+        self.nachbehandelt = (list(names), enabled)
+
     def _load_preset_section(self, plugin, namen):
         # Der verzoegerte Neuaufbau landet hier. Ohne diese Attrappe feuert
         # der Timer irgendwann spaeter -- mitten in einem fremden Test.

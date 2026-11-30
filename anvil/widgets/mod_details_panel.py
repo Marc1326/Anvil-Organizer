@@ -10,8 +10,11 @@ from __future__ import annotations
 
 from typing import Callable
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QLabel, QTabWidget, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import (
+    QLabel, QSizePolicy, QTabWidget, QToolButton, QVBoxLayout, QWidget,
+)
 
 from anvil.core.translator import tr
 from anvil.dialogs.mod_detail_dialog import (
@@ -57,6 +60,59 @@ _TABS: tuple[tuple[str, str, Callable[[dict], QWidget]], ...] = (
 )
 
 
+_MAX_HOEHE = 280
+
+
+class _PictureLabel(QLabel):
+    """Vorschaubild in Kastenbreite, hoechstens 16:9 hoch; Klick meldet sich."""
+
+    clicked = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("modDetailsPicture")
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._bild = QPixmap()
+        self._breite = -1
+
+    def set_source(self, pixmap: QPixmap | None) -> None:
+        self._bild = pixmap if pixmap is not None else QPixmap()
+        self._breite = -1
+        self.setVisible(not self._bild.isNull())
+        self._skalieren()
+
+    def has_picture(self) -> bool:
+        return not self._bild.isNull()
+
+    def _skalieren(self) -> None:
+        if self._bild.isNull():
+            self.clear()
+            return
+        breite = max(1, self.width())
+        self._breite = breite
+        # Hoechstens 16:9 und nie hoeher als _MAX_HOEHE -- sonst druecken
+        # breite Kaesten die Reiter zusammen
+        hoehe = max(1, min(round(breite * 9 / 16), _MAX_HOEHE,
+                           round(breite * self._bild.height() / max(1, self._bild.width()))))
+        self.setFixedHeight(hoehe)
+        self.setPixmap(self._bild.scaled(
+            breite, hoehe, Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation))
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if not self._bild.isNull() and self.width() != self._breite:
+            self._skalieren()
+
+    def mouseReleaseEvent(self, event) -> None:
+        if (event.button() == Qt.MouseButton.LeftButton and self.has_picture()
+                and self.rect().contains(event.position().toPoint())):
+            self.clicked.emit()
+        super().mouseReleaseEvent(event)
+
+
 class ModDetailsPanel(PanelBox):
     """Kasten „Mod-Details“: Kopf mit Name/Version, darunter die Reiter."""
 
@@ -76,6 +132,11 @@ class ModDetailsPanel(PanelBox):
         self._meta.setObjectName("modDetailsMeta")
         self._meta.setWordWrap(True)
         self.body.addWidget(self._meta)
+        # Vorschaubild von Nexus -- setzt das Hauptfenster (set_picture)
+        self._picture = _PictureLabel()
+        self._picture.setToolTip(tr("mod_details.picture_tooltip"))
+        self._picture.hide()
+        self.body.addWidget(self._picture)
 
         self._tabs = QTabWidget()
         self._tabs.setObjectName("modDetailsTabs")
@@ -123,6 +184,18 @@ class ModDetailsPanel(PanelBox):
     def current_folder(self) -> str | None:
         return self._folder
 
+    @property
+    def picture_clicked(self):
+        return self._picture.clicked
+
+    def set_picture(self, path: str | None) -> None:
+        """Vorschaubild der gezeigten Mod; None oder unlesbar = kein Bild."""
+        pix = QPixmap(path) if path else QPixmap()
+        self._picture.set_source(pix if self._folder and not pix.isNull() else None)
+
+    def has_picture(self) -> bool:
+        return self._picture.has_picture()
+
     def tab_index(self, key: str) -> int:
         return next(i for i, (k, _t, _b) in enumerate(_TABS) if k == key)
 
@@ -134,6 +207,7 @@ class ModDetailsPanel(PanelBox):
         self._folder = folder if args else None
         self._args = args
         self._built.clear()
+        self._picture.set_source(None)
         for page in self._pages:
             lay = page.layout()
             while lay.count():

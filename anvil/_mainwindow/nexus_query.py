@@ -510,7 +510,7 @@ class _NexusQueryMixin:
     def _update_download_meta(self, archive_path: str, nexus_data: dict) -> None:
         """Update .meta neben Archiv mit Nexus-Daten. Bestehende Felder bleiben erhalten."""
         meta_path = Path(archive_path + ".meta")
-        cp = configparser.ConfigParser()
+        cp = configparser.ConfigParser(interpolation=None)
         cp.optionxform = str
         if meta_path.is_file():
             try:
@@ -524,6 +524,8 @@ class _NexusQueryMixin:
         cp.set("General", "name", nexus_data.get("name", ""))
         cp.set("General", "version", nexus_data.get("version", ""))
         cp.set("General", "description", nexus_data.get("summary", ""))
+        if nexus_data.get("picture_url"):
+            cp.set("General", "nexusPicture", nexus_data["picture_url"])
         with open(meta_path, "w", encoding="utf-8") as f:
             cp.write(f)
 

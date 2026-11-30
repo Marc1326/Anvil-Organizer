@@ -1346,6 +1346,7 @@
     "title": "Détails du mod",
     "none": "Cliquez sur un mod pour voir ses détails.",
     "tab_overview": "Aperçu",
+    "picture_tooltip": "Image d’aperçu de Nexus – cliquer pour ouvrir la page Nexus",
     "tab_files": "Fichiers",
     "nexus_id": "Nexus {id}"
   },

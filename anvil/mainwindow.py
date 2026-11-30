@@ -77,6 +77,7 @@ from anvil._mainwindow.categories import _CategoriesMixin
 from anvil._mainwindow.nexus_query import _NexusQueryMixin
 from anvil._mainwindow.nexus import _NexusMixin
 from anvil._mainwindow.notifications import _NotificationsMixin
+from anvil._mainwindow.mod_picture import _ModPictureMixin
 
 
 class MainWindow(
@@ -111,6 +112,7 @@ class MainWindow(
     _NexusQueryMixin,
     _NexusMixin,
     _NotificationsMixin,
+    _ModPictureMixin,
     QMainWindow,
 ):
     def __init__(self):
@@ -253,6 +255,7 @@ class MainWindow(
         self._game_panel.dl_query_info_requested.connect(self._on_dl_query_info)
         if not self._classic_layout:
             self._connect_details_panel()
+            self._connect_mod_picture()
 
         # ── Deferred tab column restore ───────────────────────────────
         self._restored_tabs: set[int] = set()

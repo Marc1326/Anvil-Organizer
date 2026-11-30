@@ -404,7 +404,7 @@ class _InstallMixin:
                 # Transfer Nexus info from download .meta to mod meta.ini
                 meta_file = Path(str(archive) + ".meta")
                 if meta_file.is_file():
-                    cp_meta = configparser.ConfigParser()
+                    cp_meta = configparser.ConfigParser(interpolation=None)
                     try:
                         cp_meta.read(str(meta_file), encoding="utf-8")
                         if cp_meta.has_section("General"):
@@ -412,6 +412,7 @@ class _InstallMixin:
                             dl_name = cp_meta.get("General", "name", fallback="")
                             dl_version = cp_meta.get("General", "version", fallback="")
                             dl_game = cp_meta.get("General", "gameName", fallback="")
+                            dl_picture = cp_meta.get("General", "nexusPicture", fallback="")
                             if dl_mod_id and dl_mod_id != "0":
                                 from anvil.core.mod_metadata import write_meta_ini
                                 nexus_data = {
@@ -424,6 +425,8 @@ class _InstallMixin:
                                 }
                                 if dl_name:
                                     nexus_data["nexusName"] = dl_name
+                                if dl_picture:
+                                    nexus_data["nexusPicture"] = dl_picture
                                 if dl_game:
                                     nexus_data["nexusURL"] = f"https://www.nexusmods.com/{dl_game}/mods/{dl_mod_id}"
                                 write_meta_ini(mod_path, nexus_data)

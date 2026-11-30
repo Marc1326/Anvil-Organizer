@@ -30,6 +30,11 @@ class AnvilBasePaths:
         return self.plugins / "games"
 
     @property
+    def nexus_pictures(self) -> Path:
+        """Zwischenspeicher fuer die Vorschaubilder von Nexus."""
+        return self.base / "cache" / "nexus-bilder"
+
+    @property
     def credentials(self) -> Path:
         return self.base / "credentials.json"
 

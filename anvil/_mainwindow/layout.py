@@ -374,6 +374,7 @@ class _LayoutMixin:
             name = None
         if name != self._details_panel.current_folder():
             self._details_panel.show_mod(name)
+            self._update_details_picture()
         self._details_instance = self._current_instance_path
 
     # ── Sperre und Log ───────────────────────────────────────────────

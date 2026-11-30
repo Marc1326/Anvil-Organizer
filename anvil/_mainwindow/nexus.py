@@ -47,6 +47,7 @@ class _NexusMixin:
             "nxm": nxm_link,
             "mod_name": "",
             "mod_version": "",
+            "mod_picture": "",
         }
 
     def _cache_known_servers(self, data: list) -> None:
@@ -140,6 +141,7 @@ class _NexusMixin:
                 file_id=nxm.file_id,
                 mod_name=entry["mod_name"],
                 mod_version=entry["mod_version"],
+                mod_picture=entry.get("mod_picture", ""),
             )
             if dl_id < 0:
                 pending.pop((tag_mod_id, tag_file_id), None)
@@ -167,6 +169,14 @@ class _NexusMixin:
                         if key[0] == tag_mod_id:
                             entry["mod_name"] = data.get("name", "")
                             entry["mod_version"] = data.get("version", "")
+                            entry["mod_picture"] = data.get("picture_url") or ""
+
+        elif tag.startswith("mod_picture:") and isinstance(data, dict):
+            teile = tag.split(":")
+            try:
+                self._on_picture_info(teile[1], int(teile[2]), data)
+            except (ValueError, IndexError):
+                pass
 
         elif tag.startswith("update_check:") and isinstance(data, dict):
             # ── Post-install update check ─────────────────────────
@@ -270,6 +280,7 @@ class _NexusMixin:
                         "repository": "Nexus",
                         "lastNexusQuery": datetime.now(timezone.utc).isoformat(),
                         "nexusURL": f"https://www.nexusmods.com/{nexus_slug}/mods/{data.get('mod_id', 0)}",
+                        "nexusPicture": data.get("picture_url") or "",
                     })
                     self._batch_query_success += 1
 
@@ -326,6 +337,7 @@ class _NexusMixin:
                     "repository": "Nexus",
                     "lastNexusQuery": datetime.now(timezone.utc).isoformat(),
                     "nexusURL": f"https://www.nexusmods.com/{nexus_slug}/mods/{data.get('mod_id', 0)}",
+                    "nexusPicture": data.get("picture_url") or "",
                 })
                 self._reload_mod_list()
                 self.statusBar().showMessage(
@@ -334,6 +346,9 @@ class _NexusMixin:
 
     def _on_nexus_error(self, tag: str, message: str) -> None:
         """Handle Nexus API errors."""
+        if tag.startswith("mod_picture:"):
+            # Nur fuers Vorschaubild -- ohne Bild geht es auch, keine Meldung
+            return
         if tag.startswith("game_categories:"):
             self._log_panel.add_log("error", f"Nexus categories: {message}")
             return

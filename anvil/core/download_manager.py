@@ -93,6 +93,7 @@ class DownloadTask:
     file_id: int = 0
     mod_name: str = ""
     mod_version: str = ""
+    mod_picture: str = ""
 
     # Progress
     bytes_received: int = 0
@@ -182,6 +183,7 @@ class DownloadManager(QObject):
         file_id: int = 0,
         mod_name: str = "",
         mod_version: str = "",
+        mod_picture: str = "",
     ) -> int:
         """Add a download to the queue.
 
@@ -212,6 +214,7 @@ class DownloadManager(QObject):
             file_id=file_id,
             mod_name=mod_name,
             mod_version=mod_version,
+            mod_picture=mod_picture,
         )
         self._downloads[dl_id] = task
         self._queue.append(dl_id)
@@ -331,7 +334,7 @@ class DownloadManager(QObject):
     def _write_meta(self, task: DownloadTask) -> None:
         """Write a .meta file next to the downloaded archive."""
         meta_path = Path(str(task.save_path) + ".meta")
-        cp = configparser.ConfigParser()
+        cp = configparser.ConfigParser(interpolation=None)
         cp.optionxform = str
         cp["General"] = {
             "gameName": task.game,
@@ -343,6 +346,8 @@ class DownloadManager(QObject):
             "installed": "false",
             "removed": "false",
         }
+        if task.mod_picture:
+            cp["General"]["nexusPicture"] = task.mod_picture
         try:
             with open(meta_path, "w", encoding="utf-8") as f:
                 cp.write(f)
