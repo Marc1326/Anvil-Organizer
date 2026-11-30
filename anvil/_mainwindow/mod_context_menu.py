@@ -297,11 +297,12 @@ class _ModContextMenuMixin:
         act_move: dict = {}
         ziele = (self._move_targets()
                  if has_selection and self._move_entries(selected_rows) else [])
-        if ziele == [DEFAULT_PROFILE]:
+        if DEFAULT_PROFILE in ziele:
             act_move[menu.addAction(tr("context.move_to_default"))] = DEFAULT_PROFILE
-        elif ziele:
+        andere = [z for z in ziele if z != DEFAULT_PROFILE]
+        if andere:
             move_menu = menu.addMenu(tr("context.move_to_profile"))
-            for ziel in ziele:
+            for ziel in andere:
                 act_move[move_menu.addAction(ziel)] = ziel
 
         menu.addSeparator()

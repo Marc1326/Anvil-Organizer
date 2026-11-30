@@ -111,13 +111,19 @@ class _ModOwnersMixin:
     # ── Verschieben per Rechtsklick ───────────────────────────────
 
     def _move_targets(self) -> list[str]:
-        """Wohin Mods aus dem aktuellen Profil wandern koennen."""
+        """Wohin Mods aus dem aktuellen Profil wandern koennen.
+
+        Default zuerst -- auch aus einem anderen Profil direkt in ein drittes
+        (falsch abgelegt), ohne Umweg ueber Default.
+        """
         if not self._separation_on():
             return []
         aktuell = self._current_profile_path.name
-        if aktuell != mod_owners.DEFAULT_PROFILE:
-            return [mod_owners.DEFAULT_PROFILE]
-        return [p for p in self._get_profile_list() if p != aktuell]
+        andere = [p for p in self._get_profile_list()
+                  if p not in (aktuell, mod_owners.DEFAULT_PROFILE)]
+        if aktuell == mod_owners.DEFAULT_PROFILE:
+            return andere
+        return [mod_owners.DEFAULT_PROFILE] + andere
 
     def _keep_group_after_new_separator(self, order: list[str], name: str) -> list[str]:
         """Neuer Trenner mitten in einer Gruppe: Unsichtbares bleibt in ihr."""

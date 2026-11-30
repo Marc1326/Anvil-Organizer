@@ -383,7 +383,7 @@ ergebnis["vanilla"] = zeilen()
 ergebnis["default_aktiv"] = sorted(read_active_mods(profiles / "Default"))
 ergebnis["vanilla_aktiv"] = sorted(read_active_mods(profiles / "Vanilla"))
 """)
-    assert ergebnis["ziele"] == ["Default"]
+    assert ergebnis["ziele"] == ["Default", "Solo"]
     assert "V1" not in ergebnis["vanilla"]
     assert "V1" in ergebnis["default_aktiv"]
     assert "V1" not in ergebnis["vanilla_aktiv"]
@@ -1769,3 +1769,24 @@ ziehen("V1", len(zeilen()))
 ergebnis["gesehen"] = gesehen
 """)
     assert ergebnis["gesehen"] == [True]
+
+
+def test_direkt_in_ein_anderes_profil_verschieben(hauptfenster_prozess):
+    """Marc 30.11.: falsch abgelegt -- von Vanilla gleich nach Solo, ohne Default."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+vorher_solo = read_profile_modlist(profiles / "Solo", profiles)
+fenster._ctx_move_to_profile([zeilen().index("V1")], "Solo")
+ergebnis["owner"] = mo.load_owners(profiles).get("V1")
+ergebnis["vanilla"] = zeilen()
+ergebnis["vanilla_aktiv"] = sorted(read_active_mods(profiles / "Vanilla"))
+ergebnis["solo_aktiv"] = sorted(read_active_mods(profiles / "Solo"))
+ergebnis["default_aktiv"] = sorted(read_active_mods(profiles / "Default"))
+fenster._on_profile_changed("Solo")
+ergebnis["solo"] = zeilen()
+""")
+    assert ergebnis["owner"] == "Solo"
+    assert "V1" not in ergebnis["vanilla"]
+    assert "V1" not in ergebnis["vanilla_aktiv"]
+    assert "V1" in ergebnis["solo_aktiv"]
+    assert "V1" not in ergebnis["default_aktiv"]
+    assert "V1" in ergebnis["solo"]
