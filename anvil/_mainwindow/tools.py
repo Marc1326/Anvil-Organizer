@@ -10,6 +10,60 @@ from anvil._mainwindow.helpers import _active_instance_paths
 
 
 class _ToolsMixin:
+    # ── ReShade-Shader: tägliche Update-Prüfung ──────────────────────
+
+    def _check_shader_updates_daily(self) -> None:
+        """Hat ReShade über Anvil Shader bekommen, einmal am Tag bei GitHub
+        nachsehen; Neues meldet die Glocke."""
+        from datetime import datetime, timedelta, timezone
+        from pathlib import Path
+        from PySide6.QtCore import QSettings, QThread, Signal
+        from anvil.core import reshade_shaders
+
+        game = self._current_game_path
+        plugin = self._current_plugin
+        if game is None or plugin is None:
+            return
+        binary_dir = Path(game) / Path(getattr(plugin, "GameBinary", "")).parent
+        if not reshade_shaders.load_state(binary_dir):
+            return
+        instanz = self.instance_manager.current_instance() or ""
+        s = QSettings("AnvilOrganizer", "AnvilOrganizer")
+        schluessel = f"reshade/{instanz}/last_shader_check"
+        zuletzt = s.value(schluessel, "")
+        try:
+            if zuletzt and datetime.now(timezone.utc) - datetime.fromisoformat(zuletzt) < timedelta(days=1):
+                return
+        except ValueError:
+            pass
+        anzahl = len(reshade_shaders.load_state(binary_dir))
+
+        class _Pruefung(QThread):
+            fertig = Signal(list, int)
+
+            def run(self):
+                try:
+                    self.fertig.emit(*reshade_shaders.check_updates(binary_dir))
+                except Exception:  # noqa: BLE001 -- ohne Netz einfach nichts melden
+                    self.fertig.emit([], anzahl)
+
+        def melden(neuer: list, fehler: int) -> None:
+            # Erst wenn GitHub geantwortet hat, ist der Tag erledigt -- offline
+            # beim Start versucht es der naechste Start wieder
+            if fehler < anzahl:
+                s.setValue(schluessel,
+                           datetime.now(timezone.utc).isoformat(timespec="seconds"))
+            if neuer:
+                self._notification_center.add(
+                    "info", tr("notifications.shader_updates", count=len(neuer)),
+                    ", ".join(neuer) + "\n" + tr("notifications.shader_updates_how"))
+
+        pruefung = _Pruefung(self)
+        pruefung.fertig.connect(melden)
+        pruefung.finished.connect(pruefung.deleteLater)
+        self._shader_pruefung = pruefung
+        pruefung.start()
+
     def _on_reshade_wizard(self) -> None:
         """Werkzeuge → ReShade Wizard."""
         from anvil.dialogs.reshade_wizard import ReshadeWizard

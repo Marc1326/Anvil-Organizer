@@ -12,8 +12,67 @@ ReShade is deployed directly into the game root directory:
 from __future__ import annotations
 
 import configparser
+import io
 import shutil
+import struct
+import zipfile
 from pathlib import Path
+
+
+_MAX_SETUP = 64 * 1024 * 1024
+
+
+def _aus_zip(zf: zipfile.ZipFile, gesucht: str) -> bytes | None:
+    for name in zf.namelist():
+        if name.rsplit("/", 1)[-1].lower() == gesucht.lower():
+            return zf.read(name)
+    return None
+
+
+def extract_setup_dll(setup_exe: Path, bits: int = 64) -> bytes:
+    """Die ReShade-DLL aus der ``ReShade_Setup_….exe`` von reshade.me.
+
+    Die Setup-Datei traegt ein ZIP mit ``ReShade64.dll``/``ReShade32.dll``
+    in sich. Sie wird nur gelesen, nie ausgefuehrt.
+    """
+    from anvil.core.translator import tr
+    gesucht = f"ReShade{bits}.dll"
+    fehler = ValueError(tr("reshade.err_setup_no_dll", dll=gesucht, file=setup_exe.name))
+    if setup_exe.stat().st_size > _MAX_SETUP:
+        raise fehler  # z. B. aus Versehen die Spiel-Exe gewaehlt
+    # Das ZIP sitzt am Ende -- ZipFile findet es selbst hinter dem Programmteil
+    try:
+        with zipfile.ZipFile(setup_exe) as zf:
+            treffer = _aus_zip(zf, gesucht)
+            if treffer is not None:
+                return treffer
+    except zipfile.BadZipFile:
+        pass
+    daten = memoryview(setup_exe.read_bytes())
+    roh = daten.obj
+    start = roh.find(b"PK\x03\x04")
+    while start >= 0:
+        try:
+            with zipfile.ZipFile(io.BytesIO(daten[start:])) as zf:
+                treffer = _aus_zip(zf, gesucht)
+                if treffer is not None:
+                    return treffer
+        except zipfile.BadZipFile:
+            pass
+        start = roh.find(b"PK\x03\x04", start + 4)
+    raise fehler
+
+
+def exe_bits(exe: Path) -> int:
+    """64 oder 32 -- aus dem PE-Kopf der Spiel-Exe (im Zweifel 64)."""
+    try:
+        with open(exe, "rb") as fh:
+            kopf = fh.read(4096)
+        pe = struct.unpack_from("<I", kopf, 0x3C)[0]
+        maschine = struct.unpack_from("<H", kopf, pe + 4)[0]
+    except (OSError, struct.error):
+        return 64
+    return 32 if maschine == 0x14C else 64
 
 # Map of supported render APIs to the DLL filename that ReShade uses.
 API_DLL_MAP: dict[str, str] = {
@@ -30,6 +89,24 @@ API_LABELS: dict[str, str] = {
     "dx12": "DirectX 12",
     "opengl": "OpenGL",
 }
+
+
+# ReShade schreibt seine Schluessel so; fruehere Anvil-Fassungen schrieben sie klein
+_INI_NAMEN = ("PresetPath", "EffectSearchPaths", "TextureSearchPaths", "KeyOverlay",
+              "PerformanceMode", "PresetTransitionDuration", "ScreenshotPath")
+
+
+def _ini_angleichen(cfg: configparser.ConfigParser) -> None:
+    richtig = {n.lower(): n for n in _INI_NAMEN}
+    for abschnitt in cfg.sections():
+        for schluessel in list(cfg[abschnitt]):
+            name = richtig.get(schluessel.lower())
+            if name is None or name == schluessel:
+                continue
+            wert = cfg.get(abschnitt, schluessel)
+            cfg.remove_option(abschnitt, schluessel)
+            if not cfg.has_option(abschnitt, name):
+                cfg.set(abschnitt, name, wert)
 
 
 class ReshadeManager:
@@ -100,6 +177,15 @@ class ReshadeManager:
         if not source_dll.is_file():
             return False, f"DLL nicht gefunden: {source_dll}"
 
+        # Die Setup-.exe von reshade.me: DLL herausholen statt ausfuehren
+        dll_bytes: bytes | None = None
+        if source_dll.suffix.lower() == ".exe":
+            try:
+                dll_bytes = extract_setup_dll(
+                    source_dll, exe_bits(self._game_path / self._game_binary))
+            except (OSError, ValueError) as exc:
+                return False, str(exc)
+
         dll_name = API_DLL_MAP[api]
         target_dll = self._binary_dir / dll_name
 
@@ -115,7 +201,13 @@ class ReshadeManager:
         # Copy the ReShade DLL
         try:
             self._binary_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source_dll, target_dll)
+            if target_dll.is_symlink():
+                # Ein Link aus einer Mod: nicht durch ihn in die Mod schreiben
+                target_dll.unlink()
+            if dll_bytes is not None:
+                target_dll.write_bytes(dll_bytes)
+            else:
+                shutil.copy2(source_dll, target_dll)
         except OSError as exc:
             return False, f"Konnte DLL nicht kopieren: {exc}"
 
@@ -174,6 +266,13 @@ class ReshadeManager:
             except OSError:
                 pass  # Non-critical
 
+        # Shader, die Anvil eingerichtet hat, brauchen ohne ReShade niemanden
+        try:
+            from anvil.core import reshade_shaders
+            reshade_shaders.wipe(self._binary_dir)
+        except OSError as exc:
+            errors.append(f"Shader: {exc}")
+
         if errors:
             return False, "Fehler beim Deinstallieren: " + "; ".join(errors)
 
@@ -216,15 +315,20 @@ class ReshadeManager:
         if not ini_path.is_file():
             return None
 
-        cfg = configparser.ConfigParser(strict=False)
+        cfg = configparser.ConfigParser(strict=False, interpolation=None)
+        cfg.optionxform = str
         cfg.read(str(ini_path), encoding="utf-8")
+        _ini_angleichen(cfg)
 
         # ReShade uses [GENERAL] PresetPath
         preset = cfg.get("GENERAL", "PresetPath", fallback=None)
         if preset:
             # May be an absolute Windows path or relative — return the
             # filename portion for display purposes.
-            return Path(preset).name
+            # ReShade schreibt Windows-Pfade (.\\Preset.ini) -- unter Linux
+            # ist der Backslash kein Trenner
+            from pathlib import PureWindowsPath
+            return PureWindowsPath(preset).name
         return None
 
     def set_active_preset(self, preset_name: str) -> tuple[bool, str]:
@@ -244,8 +348,10 @@ class ReshadeManager:
         if not preset_file.is_file():
             return False, f"Preset nicht gefunden: {preset_name}"
 
-        cfg = configparser.ConfigParser(strict=False)
+        cfg = configparser.ConfigParser(strict=False, interpolation=None)
+        cfg.optionxform = str
         cfg.read(str(ini_path), encoding="utf-8")
+        _ini_angleichen(cfg)
 
         if not cfg.has_section("GENERAL"):
             cfg.add_section("GENERAL")
@@ -312,15 +418,29 @@ class ReshadeManager:
         """Create or update ReShade.ini with sensible defaults."""
         ini_path = self._binary_dir / "ReShade.ini"
 
-        cfg = configparser.ConfigParser(strict=False)
+        # Gross-/Kleinschreibung der Schluessel und Backslash-Pfade so lassen
+        cfg = configparser.ConfigParser(strict=False, interpolation=None)
+        cfg.optionxform = str
         if ini_path.is_file():
             cfg.read(str(ini_path), encoding="utf-8")
+            _ini_angleichen(cfg)
 
         # [GENERAL]
         if not cfg.has_section("GENERAL"):
             cfg.add_section("GENERAL")
         if preset_path and preset_path.is_file():
             cfg.set("GENERAL", "PresetPath", f".\\{preset_path.name}")
+        # Dort legt der Shader-Download die Pakete ab (reshade_shaders) --
+        # eigene Suchpfade des Nutzers bleiben, unserer kommt dazu
+        from anvil.core import reshade_shaders
+        for schluessel, ordner in (("EffectSearchPaths", "Shaders"),
+                                   ("TextureSearchPaths", "Textures")):
+            unser = f".\\{reshade_shaders.SHADER_ROOT}\\{ordner}\\**"
+            vorhanden = [p.strip() for p in cfg.get("GENERAL", schluessel, fallback="").split(",")
+                         if p.strip()]
+            if unser.lower() not in (p.lower() for p in vorhanden):
+                vorhanden.append(unser)
+            cfg.set("GENERAL", schluessel, ",".join(vorhanden))
 
         # [INPUT]
         if not cfg.has_section("INPUT"):

@@ -32,10 +32,12 @@ from anvil.core.subprocess_env import host_open_url
 
 from anvil.core.reshade_manager import ReshadeManager, API_DLL_MAP, API_LABELS
 from anvil.core.translator import tr
+from anvil.dialogs._reshade_shader_page import ShaderPage
 
 # Page indices
 _PAGE_STATUS = 0
 _PAGE_PRESETS = 1
+_PAGE_SHADERS = 2
 
 
 class ReshadeWizard(QDialog):
@@ -93,12 +95,15 @@ class ReshadeWizard(QDialog):
         # Navigation buttons in header
         self._btn_status = QPushButton(tr("reshade.tab_status"))
         self._btn_presets = QPushButton(tr("reshade.tab_presets"))
-        self._btn_status.setCheckable(True)
-        self._btn_presets.setCheckable(True)
+        self._btn_shaders = QPushButton(tr("reshade.tab_shaders"))
+        for knopf in (self._btn_status, self._btn_presets, self._btn_shaders):
+            knopf.setCheckable(True)
         self._btn_status.setChecked(True)
         self._btn_status.clicked.connect(lambda: self._switch_page(_PAGE_STATUS))
         self._btn_presets.clicked.connect(lambda: self._switch_page(_PAGE_PRESETS))
+        self._btn_shaders.clicked.connect(lambda: self._switch_page(_PAGE_SHADERS))
         hl.addWidget(self._btn_status)
+        hl.addWidget(self._btn_shaders)
         hl.addWidget(self._btn_presets)
         root.addWidget(header)
 
@@ -111,6 +116,12 @@ class ReshadeWizard(QDialog):
         self._stack = QStackedWidget()
         self._stack.addWidget(self._build_status_page())
         self._stack.addWidget(self._build_presets_page())
+        from anvil.core.base_dir import anvil_base_paths
+        self._shader_page = ShaderPage(
+            self._game_path / Path(self._game_binary).parent,
+            anvil_base_paths().base / "cache" / "reshade-EffectPackages.ini")
+        self._stack.addWidget(self._shader_page)
+        self._shader_page.busy_changed.connect(lambda _b: self._refresh_status())
         root.addWidget(self._stack, 1)
 
         # Bottom bar
@@ -183,8 +194,41 @@ class ReshadeWizard(QDialog):
         btn_row.addStretch()
         lay.addLayout(btn_row)
 
+        # Proton: ohne diese Startoption laedt es seine eigene DLL statt ReShade
+        self._proton_box = QFrame()
+        self._proton_box.setObjectName("reshadeProtonBox")
+        box = QVBoxLayout(self._proton_box)
+        box.setContentsMargins(0, 8, 0, 0)
+        box.setSpacing(6)
+        proton_text = QLabel(tr("reshade.proton_hint"))
+        proton_text.setWordWrap(True)
+        box.addWidget(proton_text)
+        zeile = QHBoxLayout()
+        self._proton_edit = QLineEdit()
+        self._proton_edit.setReadOnly(True)
+        zeile.addWidget(self._proton_edit, 1)
+        self._proton_copy = QPushButton(tr("reshade.copy"))
+        self._proton_copy.clicked.connect(self._copy_launch_option)
+        zeile.addWidget(self._proton_copy)
+        box.addLayout(zeile)
+        lay.addWidget(self._proton_box)
+
         lay.addStretch()
         return page
+
+    def launch_option(self) -> str:
+        """Steam-Startoption fuer die installierte ReShade-DLL."""
+        info = self._manager.detect_installed()
+        dll = Path(info["dll_name"]).stem if info else "dxgi"
+        return f'WINEDLLOVERRIDES="{dll}=n,b" %command%'
+
+    def _copy_launch_option(self, _checked: bool = False) -> None:
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QApplication
+        QApplication.clipboard().setText(self._proton_edit.text())
+        self._proton_copy.setText(tr("reshade.copied"))
+        QTimer.singleShot(1500, self._proton_copy,
+                          lambda: self._proton_copy.setText(tr("reshade.copy")))
 
     def _build_presets_page(self) -> QWidget:
         page = QWidget()
@@ -226,6 +270,9 @@ class ReshadeWizard(QDialog):
         self._stack.setCurrentIndex(index)
         self._btn_status.setChecked(index == _PAGE_STATUS)
         self._btn_presets.setChecked(index == _PAGE_PRESETS)
+        self._btn_shaders.setChecked(index == _PAGE_SHADERS)
+        if index == _PAGE_SHADERS:
+            self._shader_page.load()
 
     # ── Status refresh ────────────────────────────────────────────────
 
@@ -241,11 +288,16 @@ class ReshadeWizard(QDialog):
             self._status_label.setStyleSheet("color: #4CAF50;")
             self._install_btn.setEnabled(False)
             self._uninstall_btn.setEnabled(True)
+            self._proton_edit.setText(self.launch_option())
+            self._proton_box.setVisible(True)
+            # Solange Shader geladen werden, nicht deinstallieren
+            self._uninstall_btn.setEnabled(not self._shader_page.busy())
         else:
             self._status_label.setText(tr("reshade.status_not_installed"))
             self._status_label.setStyleSheet("color: #F44336;")
             self._install_btn.setEnabled(True)
             self._uninstall_btn.setEnabled(False)
+            self._proton_box.setVisible(False)
 
     def _refresh_presets(self) -> None:
         self._preset_list.clear()
@@ -293,7 +345,7 @@ class ReshadeWizard(QDialog):
             self,
             tr("reshade.select_dll"),
             str(Path.home()),
-            "DLL Files (*.dll);;All Files (*)",
+            tr("reshade.setup_filter"),
         )
         if path:
             self._dll_edit.setText(path)
@@ -309,7 +361,7 @@ class ReshadeWizard(QDialog):
             return
 
         dll_path = Path(dll_text)
-        if not dll_path.is_file() or dll_path.suffix.lower() != ".dll":
+        if not dll_path.is_file() or dll_path.suffix.lower() not in (".dll", ".exe"):
             QMessageBox.warning(
                 self,
                 tr("reshade.title"),
@@ -323,7 +375,10 @@ class ReshadeWizard(QDialog):
             self._save_settings()
             self._refresh_status()
             self._refresh_presets()
-            QMessageBox.information(self, tr("reshade.title"), msg)
+            QMessageBox.information(
+                self, tr("reshade.title"), msg + "\n\n" + tr("reshade.next_shaders"))
+            # Ohne Shader hat ReShade keine Effekte -- gleich weiter zur Auswahl
+            self._switch_page(_PAGE_SHADERS)
         else:
             QMessageBox.warning(self, tr("reshade.title"), msg)
 
@@ -338,10 +393,14 @@ class ReshadeWizard(QDialog):
         if reply != QMessageBox.StandardButton.Yes:
             return
 
+        if self._shader_page.busy():
+            QMessageBox.information(self, tr("reshade.title"), tr("reshade.shaders_busy"))
+            return
         ok, msg = self._manager.uninstall()
         if ok:
             self._refresh_status()
             self._refresh_presets()
+            self._shader_page.refresh()
         QMessageBox.information(self, tr("reshade.title"), msg)
 
     def _on_add_preset(self) -> None:

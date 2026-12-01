@@ -312,3 +312,5 @@ class MainWindow(
         self._update_checker.update_applied.connect(self._on_update_applied)
         self._update_checker.update_progress.connect(self._on_update_progress)
         QTimer.singleShot(3000, self._update_checker.check)
+        # ReShade-Shader: höchstens einmal am Tag nach Updates fragen
+        QTimer.singleShot(8000, self._check_shader_updates_daily)
