@@ -68,7 +68,8 @@ class _ExtrasMixin:
                 installed = fw.get("installed", False)
                 locked = bool(fw.get("locked", False))
 
-                item.setText(1, ("\U0001F512 " if locked else "") + name)
+                # Gesperrt zeigt die Liste selbst (Glas + Schloss, _DropFrameworkTree)
+                item.setText(1, name)
                 item.setText(2, fw.get("description", ""))
                 item.setText(3, fw.get("version", ""))
                 item.setForeground(3, QBrush(QColor(theme_color("txt3", "#BDBDBD"))))
