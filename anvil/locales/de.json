@@ -237,6 +237,7 @@
     "share_partly": "{name} (bei manchen der gewählten an)"
   },
   "button": {
+    "replace_all": "Alle ersetzen",
     "cancel": "Abbrechen",
     "restore": "Wiederherstellen",
     "close": "Schließen",
@@ -254,6 +255,7 @@
     "browse": "Durchsuchen …"
   },
   "tooltip": {
+    "replace_all": "Diese und alle weiteren schon vorhandenen Mods ersetzen, ohne nochmal zu fragen. Kategorie, Notizen und Farbe bleiben.",
     "new_profile": "Neues Profil erstellen",
     "create_backup": "Sicherung erstellen",
     "restore_backup": "Aus Sicherung wiederherstellen",

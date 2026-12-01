@@ -9,7 +9,6 @@ import shutil
 from PySide6.QtWidgets import (
     QVBoxLayout,
     QMessageBox,
-    QFileDialog,
     QDialog,
     QTextEdit,
     QDialogButtonBox,
@@ -28,41 +27,9 @@ from anvil._mainwindow.helpers import _active_instance_paths
 
 class _ModActionsMixin:
     def _ctx_install_mod(self) -> None:
-        """Install a mod from an archive file."""
-        from anvil.core.mod_installer import ModInstaller
-
-        # Mit "Alle Dateien" als zweitem Filter -- Nexus-CDN-Downloads
-        # heissen nach ihrer UUID und tragen keine Endung.
-        path, _ = QFileDialog.getOpenFileName(
-            self,
-            tr("dialog.select_mod_archive_single"),
-            str(Path.home()),
-            tr("dialog.archive_filter"),
-        )
-        if not path:
-            return
-
-        archive_path = Path(path)
-        flatten = getattr(self._current_plugin, "GameFlattenArchive", True) if self._current_plugin else True
-        se_dir = getattr(self._current_plugin, "ScriptExtenderDir", "") if self._current_plugin else ""
-        installer = ModInstaller(
-            self._current_instance_path,
-            flatten=flatten,
-            script_extender_dir=se_dir,
-            mods_path=_active_instance_paths(self).mods,
-        )
-        result = installer.install_from_archive(archive_path)
-
-        if result:
-            self._add_mod_to_order(result.name)
-            self._reload_mod_list()
-            self.statusBar().showMessage(tr("status.mod_installed", name=result.name), 5000)
-        else:
-            QMessageBox.warning(
-                self,
-                tr("error.install_failed_title"),
-                tr("error.install_failed_archive", name=archive_path.name),
-            )
+        """Rechtsklick „Installiere Mod…“: derselbe Weg wie der Knopf --
+        mehrere Archive, Frameworks, Rueckfragen und „Alle ersetzen“."""
+        self._on_install_mod()
 
     def _ctx_create_empty_mod(self) -> None:
         """Create a new empty mod folder."""

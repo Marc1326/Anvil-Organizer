@@ -19,12 +19,13 @@ class OverwriteAction(Enum):
     MERGE = 1
     REPLACE = 2
     RENAME = 3
+    REPLACE_ALL = 4  # diese und alle weiteren vorhandenen Mods ersetzen
 
 
 class QueryOverwriteDialog(QDialog):
     """Dialog wenn ein Mod mit gleichem Namen bereits existiert."""
 
-    def __init__(self, mod_name: str, parent=None):
+    def __init__(self, mod_name: str, parent=None, more_follow: bool = False):
         super().__init__(parent)
         self.setWindowTitle(tr("dialog.mod_exists"))
         self.setMinimumWidth(460)
@@ -66,6 +67,14 @@ class QueryOverwriteDialog(QDialog):
         btn_replace.clicked.connect(self._on_replace)
         btn_row.addWidget(btn_replace)
 
+        # Mehrere Archive: nicht bei jedem Update einzeln fragen
+        if more_follow:
+            btn_replace_all = QPushButton(tr("button.replace_all"))
+            btn_replace_all.setObjectName("replaceAllBtn")
+            btn_replace_all.setToolTip(tr("tooltip.replace_all"))
+            btn_replace_all.clicked.connect(self._on_replace_all)
+            btn_row.addWidget(btn_replace_all)
+
         btn_rename = QPushButton(tr("button.rename"))
         btn_rename.setObjectName("renameBtn")
         btn_rename.setDefault(True)
@@ -87,6 +96,10 @@ class QueryOverwriteDialog(QDialog):
 
     def _on_replace(self) -> None:
         self._action = OverwriteAction.REPLACE
+        self.accept()
+
+    def _on_replace_all(self) -> None:
+        self._action = OverwriteAction.REPLACE_ALL
         self.accept()
 
     def _on_rename(self) -> None:

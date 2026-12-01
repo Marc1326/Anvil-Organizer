@@ -237,6 +237,7 @@
     "share_partly": "{name} (ativado em alguns dos selecionados)"
   },
   "button": {
+    "replace_all": "Substituir todos",
     "cancel": "Cancelar",
     "restore": "Restaurar",
     "close": "Fechar",
@@ -254,6 +255,7 @@
     "browse": "Browse…"
   },
   "tooltip": {
+    "replace_all": "Substituir este e todos os outros mods já existentes sem voltar a perguntar. Categoria, notas e cor mantêm-se.",
     "new_profile": "Criar novo perfil",
     "create_backup": "Criar cópia de segurança",
     "restore_backup": "Restaurar de cópia de segurança",

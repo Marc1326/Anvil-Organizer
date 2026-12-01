@@ -237,6 +237,7 @@
     "share_partly": "{name} (enabled for some of the selected)"
   },
   "button": {
+    "replace_all": "Replace all",
     "cancel": "Cancel",
     "restore": "Restore",
     "close": "Close",
@@ -254,6 +255,7 @@
     "browse": "Browse…"
   },
   "tooltip": {
+    "replace_all": "Replace this and every further existing mod without asking again. Category, notes and colour are kept.",
     "new_profile": "Create New Profile",
     "create_backup": "Create Backup",
     "restore_backup": "Restore from Backup",

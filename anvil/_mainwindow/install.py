@@ -136,9 +136,12 @@ class _InstallMixin:
         installed = []
         frameworks_installed = []
         framework_meldungen: list[str] = []
+        # „Alle ersetzen“: weitere vorhandene Mods ohne Rueckfrage ersetzen
+        alle_ersetzen = False
         _prev_inserted_name: str | None = None  # Track last inserted mod for multi-DnD
 
-        for archive in archives:
+        for nummer, archive in enumerate(archives):
+            weitere_folgen = nummer < len(archives) - 1
             # 1. Extract to temp
             temp_dir = installer.extract_to_temp(archive)
             if temp_dir is None:
@@ -351,7 +354,14 @@ class _InstallMixin:
                 (c["id"], c["name"])
                 for c in self._category_manager.all_categories()
             ]
-            while True:
+            alte_meta: dict[str, str] = {}
+            still_ersetzt = alle_ersetzen and dest.exists()
+            if still_ersetzt:
+                # Ohne Rueckfrage ersetzen -- Kategorie, Notizen, Farbe bleiben
+                from anvil.core.mod_metadata import read_meta_ini
+                alte_meta = read_meta_ini(dest)
+                shutil.rmtree(dest)
+            while not still_ersetzt:
                 dlg = QuickInstallDialog(
                     variants, mod_name, self,
                     archive_name=Path(archive).name,
@@ -371,7 +381,7 @@ class _InstallMixin:
                 if not dest.exists():
                     break  # neuer Name, kein Konflikt mehr
                 # Immer noch Duplikat → QueryOverwriteDialog
-                ovr = QueryOverwriteDialog(mod_name, self)
+                ovr = QueryOverwriteDialog(mod_name, self, more_follow=weitere_folgen)
                 _center_on_parent(ovr)
                 if ovr.exec() != QDialog.DialogCode.Accepted:
                     mod_name = None
@@ -381,6 +391,9 @@ class _InstallMixin:
                     continue  # zurück zum QuickInstallDialog
                 elif action == OverwriteAction.REPLACE:
                     shutil.rmtree(dest)
+                elif action == OverwriteAction.REPLACE_ALL:
+                    shutil.rmtree(dest)
+                    alle_ersetzen = True
                 # MERGE: dest bleibt, Dateien werden reingeschrieben
                 break
 
@@ -390,6 +403,11 @@ class _InstallMixin:
 
             # Install from extracted temp dir
             mod_path = installer.install_from_extracted(temp_dir, mod_name)
+            if mod_path and alte_meta:
+                # Was der Nutzer der alten Mod gegeben hat, bleibt; die
+                # Nexus-Angaben des neuen Archivs kommen gleich darueber
+                from anvil.core.mod_metadata import write_meta_ini
+                write_meta_ini(mod_path, alte_meta)
             if mod_path:
                 # Kategorie aus dem Install-Dialog übernehmen
                 if install_category_id:

@@ -237,6 +237,7 @@
     "share_partly": "{name} (activé pour certains des éléments choisis)"
   },
   "button": {
+    "replace_all": "Tout remplacer",
     "cancel": "Annuler",
     "restore": "Restaurer",
     "close": "Fermer",
@@ -254,6 +255,7 @@
     "browse": "Browse…"
   },
   "tooltip": {
+    "replace_all": "Remplacer ce mod et tous les suivants déjà présents sans redemander. Catégorie, notes et couleur sont conservées.",
     "new_profile": "Créer un nouveau profil",
     "create_backup": "Créer une sauvegarde",
     "restore_backup": "Restaurer depuis une sauvegarde",
