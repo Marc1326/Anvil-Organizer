@@ -280,3 +280,173 @@ def test_nur_eine_arbeit_je_spiel(tmp_path):
         assert not sp.busy(tmp_path / "anderes")
     finally:
         sp._LAUFEND.discard(_Fake)
+
+
+# ── Alle/Keine, Beschreibungen, nur eingeschaltete Effekte laden ─────
+
+def test_alle_und_keine(tmp_path):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from anvil.dialogs._reshade_shader_page import ShaderPage
+    seite = ShaderPage(tmp_path / "bin/x64", tmp_path / "cache.ini")
+    seite._zeigen(rs.parse_packages(LISTE))
+    seite._btn_all.click()
+    assert seite.selected() == [p.name for p in rs.parse_packages(LISTE)]
+    seite._btn_none.click()
+    # Pflicht bleibt immer angehakt
+    assert seite.selected() == ["Standard effects"]
+    assert seite._liste.topLevelItem(0).checkState(0) == Qt.CheckState.Checked
+    seite.deleteLater()
+
+
+def test_beschreibung_uebersetzt_sonst_original(tmp_path):
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from anvil.dialogs import _reshade_shader_page as sp
+    std, otis, _ = rs.parse_packages(LISTE)
+    assert sp.package_key("SweetFX by CeeJay.dk") == "sweetfx_by_ceejay_dk"
+    assert sp.description(std) != std.description  # übersetzt
+    unbekannt = rs.Package(name="Gibt es nicht", description="Original text")
+    assert sp.description(unbekannt) == "Original text"
+
+
+def test_alle_paket_beschreibungen_in_allen_sprachen():
+    import json
+    from pathlib import Path
+    ordner = Path(__file__).parent.parent / "anvil/locales"
+    sprachen = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in ordner.glob("*.json")}
+    schluessel = set(sprachen["en"]["reshade_packages"])
+    assert len(schluessel) >= 46
+    for name, daten in sprachen.items():
+        assert set(daten["reshade_packages"]) == schluessel, name
+        assert all(v.strip() for v in daten["reshade_packages"].values()), name
+
+
+def test_nur_eingeschaltete_effekte_laden(tmp_path):
+    spiel = tmp_path / "spiel"
+    _pe(spiel / "bin/x64/Cyberpunk2077.exe", 0x8664)
+    ReshadeManager(spiel, "bin/x64/Cyberpunk2077.exe").install(_setup_exe(tmp_path / "s.exe"), "dx12")
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    cp.read(spiel / "bin/x64/ReShade.ini")
+    assert cp["GENERAL"]["SkipLoadingDisabledEffects"] == "1"
+    # Hat der Nutzer es in ReShade ausgeschaltet, bleibt es aus
+    ini = spiel / "bin/x64/ReShade.ini"
+    ini.write_text(ini.read_text().replace("SkipLoadingDisabledEffects = 1", "SkipLoadingDisabledEffects = 0"))
+    ReshadeManager(spiel, "bin/x64/Cyberpunk2077.exe").install(_setup_exe(tmp_path / "s.exe"), "dx12")
+    cp.read(ini)
+    assert cp["GENERAL"]["SkipLoadingDisabledEffects"] == "0"
+
+
+# Paketnamen der echten EffectPackages.ini (Stand 01.12.2026)
+ECHTE_PAKETE = [
+    "Standard effects",
+    "SweetFX by CeeJay.dk",
+    "Legacy effects",
+    "OtisFX by Otis_Inf",
+    "Depth3D by BlueSkyDefender",
+    "FXShaders by luluco250",
+    "reshade-shaders by Daodan",
+    "Shaders by brussell",
+    "fubax-shaders by Fubaxiusz",
+    "qUINT by Marty McFly",
+    "dh-reshade-shaders by AlucardDH",
+    "Warp-FX by Radegast",
+    "Color effects by prod80",
+    "CorgiFX by originalnicodr",
+    "Insane-Shaders by Lord of Lunacy",
+    "CobraFX by SirCobra",
+    "AstrayFX by BlueSkyDefender",
+    "CRT-Royale-ReShade by akgunter",
+    "RSRetroArch by Matsilagi",
+    "VRToolkit by retroluxfilm",
+    "FGFX by AlexTuduran",
+    "CShade by papadanku",
+    "ReShade_HDR_shaders by Lilium",
+    "iMMERSE by Marty McFly",
+    "vort_Shaders by vortigern11",
+    "BX-Shade by BarricadeMKXX",
+    "SHADERDECK by TreyM",
+    "METEOR by Marty McFly",
+    "Ann-ReShade by Anastasia Bouwsma",
+    "AdvancedAutoHDR by Pumbo",
+    "ZenteonFX Shaders by Zenteon",
+    "GShade-Shaders by Marot",
+    "Ptho-FX by PthoEastCoast",
+    "potatoFX by PotatoFury",
+    "The Anagrama Collection by nullfractal",
+    "Reshade Simple HDR Shaders by MaxG3D",
+    "reshade-shaders by Barbatos",
+    "smolbbsoopshaders by smolbbsoop",
+    "BFBFX by yaboi BFB",
+    "Rendepth by cybereality",
+    "Retro Shaders by P0NYSLAYSTATION",
+    "LumeniteFX",
+    "Shades by JakobPCoder",
+    "verfx Shaders by vertver",
+    "UniqFX by dwojtasik",
+    "Azen by Zenteon"
+]
+
+
+def test_jedes_echte_paket_hat_eine_beschreibung():
+    import json
+    from pathlib import Path
+    from anvil.dialogs._reshade_shader_page import package_key
+    en = json.loads((Path(__file__).parent.parent / "anvil/locales/en.json").read_text(encoding="utf-8"))
+    schluessel = [package_key(n) for n in ECHTE_PAKETE]
+    assert len(set(schluessel)) == len(ECHTE_PAKETE)  # keine Kollisionen
+    assert set(schluessel) == set(en["reshade_packages"])
+
+
+def test_zwei_zeilen_hintergrund_einmal_gezeichnet(tmp_path):
+    from PySide6.QtGui import QColor
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from anvil.styles import dark_theme as dt
+    from anvil.dialogs._reshade_shader_page import ShaderPage
+    alt = app.styleSheet()
+    try:
+        dt.apply_theme(app, "Anvil Dunkel")
+        seite = ShaderPage(tmp_path / "bin/x64", tmp_path / "cache.ini")
+        seite.resize(700, 400)
+        # Alle mit Beschreibung, damit jede Zeile zweizeilig ist
+        pakete = [rs.Package(name=f"P{i}", description=f"Text {i}", url="x") for i in range(3)]
+        seite._zeigen(pakete)
+        seite.show()
+        liste = seite._liste
+        vp = liste.viewport()
+        r = liste.visualItemRect(liste.topLevelItem(1))
+        assert r.height() > liste.fontMetrics().height() * 2
+        # Hover (halbdurchsichtige Theme-Farbe) -- doppelt gezeichnet wäre oben dunkler
+        QTest.mouseMove(vp, r.center())
+        app.processEvents()
+        vp.repaint()
+        app.processEvents()
+        bild = vp.grab().toImage()
+        x = liste.columnWidth(0) - 40  # in der Namensspalte, rechts vom Text
+        assert QColor(bild.pixel(x, r.y() + 5)).name() == QColor(bild.pixel(x, r.bottom() - 5)).name()
+        seite.deleteLater()
+    finally:
+        app.setStyleSheet(alt)
+
+
+def test_rueckfrage_vor_dem_entfernen(tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QApplication, QMessageBox
+    QApplication.instance() or QApplication([])
+    from anvil.dialogs._reshade_shader_page import ShaderPage
+    bin_dir = tmp_path / "bin/x64"
+    _std, otis, _ = rs.parse_packages(LISTE)
+    rs.install_package(otis, bin_dir, zip_bytes=_paket_zip("a", {"r/Shaders/A.fx": "a"}))
+    seite = ShaderPage(bin_dir, tmp_path / "cache.ini")
+    seite._zeigen(rs.parse_packages(LISTE))
+    gefragt = []
+    monkeypatch.setattr(QMessageBox, "question",
+                        lambda *a, **k: gefragt.append(a) or QMessageBox.StandardButton.No)
+    seite._btn_none.click()
+    seite.apply()
+    assert gefragt and "OtisFX" in gefragt[0][2]
+    assert "OtisFX" in rs.load_state(bin_dir)  # Nein = nichts entfernt
+    seite.deleteLater()

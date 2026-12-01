@@ -93,6 +93,7 @@ API_LABELS: dict[str, str] = {
 
 # ReShade schreibt seine Schluessel so; fruehere Anvil-Fassungen schrieben sie klein
 _INI_NAMEN = ("PresetPath", "EffectSearchPaths", "TextureSearchPaths", "KeyOverlay",
+              "SkipLoadingDisabledEffects",
               "PerformanceMode", "PresetTransitionDuration", "ScreenshotPath")
 
 
@@ -441,6 +442,10 @@ class ReshadeManager:
             if unser.lower() not in (p.lower() for p in vorhanden):
                 vorhanden.append(unser)
             cfg.set("GENERAL", schluessel, ",".join(vorhanden))
+        # Nur eingeschaltete Effekte laden -- mit vielen Paketen startet das
+        # Spiel sonst spuerbar langsamer. Eine Wahl des Nutzers bleibt.
+        if not cfg.has_option("GENERAL", "SkipLoadingDisabledEffects"):
+            cfg.set("GENERAL", "SkipLoadingDisabledEffects", "1")
 
         # [INPUT]
         if not cfg.has_section("INPUT"):

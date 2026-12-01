@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import QRect, Qt, QThread, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QHBoxLayout, QHeaderView, QLabel, QPushButton, QTreeWidget, QTreeWidgetItem,
-    QVBoxLayout, QWidget,
+    QHBoxLayout, QHeaderView, QLabel, QPushButton, QStyle, QStyledItemDelegate,
+    QStyleOptionViewItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from anvil.core import reshade_shaders as rs
@@ -16,6 +17,7 @@ from anvil.core.translator import tr
 from anvil.styles.dark_theme import theme_color
 
 _SPALTE_NAME, _SPALTE_STATUS = 0, 1
+_ROLLE_TEXT = Qt.ItemDataRole.UserRole + 1
 # Laufende Arbeiten -- leben bis zu ihrem Ende, auch wenn der Assistent zu ist
 _LAUFEND: set = set()
 
@@ -24,6 +26,71 @@ def busy(binary_dir: Path) -> bool:
     """Läuft für diesen Spielordner gerade eine Arbeit (auch aus einem
     früher geöffneten, schon geschlossenen Assistenten)?"""
     return any(a.binary_dir == binary_dir for a in _LAUFEND)
+
+
+def package_key(name: str) -> str:
+    """Schlüssel der Übersetzung: ``SweetFX by CeeJay.dk`` → ``sweetfx_by_ceejay_dk``."""
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+def description(pkg: rs.Package) -> str:
+    """Übersetzte Beschreibung; Pakete, die neu in der Liste sind, behalten
+    den Text aus der Liste."""
+    schluessel = f"reshade_packages.{package_key(pkg.name)}"
+    text = tr(schluessel)
+    return pkg.description if text == schluessel else text
+
+
+class _ZweiZeilen(QStyledItemDelegate):
+    """Name oben, Beschreibung grau darunter."""
+
+    def _zeile(self, option) -> int:
+        return option.fontMetrics.height()
+
+    def sizeHint(self, option, index):
+        groesse = super().sizeHint(option, index)
+        if index.column() == _SPALTE_NAME and index.data(_ROLLE_TEXT):
+            groesse.setHeight(groesse.height() + self._zeile(option) + 2)
+        return groesse
+
+    def paint(self, painter, option, index):
+        text = index.data(_ROLLE_TEXT) if index.column() == _SPALTE_NAME else None
+        if not text:
+            super().paint(painter, option, index)
+            return
+        zeile = self._zeile(option) + 2
+        voll = QStyleOptionViewItem(option)
+        self.initStyleOption(voll, index)
+        stil = option.widget.style() if option.widget else None
+        oben = QStyleOptionViewItem(option)
+        oben.rect = QRect(option.rect.x(), option.rect.y(),
+                          option.rect.width(), option.rect.height() - zeile)
+        unten = QRect(option.rect.x(), oben.rect.bottom() + 1, option.rect.width(), zeile)
+        # Hintergrund (Auswahl, Hover) nur im unteren Streifen -- oben zeichnet
+        # ihn die normale Zeichnung; doppelt wäre er bei halbdurchsichtigen
+        # Theme-Farben dunkler
+        hinten = QStyleOptionViewItem(voll)
+        hinten.text = ""
+        hinten.features &= ~QStyleOptionViewItem.ViewItemFeature.HasCheckIndicator
+        if stil is not None:
+            painter.save()
+            painter.setClipRect(unten)
+            stil.drawControl(QStyle.ControlElement.CE_ItemViewItem, hinten, painter, option.widget)
+            painter.restore()
+        super().paint(painter, oben, index)
+        # Beschreibung an der Textkante des Namens ausrichten
+        x = option.rect.x()
+        if stil is not None:
+            voll.rect = oben.rect
+            x = (stil.subElementRect(QStyle.SubElement.SE_ItemViewItemText, voll, option.widget).x()
+                 + stil.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin, None, option.widget) + 1)
+        bereich = QRect(x, unten.y(), option.rect.right() - x - 4, zeile)
+        painter.save()
+        painter.setPen(QColor(theme_color("txt2", "#a8afb9")))
+        painter.drawText(bereich, int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+                         option.fontMetrics.elidedText(text, Qt.TextElideMode.ElideRight,
+                                                       bereich.width()))
+        painter.restore()
 
 
 class _Arbeit(QThread):
@@ -68,9 +135,20 @@ class ShaderPage(QWidget):
         self._liste.setHeaderLabels([tr("reshade.shaders_col_package"),
                                      tr("reshade.shaders_col_state")])
         self._liste.setRootIsDecorated(False)
+        self._liste.setUniformRowHeights(False)
+        self._liste.setItemDelegate(_ZweiZeilen(self._liste))
         self._liste.header().setStretchLastSection(False)
         self._liste.header().setSectionResizeMode(_SPALTE_NAME, QHeaderView.ResizeMode.Stretch)
         self._liste.header().setSectionResizeMode(_SPALTE_STATUS, QHeaderView.ResizeMode.ResizeToContents)
+        auswahl = QHBoxLayout()
+        auswahl.addStretch()
+        self._btn_all = QPushButton(tr("reshade.shaders_all"))
+        self._btn_all.clicked.connect(lambda _c=False: self._alle(True))
+        auswahl.addWidget(self._btn_all)
+        self._btn_none = QPushButton(tr("reshade.shaders_none"))
+        self._btn_none.clicked.connect(lambda _c=False: self._alle(False))
+        auswahl.addWidget(self._btn_none)
+        lay.addLayout(auswahl)
         lay.addWidget(self._liste, 1)
 
         self._status = QLabel("")
@@ -141,7 +219,9 @@ class ShaderPage(QWidget):
         neu = not state
         for pkg in self._pakete:
             item = QTreeWidgetItem([pkg.name, ""])
-            item.setToolTip(_SPALTE_NAME, pkg.description)
+            text = description(pkg)
+            item.setData(_SPALTE_NAME, _ROLLE_TEXT, text)
+            item.setToolTip(_SPALTE_NAME, text)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             an = pkg.name in state or (neu and pkg.default) or pkg.required
             item.setCheckState(_SPALTE_NAME, Qt.CheckState.Checked if an else Qt.CheckState.Unchecked)
@@ -172,6 +252,14 @@ class ShaderPage(QWidget):
             else:
                 item.setText(_SPALTE_STATUS, "")
 
+    def _alle(self, an: bool) -> None:
+        """Alle Pakete an- bzw. abhaken; Pflichtpakete bleiben dabei."""
+        for i in range(self._liste.topLevelItemCount()):
+            item = self._liste.topLevelItem(i)
+            if item.flags() & Qt.ItemFlag.ItemIsUserCheckable:
+                item.setCheckState(_SPALTE_NAME,
+                                   Qt.CheckState.Checked if an else Qt.CheckState.Unchecked)
+
     def selected(self) -> list[str]:
         return [self._liste.topLevelItem(i).data(_SPALTE_NAME, Qt.ItemDataRole.UserRole)
                 for i in range(self._liste.topLevelItemCount())
@@ -193,6 +281,14 @@ class ShaderPage(QWidget):
         holen = [p for p in sorted(self._pakete, key=lambda p: p.required)
                  if p.name in gewaehlt and (p.name not in state or p.name in self._updates)]
         weg = [n for n in state if n not in gewaehlt]
+        if weg:
+            # Zwei Klicks („Keine“, „Installieren“) sollen nicht still alles löschen
+            from PySide6.QtWidgets import QMessageBox
+            antwort = QMessageBox.question(
+                self, tr("reshade.title"),
+                tr("reshade.shaders_remove_confirm", count=len(weg), names="\n".join(sorted(weg))))
+            if antwort != QMessageBox.StandardButton.Yes:
+                return
         binary_dir = self._binary_dir
 
         def auftrag(melden):
