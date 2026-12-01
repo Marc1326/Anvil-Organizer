@@ -146,14 +146,14 @@ Leere `GamePakLoadOrderExtensions` bedeutet: es gelten die Pak-Endungen
 Die Warnung im Code, die diesen ganzen Plan auslöst, steht in
 `anvil/plugins/base_game.py:143-157`:
 
-> Achtung: viele Mod-Autoren verbieten das Umbenennen ausdruecklich --
-> Loader suchen ihre Dateien am Namen. Nur einschalten, wenn geprueft.
+> Achtung: viele Mod-Autoren verbieten das Umbenennen ausdrücklich --
+> Loader suchen ihre Dateien am Namen. Nur einschalten, wenn geprüft.
 
 und
 
-> Ordner wie ``LogicMods``, ``CNS`` oder ``Binaries/Win64`` gehoeren nicht
+> Ordner wie ``LogicMods``, ``CNS`` oder ``Binaries/Win64`` gehören nicht
 > hinein: dort suchen die Loader ihre Dateien am Namen und finden sie mit
-> Zaehler nicht mehr.
+> Zähler nicht mehr.
 
 ### 1.6 Manifest — wird der Originalname mitgeschrieben?
 

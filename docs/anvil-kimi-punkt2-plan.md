@@ -107,8 +107,8 @@ Datei: `anvil/core/redengine_archive.py` (137 Zeilen, komplett gelesen).
 
 **Nur 64-Bit-Prüfsummen der enthaltenen Spieldatei-Pfade, keine Dateinamen.**
 Das steht ausdrücklich im Modul-Docstring (`redengine_archive.py:8-11`):
-„Diese Pruefsummen genuegen: gleiche Pruefsumme = gleiche Spieldatei. Der
-Klartextpfad wird dafuer nicht gebraucht." Aus dem Hash lässt sich der
+„Diese Prüfsummen genügen: gleiche Prüfsumme = gleiche Spieldatei. Der
+Klartextpfad wird dafür nicht gebraucht." Aus dem Hash lässt sich der
 Pfad nicht zurückrechnen. Gelesen werden nur Kopf und Tabelle, ein paar
 Kilobyte pro Archiv (`:13-14`, `:79-94`).
 

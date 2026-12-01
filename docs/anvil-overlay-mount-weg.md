@@ -27,7 +27,7 @@ Weitere Beobachtungen:
 - pressure-vessel (Steam-Container) erbt den Mount problemlos — der
   Mount muss nur **vor** dem Spielstart stehen.
 - Ein abgebrochener Lauf hinterlässt einen halben redscript-Cache in
-  der Schreibschicht; der naechste Start liest ihn und scheitert.
+  der Schreibschicht; der nächste Start liest ihn und scheitert.
   Das ist ein Spiel-Cache-Problem, kein Overlay-Problem.
 - Mehrfach-Mounts auf denselben Ordner stapeln sich.  Der Helfer nimmt
   vor einem neuen Mount erst alle alten Schichten ab.

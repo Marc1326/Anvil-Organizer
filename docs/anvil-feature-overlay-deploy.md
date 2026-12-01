@@ -8,17 +8,17 @@ Basis: `e82a5c3`
 
 ## Warum
 
-Anvil legt heute Symlinks in den Spielordner und raeumt sie beim Purge wieder weg.
+Anvil legt heute Symlinks in den Spielordner und räumt sie beim Purge wieder weg.
 Das funktioniert, hat aber drei Nachteile:
 
 - Der Spielordner wird beschrieben. Nach einem Absturz bleiben Links liegen.
-- Echte Spieldateien duerfen nie ueberschrieben werden (`mod_deployer.py:476`).
+- Echte Spieldateien dürfen nie überschrieben werden (`mod_deployer.py:476`).
   Mods, die eine Originaldatei ersetzen wollen, kommen nur halb an — ohne dass
-  es in der Oberflaeche auffaellt.
-- Deploy und Purge kosten bei 342 aktiven Mods spuerbar Zeit.
+  es in der Oberfläche auffällt.
+- Deploy und Purge kosten bei 342 aktiven Mods spürbar Zeit.
 
 Mit overlayfs sieht das Spiel eine gemischte Sicht aus Spielordner und Mods,
-ohne dass am Spielordner etwas geaendert wird.
+ohne dass am Spielordner etwas geändert wird.
 
 ## Was gemessen wurde
 
@@ -32,13 +32,13 @@ merged/                      → archive, bin, engine, ... + red4ext/ aus der Mo
 merged/bin/x64/Cyberpunk2077.exe   → 59945608 Bytes, das echte Binary
 ```
 
-Mit Testdateien geprueft:
+Mit Testdateien geprüft:
 
-- Bei gleichem Pfad gewinnt die Mod ueber die Spieldatei — die Prioritaets-
+- Bei gleichem Pfad gewinnt die Mod über die Spieldatei — die Prioritaets-
   reihenfolge der lowerdirs bildet `modlist.txt` ab
 - Zur Laufzeit geschriebene Dateien landen in der oberen Schicht, nicht im
   Spielordner
-- Nach dem Namespace ist der Mountpoint leer, der Spielordner unveraendert
+- Nach dem Namespace ist der Mountpoint leer, der Spielordner unverändert
 
 Voraussetzungen auf dem Zielsystem:
 
@@ -62,16 +62,16 @@ Anvil startet das Spiel
   Spiel endet → Namespace endet → Mount weg → Spielordner wie vorher
 ```
 
-Der Mount lebt im Namespace des Wrapper-Prozesses. Damit entfaellt das
-Aufraeumen komplett: kein Purge, kein Prozess-Watcher, keine Leichen. Das
-loest nebenbei den Fehler, der zu `8499028` gefuehrt hat.
+Der Mount lebt im Namespace des Wrapper-Prozesses. Damit entfällt das
+Aufräumen komplett: kein Purge, kein Prozess-Watcher, keine Leichen. Das
+löst nebenbei den Fehler, der zu `8499028` geführt hat.
 
 ## Bausteine
 
 ### `anvil/core/overlay_staging.py` (~450 Zeilen)
 
 Der Kernel nimmt keine 342 lowerdirs in einem Mount-Aufruf. Die Mods werden
-vorher per Hardlink zu wenigen Schichten zusammengefuehrt. Hier faellt
+vorher per Hardlink zu wenigen Schichten zusammengeführt. Hier fällt
 ausserdem die Filterung an, die heute im Deployer steckt:
 
 - `_SKIP_FILES` (`meta.ini`, `codes.txt`, `fomod_choices.json`)
@@ -85,14 +85,14 @@ Ohne diesen Schritt landet `meta.ini` im Spielordner — im Test passiert.
 ### `anvil/core/overlay_deployer.py` (~250 Zeilen)
 
 Bedient die vorhandene Schnittstelle aus `game_panel.py:70`
-(`deploy` / `purge` / `is_deployed`) und haengt sich ueber die Fabrik
+(`deploy` / `purge` / `is_deployed`) und hängt sich über die Fabrik
 `_create_deployer` (`game_panel.py:2904`) ein — dort, wo Ghost Recon schon
 heute seinen eigenen Deployer bekommt.
 
 ### `anvil/core/overlay_launch.py` + Wrapper (~300 Zeilen)
 
-Erzeugt das Wrapper-Skript, traegt die Steam-Startoption ein, prueft die
-Voraussetzungen und meldet verstaendlich, wenn eine fehlt.
+Erzeugt das Wrapper-Skript, trägt die Steam-Startoption ein, prüft die
+Voraussetzungen und meldet verständlich, wenn eine fehlt.
 
 ## Betroffene Dateien
 
@@ -104,34 +104,34 @@ Voraussetzungen und meldet verstaendlich, wenn eine fehlt.
 | `core/plugins_txt_writer.py` | 471 | 8 Stellen mit `game_path` |
 | `core/diagnostics.py` | 319 | liest das Deploy-Manifest |
 | `core/reshade_manager.py` | — | schreibt in den Spielordner |
-| Data-Reiter | — | "echt vs. virtuell" entfaellt, im Overlay ist alles echt |
+| Data-Reiter | — | "echt vs. virtuell" entfällt, im Overlay ist alles echt |
 | 7 Locale-Dateien | — | neue Meldungen |
 
-`mod_deployer.py` bleibt als Rueckfallebene bestehen — fuer NTFS, fuer Systeme
-ohne User-Namespaces, fuer die Flatpak-Sandbox. Zwei Wege werden dauerhaft
+`mod_deployer.py` bleibt als Rückfallebene bestehen — für NTFS, für Systeme
+ohne User-Namespaces, für die Flatpak-Sandbox. Zwei Wege werden dauerhaft
 gepflegt, nicht einer ersetzt.
 
-Ghost Recon bleibt unberuehrt (eigener Deployer).
+Ghost Recon bleibt unberührt (eigener Deployer).
 
 ## Etappen
 
 | # | Was | Stand |
 |---|---|---|
 | 0 | Prototyp: reicht pressure-vessel die Overlay-Sicht durch? | **erledigt — ja** |
-| 1 | Staging und Mount-Kern | gebaut, gegen den Symlink-Weg geprueft |
-| 2 | Wrapper, Startoption, Voraussetzungspruefung | gebaut |
-| 3 | Einhaengen ueber die Fabrik, Umschalter pro Instanz | gebaut |
-| 4 | Angehaengte Subsysteme | gebaut |
+| 1 | Staging und Mount-Kern | gebaut, gegen den Symlink-Weg geprüft |
+| 2 | Wrapper, Startoption, Voraussetzungsprüfung | gebaut |
+| 3 | Einhängen über die Fabrik, Umschalter pro Instanz | gebaut |
+| 4 | Angehängte Subsysteme | gebaut |
 | 5 | Locales (7 Sprachen), Schalter im Dialog | gebaut |
-| 6 | Echter Spieldurchlauf bis ins Menue | erledigt |
+| 6 | Echter Spieldurchlauf bis ins Menü | erledigt |
 
 Nichts davon gilt als fertig, solange die Akzeptanzkriterien weiter unten
 nicht abgehakt sind.
 
-Jede Etappe muss fuer sich lauffaehig sein. Vorgabe bleibt der Symlink-Weg,
+Jede Etappe muss für sich lauffähig sein. Vorgabe bleibt der Symlink-Weg,
 bis der Overlay wirklich steht.
 
-## Groesse
+## Größe
 
 ```
 Neuer Code:        ~1000 Zeilen (3 Module)
@@ -145,35 +145,35 @@ Angefasst:        ~2200 Zeilen ueber ~15 Dateien
 Zeit: 4–6 Wochen nebenher, 2–3 Wochen konzentriert. Der heutige Deployer hat
 830 Zeilen — der Umbau ist etwa dreimal so gross wie das, was er ersetzt.
 
-## Was wegfaellt
+## Was wegfällt
 
 - Deploy-Manifest, `remove_orphaned_links()`, Purge-Pfad
-- Prozess-Watcher fuers Aufraeumen
+- Prozess-Watcher fürs Aufräumen
 - `skipped_real_files` und die Ueberschreib-Frage
 - Warten beim Profilwechsel
 
 ## Risiken
 
 1. **pressure-vessel.** Steams Container baut seine Mounts selbst. Ob er die
-   Overlay-Sicht durchreicht, klaert nur Etappe 0. Faellt sie negativ aus,
+   Overlay-Sicht durchreicht, klärt nur Etappe 0. Fällt sie negativ aus,
    bliebe nur, Proton selbst zu starten — damit gingen Steam-Overlay,
-   Spielzeit und Controller-Profile verloren. Das waere ein schlechterer
+   Spielzeit und Controller-Profile verloren. Das wäre ein schlechterer
    Handel.
 2. **Halbfertig.** Der Umbau trifft das Herz der App. Bleibt er liegen, gibt
    es zwei kaputte Wege statt einem funktionierenden.
 3. **Staging-Aufwand.** Die Hardlink-Zusammenfuehrung ist der Teil, den man
-   unterschaetzt, und sie kostet bei jedem Start Zeit.
+   unterschätzt, und sie kostet bei jedem Start Zeit.
 
 ## Akzeptanzkriterien
 
-- [x] Cyberpunk startet mit Overlay und erreicht das Hauptmenue
-- [x] Spielordner nach dem Deploy unveraendert
-- [x] Prioritaet: hoeher priorisierte Mod gewinnt bei gleichem Pfad
+- [x] Cyberpunk startet mit Overlay und erreicht das Hauptmenü
+- [x] Spielordner nach dem Deploy unverändert
+- [x] Priorität: höher priorisierte Mod gewinnt bei gleichem Pfad
 - [x] Zur Laufzeit geschriebene Dateien landen in `.overwrite`
 - [x] `meta.ini` und `fomod/` tauchen im Spiel nicht auf
-- [ ] Absturz des Spiels hinterlaesst keinen Mount
-- [x] Symlink-Weg weiterhin waehlbar und unveraendert funktionsfaehig
-- [x] Voraussetzungen werden geprueft und verstaendlich gemeldet
+- [ ] Absturz des Spiels hinterlässt keinen Mount
+- [x] Symlink-Weg weiterhin wählbar und unverändert funktionsfähig
+- [x] Voraussetzungen werden geprüft und verständlich gemeldet
 - [x] Tests gruen
 - [x] Overlay und Symlink erzeugen dieselben Zielpfade
 
@@ -204,9 +204,9 @@ Compilation complete
 
 Beide Dateien liegen ausschliesslich in den Mod-Ordnern.  Die erzeugten
 Cache- und Log-Dateien landeten in der oberen Schicht, im Spielordner blieb
-`r6/cache/final.redscripts` unveraendert vom 4. Mai.
+`r6/cache/final.redscripts` unverändert vom 4. Mai.
 
-**Nicht geklaert:** das Spiel kam nicht bis ins Menue.  Naheliegend ist der
+**Nicht geklärt:** das Spiel kam nicht bis ins Menü.  Naheliegend ist der
 alte `final.redscripts.modded` aus dem letzten Symlink-Deploy, der nicht zu
 einer Schicht aus nur zehn Frameworks passt.  Muss mit vollem Modsatz
 wiederholt werden.
@@ -223,46 +223,46 @@ Dauer:        0,23 s
 
 Die ARG_MAX-Sorge ist damit erledigt: es sind zwei lowerdirs, nicht 352.
 
-### Abweichungen vom urspruenglichen Entwurf
+### Abweichungen vom ursprünglichen Entwurf
 
 - **bubblewrap statt `unshare`.** `unshare -r` landet als root im Namespace,
-  und Steam verweigert den Start als root.  `unshare --map-user=1000` behaelt
+  und Steam verweigert den Start als root.  `unshare --map-user=1000` behält
   zwar die Kennung, verliert aber beim internen setuid die Rechte, und der
   Mount scheitert.  `bwrap` macht dieses setuid nicht und ist damit der
-  einzige gangbare Weg.  Neue Abhaengigkeit, dafuer auf Linux-Desktops
-  praktisch ueberall vorhanden.
+  einzige gangbare Weg.  Neue Abhängigkeit, dafür auf Linux-Desktops
+  praktisch überall vorhanden.
 - **Eine Schicht statt vieler.** Alle Mods werden per Hardlink zu einer
-  Schicht zusammengefuehrt.  Einfacher als die geplante Staffelung und
+  Schicht zusammengeführt.  Einfacher als die geplante Staffelung und
   schnell genug.
 - **`fuse-overlayfs` wird nicht gebraucht** -- der Kernel kann es selbst.
 
 ### Stolpersteine, die beim Bauen auffielen
 
-- Der Wrapper zaehlte anfangs die Array-Elemente statt der Schichten; jede
-  Schicht belegt zwei (`--overlay-src` plus Pfad).  Damit haette auch die
-  Mindestpruefung nie gegriffen.
+- Der Wrapper zählte anfangs die Array-Elemente statt der Schichten; jede
+  Schicht belegt zwei (`--overlay-src` plus Pfad).  Damit hätte auch die
+  Mindestprüfung nie gegriffen.
 - overlayfs legt im Arbeitsverzeichnis ein `work/`-Unterverzeichnis mit den
-  Rechten 000 an.  Ein normales Loeschen scheitert daran -- `force_rmtree()`
+  Rechten 000 an.  Ein normales Löschen scheitert daran -- `force_rmtree()`
   sperrt vorher auf.
 - Ohne Metadaten-Filter landet `meta.ini` im Spielordner.
 
 ### Offen
 
-- **Die Steam-Startoption wird noch nicht aus der Oberflaeche gesetzt.**
+- **Die Steam-Startoption wird noch nicht aus der Oberfläche gesetzt.**
   `overlay_launch.set_launch_options()` kann es, aber kein Knopf ruft es auf.
-  Ohne den Eintrag laeuft das Spiel weiter ohne Mods -- der Wrapper wird gar
+  Ohne den Eintrag läuft das Spiel weiter ohne Mods -- der Wrapper wird gar
   nicht erst aufgerufen.
-- Migrationspfad fuer Instanzen, die noch Symlinks ausgerollt haben
-- Voller Spieldurchlauf mit allen 352 Mods bis ins Menue
+- Migrationspfad für Instanzen, die noch Symlinks ausgerollt haben
+- Voller Spieldurchlauf mit allen 352 Mods bis ins Menü
 - Separator-Zielpfade (`separator_deploy_paths`) brauchen eigene Mounts
 
 
 ---
 
-## Nachtrag 04.08.2026 — geschlossene Luecken
+## Nachtrag 04.08.2026 — geschlossene Lücken
 
 Nach dem ersten Durchgang fehlten mehrere Pfadregeln, ohne dass ein Test
-angeschlagen haette.  Ursache: die Tests prueften, was gebaut wurde, nicht
+angeschlagen hätte.  Ursache: die Tests prüften, was gebaut wurde, nicht
 was der Symlink-Deployer tut.
 
 `tests/test_overlay_matches_symlink.py` stellt beide Wege jetzt gegeneinander:
@@ -270,20 +270,20 @@ dieselbe Mod-Sammlung durch `ModDeployer` und durch `OverlayStage`, danach
 Zielpfad gegen Zielpfad.  Der Test war zuerst rot und hat gefunden:
 
 - **REDmod-Muster C** fehlte ganz -- REDmods in Unterordnern wurden falsch
-  einsortiert.  Bei der echten Cyberpunk-Sammlung waren das zwei zusaetzliche
+  einsortiert.  Bei der echten Cyberpunk-Sammlung waren das zwei zusätzliche
   REDmods (8 -> 10).
 - **Trenner-Zielpfade** wurden entgegengenommen und ignoriert.  Mods in einem
   Trenner mit eigenem Ziel landeten stillschweigend im Hauptspielordner.
   Jetzt bekommt jede Zielbasis eine eigene Schicht und einen eigenen Mount.
-- **BA2-Packen** war im Staging nicht beruecksichtigt -- lose Dateien haetten
-  die frisch gepackten Archive ueberdeckt.
+- **BA2-Packen** war im Staging nicht berücksichtigt -- lose Dateien hätten
+  die frisch gepackten Archive überdeckt.
 
 Dazu geschlossen:
 
-- Die Steam-Startoption laesst sich aus den Einstellungen setzen.  Laeuft
+- Die Steam-Startoption lässt sich aus den Einstellungen setzen.  Läuft
   Steam, wird die Zeile stattdessen zum Kopieren gezeigt, weil Steam die
-  Datei beim Beenden zurueckschreiben wuerde.
-- Ein noch liegender Symlink-Deploy wird beim Umstellen weggeraeumt.  Der
+  Datei beim Beenden zurückschreiben würde.
+- Ein noch liegender Symlink-Deploy wird beim Umstellen weggeräumt.  Der
   Spielordner wird dabei nur durchsucht, wenn wirklich ein altes Manifest da
   ist.
 
@@ -292,8 +292,8 @@ Dazu geschlossen:
 
 ## Spieldurchlauf 04.08.2026
 
-Cyberpunk startet mit Overlay und erreicht das Hauptmenue.  Wurzel des
-Prozessbaums ist `bwrap` -- das gesamte Spiel laeuft im Namespace des
+Cyberpunk startet mit Overlay und erreicht das Hauptmenü.  Wurzel des
+Prozessbaums ist `bwrap` -- das gesamte Spiel läuft im Namespace des
 Wrappers.
 
 ```
@@ -319,7 +319,7 @@ Funktionen nicht, die in `Codeware.Global.reds` definiert sind -- und diese
 Datei liegt in der Schicht.  Auch die Vanilla-Methode
 `GameInstance.GetSystemRequestsHandler` wird nicht gefunden.
 
-Ursache sind Rueckstaende frueherer Symlink-Deploys im Spielordner:
+Ursache sind Rückstände früherer Symlink-Deploys im Spielordner:
 
 ```
 r6/cache/final.redscripts          16 MB    4. Mai
@@ -331,7 +331,7 @@ red4ext/plugins/   ArchiveXL, Codeware, mod_settings, RedData,
 
 redscript nimmt `final.redscripts` als Vanilla-Basis; die passt nicht mehr
 zur installierten Spielversion.  Der Overlay hat das nicht verursacht -- er
-macht es sichtbar, weil er den Spielordner nicht mehr ueberschreibt.
+macht es sichtbar, weil er den Spielordner nicht mehr überschreibt.
 
-Fuer einen sauberen Durchlauf muesste der Spielordner ueber Steams
-Dateipruefung auf Vanilla zurueckgesetzt werden.
+Für einen sauberen Durchlauf müsste der Spielordner über Steams
+Dateiprüfung auf Vanilla zurückgesetzt werden.

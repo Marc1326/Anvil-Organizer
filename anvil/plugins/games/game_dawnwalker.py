@@ -137,8 +137,8 @@ class DawnwalkerGame(BaseGame):
                 target="Dawnwalker/Binaries/Win64",
                 description=(
                     "Unreal Engine Scripting System — Lua/Blueprint-Loader. "
-                    "Nur das fuer Dawnwalker vorkonfigurierte Paket nehmen, "
-                    "die Standardeinstellungen stuerzen ab; nach einem "
+                    "Nur das für Dawnwalker vorkonfigurierte Paket nehmen, "
+                    "die Standardeinstellungen stürzen ab; nach einem "
                     "Spiel-Update auf eine neue Fassung warten."
                 ),
                 detect_installed=[

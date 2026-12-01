@@ -44,7 +44,7 @@ _PLUGIN_OVERRIDE_TYPES: dict[str, type] = {
 }
 
 _USER_README = """\
-# Eigene Spiel-Plugins fuer Anvil Organizer
+# Eigene Spiel-Plugins für Anvil Organizer
 
 Lege hier eigene Game-Plugin-Dateien ab (z.B. `game_meingame.py`).
 
@@ -70,12 +70,12 @@ class MeinGamePlugin(BaseGame):
     GameDataPath = ""               # "" = Game Root, "Data" = Data-Ordner, "Mods" = Mods-Ordner
     GameSteamId = 123456            # Mindestens EINE Store-ID setzen!
 
-    # -- Optional: Proton-Pfade (automatische Aufloesung) --
+    # -- Optional: Proton-Pfade (automatische Auflösung) --
     _WIN_DOCUMENTS = "drive_c/users/steamuser/Documents/My Games/MeinSpiel"
     _WIN_SAVES = "drive_c/users/steamuser/Documents/My Games/MeinSpiel/Saves"
 ```
 
-## Vollstaendige Attribut-Referenz
+## Vollständige Attribut-Referenz
 
 ### Pflicht-Attribute
 
@@ -85,7 +85,7 @@ class MeinGamePlugin(BaseGame):
 | `Author`        | `str`         | Autor des Plugins |
 | `Version`       | `str`         | Versions-String (z.B. "1.0.0") |
 | `GameName`      | `str`         | Spielname (z.B. "Skyrim Special Edition") |
-| `GameShortName` | `str`         | Eindeutiger Kurzname (z.B. "SkyrimSE") — wird fuer Dateinamen verwendet |
+| `GameShortName` | `str`         | Eindeutiger Kurzname (z.B. "SkyrimSE") — wird für Dateinamen verwendet |
 | `GameBinary`    | `str`         | Pfad zur Spiel-EXE relativ zum Spielordner |
 | `GameDataPath`  | `str`         | Mod-Verzeichnis relativ zum Spielordner ("" = Root) |
 
@@ -102,26 +102,26 @@ class MeinGamePlugin(BaseGame):
 | Attribut               | Typ           | Default | Beschreibung |
 |------------------------|---------------|---------|--------------|
 | `GameLauncher`         | `str`         | `""`    | Alternativer Launcher relativ zum Spielordner |
-| `GameDocumentsDirectory` | `str`       | `""`    | Dokument-Pfad (unterstuetzt ~) |
+| `GameDocumentsDirectory` | `str`       | `""`    | Dokument-Pfad (unterstützt ~) |
 | `GameSavesDirectory`   | `str`         | `""`    | Savegame-Pfad (Fallback: GameDocumentsDirectory) |
-| `GameSaveExtension`    | `str`         | `"save"` | Dateiendung fuer Savegames (ohne Punkt) |
+| `GameSaveExtension`    | `str`         | `"save"` | Dateiendung für Savegames (ohne Punkt) |
 | `GameNexusId`          | `int`         | `0`     | Nexus Mods Game-ID |
 | `GameNexusName`        | `str`         | `""`    | Nexus Mods URL-Slug (Fallback: GameShortName) |
 | `GameSupportURL`       | `str`         | `""`    | Link zu Wiki/Modding-Anleitung |
 | `GameLaunchArgs`       | `list[str]`   | `[]`    | Extra Startargumente (z.B. `['--launcher-skip']`) |
 | `GameDirectInstallMods` | `list[str]`  | `[]`    | Framework-Mods die direkt kopiert werden |
-| `GameLMLPath`          | `str`         | `""`    | LML-Mod-Pfad (z.B. "lml" fuer RDR2) |
-| `GameCopyDeployPaths`  | `list[str]`   | `[]`    | Pfade wo Kopien statt Symlinks noetig sind |
+| `GameLMLPath`          | `str`         | `""`    | LML-Mod-Pfad (z.B. "lml" für RDR2) |
+| `GameCopyDeployPaths`  | `list[str]`   | `[]`    | Pfade wo Kopien statt Symlinks nötig sind |
 
-### Proton-Pfade (automatische Aufloesung)
+### Proton-Pfade (automatische Auflösung)
 
 | Attribut          | Typ   | Beschreibung |
 |-------------------|-------|--------------|
 | `_WIN_DOCUMENTS`  | `str` | Windows-Pfad relativ zum Proton-Prefix (z.B. "drive_c/users/steamuser/Documents/My Games/MeinSpiel") |
-| `_WIN_SAVES`      | `str` | Windows-Pfad fuer Savegames relativ zum Proton-Prefix |
+| `_WIN_SAVES`      | `str` | Windows-Pfad für Savegames relativ zum Proton-Prefix |
 
-Wenn gesetzt, werden `gameDocumentsDirectory()` und `gameSavesDirectory()` automatisch aufgeloest.
-Du kannst die Methoden auch manuell ueberschreiben — dein Override gewinnt immer.
+Wenn gesetzt, werden `gameDocumentsDirectory()` und `gameSavesDirectory()` automatisch aufgelöst.
+Du kannst die Methoden auch manuell überschreiben — dein Override gewinnt immer.
 
 ### Bethesda-spezifisch (optional)
 
@@ -137,7 +137,7 @@ Du kannst die Methoden auch manuell ueberschreiben — dein Override gewinnt imm
 
 | Attribut  | Typ    | Default | Beschreibung |
 |-----------|--------|---------|--------------|
-| `Tested`  | `bool` | `True`  | Auf `False` setzen fuer ungetestete Plugins → zeigt "[Beta]" in der UI |
+| `Tested`  | `bool` | `True`  | Auf `False` setzen für ungetestete Plugins → zeigt "[Beta]" in der UI |
 
 ## Framework-Mods per JSON definieren
 
@@ -159,7 +159,7 @@ Dateiname: `game_<GameShortName>.json` (lowercase), in diesem Ordner.
 }
 ```
 
-JSON-Frameworks werden mit Python-Frameworks zusammengefuehrt.
+JSON-Frameworks werden mit Python-Frameworks zusammengeführt.
 Bei gleichem Namen gewinnt die Python-Definition.
 
 ## Tipps

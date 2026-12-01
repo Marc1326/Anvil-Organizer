@@ -169,7 +169,7 @@ class Stalker2Game(BaseGame):
                 name="Dll Plugin Loader",
                 pattern=["winmm.dll", "xinput1_3.dll"],
                 target="Stalker2/Binaries/Win64",
-                description="Laedt mehrere DLL-Mods aus dem plugins-Ordner",
+                description="Lädt mehrere DLL-Mods aus dem plugins-Ordner",
                 detect_installed=[
                     "Stalker2/Binaries/Win64/winmm.dll",
                     "Stalker2/Binaries/Win64/xinput1_3.dll",

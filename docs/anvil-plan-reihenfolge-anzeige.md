@@ -23,7 +23,7 @@ Definiert in der Basisklasse, jeweils mit Doku-String:
 
 Die Warnung, die Punkt 3 aus dem Vorgängerplan blockiert, steht als
 Kommentar direkt darüber: `anvil/plugins/base_game.py:143-148`
-(„viele Mod-Autoren verbieten das Umbenennen ausdruecklich").
+(„viele Mod-Autoren verbieten das Umbenennen ausdrücklich").
 
 ### 1.2 Wer setzt sie? (alle Spiel-Plugins durchsucht)
 
