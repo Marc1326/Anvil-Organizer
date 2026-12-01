@@ -436,6 +436,7 @@
     "plugins_sort_locked": "I plugin si possono spostare solo se ordinati per indice (crescente)."
   },
   "log": {
+    "framework_mod_folder_synced": "– aggiornato anche nella cartella delle mod: {folders}",
     "keep_file_names_on": "{name}: i nomi dei file restano invariati",
     "keep_file_names_off": "{name}: i nomi dei file vengono di nuovo numerati",
     "keep_file_names_failed": "{name}: impossibile salvare il contrassegno",
@@ -469,6 +470,8 @@
     "query_rate_limit_wait": "Limite di velocità raggiunto — attesa di 60 secondi..."
   },
   "toast": {
+    "framework_updated": "{name} aggiornato",
+    "framework_installed": "{name} installato",
     "instance_loaded": "Istanza “{name}” caricata",
     "backup_created": "{count} Mods salvati | {name} | {size}",
     "backup_restored": "Backup ripristinato: {name}",

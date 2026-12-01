@@ -436,6 +436,7 @@
     "plugins_sort_locked": "Verschieben geht nur, solange nach Index (aufsteigend) sortiert ist."
   },
   "log": {
+    "framework_mod_folder_synced": "– auch im Mod-Ordner aktualisiert: {folders}",
     "keep_file_names_on": "{name}: Dateinamen bleiben unverändert",
     "keep_file_names_off": "{name}: Dateinamen werden wieder durchnummeriert",
     "keep_file_names_failed": "{name}: Merker konnte nicht gespeichert werden",
@@ -469,6 +470,8 @@
     "query_rate_limit_wait": "Rate-Limit erreicht — warte 60 Sekunden..."
   },
   "toast": {
+    "framework_updated": "{name} aktualisiert",
+    "framework_installed": "{name} installiert",
     "instance_loaded": "Instanz „{name}“ geladen",
     "backup_created": "{count} Mods gesichert | {name} | {size}",
     "backup_restored": "Sicherung wiederhergestellt: {name}",

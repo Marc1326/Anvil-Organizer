@@ -436,6 +436,7 @@
     "plugins_sort_locked": "Os plugins só podem ser movidos enquanto estiverem ordenados por índice (crescente)."
   },
   "log": {
+    "framework_mod_folder_synced": "– também atualizado na pasta de mods: {folders}",
     "keep_file_names_on": "{name}: os nomes de ficheiro permanecem inalterados",
     "keep_file_names_off": "{name}: os nomes de ficheiro voltam a ser numerados",
     "keep_file_names_failed": "{name}: não foi possível guardar a marca",
@@ -469,6 +470,8 @@
     "query_rate_limit_wait": "Limite de taxa atingido — aguardando 60 segundos..."
   },
   "toast": {
+    "framework_updated": "{name} atualizado",
+    "framework_installed": "{name} instalado",
     "instance_loaded": "Instância “{name}” carregada",
     "backup_created": "{count} Mods guardados | {name} | {size}",
     "backup_restored": "Cópia de segurança restaurada: {name}",

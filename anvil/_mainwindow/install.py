@@ -135,6 +135,7 @@ class _InstallMixin:
         )
         installed = []
         frameworks_installed = []
+        framework_meldungen: list[str] = []
         _prev_inserted_name: str | None = None  # Track last inserted mod for multi-DnD
 
         for archive in archives:
@@ -193,6 +194,8 @@ class _InstallMixin:
                         )
                         if result:
                             frameworks_installed.append(result["name"])
+                            framework_meldungen.append(
+                                self._after_framework_install(fw, result, already_installed))
                             self._auto_install_companion_frameworks(
                                 result["name"], game_path, frameworks_installed
                             )
@@ -519,6 +522,10 @@ class _InstallMixin:
         if frameworks_installed:
             names = ", ".join(frameworks_installed)
             self.statusBar().showMessage(tr("status.framework_installed", names=names), 5000)
+            # Die Statuszeile allein uebersieht man -- deutlich melden
+            if framework_meldungen:
+                from anvil.widgets.toast import Toast
+                Toast(self, "\n".join(framework_meldungen))
 
         if not installed and not frameworks_installed:
             return

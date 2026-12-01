@@ -11,10 +11,81 @@ from PySide6.QtCore import QTimer
 from anvil.core.mod_installer import ModInstaller
 from anvil.core import framework_state
 from anvil.core.translator import tr
+from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _path_matches, _active_instance_paths
 
 
 class _FrameworksMixin:
+    # ── Nach dem Installieren/Aktualisieren eines Frameworks ─────────
+
+    def _sync_framework_mod_folders(self, fw, files: list[str], version: str) -> list[str]:
+        """Den Mod-Ordner des Frameworks auf den neuen Stand bringen.
+
+        Liegt das Framework auch in .mods/, legt der Deploy (mit OverlayFS
+        sogar ueber dem Spielordner) sonst die alte Version ins Spiel.
+        In den Ordnern, an denen das Framework erkannt wird, fliegt raus,
+        was die neue Version nicht mehr mitbringt; alles andere bleibt.
+        """
+        plugin = self._current_plugin
+        game = self._current_game_path
+        if plugin is None or not game or self._current_instance_path is None:
+            return []
+        get_managed = getattr(plugin, "managed_framework_mods", None)
+        if not callable(get_managed):
+            return []
+        ordner = get_managed().get(fw.name.lower(), [])
+        if not ordner:
+            return []
+        neu = {Path(f).as_posix() for f in files}
+        eigene_dirs = [p.strip("/").lower() + "/" for p in fw.pattern if p.endswith("/")]
+        mods = _active_instance_paths(self).mods
+        erledigt: list[str] = []
+        for name in ordner:
+            ziel = mods / name
+            if not ziel.is_dir():
+                continue
+            try:
+                for alt in sorted(ziel.rglob("*"), reverse=True):
+                    rel = alt.relative_to(ziel).as_posix()
+                    if (alt.is_file() and rel not in neu and rel != "meta.ini"
+                            and any(rel.lower().startswith(d) for d in eigene_dirs)):
+                        alt.unlink()
+                for rel in sorted(neu):
+                    quelle = Path(game) / rel
+                    if not quelle.is_file():
+                        continue
+                    dst = ziel / rel
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    # Erst loesen: die alte Datei kann ein Hardlink in die
+                    # Overlay-Stufe sein, die darf nicht mitgeaendert werden
+                    dst.unlink(missing_ok=True)
+                    shutil.copy2(quelle, dst)
+                for leer in sorted((d for d in ziel.rglob("*") if d.is_dir()), reverse=True):
+                    if not any(leer.iterdir()):
+                        leer.rmdir()
+            except OSError as exc:
+                self._log_panel.add_log("warning", f"{name}: {exc}")
+                continue
+            if version:
+                from anvil.core.mod_metadata import write_meta_ini
+                write_meta_ini(ziel, {"version": version, "newestVersion": version})
+            erledigt.append(name)
+        return erledigt
+
+    def _after_framework_install(self, fw, result: dict, updated: bool) -> str:
+        """Mod-Ordner nachziehen, ins Protokoll schreiben; Text fuer die Meldung."""
+        version = result.get("version") or ""
+        ordner = self._sync_framework_mod_folders(fw, result.get("files") or [], version)
+        text = tr("toast.framework_updated" if updated else "toast.framework_installed",
+                  name=result["name"])
+        if version:
+            text += f" ({version})"
+        protokoll = text
+        if ordner:
+            protokoll += " " + tr("log.framework_mod_folder_synced", folders=", ".join(ordner))
+        self._log_panel.add_log("info", protokoll)
+        return text
+
     # ── Frameworks: Schloss auf = gewoehnliche Mod ───────────────────
 
     def _framework_mod_folders(self) -> dict[str, str]:
@@ -228,9 +299,9 @@ class _FrameworksMixin:
                 temp_dir, fw, game_path, archive_path=archive,
             )
             if result:
-                self.statusBar().showMessage(
-                    tr("status.framework_installed", names=result["name"]), 5000,
-                )
+                text = self._after_framework_install(fw, result, already_installed)
+                self.statusBar().showMessage(text, 5000)
+                Toast(self, text)
                 self._reload_mod_list()
             return True
 

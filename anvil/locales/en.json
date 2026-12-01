@@ -436,6 +436,7 @@
     "plugins_sort_locked": "Plugins can only be moved while sorted by index (ascending)."
   },
   "log": {
+    "framework_mod_folder_synced": "– also updated in the mod folder: {folders}",
     "keep_file_names_on": "{name}: file names stay unchanged",
     "keep_file_names_off": "{name}: file names are numbered again",
     "keep_file_names_failed": "{name}: could not save the marker",
@@ -469,6 +470,8 @@
     "query_rate_limit_wait": "Rate limit reached — waiting 60 seconds..."
   },
   "toast": {
+    "framework_updated": "{name} updated",
+    "framework_installed": "{name} installed",
     "instance_loaded": "Instance “{name}” loaded",
     "backup_created": "{count} mods backed up | {name} | {size}",
     "backup_restored": "Backup restored: {name}",
