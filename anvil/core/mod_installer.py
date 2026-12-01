@@ -303,6 +303,8 @@ class ModInstaller:
             shutil.rmtree(tmp, ignore_errors=True)
             return None
 
+        self._fix_backslash_names(tmp)
+
         if self._flatten:
             self._flatten_single_subfolder(tmp)
 
@@ -564,6 +566,50 @@ class ModInstaller:
         return temp_dir
 
     # ── Extraction ─────────────────────────────────────────────────────
+
+    @staticmethod
+    def _fix_backslash_names(root: Path) -> None:
+        """Windows-Pfade im Archiv (``red4ext\\plugins\\X.dll``) zu Ordnern machen.
+
+        Unter Linux entpackt Python solche Eintraege woertlich als eine Datei
+        mit Backslashes im Namen. Was aus *root* herausfuehren wuerde
+        (``..\\``), faellt weg.
+        """
+        real_root = os.path.realpath(root)
+        for pfad in sorted(root.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+            if "\\" not in pfad.name:
+                continue
+            teile = [t for t in pfad.name.replace("\\", "/").split("/") if t]
+            ziel = pfad.parent.joinpath(*teile) if teile else pfad.parent
+            echt = os.path.realpath(ziel)
+            sicher = (teile and ".." not in teile
+                      and (echt == real_root or echt.startswith(real_root + os.sep)))
+            try:
+                if not sicher:
+                    print(f"mod_installer: SECURITY — skipping entry {pfad.name!r}",
+                          file=sys.stderr)
+                    if pfad.is_dir():
+                        shutil.rmtree(pfad)
+                    else:
+                        pfad.unlink()
+                    continue
+                if pfad.name.endswith("\\"):
+                    # Eintrag fuer einen Ordner (oft als leere Datei entpackt)
+                    if pfad.is_file():
+                        pfad.unlink()
+                    ziel.mkdir(parents=True, exist_ok=True)
+                    continue
+                ziel.parent.mkdir(parents=True, exist_ok=True)
+                if pfad.is_dir():
+                    ziel.mkdir(parents=True, exist_ok=True)
+                    for kind in pfad.iterdir():
+                        shutil.move(str(kind), str(ziel / kind.name))
+                    pfad.rmdir()
+                else:
+                    os.replace(pfad, ziel)
+            except OSError as exc:
+                print(f"mod_installer: could not fix {pfad.name!r}: {exc}",
+                      file=sys.stderr)
 
     def _extract(self, archive: Path, dest: Path) -> bool:
         """Dispatch extraction based on a known suffix or archive magic."""
