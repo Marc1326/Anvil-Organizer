@@ -34,3 +34,19 @@ def extract_nexus_mod_id(filename: str) -> int | None:
             pass
 
     return None
+
+
+# Name-ModID-Version-Zeitstempel, die Version mit Bindestrichen statt Punkten.
+# Doppelt geladen haengen Browser "_1" oder " (1)" an.
+_NEXUS_VERSION_RE = re.compile(
+    r'^.+?-\d{2,}-((?:[0-9a-z]+-)*[0-9a-z]+)-\d{9,11}(?:_\d+| \(\d+\))?'
+    r'\.(?:zip|rar|7z)$',
+    re.IGNORECASE
+)
+
+
+def extract_nexus_version(filename: str) -> str:
+    """Version aus einem Nexus-Dateinamen (``RED4ext-2380-1-31-1-17730.zip``
+    → ``1.31.1``), sonst ``""``."""
+    m = _NEXUS_VERSION_RE.match(filename)
+    return m.group(1).replace("-", ".") if m else ""

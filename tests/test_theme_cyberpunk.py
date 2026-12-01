@@ -447,16 +447,18 @@ def test_widget_qss_eckig_nur_im_cyberpunk(app, design, eckig):
     from anvil.widgets.log_panel import LevelBadge, LogEntry, LogPanel
     from anvil.widgets.toast import Toast
     from PySide6.QtWidgets import QWidget
-    dark_theme.load_theme(design)
+    geladen = dark_theme.load_theme(design)
     eltern = QWidget()
     badge = LevelBadge("info")
     texte = [
         LogEntry("info", "x", "00:00").styleSheet(),
         badge.styleSheet(),
         LogPanel()._scroll_area.styleSheet(),
-        Toast(eltern, "x", duration=10).styleSheet(),
+        # Die Meldung hat kein eigenes QSS mehr, sie steht im Design (#toast)
+        re.search(r"#toast \{[^}]*\}", geladen).group(0),
         ExecutablesDialog().styleSheet(),
     ]
+    assert Toast(eltern, "x", duration=10).styleSheet() == ""
     badge.setChecked(True)
     badge.set_count(1)
     texte.append(badge.styleSheet())
@@ -507,3 +509,21 @@ def test_chips_und_kacheln_eckig_nur_im_cyberpunk(app, design, eckig):
             p.end()
         x, y = ecke
         assert (QColor.fromRgba(img.pixel(x, y)).alpha() > 0) is eckig, (deleg, ecke)
+
+
+@pytest.mark.parametrize("design", [CYBER, MODERN_THEME_DARK, dark_theme.MODERN_THEME_LIGHT])
+def test_meldung_nimmt_die_farben_des_designs(app, design):
+    """Marc 01.12.: die Meldung war fest tuerkis und passte zu keinem Design."""
+    from anvil.widgets.toast import Toast
+    from PySide6.QtWidgets import QWidget
+    qss = dark_theme.load_theme(design)
+    farben = dark_theme.current_palette()
+    block = re.search(r"#toast \{[^}]*\}", qss).group(0)
+    assert farben["accent"].lower() in block.lower()
+    assert "#006868" not in block
+    eltern = QWidget()
+    eltern.setStyleSheet(qss)
+    eltern.resize(400, 200)
+    toast = Toast(eltern, "ArchiveXL aktualisiert", duration=10)
+    assert toast.objectName() == "toast"
+    eltern.deleteLater()

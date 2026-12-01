@@ -411,6 +411,15 @@ QSlider::handle {
   border-radius: 7px;
   margin: -5px 0; }
 
+/* Kurze Meldung unten rechts (Toast) */
+#toast {
+  background: {{panel}};
+  color: {{txt}};
+  border: 1px solid {{accent}};
+  border-radius: 7px;
+  padding: 8px 16px;
+  font-size: 12px; }
+
 QToolTip {
   background: {{panel}};
   color: {{txt}};

@@ -3,7 +3,6 @@
 from PySide6.QtWidgets import QLabel, QGraphicsOpacityEffect
 from PySide6.QtCore import QTimer, QPropertyAnimation, Qt, QEasingCurve, Signal
 
-from anvil.styles.dark_theme import theme_corners
 
 
 class Toast(QLabel):
@@ -18,14 +17,9 @@ class Toast(QLabel):
         super().__init__(message, parent)
         self._clickable = clickable
 
-        style = """
-            background: #006868;
-            color: white;
-            padding: 8px 16px;
-            border-radius: 4px;
-            font-size: 12px;
-        """
-        self.setStyleSheet(theme_corners(style))
+        # Farben aus dem Design (#toast in anvil-modern.qss) -- vorher fest
+        # türkis, das passte zu keinem Theme
+        self.setObjectName("toast")
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         if clickable:

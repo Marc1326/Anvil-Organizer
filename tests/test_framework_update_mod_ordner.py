@@ -95,3 +95,35 @@ def test_meldung_und_protokoll(aufbau):
     # Neu installiert statt aktualisiert, ohne Version
     text2 = f._after_framework_install(ARCHIVEXL, {"name": "ArchiveXL", "files": []}, False)
     assert text2 == tr("toast.framework_installed", name="ArchiveXL")
+
+
+@pytest.mark.parametrize("name, version", [
+    ("RED4ext-2380-1-31-1-1773082858.zip", "1.31.1"),
+    ("TweakXL-4197-1-11-3-1766690034_1.zip", "1.11.3"),
+    ("TweakXL-4197-1-11-3-1766690034 (1).zip", "1.11.3"),
+    ("Mod 2-1234-0-5a-1757615981.7z", "0.5a"),
+    ("irgendwas.zip", ""),
+])
+def test_version_aus_dem_nexus_namen(name, version):
+    from anvil.core.nexus_filename_parser import extract_nexus_version
+    assert extract_nexus_version(name) == version
+
+
+def test_framework_ohne_meta_bekommt_die_version_aus_dem_namen(tmp_path):
+    """Im Browser geladen, keine .meta daneben (Marc 01.12.: RED4ext blieb
+    in Anvil auf 1.30.0 stehen)."""
+    from anvil.core import framework_state
+    from anvil.core.mod_installer import ModInstaller
+    inst = tmp_path / "inst"
+    (inst / ".mods").mkdir(parents=True)
+    spiel = tmp_path / "spiel"
+    spiel.mkdir()
+    temp = tmp_path / "temp"
+    (temp / "red4ext/plugins/ArchiveXL").mkdir(parents=True)
+    (temp / "red4ext/plugins/ArchiveXL/ArchiveXL.dll").write_text("neu")
+    archiv = tmp_path / "ArchiveXL-4198-1-28-13-1764188150.zip"
+    archiv.write_bytes(b"x")
+    ergebnis = ModInstaller(inst, mods_path=inst / ".mods").install_framework(
+        temp, ARCHIVEXL, spiel, archive_path=archiv)
+    assert ergebnis["version"] == "1.28.13"
+    assert framework_state.load(inst)["ArchiveXL"]["version"] == "1.28.13"

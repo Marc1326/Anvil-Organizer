@@ -399,6 +399,10 @@ class ModInstaller:
             framework_state.read_meta_version(archive_path)
             if archive_path is not None else ""
         )
+        if not version and archive_path is not None:
+            # Ohne .meta (im Browser geladen): die Version steht im Nexus-Namen
+            from anvil.core.nexus_filename_parser import extract_nexus_version
+            version = extract_nexus_version(Path(archive_path).name)
         framework_state.set_entry(
             self.instance_path,
             framework.name,
