@@ -49,6 +49,9 @@ class ModEntry:
     description: str = ""
     url: str = ""
     install_date: str = ""                 # ISO format
+    newest_version: str = ""               # Letzte Version auf Nexus (Abfrage)
+    ignored_version: str = ""              # Diese Nexus-Version nicht melden
+    nexus_updated: int = 0                 # Letzte Aenderung auf Nexus, Unix-Sekunden
     installation_file: str = ""            # Archivname, aus dem die Mod installiert wurde
 
     # Special types
@@ -211,6 +214,9 @@ def _build_entry(
         description=meta.get("description", ""),
         url=meta.get("url", ""),
         install_date=meta.get("installDate", ""),
+        newest_version=meta.get("newestVersion", ""),
+        ignored_version=meta.get("ignoredVersion", ""),
+        nexus_updated=_als_int(meta.get("nexusUpdated", "")),
         installation_file=meta.get("installationFile", ""),
         is_separator=is_sep,
         color=sep_color,
@@ -220,6 +226,13 @@ def _build_entry(
         file_count=file_count,
         total_size=total_size,
     )
+
+
+def _als_int(wert) -> int:
+    try:
+        return int(str(wert).strip() or 0)
+    except ValueError:
+        return 0
 
 
 def scan_mods_directory(

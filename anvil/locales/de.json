@@ -306,6 +306,8 @@
     "move_to_active": "Ausgewählte Plugins aktivieren (zurück in Mod-Root)",
     "group_collapsed": "{count} Mod(s) in Gruppe",
     "stray_preset": "Diese Mod enthält ein Preset an einer Stelle, an der das Spiel nicht danach sucht.\nRechtsklick → „Preset einsortieren“ rückt es gerade.",
+    "update_newer_version": "Auf Nexus gibt es eine neuere Version: {current} → {newest}",
+    "update_changed_on_nexus": "Auf Nexus am {date} geändert – nach deiner Installation. Vielleicht gibt es ein Update.",
     "keep_file_names": "Anvil lässt die Dateinamen dieser Mod unverändert.\nIhre Position in der Liste wirkt dadurch nicht mehr, und eine gleichnamige Datei einer anderen Mod kann zusätzlich im Spiel liegen.",
     "shared_from_default": "Diese Mod wurde im Profil Default für dieses Profil eingeschaltet. Ändern kannst du das nur dort (Rechtsklick → In Profilen aktivieren …).",
     "shared_separator_from_default": "Dieser Trenner ist im Profil Default für dieses Profil geteilt. Mods, die du dort unter ihn legst, sind hier automatisch an."
@@ -622,6 +624,8 @@
     "keep_on_text": "Die Mods bleiben ab jetzt im Spielordner liegen — auch wenn Anvil geschlossen ist. Das Spiel startet dann auch über Steam oder einen anderen Launcher mit Mods.\n\nBitte beachten:\n• Ein Spiel-Update oder \"Dateien überprüfen\" kann die Verknüpfungen zerstören — danach in Anvil einmal neu bereitstellen.\n• Den Anvil-Ordner nicht verschieben oder löschen, solange die Mods draußen liegen.\n• Ein Start ohne Mods ist erst wieder möglich, wenn der Schalter aus ist.\n\nDie Einstellung gilt nur für dieses Spiel.",
     "keep_lifted_title": "Mods wieder entfernt",
     "keep_lifted_text": "Die Mods für {game} wurden aus dem Spielordner entfernt.\n\n\"Mods dauerhaft im Spielordner lassen\" gilt immer nur für ein Spiel und muss nach einem Spielwechsel neu gewählt werden.",
+    "default_blocked_title": "Default ist deine Mod-Sammlung",
+    "default_blocked_text": "Die Profile sind getrennt. Default ist deine Mod-Sammlung und nicht zum Spielen gedacht.\n\nWähle oben ein anderes Profil (oder lege eines an) und starte dann noch einmal.",
     "steam_not_running_title": "Steam wird benötigt",
     "steam_start_failed": "Steam konnte nicht gestartet werden:\n{error}",
     "shim_steam_hint": "Steam kann WINEDLLOVERRIDES nicht selbst setzen. Trage in Steam unter Eigenschaften → Startoptionen ein:\n\nWINEDLLOVERRIDES=\"{overrides}\" %command%",

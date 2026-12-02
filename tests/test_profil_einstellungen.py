@@ -496,6 +496,8 @@ def _wechsel_fenster(tmp_path, dateien, *, purge, bg3=False, laeuft=False,
         _auto_relock_instance=lambda *_a: None,
         _log_game_dir_state=lambda _t: None,
         keeps_mods_deployed=lambda: True,
+        _default_is_collection=lambda: False,
+        _default_launch_blocked=lambda: False,
         _current_plugin=(SimpleNamespace(profileSettingsFiles=lambda: dateien)
                          if plugin else None),
         statusBar=lambda: SimpleNamespace(showMessage=lambda *_a: None),
@@ -1009,6 +1011,8 @@ def test_spielende_im_fenster(tmp_path):
     dateien, _, _ = _spiel(tmp_path)
     fenster, _, _ = _wechsel_fenster(tmp_path, dateien, purge=None)
     fenster.keeps_mods_deployed = lambda: False
+    fenster._default_is_collection = lambda: False
+    fenster._default_launch_blocked = lambda: False
     fenster._store_profile_settings = (
         lambda p: MainWindow._store_profile_settings(fenster, p))
     alt = fenster._current_profile_path
@@ -1024,6 +1028,8 @@ def test_spielende_mit_schmutziger_ini_sichert_nicht(tmp_path):
     dateien, _, _ = _spiel(tmp_path)
     fenster, _, _ = _wechsel_fenster(tmp_path, dateien, purge=None, ini_ok=False)
     fenster.keeps_mods_deployed = lambda: False
+    fenster._default_is_collection = lambda: False
+    fenster._default_launch_blocked = lambda: False
     fenster._store_profile_settings = (
         lambda p: MainWindow._store_profile_settings(fenster, p))
     alt = fenster._current_profile_path
@@ -1031,3 +1037,14 @@ def test_spielende_mit_schmutziger_ini_sichert_nicht(tmp_path):
     dateien[0].write_text("mit anvil-Eintraegen")
     MainWindow._purge_after_game(fenster)
     assert (alt / SETTINGS_DIR / "Prefs.ini").read_text() == "Original"
+
+
+def test_wechsel_in_die_sammlung_rollt_nicht_aus(tmp_path):
+    """Dauer-Deploy + Wechsel auf Default bei getrennten Profilen: nur aufräumen."""
+    dateien, _, _ = _spiel(tmp_path)
+    fenster, ablauf, wechsel = _wechsel_fenster(
+        tmp_path, dateien, purge=SimpleNamespace(success=True))
+    fenster._default_is_collection = lambda: True
+    wechsel(fenster, "Neu")
+    assert "purge" in ablauf
+    assert "deploy" not in ablauf

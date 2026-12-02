@@ -80,6 +80,8 @@ class PredeployLaunchTests(unittest.TestCase):
             _sync_keep_file_name_mods=lambda: None,
             _log_game_dir_state=lambda _phase: None,
             keeps_mods_deployed=lambda: False,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
         )
 
         success = MainWindow._predeploy_for_launch(window, "game_start")
@@ -110,6 +112,7 @@ class PredeployLaunchTests(unittest.TestCase):
             confirm_start_while_running=lambda: True,
         )
         window: Any = SimpleNamespace(
+            _default_launch_blocked=lambda: False,
             _predeploy_for_launch=lambda _reason: False,
             _last_deploy_errors=[],
             _report_predeploy_failure=lambda _result: None,
@@ -135,6 +138,7 @@ class PredeployLaunchTests(unittest.TestCase):
             confirm_start_while_running=lambda: True,
         )
         window: Any = SimpleNamespace(
+            _default_launch_blocked=lambda: False,
             _current_instance_path=Path("/tmp/instance"),
             _predeploy_for_launch=predeploy,
             _last_deploy_errors=[],
@@ -238,6 +242,8 @@ class PredeployLaunchTests(unittest.TestCase):
             _current_instance_path=Path("/tmp/instance"),
             _bg3_installer=None,
             keeps_mods_deployed=lambda: False,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
             _game_running=False,
             _game_panel=panel,
             _sync_separator_deploy_paths=lambda: None,
@@ -271,6 +277,8 @@ class PredeployLaunchTests(unittest.TestCase):
             menuBar=lambda: _Widget(),
             _log_game_dir_state=lambda _phase: None,
             keeps_mods_deployed=lambda: False,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
         )
 
         MainWindow._unlock_ui(_bind_unlock_helpers(window))
@@ -298,6 +306,8 @@ class PredeployLaunchTests(unittest.TestCase):
             menuBar=lambda: _Widget(),
             _log_game_dir_state=lambda _phase: None,
             keeps_mods_deployed=lambda: False,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
         )
 
         MainWindow._unlock_ui(_bind_unlock_helpers(window))
@@ -325,6 +335,8 @@ class PredeployLaunchTests(unittest.TestCase):
             _toolbar=_Widget(),
             _log_game_dir_state=lambda _phase: None,
             keeps_mods_deployed=lambda: False,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
         )
 
         MainWindow._unlock_ui(_bind_unlock_helpers(window))
@@ -384,6 +396,8 @@ class PredeployLaunchTests(unittest.TestCase):
                 menuBar=lambda: _Widget(),
                 _log_game_dir_state=lambda _phase: None,
                 keeps_mods_deployed=lambda: False,
+                _default_is_collection=lambda: False,
+                _default_launch_blocked=lambda: False,
             )
 
             MainWindow._unlock_ui(_bind_unlock_helpers(window))
@@ -416,6 +430,8 @@ class PredeployLaunchTests(unittest.TestCase):
             _current_instance_path=Path("/tmp/instance"),
             _bg3_installer=None,
             keeps_mods_deployed=lambda: False,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
             _game_running=False,
             _game_panel=panel,
             _sync_separator_deploy_paths=lambda: None,
@@ -438,6 +454,8 @@ class PredeployLaunchTests(unittest.TestCase):
             _current_instance_path=Path("/tmp/instance"),
             _bg3_installer=None,
             keeps_mods_deployed=lambda: False,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
             _game_running=False,
             _game_panel=panel,
             _sync_separator_deploy_paths=lambda: None,
@@ -596,6 +614,8 @@ class SandboxedProcessLookupTests(unittest.TestCase):
             menuBar=lambda: _Widget(),
             _log_game_dir_state=lambda _phase: None,
             keeps_mods_deployed=lambda: False,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
         )
 
     def test_unknown_state_keeps_the_deployment(self) -> None:
@@ -733,6 +753,8 @@ class SandboxedProcessLookupTests(unittest.TestCase):
             _sync_keep_file_name_mods=lambda: None,
             _log_game_dir_state=lambda _phase: None,
             keeps_mods_deployed=lambda: False,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
         )
 
         with mock.patch("PySide6.QtWidgets.QMessageBox.warning") as warning:
@@ -750,6 +772,8 @@ class SandboxedProcessLookupTests(unittest.TestCase):
             _current_instance_path=Path("/tmp/instance"),
             _bg3_installer=None,
             keeps_mods_deployed=lambda: False,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
             _game_running=False,
             _game_panel=SimpleNamespace(
                 has_deployment=lambda: True,
@@ -1020,6 +1044,8 @@ class SandboxedProcessLookupTests(unittest.TestCase):
             _sync_keep_file_name_mods=lambda: None,
             _log_game_dir_state=lambda _phase: None,
             keeps_mods_deployed=lambda: False,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
         )
 
         with mock.patch("PySide6.QtWidgets.QMessageBox.warning"):
@@ -1040,6 +1066,8 @@ class SandboxedProcessLookupTests(unittest.TestCase):
             ),
             _log_game_dir_state=lambda _phase: None,
             keeps_mods_deployed=lambda: False,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
             _purge_after_game=lambda: calls.append("purge"),
             _release_ui_lock=lambda: None,
         )

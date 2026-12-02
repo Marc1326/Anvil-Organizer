@@ -61,6 +61,26 @@ def _mono_font() -> QFont:
     return _MONO_FONT
 
 
+_UPDATE_ICON: QIcon | None = None
+
+
+def _update_icon() -> QIcon:
+    global _UPDATE_ICON
+    if _UPDATE_ICON is None:
+        from anvil.core.resource_path import get_anvil_base
+        _UPDATE_ICON = QIcon.fromTheme(
+            "software-update-available",
+            QIcon(str(get_anvil_base() / "styles" / "icons" / "refresh.svg")))
+    return _UPDATE_ICON
+
+
+def _update_tooltip(info: tuple) -> str:
+    if info[0] == "version":
+        return tr("tooltip.update_newer_version", current=info[1], newest=info[2])
+    datum = _format_timestamp(info[1])[:10]
+    return tr("tooltip.update_changed_on_nexus", date=datum)
+
+
 class ModListModel(_DragDropMixin, QAbstractItemModel):
     mod_toggled = Signal(int, bool)   # (source_row, enabled)
     mods_reordered = Signal()         # after drag & drop
@@ -228,11 +248,10 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                 return True
         return False
 
-    def _any_child_has_version(self, sep_row: int) -> bool:
-        """Check if any child of separator has a non-empty version."""
+    def _any_child_has_update(self, sep_row: int) -> bool:
+        """Hat eine Mod unter dem Trenner ein Update auf Nexus?"""
         for child_row in self._get_separator_children(sep_row):
-            r = self._rows[child_row]
-            if r.version:
+            if getattr(self._rows[child_row], "update_info", ()):
                 return True
         return False
 
@@ -322,6 +341,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                     return _format_timestamp(info[1])
                 return _format_size(info[0])
         if role == Qt.ItemDataRole.DecorationRole:
+            if c == COL_VERSION and getattr(r, "update_info", ()):
+                return _update_icon()
             # Normal mod conflict icons
             if c == COL_CONFLICTS and not r.is_separator:
                 if isinstance(r.conflicts, dict):
@@ -341,8 +362,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                 # if c == COL_CATEGORY and self._symbol_content:
                 # Setting 10: Version symbol on separator
                 if c == COL_VERSION and self._symbol_version:
-                    if self._any_child_has_version(row_idx):
-                        return QIcon.fromTheme("software-update-available")
+                    if self._any_child_has_update(row_idx):
+                        return _update_icon()
         if role == Qt.ItemDataRole.SizeHintRole:
             # Zeilendichte aus dem Theme (Kompakt 26 / Komfortabel 32)
             try:
@@ -369,6 +390,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             if c in (COL_VERSION, COL_PRIORITY) and theme_color("mono", ""):
                 return _mono_font()
         if role == Qt.ItemDataRole.ForegroundRole:
+            if c == COL_VERSION and getattr(r, "update_info", ()):
+                return QBrush(QColor(theme_color("warn", "#b8923f")))
             if c == COL_NAME and not r.is_separator and not r.enabled:
                 # Deaktivierte Mods gedämpft (Handoff: txt3)
                 return QBrush(QColor(theme_color("txt3", "#666d78")))
@@ -395,6 +418,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                         return tr("tooltip.conflict_overwritten", losses=losses, lose_mods=lose_mods)
                     if ctype == "both":
                         return tr("tooltip.conflict_both", wins=wins, losses=losses)
+            if c == COL_VERSION and getattr(r, "update_info", ()):
+                return _update_tooltip(r.update_info)
             if r.is_framework and c == COL_NAME:
                 return tr("tooltip.direct_install")
             if getattr(r, "is_foreign", False) and c == COL_NAME:

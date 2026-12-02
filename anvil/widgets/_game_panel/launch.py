@@ -30,6 +30,14 @@ class _LaunchMixin:
         """
         self._predeploy_hook = hook
 
+    def set_launch_guard(self, guard) -> None:
+        """Callback () -> bool, vor jedem Start über den Start-Knopf.
+
+        False bricht ab; der Grund ist dann schon gemeldet. Läuft vor allen
+        Deploy-Zweigen -- auch vor REDmod, der den Vorab-Deploy umgeht.
+        """
+        self._launch_guard = guard
+
     def _on_exe_selected(self, index: int) -> None:
         """Handle executable selection from the menu."""
         if index < 0 or index >= len(self._executables):
@@ -85,6 +93,9 @@ class _LaunchMixin:
         """
         idx = self._selected_exe_index
         if idx < 0 or idx >= len(self._executables):
+            return
+        guard = getattr(self, "_launch_guard", None)
+        if guard is not None and not guard():
             return
 
         exe = self._executables[idx]

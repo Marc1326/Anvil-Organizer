@@ -306,6 +306,8 @@
     "move_to_active": "Activar plugins seleccionados (volver a raíz del mod)",
     "group_collapsed": "{count} mod(s) en el grupo",
     "stray_preset": "Este mod contiene un preajuste en un lugar donde el juego nunca lo busca.\nClic derecho → «Colocar el preajuste en su sitio» lo corrige.",
+    "update_newer_version": "Hay una versión más reciente en Nexus: {current} → {newest}",
+    "update_changed_on_nexus": "Modificado en Nexus el {date}, después de tu instalación. Puede que haya una actualización.",
     "keep_file_names": "Anvil deja intactos los nombres de archivo de este mod.\nSu posición en la lista deja de tener efecto y un archivo con el mismo nombre de otro mod puede quedar también en el juego.",
     "shared_from_default": "Este mod se activó para este perfil desde el perfil Default. Solo puedes cambiarlo allí (clic derecho → Activar en perfiles …).",
     "shared_separator_from_default": "Este separador está compartido con este perfil desde el perfil Default. Los mods que pongas debajo allí se activan aquí automáticamente."
@@ -622,6 +624,8 @@
     "keep_on_text": "A partir de ahora los mods permanecerán en la carpeta del juego, incluso con Anvil cerrado. El juego se iniciará con mods desde Steam o cualquier otro lanzador.\n\nTen en cuenta:\n• Una actualización del juego o \"verificar archivos\" puede romper los enlaces; después vuelve a desplegar en Anvil.\n• No muevas ni borres la carpeta de Anvil mientras los mods estén desplegados.\n• Volver a jugar sin mods solo será posible cuando desactives el interruptor.\n\nEl ajuste se aplica solo a este juego.",
     "keep_lifted_title": "Mods retirados de nuevo",
     "keep_lifted_text": "Los mods de {game} se han retirado de la carpeta del juego.\n\n\"Mantener los mods en la carpeta del juego\" se aplica siempre a un solo juego y debe elegirse de nuevo tras cambiar de juego.",
+    "default_blocked_title": "Default es tu colección de mods",
+    "default_blocked_text": "Los perfiles están separados. Default es tu colección de mods y no está pensado para jugar.\n\nElige otro perfil arriba (o crea uno) y vuelve a iniciar.",
     "steam_not_running_title": "Se necesita Steam",
     "steam_start_failed": "No se pudo iniciar Steam:\n{error}",
     "shim_steam_hint": "Steam no puede establecer WINEDLLOVERRIDES por sí mismo. En Steam, abre Propiedades → Opciones de lanzamiento e introduce:\n\nWINEDLLOVERRIDES=\"{overrides}\" %command%",

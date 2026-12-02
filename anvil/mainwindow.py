@@ -251,6 +251,8 @@ class MainWindow(
         self._game_panel.game_started.connect(self._on_game_started)
         self._game_panel.game_stopped.connect(self._unlock_ui)
         self._game_panel.set_predeploy_hook(self._predeploy_for_launch)
+        self._game_panel.set_launch_guard(
+            lambda: not self._default_launch_blocked())
 
         self._game_panel.dl_query_info_requested.connect(self._on_dl_query_info)
         if not self._classic_layout:

@@ -28,6 +28,8 @@ def _window(keep: bool, deployed: bool = True, running: bool = False):
         _log_game_dir_state=mock.MagicMock(),
         _store_profile_settings=lambda _purge: None,
         keeps_mods_deployed=lambda: keep,
+        _default_is_collection=lambda: False,
+        _default_launch_blocked=lambda: False,
     )
     return window, panel
 
@@ -166,6 +168,8 @@ class SettingsSwitchTests(TestCase):
             _game_panel=panel,
             _game_running=False,
             keeps_mods_deployed=lambda: keeping,
+            _default_is_collection=lambda: False,
+            _default_launch_blocked=lambda: False,
             set_keeps_mods_deployed=mock.MagicMock(),
         )
         return window, panel

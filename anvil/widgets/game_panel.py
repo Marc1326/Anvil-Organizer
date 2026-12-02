@@ -222,6 +222,8 @@ class GamePanel(
         # Pre-launch deploy hook (set by MainWindow) — Steam launches
         # don't pass through start_requested, so they deploy via this.
         self._predeploy_hook = None
+        # Startsperre (set by MainWindow): False = nicht starten, Grund ist gemeldet
+        self._launch_guard = None
         self._instance_dir: Path | None = None
         self._instance_cover_image: str = ""
         self._instance_cover_color: str = ""

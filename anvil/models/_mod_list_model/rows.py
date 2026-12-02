@@ -2,7 +2,7 @@
 
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from PySide6.QtGui import QColor, QBrush, QIcon
@@ -60,10 +60,53 @@ def _version_key(version: str) -> tuple:
     )
 
 
-class ModRow:
-    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key", "is_shared")
+_DATUMS_VERSION = re.compile(r"^d(\d{4})\.(\d{1,2})\.(\d{1,2})(?:\.0)?$")
+_VORAB = {"alpha", "beta", "rc", "pre", "preview", "dev", "wip", "test"}
 
-    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key="", is_shared=False):
+
+def _update_key(version: str) -> tuple:
+    """Vergleichsschluessel fuer Updates.
+
+    Die Version zerfaellt in Abschnitte (an ``-``, ``_``, ``+``, Leerzeichen
+    und wo nach einer Zahl Buchstaben folgen); Nullen am Ende eines
+    Abschnitts zaehlen nicht: ``1`` = ``1.0``, ``2.1.1-0.16`` = ``2.1.1.0-0.16``.
+    Eine Vorabversion (``1.2-beta``) liegt vor der fertigen (``1.2``).
+    """
+    text = re.sub(r"^v(?=\d)", "", version.strip().casefold())
+    abschnitte: list[list] = [[]]
+    vorab: list = []
+    for teil in re.findall(r"\d+|[a-z]+|[-_+ ]", text):
+        if vorab:
+            vorab.append((0, int(teil)) if teil.isdigit() else (1, teil))
+            continue
+        if teil in _VORAB:
+            vorab = [(1, teil)]
+            continue
+        aktuell = abschnitte[-1]
+        if teil in "-_+ ":
+            abschnitte.append([])
+        elif teil.isdigit():
+            aktuell.append((0, int(teil)))
+        else:
+            if aktuell and aktuell[-1][0] == 0:
+                abschnitte.append([])
+            abschnitte[-1].append((1, teil))
+    for abschnitt in abschnitte:
+        while abschnitt and abschnitt[-1] == (0, 0):
+            abschnitt.pop()
+    basis = tuple(tuple(a) for a in abschnitte if a)
+    # Fertige Fassung (1) vor jeder Vorabversion (0) derselben Basis
+    return (basis, 0 if vorab else 1, tuple(vorab))
+
+
+def _version_newer(neu: str, eigen: str) -> bool:
+    return _update_key(neu) > _update_key(eigen)
+
+
+class ModRow:
+    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key", "is_shared", "update_info")
+
+    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key="", is_shared=False, update_info=()):
         self.enabled = enabled
         self.name = name
         self.conflicts = conflicts
@@ -90,6 +133,51 @@ class ModRow:
         self.archive_key = archive_key
         # Aus Default geteilt: eingefaerbt, nur dort schaltbar
         self.is_shared = is_shared
+        # () oder ("version", eigene, neueste) oder ("date", Unix-Sekunden)
+        self.update_info = update_info
+
+
+def update_info(entry: ModEntry, install_ts: float) -> tuple:
+    """Hat Nexus etwas Neueres als die installierte Mod?
+
+    Mit eigener Version entscheidet der Versionsvergleich. Ohne eigene
+    Version zaehlt, ob die Mod auf Nexus nach der Installation geaendert
+    wurde -- dafuer muss einmal „Nexus-Infos abrufen“ gelaufen sein.
+    """
+    if (entry.is_separator or getattr(entry, "is_foreign", False)
+            or entry.nexus_id <= 0):
+        return ()
+    neu = (getattr(entry, "newest_version", "") or "").strip()
+    eigen = (entry.version or "").strip()
+    luft = 60  # Installation und Nexus-Zeit kommen von zwei Uhren
+    datum = _DATUMS_VERSION.match(eigen)
+    if datum:
+        # Platzhalter "d2025.11.12.0" ist keine Version, sondern ungefaehr
+        # der Tag, an dem die Mod dazukam -- dann zaehlt das Nexus-Datum
+        eigen = ""
+        if not install_ts:
+            try:
+                tag = datetime(*map(int, datum.groups()), tzinfo=timezone.utc)
+                install_ts = tag.timestamp() + 86399
+            except ValueError:
+                install_ts = 0.0
+            # Installiert kann nur sein, was schon hochgeladen war
+            from anvil.core.nexus_filename_parser import extract_upload_time
+            hochgeladen = extract_upload_time(
+                getattr(entry, "installation_file", "") or "")
+            if install_ts or hochgeladen:
+                install_ts = max(install_ts, hochgeladen)
+                luft = 86400  # nur geschaetzt -- ein Tag Luft
+    if neu and neu == (getattr(entry, "ignored_version", "") or "").strip():
+        return ()
+    if eigen:
+        if neu and _version_newer(neu, eigen):
+            return ("version", eigen, neu)
+        return ()
+    geaendert = getattr(entry, "nexus_updated", 0) or 0
+    if geaendert and install_ts and geaendert > install_ts + luft:
+        return ("date", geaendert)
+    return ()
 
 
 def mod_entry_to_row(entry: ModEntry, conflict_data: dict | None = None, group_manager=None) -> ModRow:
@@ -149,4 +237,5 @@ def mod_entry_to_row(entry: ModEntry, conflict_data: dict | None = None, group_m
         install_ts=install_ts,
         total_size=getattr(entry, "total_size", 0) or 0,
         archive_key=archive_key,
+        update_info=update_info(entry, install_ts),
     )

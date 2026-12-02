@@ -306,6 +306,8 @@
     "move_to_active": "Activate selected plugins (back to mod root)",
     "group_collapsed": "{count} mod(s) in group",
     "stray_preset": "This mod contains a preset at a place where the game never looks for it.\nRight-click → “Sort preset into place” fixes it.",
+    "update_newer_version": "A newer version is on Nexus: {current} → {newest}",
+    "update_changed_on_nexus": "Changed on Nexus on {date} – after you installed it. There may be an update.",
     "keep_file_names": "Anvil leaves this mod's file names untouched.\nIts position in the list no longer has any effect, and a file of the same name from another mod may end up in the game as well.",
     "shared_from_default": "This mod was enabled for this profile from the Default profile. You can only change that there (right-click → Enable in profiles …).",
     "shared_separator_from_default": "This separator is shared with this profile from the Default profile. Mods you put below it there are enabled here automatically."
@@ -622,6 +624,8 @@
     "keep_on_text": "Mods will stay in the game directory from now on, even while Anvil is closed. The game will start modded through Steam or any other launcher.\n\nPlease note:\n• A game update or \"verify files\" can break the links — deploy again in Anvil afterwards.\n• Do not move or delete the Anvil folder while the mods are out there.\n• Starting without mods is only possible again once the switch is off.\n\nThe setting applies to this game only.",
     "keep_lifted_title": "Mods removed again",
     "keep_lifted_text": "The mods for {game} have been removed from the game directory.\n\n\"Keep mods in the game directory permanently\" only ever applies to one game and has to be chosen again after switching games.",
+    "default_blocked_title": "Default is your mod collection",
+    "default_blocked_text": "Profiles are separated. Default is your mod collection and is not meant for playing.\n\nPick another profile at the top (or create one) and start again.",
     "steam_not_running_title": "Steam required",
     "steam_start_failed": "Steam could not be started:\n{error}",
     "shim_steam_hint": "Steam cannot set WINEDLLOVERRIDES by itself. In Steam, open Properties → Launch Options and enter:\n\nWINEDLLOVERRIDES=\"{overrides}\" %command%",

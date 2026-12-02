@@ -464,8 +464,12 @@ class _ModlistMixin:
             return True
         print("[PURGE] Cleaning up leftover deployment", flush=True)
         purge_result = self._game_panel.silent_purge()
-        if keep and (purge_result is None
-                     or getattr(purge_result, "success", False)):
+        if keep and self._default_is_collection():
+            # Sonst laedt ein Start ueber Steam die ganze Sammlung
+            print("[PURGE] Default is the collection — nothing put out",
+                  flush=True)
+        elif keep and (purge_result is None
+                       or getattr(purge_result, "success", False)):
             print("[PURGE] keep-deployed is on — putting the mods back out",
                   flush=True)
             deploy_result = self._game_panel.silent_deploy()

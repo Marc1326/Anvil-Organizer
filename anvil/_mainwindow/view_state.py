@@ -315,7 +315,12 @@ class _ViewStateMixin:
         if self.keeps_mods_deployed():
             # Closing is the last chance to put the current mod list out —
             # without Anvil running, nothing else will.
-            if not self._game_panel.has_deployment():
+            if self._default_is_collection():
+                print("[PURGE] keep-deployed is on, but Default is the "
+                      "collection — nothing put out", flush=True)
+                if self._game_panel.has_deployment():
+                    self._game_panel.silent_purge()
+            elif not self._game_panel.has_deployment():
                 print("[PURGE] keep-deployed is on — deploying before exit",
                       flush=True)
                 self._game_panel.silent_deploy()

@@ -14,6 +14,15 @@ from anvil.core.translator import tr
 from anvil._mainwindow.helpers import _server_id
 
 
+def _nexus_updated(data: dict) -> str:
+    """Letzte Aenderung der Mod auf Nexus als Unix-Sekunden ("" = unbekannt)."""
+    wert = data.get("updated_timestamp")
+    try:
+        return str(int(wert)) if wert else ""
+    except (TypeError, ValueError):
+        return ""
+
+
 class _NexusMixin:
     # ── Nexus API integration ─────────────────────────────────────────
 
@@ -187,7 +196,11 @@ class _NexusMixin:
                 newest_version = data.get("version", "")
                 if mod_path and mod_path.exists() and newest_version:
                     from anvil.core.mod_metadata import write_meta_ini
-                    write_meta_ini(mod_path, {"newestVersion": newest_version})
+                    write_meta_ini(mod_path, {
+                        "newestVersion": newest_version,
+                        "nexusUpdated": _nexus_updated(data),
+                    })
+                    self._update_check_changed = True
                     if installed_version and installed_version != newest_version:
                         msg = tr(
                             "status.update_available_mod",
@@ -272,6 +285,7 @@ class _NexusMixin:
                     write_meta_ini(batch_path, {
                         "modid": str(data.get("mod_id", 0)),
                         "newestVersion": data.get("version", ""),
+                        "nexusUpdated": _nexus_updated(data),
                         "nexusName": data.get("name", ""),
                         "nexusAuthor": data.get("author", ""),
                         "nexusSummary": data.get("summary", ""),
@@ -328,6 +342,7 @@ class _NexusMixin:
                 write_meta_ini(mod_path, {
                     "modid": str(data.get("mod_id", 0)),
                     "newestVersion": data.get("version", ""),
+                    "nexusUpdated": _nexus_updated(data),
                     "nexusName": data.get("name", ""),
                     "nexusAuthor": data.get("author", ""),
                     "nexusSummary": data.get("summary", ""),

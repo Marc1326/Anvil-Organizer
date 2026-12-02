@@ -109,6 +109,8 @@ class _ToolsMixin:
         exe_path = tool.get("exe_path", "")
         if not exe_path:
             return
+        if self._default_launch_blocked():
+            return
         if not self._game_panel.confirm_start_while_running():
             return
         predeploy = self._predeploy_for_launch("proton_tool_start")

@@ -32,6 +32,11 @@ from anvil._mainwindow.helpers import (
 )
 
 
+# Schluessel der meta.ini, die zur ersetzten Fassung gehoeren
+_NUR_ALTE_FASSUNG = ("version", "newestVersion", "ignoredVersion", "nexusUpdated",
+                     "installDate", "installationFile")
+
+
 class _InstallMixin:
     # ── Mod installation ─────────────────────────────────────────────
 
@@ -457,6 +462,10 @@ class _InstallMixin:
                 # Was der Nutzer der alten Mod gegeben hat, bleibt; die
                 # Nexus-Angaben des neuen Archivs kommen gleich darueber
                 from anvil.core.mod_metadata import write_meta_ini
+                # Was zur alten Fassung gehoert, bleibt draussen -- sonst
+                # meldet die Liste ein Update, das schon installiert ist
+                for alt in _NUR_ALTE_FASSUNG:
+                    alte_meta.pop(alt, None)
                 write_meta_ini(mod_path, alte_meta)
             if mod_path:
                 # Kategorie aus dem Install-Dialog übernehmen
@@ -636,6 +645,10 @@ class _InstallMixin:
     def _update_check_next(self) -> None:
         """Send the next update-check request from the queue."""
         if not self._update_check_queue:
+            # Erst am Ende einmal neu laden, damit die Hinweise erscheinen
+            if getattr(self, "_update_check_changed", False):
+                self._update_check_changed = False
+                self._reload_mod_list()
             return
         if not self._update_check_slug:
             self._update_check_queue.clear()

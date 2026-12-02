@@ -128,8 +128,12 @@ class _InstancesMixin:
                     flush=True,
                 )
 
-    def _teardown_current_instance(self) -> None:
+    def _teardown_current_instance(self, next_instance: str | None = None) -> None:
         """Phase 1: Alten Instance-State sichern und leeren.
+
+        *next_instance*: wohin es danach geht. Dieselbe Instanz (z. B. nach
+        OK in den Einstellungen) ist kein Spielwechsel -- dann bleibt
+        „Mods dauerhaft im Spielordner lassen“ an.
 
         Reihenfolge ist KRITISCH:
         - Timer stoppen VOR Purge (sonst deployed Timer nach Purge nochmal)
@@ -178,7 +182,7 @@ class _InstancesMixin:
             # flag drops, so the choice has to be made again per game.
             leaving = self.instance_manager.current_instance()
             self._game_panel.silent_purge()
-            if leaving:
+            if leaving and leaving != next_instance:
                 self._lift_keep_deployed(leaving)
 
         # ── Schritt 5: Model leeren ──
@@ -227,7 +231,8 @@ class _InstancesMixin:
         Args:
             instance_name: Name of the instance to switch to.
         """
-        self._teardown_current_instance()
+        gleich = self.instance_manager.current_instance() == instance_name
+        self._teardown_current_instance(next_instance=instance_name)
         try:
             deploy_ok = self._apply_instance(instance_name)
         except Exception as e:  # noqa: BLE001 — kaputte Instanz darf die App nicht abschießen
@@ -253,6 +258,10 @@ class _InstancesMixin:
         self.instance_manager.set_current_instance(instance_name)
         if hasattr(self, "_instance_dropdown"):
             self._instance_dropdown.refresh_current()
+        if gleich and self.keeps_mods_deployed():
+            # Der Abbau hat aufgeraeumt -- im Dauer-Modus muessen die Mods
+            # wieder hinaus (ausser Default ist die Sammlung)
+            self._do_redeploy()
         return deploy_ok
 
     def _apply_instance(self, instance_name: str) -> bool:

@@ -42,16 +42,38 @@ class _GameStartMixin:
             flush=True,
         )
 
+    def _default_is_collection(self) -> bool:
+        """Default ist bei getrennten Profilen die Mod-Sammlung, kein Spielprofil."""
+        from anvil.core.mod_owners import DEFAULT_PROFILE
+        return (self._current_profile_path is not None
+                and self._current_profile_path.name == DEFAULT_PROFILE
+                and self._separation_on())
+
+    def _default_launch_blocked(self) -> bool:
+        """Start mit der Sammlung verweigern und sagen, warum."""
+        if not self._default_is_collection():
+            return False
+        print("[LAUNCH] Default is the collection (profiles separated) — refused",
+              flush=True)
+        QMessageBox.information(
+            self, tr("game_panel.default_blocked_title"),
+            tr("game_panel.default_blocked_text"),
+        )
+        return True
+
     def _predeploy_for_launch(self, reason: str) -> bool | None:
         """Relock frameworks and purge/deploy for a launch.
 
         Returns True on success, False if the deploy failed, and None if
-        the launch was refused because a game is running — the caller
-        must not show a deploy error on top of the message already shown.
+        the launch was refused because a game is running or Default is the
+        collection — the caller must not show a deploy error on top of the
+        message already shown.
         """
         self._redeploy_timer.stop()
         self._last_deploy_errors: list[str] = []
         forced = self._game_panel.take_forced_launch()
+        if self._default_launch_blocked():
+            return None
         running = self._game_running or self._game_panel.game_state() == GAME_RUNNING
         if running and not forced:
             # Purge + Deploy würden dem laufenden Spiel die Dateien wegziehen.
@@ -148,6 +170,8 @@ class _GameStartMixin:
         neben Anvil, man soll währenddessen weiterarbeiten können. Nur das Spiel sperrt
         die UI.
         """
+        if self._default_launch_blocked():
+            return
         if not self._game_panel.confirm_start_while_running():
             return
         predeploy = self._predeploy_for_launch("custom_tool_start")
@@ -309,6 +333,10 @@ class _GameStartMixin:
             print("[PURGE] keep-deployed switched on — deploying now", flush=True)
             if self._game_panel.has_deployment():
                 self._game_panel.silent_purge()
+            if self._default_is_collection():
+                print("[PURGE] Default is the collection — nothing put out",
+                      flush=True)
+                return
             self._game_panel.silent_deploy()
             return
 

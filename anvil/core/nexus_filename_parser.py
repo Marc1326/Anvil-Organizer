@@ -127,3 +127,23 @@ def extract_nexus_version(filename: str) -> str:
         return spaced[2]
     m = _NEXUS_VERSION_RE.match(filename)
     return m.group(1).replace("-", ".") if m else ""
+
+
+_UPLOAD_ZEIT_RE = re.compile(r'-(\d{9,11})(?:_\d+| ?\(\d+\))?\.(?:zip|rar|7z)$', re.IGNORECASE)
+_ISO_TEILE_RE = re.compile(r' (\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})(?:-(\d{2}))?Z')
+
+
+def extract_upload_time(filename: str) -> int:
+    """Hochladezeit der Datei aus einem Nexus-Namen (Unix-Sekunden, 0 = keine)."""
+    from datetime import datetime, timezone
+    m = _UPLOAD_ZEIT_RE.search(filename)
+    if m:
+        return int(m.group(1))
+    m = _ISO_TEILE_RE.search(filename)
+    if m:
+        try:
+            teile = [int(t) for t in m.groups(default="0")]
+            return int(datetime(*teile, tzinfo=timezone.utc).timestamp())
+        except ValueError:
+            return 0
+    return 0

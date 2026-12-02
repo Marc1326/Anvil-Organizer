@@ -302,6 +302,12 @@ class _ProfilesMixin:
         # the new profile along the old paths.
         if self.keeps_mods_deployed() and not (
                 self._game_running or self._game_panel.is_game_running()):
+            if self._default_is_collection():
+                # Die Sammlung gehoert nicht ins Spiel -- sonst laedt ein
+                # Start ueber Steam alles auf einmal
+                print("[PURGE] keep-deployed is on, but Default is the "
+                      "collection — nothing put out", flush=True)
+                return
             print("[PURGE] keep-deployed is on — deploying the new profile",
                   flush=True)
             self._game_panel.silent_deploy()
