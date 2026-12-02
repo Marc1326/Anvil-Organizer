@@ -56,6 +56,10 @@ class _InstallMixin:
         if not files:
             return
 
+        # Vor dem Framework-Vorfilter merken: er laedt die Liste neu und
+        # leert dabei die Auswahl
+        anker = self._install_anchor(self._install_row_for_selection())
+
         # Pre-filter: detect framework mods before normal/BG3 install
         remaining = [f for f in files if not self._try_install_as_framework(Path(f))]
         if not remaining:
@@ -67,8 +71,48 @@ class _InstallMixin:
             self._on_bg3_archives_dropped(remaining)
             return
 
-        self._install_archives([Path(f) for f in remaining])
+        self._install_archives([Path(f) for f in remaining],
+                               insert_at=self._row_for_anchor(anker))
         self._game_panel.refresh_downloads()
+
+    def _install_row_for_selection(self) -> int | None:
+        """Ausgewählte Zeile der Modliste → Einfügestelle (None = Auffang-Trenner)."""
+        view = getattr(self, "_mod_list_view", None)
+        finder = getattr(view, "install_row_for_selection", None)
+        return finder() if finder else None
+
+    def _install_anchor(self, row: int | None) -> tuple[str, bool] | None:
+        """Einfügestelle als (Ordnername, dahinter).
+
+        Normal die Zeile, vor die die neue Mod kommt. Ganz unten die
+        letzte Zeile mit ``dahinter`` -- haengt bis dahin jemand etwas
+        ans Ende (z. B. einen Preset-Trenner), bleibt die Mod davor.
+        Zeilennummern gelten nur bis zum naechsten Neuladen der Liste.
+        """
+        if row is None:
+            return None
+        view = getattr(self, "_mod_list_view", None)
+        rows = view.source_model()._rows if view is not None else []
+        if 0 <= row < len(rows) and not getattr(rows[row], "is_foreign", False):
+            return rows[row].folder_name, False
+        # Ende der Liste oder eine fremde Zeile (stehen unten, nicht in der
+        # modlist): hinter die letzte eigene Zeile davor
+        for vorher in reversed(rows[:max(0, min(row, len(rows)))]):
+            if not getattr(vorher, "is_foreign", False):
+                return vorher.folder_name, True
+        return "", True
+
+    def _row_for_anchor(self, anker: tuple[str, bool] | None) -> int | None:
+        """Gegenstück zu ``_install_anchor`` nach einem Neuladen."""
+        if anker is None:
+            return None
+        view = getattr(self, "_mod_list_view", None)
+        rows = view.source_model()._rows if view is not None else []
+        name, dahinter = anker
+        for i, row in enumerate(rows):
+            if row.folder_name == name:
+                return i + 1 if dahinter else i
+        return len(rows) if dahinter else None
 
     def _on_archives_dropped(self, paths: list) -> None:
         """Handle archives dropped onto the mod list."""
@@ -90,6 +134,7 @@ class _InstallMixin:
         """Handle archives dropped onto the mod list at a specific position."""
         if not self._current_instance_path:
             return
+        anker = None if self._bg3_installer is not None else self._install_anchor(target_row)
         # Pre-filter: detect framework mods before normal/BG3 install
         remaining = [p for p in paths if not self._try_install_as_framework(Path(p))]
         if not remaining:
@@ -99,7 +144,8 @@ class _InstallMixin:
             self._on_bg3_archives_dropped(remaining, insert_at=target_row)
             self._game_panel.refresh_downloads()
             return
-        self._install_archives([Path(p) for p in remaining], insert_at=target_row)
+        self._install_archives([Path(p) for p in remaining],
+                               insert_at=self._row_for_anchor(anker))
         self._game_panel.refresh_downloads()
 
     def _on_downloads_install(self, paths: list) -> None:
@@ -111,7 +157,8 @@ class _InstallMixin:
             self._on_bg3_archives_dropped(paths)
             self._game_panel.refresh_downloads()
             return
-        self._install_archives([Path(p) for p in paths])
+        self._install_archives([Path(p) for p in paths],
+                               insert_at=self._install_row_for_selection())
         self._game_panel.refresh_downloads()
 
     def _install_archives(self, archives: list[Path], insert_at: int | None = None,
@@ -139,6 +186,9 @@ class _InstallMixin:
         # „Alle ersetzen“: weitere vorhandene Mods ohne Rueckfrage ersetzen
         alle_ersetzen = False
         _prev_inserted_name: str | None = None  # Track last inserted mod for multi-DnD
+        # Ein mitinstalliertes Framework laedt die Liste neu -- die Zeile
+        # gilt dann nicht mehr, ihr Name schon
+        _ziel = self._install_anchor(insert_at) if insert_at is not None else None
 
         for nummer, archive in enumerate(archives):
             weitere_folgen = nummer < len(archives) - 1
@@ -477,16 +527,11 @@ class _InstallMixin:
                             # installed mod (stays in same separator)
                             pos = mod_names.index(_prev_inserted_name) + 1
                         else:
-                            # 1st mod: map source-model row to modlist
-                            # position via folder name lookup
-                            model = self._mod_list_view.source_model()
-                            rows = model._rows
-                            if insert_at < len(rows):
-                                ref_name = rows[insert_at].folder_name
-                            else:
-                                ref_name = None
+                            # 1st mod: Bezugszeile per Ordnername in der
+                            # modlist wiederfinden
+                            ref_name, dahinter = _ziel or ("", True)
                             if ref_name and ref_name in mod_names:
-                                pos = mod_names.index(ref_name)
+                                pos = mod_names.index(ref_name) + (1 if dahinter else 0)
                             else:
                                 pos = len(mod_names)
                             # Ein ausgeblendeter Trenner (anderes Profil)

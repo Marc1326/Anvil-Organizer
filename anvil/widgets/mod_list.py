@@ -409,6 +409,29 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
             rows.add(source_idx.row())
         return sorted(rows)
 
+    def install_row_for_selection(self) -> int | None:
+        """Quellzeile, vor der eine neu installierte Mod landen soll.
+
+        Hinter der ausgewählten Mod; bei einem Trenner als erste Mod darin,
+        zugeklappt an sein Ende -- wie beim Hineinziehen. None ohne Auswahl
+        oder wenn die Liste nach einer Spalte sortiert ist.
+        """
+        if not self._proxy_model.is_priority_order():
+            return None
+        rows = self.get_selected_source_rows()
+        if not rows:
+            return None
+        row = rows[-1]
+        source = self._source_model
+        idx = source.index(row, COL_NAME)
+        if source.data(idx, ROLE_IS_SEPARATOR):
+            folder = source.data(idx, ROLE_FOLDER_NAME) or ""
+            if folder in getattr(self._tree, "_collapsed_separators", set()):
+                children = source._get_separator_children(row)
+                if children:
+                    return children[-1] + 1
+        return row + 1
+
     # ── Scrollbar separator markings ─────────────────────────────────
 
     def set_extra_drop_extensions(self, extensions: set[str]) -> None:

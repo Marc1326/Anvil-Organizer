@@ -109,8 +109,12 @@ class ModInstaller:
         Parses Nexus-style archive filenames to extract a clean mod name.
         """
         filename = archive_path.name
-        m = ModInstaller._NEXUS_RE.match(filename)
-        if m:
+        from anvil.core.nexus_filename_parser import spaced_nexus_mod_name
+        spaced = spaced_nexus_mod_name(filename)
+        m = None if spaced else ModInstaller._NEXUS_RE.match(filename)
+        if spaced:
+            name = spaced
+        elif m:
             name = m.group(1)
         else:
             m2 = ModInstaller._SIMPLE_RE.match(archive_path.stem)
