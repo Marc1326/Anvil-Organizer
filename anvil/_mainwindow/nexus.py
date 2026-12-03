@@ -187,33 +187,6 @@ class _NexusMixin:
             except (ValueError, IndexError):
                 pass
 
-        elif tag.startswith("update_check:") and isinstance(data, dict):
-            # ── Post-install update check ─────────────────────────
-            pending = getattr(self, "_pending_update_check", None)
-            if pending:
-                name, nexus_id, installed_version, mod_path = pending
-                self._pending_update_check = None
-                newest_version = data.get("version", "")
-                if mod_path and mod_path.exists() and newest_version:
-                    from anvil.core.mod_metadata import write_meta_ini
-                    write_meta_ini(mod_path, {
-                        "newestVersion": newest_version,
-                        "nexusUpdated": _nexus_updated(data),
-                    })
-                    self._update_check_changed = True
-                    if installed_version and installed_version != newest_version:
-                        msg = tr(
-                            "status.update_available_mod",
-                            name=name,
-                            current=installed_version,
-                            newest=newest_version,
-                        )
-                        self._log_panel.add_log("info", msg)
-                        self.statusBar().showMessage(msg, 8000)
-            # Schedule next check with 1s delay
-            from PySide6.QtCore import QTimer
-            QTimer.singleShot(1000, self._update_check_next)
-
         elif tag.startswith("fw_update:") and isinstance(data, dict):
             name = tag.split(":", 1)[1]
             current = getattr(self, "_fw_update_check_current", "") or ""
@@ -284,7 +257,6 @@ class _NexusMixin:
                     # SAFE fields only — NEVER touch name, version, description
                     write_meta_ini(batch_path, {
                         "modid": str(data.get("mod_id", 0)),
-                        "newestVersion": data.get("version", ""),
                         "nexusUpdated": _nexus_updated(data),
                         "nexusName": data.get("name", ""),
                         "nexusAuthor": data.get("author", ""),
@@ -341,7 +313,6 @@ class _NexusMixin:
                 from datetime import datetime, timezone
                 write_meta_ini(mod_path, {
                     "modid": str(data.get("mod_id", 0)),
-                    "newestVersion": data.get("version", ""),
                     "nexusUpdated": _nexus_updated(data),
                     "nexusName": data.get("name", ""),
                     "nexusAuthor": data.get("author", ""),
@@ -375,13 +346,7 @@ class _NexusMixin:
             self._fw_update_check_name = ""
             self._fw_update_check_current = ""
             return
-        if tag.startswith("update_check:"):
-            self._pending_update_check = None
-            from PySide6.QtCore import QTimer
-            if "429" in message or "Rate Limit" in message:
-                QTimer.singleShot(60000, self._update_check_next)
-            else:
-                QTimer.singleShot(1000, self._update_check_next)
+        if tag.startswith("download_link:") and self._update_download_failed(tag, message):
             return
         if tag.startswith("query_mod_info:"):
             # Separate framework query mode

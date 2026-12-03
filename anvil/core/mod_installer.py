@@ -322,18 +322,17 @@ class ModInstaller:
         return tmp
 
     def install_from_extracted(self, temp_dir: Path, mod_name: str) -> Path | None:
-        """Install mod from an already-extracted temp directory.
+        """Move extracted files into the mods folder; returns the folder or None.
 
-        Args:
-            temp_dir: Path to extracted files (will be moved, not copied).
-            mod_name: Display / folder name for the mod.
-
-        Returns:
-            Path to the installed mod folder, or None on failure.
-        """
+        An existing folder is merged: new files win, its meta.ini stays."""
         try:
             self.mods_path.mkdir(parents=True, exist_ok=True)
             dest = self.mods_path / mod_name
+            if dest.is_dir():
+                (temp_dir / "meta.ini").unlink(missing_ok=True)
+                shutil.copytree(temp_dir, dest, symlinks=True, dirs_exist_ok=True)
+                shutil.rmtree(temp_dir, ignore_errors=True)
+                return dest
             shutil.move(str(temp_dir), str(dest))
             create_default_meta_ini(dest, mod_name)
             return dest

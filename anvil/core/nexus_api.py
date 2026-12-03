@@ -129,13 +129,6 @@ class NexusAPI(QObject):
         self._get(f"/games/{game}/mods/{mod_id}.json",
                   tag=f"mod_picture:{game}:{mod_id}")
 
-    def update_check_mod(self, game: str, mod_id: int) -> None:
-        """Fetch mod metadata for post-install update check.
-        Uses 'update_check:' tag prefix to distinguish from other queries.
-        """
-        self._get(f"/games/{game}/mods/{mod_id}.json",
-                  tag=f"update_check:{game}:{mod_id}")
-
     def update_check_framework(self, game: str, mod_id: int, name: str) -> None:
         """Fetch mod metadata for a framework update check."""
         self._get(f"/games/{game}/mods/{mod_id}.json",

@@ -207,7 +207,8 @@ def test_abbau_hebt_dauer_modus_nur_beim_spielwechsel_auf():
         panel.is_game_running.return_value = False
         w = SimpleNamespace(
             _redeploy_timer=mock.MagicMock(), _fw_query_queue=[], _fw_query_active=False,
-            _update_check_queue=[], _pending_update_check=None, _game_panel=panel,
+            _updates_stop=mock.Mock(), _update_requests={}, _update_mod_requests={},
+            _game_panel=panel,
             _current_instance_path=None, _game_running=False,
             instance_manager=SimpleNamespace(current_instance=lambda: "Cyberpunk 2077"),
             _lift_keep_deployed=mock.Mock(),

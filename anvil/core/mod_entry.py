@@ -53,6 +53,11 @@ class ModEntry:
     ignored_version: str = ""              # Diese Nexus-Version nicht melden
     nexus_updated: int = 0                 # Letzte Aenderung auf Nexus, Unix-Sekunden
     installation_file: str = ""            # Archivname, aus dem die Mod installiert wurde
+    file_id: int = 0                       # Installierte Nexus-Datei
+    newest_file_id: int = 0                # Neueste Fassung dieser Datei (0 = unbekannt)
+    newest_file_name: str = ""             # Ihr Archivname auf Nexus
+    file_category: str = ""                # Kategorie der installierten Datei (MAIN, OLD_VERSION ...)
+    last_update_check: int = 0             # Letzte Update-Pruefung, Unix-Sekunden
 
     # Special types
     is_separator: bool = False             # True for _separator dirs
@@ -218,6 +223,11 @@ def _build_entry(
         ignored_version=meta.get("ignoredVersion", ""),
         nexus_updated=_als_int(meta.get("nexusUpdated", "")),
         installation_file=meta.get("installationFile", ""),
+        file_id=_als_int(meta.get("fileid", "")),
+        newest_file_id=_als_int(meta.get("newestFileId", "")),
+        newest_file_name=meta.get("newestFileName", ""),
+        file_category=meta.get("fileCategory", ""),
+        last_update_check=_als_int(meta.get("lastUpdateCheck", "")),
         is_separator=is_sep,
         color=sep_color,
         deploy_path=sep_deploy_path,

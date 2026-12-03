@@ -40,6 +40,9 @@ class _ClassicMenusMixin:
         act.setShortcut(QKeySequence("Ctrl+N"))
         act.triggered.connect(self._on_menu_visit_nexus)
 
+        act = fm.addAction(tr("menu.check_mod_updates"))
+        act.triggered.connect(self._on_menu_check_mod_updates)
+
         fm.addSeparator()
 
         act = fm.addAction(tr("export_import.menu_entry"))

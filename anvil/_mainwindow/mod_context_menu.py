@@ -374,6 +374,19 @@ class _ModContextMenuMixin:
         act_rename.setEnabled(single)
         act_reinstall = menu.addAction(tr("context.reinstall_mod"))
         act_reinstall.setEnabled(single)
+
+        # Nur wenn die Update-Pruefung etwas gefunden hat
+        act_update_get = act_update_skip = act_update_unskip = None
+        if single and _ctx_entry is not None and not _ctx_entry.is_separator:
+            from anvil.models.mod_list_model import mod_entry_to_row
+            if mod_entry_to_row(_ctx_entry).update_info:
+                act_update_get = menu.addAction(tr("context.update_get"))
+                if _ctx_entry.newest_version:
+                    act_update_skip = menu.addAction(
+                        tr("context.update_skip", version=_ctx_entry.newest_version))
+            if _ctx_entry.ignored_version:
+                act_update_unskip = menu.addAction(
+                    tr("context.update_unskip", version=_ctx_entry.ignored_version))
         act_remove = menu.addAction(tr("context.remove_mod"))
         act_remove.setEnabled(has_selection)
 
@@ -426,6 +439,8 @@ class _ModContextMenuMixin:
         act_nexus_query.setEnabled(single and self._nexus_api.has_api_key())
         act_nexus_query_all = nexus_info_menu.addAction(tr("context.nexus_query_all"))
         act_nexus_query_all.setEnabled(self._nexus_api.has_api_key() and bool(self._current_mod_entries))
+        act_check_updates = nexus_info_menu.addAction(tr("menu.check_mod_updates"))
+        act_check_updates.setEnabled(self._nexus_api.has_api_key() and bool(self._current_mod_entries))
         # Nexus: nur aktiviert wenn Mod eine Nexus-ID hat
         act_nexus = menu.addAction(tr("context.visit_nexus"))
         has_nexus = single and _ctx_entry is not None and _ctx_entry.nexus_id > 0
@@ -505,6 +520,14 @@ class _ModContextMenuMixin:
             self._ctx_rename_mod(selected_rows[0])
         elif chosen == act_reinstall:
             self._ctx_reinstall_mod(selected_rows[0])
+        elif act_update_get is not None and chosen == act_update_get:
+            self._ctx_update_get(selected_rows[0])
+        elif act_update_skip is not None and chosen == act_update_skip:
+            self._ctx_update_skip(selected_rows[0])
+        elif act_update_unskip is not None and chosen == act_update_unskip:
+            self._ctx_update_skip(selected_rows[0], skip=False)
+        elif chosen == act_check_updates:
+            self._on_menu_check_mod_updates()
         elif chosen == act_remove:
             self._ctx_remove_mods(selected_rows)
         elif act_fix_preset is not None and chosen == act_fix_preset:

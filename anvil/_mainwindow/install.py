@@ -34,7 +34,11 @@ from anvil._mainwindow.helpers import (
 
 # Schluessel der meta.ini, die zur ersetzten Fassung gehoeren
 _NUR_ALTE_FASSUNG = ("version", "newestVersion", "ignoredVersion", "nexusUpdated",
-                     "installDate", "installationFile")
+                     "installDate", "installationFile", "fileid", "newestFileId",
+                     "newestFileName", "fileCategory", "lastUpdateCheck", "merged")
+# Nach dem Zusammenfuehren neu zu pruefen
+_NACH_ZUSAMMENFUEHREN = ("newestFileId", "newestFileName", "fileCategory",
+                         "lastUpdateCheck", "nexusUpdated")
 
 
 class _InstallMixin:
@@ -168,6 +172,17 @@ class _InstallMixin:
 
     def _install_archives(self, archives: list[Path], insert_at: int | None = None,
                           reinstall_mod_path: Path | None = None) -> None:
+        # Update-Pruefungen warten, bis die Liste wieder stimmt
+        self._install_depth = getattr(self, "_install_depth", 0) + 1
+        try:
+            self._install_archives_now(archives, insert_at, reinstall_mod_path)
+        finally:
+            self._install_depth -= 1
+            if not self._install_depth:
+                self._updates_resume()
+
+    def _install_archives_now(self, archives: list[Path], insert_at: int | None = None,
+                              reinstall_mod_path: Path | None = None) -> None:
         """Install one or more archives as mods.
 
         Duplikat-Pruefung:
@@ -308,6 +323,11 @@ class _InstallMixin:
                         continue
                     # User declined — install as normal mod (fall through)
 
+            # Neue Fassung einer installierten Mod: ersetzt sie an ihrer Stelle
+            # (beim Neu-Installieren steht das Ziel schon fest)
+            update_ordner = (None if reinstall_mod_path
+                             else self._update_target_for(archive))
+
             # 3. FOMOD installer check
             fomod_name_override = None
             fomod_config_for_save = None   # held for post-install choices save
@@ -320,8 +340,10 @@ class _InstallMixin:
                     # FOMOD Selection Memory: try to load previous choices
                     previous_choices = None
                     # Priority 1: explicit reinstall path (from context menu)
-                    if reinstall_mod_path and reinstall_mod_path.is_dir():
-                        previous_choices = load_fomod_choices(reinstall_mod_path, config)
+                    alt_pfad = reinstall_mod_path or (
+                        installer.mods_path / update_ordner if update_ordner else None)
+                    if alt_pfad and alt_pfad.is_dir():
+                        previous_choices = load_fomod_choices(alt_pfad, config)
                     # Priority 2: check by FOMOD info name
                     if previous_choices is None:
                         candidate_name = None
@@ -411,7 +433,15 @@ class _InstallMixin:
             ]
             alte_meta: dict[str, str] = {}
             still_ersetzt = alle_ersetzen and dest.exists()
-            if still_ersetzt:
+            if update_ordner:
+                # Alte Fassung kommt in die Sicherung, Name und Platz bleiben
+                mod_name = update_ordner
+                dest = installer.mods_path / mod_name
+                alte_meta = self._update_take_old(dest)
+                if alte_meta is None:
+                    mod_name = None
+                still_ersetzt = True
+            elif still_ersetzt:
                 # Ohne Rueckfrage ersetzen -- Kategorie, Notizen, Farbe bleiben
                 from anvil.core.mod_metadata import read_meta_ini
                 alte_meta = read_meta_ini(dest)
@@ -457,7 +487,24 @@ class _InstallMixin:
                 continue  # user cancelled
 
             # Install from extracted temp dir
+            zusammen = not update_ordner and (installer.mods_path / mod_name).is_dir()
+            bisher = {}
+            if zusammen:
+                # Eingemischt wird oft nur eine Option: die Mod bleibt bei
+                # ihrer Datei, sonst kaemen deren Updates nie mehr
+                from anvil.core.mod_metadata import read_meta_ini
+                vorher_meta = read_meta_ini(installer.mods_path / mod_name)
+                vorher_neueste = vorher_meta.get("newestFileId", "")
+                datei = vorher_meta.get("fileid", "") if vorher_meta.get("fileid", "") != "0" else ""
+                if datei or vorher_meta.get("installationFile"):
+                    bisher = {"modid": vorher_meta.get("modid", ""), "fileid": datei,
+                              "version": vorher_meta.get("version", ""),
+                              "newestVersion": vorher_meta.get("newestVersion", "")}
+                    if vorher_meta.get("installationFile"):
+                        bisher["installationFile"] = vorher_meta["installationFile"]
             mod_path = installer.install_from_extracted(temp_dir, mod_name)
+            if update_ordner and not mod_path:
+                self._update_restore_old()
             if mod_path and alte_meta:
                 # Was der Nutzer der alten Mod gegeben hat, bleibt; die
                 # Nexus-Angaben des neuen Archivs kommen gleich darueber
@@ -467,6 +514,8 @@ class _InstallMixin:
                 for alt in _NUR_ALTE_FASSUNG:
                     alte_meta.pop(alt, None)
                 write_meta_ini(mod_path, alte_meta)
+            if update_ordner and mod_path:
+                self._update_after_success(mod_path, Path(archive))
             if mod_path:
                 # Kategorie aus dem Install-Dialog übernehmen
                 if install_category_id:
@@ -483,12 +532,15 @@ class _InstallMixin:
 
                 # Transfer Nexus info from download .meta to mod meta.ini
                 meta_file = Path(str(archive) + ".meta")
+                nexus_bekannt = False
+                dl_file_id = "0"
                 if meta_file.is_file():
                     cp_meta = configparser.ConfigParser(interpolation=None)
                     try:
                         cp_meta.read(str(meta_file), encoding="utf-8")
                         if cp_meta.has_section("General"):
                             dl_mod_id = cp_meta.get("General", "modID", fallback="0")
+                            dl_file_id = cp_meta.get("General", "fileID", fallback="0")
                             dl_name = cp_meta.get("General", "name", fallback="")
                             dl_version = cp_meta.get("General", "version", fallback="")
                             dl_game = cp_meta.get("General", "gameName", fallback="")
@@ -503,6 +555,9 @@ class _InstallMixin:
                                     "gameName": dl_game,
                                     "repository": "Nexus",
                                 }
+                                if dl_file_id and dl_file_id != "0":
+                                    nexus_data["fileid"] = dl_file_id
+                                    nexus_data["newestFileId"] = dl_file_id
                                 if dl_name:
                                     nexus_data["nexusName"] = dl_name
                                 if dl_picture:
@@ -510,24 +565,44 @@ class _InstallMixin:
                                 if dl_game:
                                     nexus_data["nexusURL"] = f"https://www.nexusmods.com/{dl_game}/mods/{dl_mod_id}"
                                 write_meta_ini(mod_path, nexus_data)
+                                nexus_bekannt = True
                     except (configparser.Error, OSError):
                         pass
-                else:
+                # Eine .meta ohne modID legt Anvil selbst an (Ausblenden,
+                # Installiert-Vermerk) -- dann zaehlt der Dateiname
+                if not nexus_bekannt:
                     # Fallback: parse modID from Nexus filename (manual download)
                     from anvil.core.nexus_filename_parser import extract_nexus_mod_id
                     parsed_id = extract_nexus_mod_id(Path(archive).name)
+                    from anvil.core.mod_metadata import write_meta_ini
+                    # Der Archivname reicht der Pruefung, um Nexus per
+                    # Pruefsumme zu fragen
+                    daten = {"installationFile": Path(archive).name}
                     if parsed_id:
-                        from anvil.core.mod_metadata import write_meta_ini
-                        write_meta_ini(mod_path, {
-                            "modid": str(parsed_id),
-                            "installationFile": Path(archive).name,
-                            "repository": "Nexus",
-                        })
+                        daten.update(modid=str(parsed_id), repository="Nexus")
+                    write_meta_ini(mod_path, daten)
+                if zusammen:
+                    from anvil.core.mod_metadata import read_meta_ini, write_meta_ini
+                    # Von einer anderen Mod-Seite: dann gilt die neue ganz
+                    jetzt = read_meta_ini(mod_path).get("modid", "")
+                    neue_datei = dl_file_id if dl_file_id not in ("", "0") else ""
+                    auftrag = (int(jetzt) if jetzt.isdigit() else 0,
+                               int(neue_datei) if neue_datei.isdigit() else 0)
+                    if jetzt != bisher.get("modid"):
+                        bisher = {"fileid": neue_datei}
+                    elif neue_datei and (neue_datei == vorher_neueste
+                                         or self._update_requests.get(auftrag) == mod_name):
+                        # Die gemeldete neue Datei selbst eingemischt: aktuell
+                        bisher = {}
+                        self._update_requests.pop(auftrag, None)
+                    write_meta_ini(mod_path, {**dict.fromkeys(_NACH_ZUSAMMENFUEHREN, ""),
+                                              **bisher, "merged": "true"})
 
                 # Ohne Zielzeile faengt der Auffang-Trenner den Zugang
                 # auf. Erst anlegen, dann lesen -- das Anlegen schreibt
                 # die Liste selbst.
-                sammel = "" if insert_at is not None else self._ensure_catch_all_separator()
+                sammel = ("" if insert_at is not None or update_ordner
+                          else self._ensure_catch_all_separator())
                 mod_names = _read_order(self)
                 if mod_path.name not in mod_names:
                     if insert_at is not None:
@@ -560,6 +635,7 @@ class _InstallMixin:
                     _write_order(self, mod_names)
                 # enabled=False → do NOT add to active_mods.json (default = disabled)
                 installed.append(mod_path.name)
+                self._updates_mark_touched([mod_path.name])
                 # Mark as installed in .meta
                 downloads_dir = _active_instance_paths(self).downloads
                 if archive.parent == downloads_dir:
@@ -605,57 +681,14 @@ class _InstallMixin:
         # Reload mod list (reuses _reload_mod_list which handles framework filtering)
         self._reload_mod_list()
 
-        # Setting 3: Update-Check after installation
-        s = self._settings()
-        if (
-            installed
-            and s.value("ModList/check_updates_after_install", True, type=bool)
-            and s.value("Nexus/tracking_enabled", True, type=bool)
-            and self._nexus_api.has_api_key()
-            and self._current_plugin
-        ):
-            nexus_slug = (
-                getattr(self._current_plugin, "GameNexusName", "")
-                or getattr(self._current_plugin, "GameShortName", "")
-            )
-            if nexus_slug:
-                queue = []
-                for mod_folder_name in installed:
-                    for entry in self._current_mod_entries:
-                        if entry.name == mod_folder_name and entry.nexus_id > 0:
-                            queue.append((
-                                entry.display_name or entry.name,
-                                entry.nexus_id,
-                                entry.version,
-                                entry.install_path,
-                            ))
-                            break
-                if queue:
-                    already_running = bool(self._pending_update_check)
-                    self._update_check_queue.extend(queue)
-                    self._update_check_slug = nexus_slug
-                    if not already_running:
-                        self._update_check_next()
+        # Neue Mods gleich auf Updates pruefen
+        if installed:
+            self._updates_after_install(installed)
 
         if installed:
             names = ", ".join(installed)
             self.statusBar().showMessage(tr("status.installed", names=names), 5000)
             self._schedule_redeploy()
-
-    def _update_check_next(self) -> None:
-        """Send the next update-check request from the queue."""
-        if not self._update_check_queue:
-            # Erst am Ende einmal neu laden, damit die Hinweise erscheinen
-            if getattr(self, "_update_check_changed", False):
-                self._update_check_changed = False
-                self._reload_mod_list()
-            return
-        if not self._update_check_slug:
-            self._update_check_queue.clear()
-            return
-        name, nexus_id, version, mod_path = self._update_check_queue.pop(0)
-        self._pending_update_check = (name, nexus_id, version, mod_path)
-        self._nexus_api.update_check_mod(self._update_check_slug, nexus_id)
 
     def _write_install_meta(self, archive: Path, mod_name: str) -> None:
         """Write installed=true and installationFile=mod_name to the archive's .meta file."""

@@ -76,6 +76,7 @@ from anvil._mainwindow.import_export import _ImportExportMixin
 from anvil._mainwindow.categories import _CategoriesMixin
 from anvil._mainwindow.nexus_query import _NexusQueryMixin
 from anvil._mainwindow.nexus import _NexusMixin
+from anvil._mainwindow.updates import _UpdatesMixin
 from anvil._mainwindow.notifications import _NotificationsMixin
 from anvil._mainwindow.mod_picture import _ModPictureMixin
 
@@ -111,6 +112,7 @@ class MainWindow(
     _CategoriesMixin,
     _NexusQueryMixin,
     _NexusMixin,
+    _UpdatesMixin,
     _NotificationsMixin,
     _ModPictureMixin,
     QMainWindow,
@@ -206,9 +208,17 @@ class MainWindow(
         self._pending_query_path: Path | None = None
         self._pending_dl_query_path: str | None = None
         self._fw_query_queue: list[tuple[str, int]] = []
-        self._update_check_queue: list = []
-        self._update_check_slug: str = ""
-        self._pending_update_check = None
+        self._updates_worker = None
+        self._updates_stopped: list = []
+        self._updates_touched: set[str] = set()
+        self._updates_queued: set[str] = set()
+        self._update_requests: dict[tuple[int, int], str] = {}
+        self._update_mod_requests: dict[int, dict[str, float]] = {}
+        self._update_found_ids = (0, 0)
+        self._update_pending = None
+        self._updates_deferred: list = []
+        self._install_depth = 0
+        self._update_backup = None
         self._fw_query_slug: str = ""
         self._fw_query_total: int = 0
         self._fw_query_done: int = 0
@@ -306,6 +316,7 @@ class MainWindow(
         # Download-Ereignisse als Quellen anbinden (zusätzlich zur game_panel-Logik)
         dm = self._game_panel.download_manager()
         dm.download_finished.connect(self._on_notify_download_finished)
+        dm.download_finished.connect(self._on_update_download_finished)
         dm.download_error.connect(self._on_notify_download_error)
 
         # ── Update-Check (im Hintergrund, 3s nach Start) ────────────

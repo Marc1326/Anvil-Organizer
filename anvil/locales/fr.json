@@ -33,7 +33,8 @@
     "about_anvil": "À propos d'Anvil Organizer",
     "about_qt": "À propos de Qt",
     "reshade_wizard": "Assistant ReShade …",
-    "main_menu": "Menu principal"
+    "main_menu": "Menu principal",
+    "check_mod_updates": "Rechercher des mises à jour de mods"
   },
   "reshade": {
     "shaders_check_failed": "Pas de réponse de GitHub : {count} – réessayez plus tard.",
@@ -155,7 +156,10 @@
     "keep_file_names": "Ne pas modifier les noms de fichiers",
     "share_to_profiles": "Activer dans les profils …",
     "move_to_default": "Déplacer vers Default",
-    "move_to_profile": "Déplacer vers le profil"
+    "move_to_profile": "Déplacer vers le profil",
+    "update_get": "Récupérer la mise à jour",
+    "update_skip": "Ignorer la version {version}",
+    "update_unskip": "Signaler à nouveau la version {version}"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -310,7 +314,8 @@
     "update_changed_on_nexus": "Modifié sur Nexus le {date}, après ton installation. Il y a peut-être une mise à jour.",
     "keep_file_names": "Anvil laisse les noms de fichiers de ce mod inchangés.\nSa position dans la liste n'a plus d'effet, et un fichier du même nom provenant d'un autre mod peut aussi se trouver dans le jeu.",
     "shared_from_default": "Ce mod a été activé pour ce profil depuis le profil Default. Tu ne peux le modifier que là-bas (clic droit → Activer dans les profils …).",
-    "shared_separator_from_default": "Ce séparateur est partagé avec ce profil depuis le profil Default. Les mods que tu places en dessous là-bas sont activés ici automatiquement."
+    "shared_separator_from_default": "Ce séparateur est partagé avec ce profil depuis le profil Default. Les mods que tu places en dessous là-bas sont activés ici automatiquement.",
+    "update_file_old": "Ce fichier est marqué comme ancien sur Nexus ({current}). Actuel : {newest}"
   },
   "label": {
     "active": "Actif :",
@@ -445,7 +450,6 @@
     "nexus_no_game_slug": "Aucun slug de jeu Nexus configuré.",
     "profile_settings_failed": "Impossible d'échanger les paramètres de jeu du profil — voir le journal.",
     "modindex_cleared": "Cache de l'index des mods vidé. Sera reconstruit au prochain chargement.",
-    "update_available_mod": "Mise à jour disponible : {name} ({current} → {newest})",
     "category_assigned_single": "Catégorie attribuée : {category} pour {name}",
     "no_nexus_category": "Aucune catégorie Nexus connue. Exécutez d'abord 'Récupérer les infos Nexus'.",
     "nexus_categories_loaded": "Catégories Nexus chargées : {count} catégories",
@@ -653,7 +657,8 @@
     "nexus_categories": "Catégories Nexus",
     "nexus_load": "Charger",
     "edit_categories": "Modifier",
-    "strip_toggle": "Afficher/masquer le panneau de filtres (Ctrl+F)"
+    "strip_toggle": "Afficher/masquer le panneau de filtres (Ctrl+F)",
+    "prop_has_update": "Mise à jour disponible"
   },
   "category": {
     "animations": "Animations",
@@ -1460,5 +1465,31 @@
     "verfx_shaders_by_vertver": "Filtres fidèles téléviseur cathodique et rétro (NTSC)",
     "uniqfx_by_dwojtasik": "Masquer l’interface, style rétro (Demake), flou de profondeur, relief …",
     "azen_by_zenteon": "Projet amateur aux effets simples et soignés"
+  },
+  "updates": {
+    "title": "Mises à jour de mods",
+    "checking": "Recherche de mises à jour de mods …",
+    "progress": "Recherche de mises à jour de mods … {done} sur {total}",
+    "already_running": "La recherche de mises à jour est déjà en cours.",
+    "found": "{count} mods ont une mise à jour. Le filtre « Mise à jour disponible » les affiche.",
+    "none": "Aucune nouvelle mise à jour de mods.",
+    "rate_limit": "Limite de requêtes Nexus presque atteinte – recherche interrompue. Réessaie plus tard.",
+    "failed": "La recherche de mises à jour a échoué : {reason}",
+    "page_opened": "Page des fichiers Nexus ouverte. Télécharge et installe le nouveau fichier – Anvil demandera s'il doit remplacer l'ancien.",
+    "manual_download": "Nexus n'autorise pas le téléchargement direct de ce fichier (Premium uniquement ou « Manual Download »).\n\nLa page des fichiers est ouverte dans le navigateur. Télécharge le fichier dans ton dossier de téléchargements et installe-le – Anvil le reconnaît et remplace l'ancienne version au même endroit.",
+    "replace_question": "« {archive} » est la nouvelle version ({version}) de « {name} ».\n\nRemplacer l'ancienne version ? Elle garde sa place et ses profils ; l'ancienne va dans la sauvegarde.",
+    "backup_failed": "Impossible de sauvegarder l'ancienne version – mise à jour annulée.\n\n{reason}",
+    "backed_up": "Ancienne version sauvegardée : {path}",
+    "skipped": "« {name} » : la version {version} ne sera plus signalée.",
+    "nothing_to_check": "Aucun mod avec des données Nexus – rien à vérifier.",
+    "download_failed": "Impossible de télécharger la mise à jour : {reason}",
+    "install_after_game": "Mise à jour téléchargée. Le jeu tourne – installe-la ensuite depuis l'onglet Téléchargements, elle remplace l'ancienne version.",
+    "restored": "Impossible d'installer la nouvelle version – « {name} » est revenu à l'ancienne.",
+    "restore_failed": "Impossible de restaurer l'ancienne version. Elle se trouve ici :\n{path}\n\n{reason}",
+    "choose_none": "Aucun – installer comme nouveau mod",
+    "choose_question": "« {archive} » appartient à une page Nexus dont tu as plusieurs mods.\nLequel la nouvelle version doit-elle remplacer ?",
+    "md5_checking": "Interrogation de Nexus pour « {archive} » …",
+    "backup_partial": "L'ancienne version a été sauvegardée dans :\n{path}\n\nMais un reste est resté dans le dossier du mod ({reason}), la nouvelle version n'a donc pas été installée. Supprime ce reste à la main et réinstalle.",
+    "merged_warning": "Attention : d'autres archives ont été fusionnées dans ce mod. En le remplaçant, leurs fichiers partent aussi dans la sauvegarde avec l'ancienne version."
   }
 }

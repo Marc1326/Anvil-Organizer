@@ -8,6 +8,7 @@ from pathlib import Path
 from PySide6.QtGui import QColor, QBrush, QIcon
 
 from anvil.core.mod_entry import ModEntry
+from anvil.core.nexus_updates import ALTE_KATEGORIEN, DATUMS_VERSION
 from anvil.core.resource_path import get_anvil_base
 
 
@@ -60,7 +61,7 @@ def _version_key(version: str) -> tuple:
     )
 
 
-_DATUMS_VERSION = re.compile(r"^d(\d{4})\.(\d{1,2})\.(\d{1,2})(?:\.0)?$")
+_DATUMS_VERSION = DATUMS_VERSION
 _VORAB = {"alpha", "beta", "rc", "pre", "preview", "dev", "wip", "test"}
 
 
@@ -133,22 +134,39 @@ class ModRow:
         self.archive_key = archive_key
         # Aus Default geteilt: eingefaerbt, nur dort schaltbar
         self.is_shared = is_shared
-        # () oder ("version", eigene, neueste) oder ("date", Unix-Sekunden)
+        # () oder ("version"|"old", eigene, neueste) oder ("date", Unix-Sekunden)
         self.update_info = update_info
 
 
 def update_info(entry: ModEntry, install_ts: float) -> tuple:
     """Hat Nexus etwas Neueres als die installierte Mod?
 
-    Mit eigener Version entscheidet der Versionsvergleich. Ohne eigene
-    Version zaehlt, ob die Mod auf Nexus nach der Installation geaendert
-    wurde -- dafuer muss einmal „Nexus-Infos abrufen“ gelaufen sein.
+    Zaehlt nur, was die Update-Pruefung gefunden hat. Ist die installierte
+    Datei bekannt, entscheidet ihre Nachfolger-Kette auf Nexus; sonst der
+    Versionsvergleich oder, ohne eigene Version, das Aenderungsdatum.
     """
     if (entry.is_separator or getattr(entry, "is_foreign", False)
-            or entry.nexus_id <= 0):
+            or entry.nexus_id <= 0 or not getattr(entry, "last_update_check", 0)):
         return ()
     neu = (getattr(entry, "newest_version", "") or "").strip()
     eigen = (entry.version or "").strip()
+    if neu and neu == (getattr(entry, "ignored_version", "") or "").strip():
+        return ()
+    datei = getattr(entry, "file_id", 0) or 0
+    neueste = getattr(entry, "newest_file_id", 0) or 0
+    if datei and neueste:
+        # Eine eingetragene Version gewinnt: der Archivname kann von einer
+        # aelteren Installation stammen
+        echt = "" if _DATUMS_VERSION.match(eigen) else eigen
+        schon_aktuell = bool(echt and neu and not _version_newer(neu, echt))
+        if neueste == datei:
+            if (getattr(entry, "file_category", "") in ALTE_KATEGORIEN and neu
+                    and not schon_aktuell):
+                return ("old", eigen or "?", neu)
+            return ()
+        if schon_aktuell:
+            return ()
+        return ("version", eigen or "?", neu or "?")
     luft = 60  # Installation und Nexus-Zeit kommen von zwei Uhren
     datum = _DATUMS_VERSION.match(eigen)
     if datum:
@@ -168,8 +186,6 @@ def update_info(entry: ModEntry, install_ts: float) -> tuple:
             if install_ts or hochgeladen:
                 install_ts = max(install_ts, hochgeladen)
                 luft = 86400  # nur geschaetzt -- ein Tag Luft
-    if neu and neu == (getattr(entry, "ignored_version", "") or "").strip():
-        return ()
     if eigen:
         if neu and _version_newer(neu, eigen):
             return ("version", eigen, neu)

@@ -23,7 +23,8 @@ TS = datetime.fromisoformat(INSTALLIERT).timestamp()
 
 
 def _mod(**k) -> ModEntry:
-    werte = dict(name="M", nexus_id=3850, install_date=INSTALLIERT)
+    werte = dict(name="M", nexus_id=3850, install_date=INSTALLIERT,
+                 last_update_check=1)
     werte.update(k)
     return ModEntry(**werte)
 
@@ -65,6 +66,13 @@ def test_meta_ini_wird_gelesen(tmp_path: Path):
         encoding="utf-8")
     e = _build_entry("ACU", True, 0, tmp_path)
     assert (e.newest_version, e.nexus_updated, e.nexus_id) == ("4.1.8", 1792772653, 3850)
+    # Alte Angaben ohne Update-Pruefung zaehlen nicht
+    assert mod_entry_to_row(e).update_info == ()
+    (d / "meta.ini").write_text(
+        (d / "meta.ini").read_text(encoding="utf-8").replace(
+            "[installed]", "lastUpdateCheck = 1792772700\n[installed]"),
+        encoding="utf-8")
+    e = _build_entry("ACU", True, 0, tmp_path)
     assert mod_entry_to_row(e).update_info == ("version", "3.2.1", "4.1.8")
 
 
@@ -173,18 +181,6 @@ def test_alle_ersetzen_nimmt_die_alte_fassung_nicht_mit():
     for schluessel in ("version", "newestVersion", "ignoredVersion", "nexusUpdated",
                        "installDate", "installationFile"):
         assert schluessel in _NUR_ALTE_FASSUNG
-
-
-def test_nach_der_pruefung_wird_die_liste_neu_geladen():
-    from types import SimpleNamespace
-    from unittest import mock
-    from anvil._mainwindow.install import _InstallMixin
-    w = SimpleNamespace(_update_check_queue=[], _update_check_changed=True,
-                        _reload_mod_list=mock.Mock())
-    _InstallMixin._update_check_next(w)
-    w._reload_mod_list.assert_called_once()
-    _InstallMixin._update_check_next(w)
-    w._reload_mod_list.assert_called_once()  # nur einmal
 
 
 def test_datums_platzhalter_zaehlt_als_keine_version():

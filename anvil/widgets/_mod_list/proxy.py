@@ -282,7 +282,7 @@ class ModListProxyModel(QSortFilterProxyModel):
             from anvil.widgets.filter_panel import (
                 PROP_ENABLED, PROP_DISABLED, PROP_HAS_NOTES,
                 PROP_HAS_CATEGORY, PROP_NO_CATEGORY,
-                PROP_CONFLICT_WIN, PROP_CONFLICT_LOSE,
+                PROP_CONFLICT_WIN, PROP_CONFLICT_LOSE, PROP_HAS_UPDATE,
             )
             match = False
             if PROP_ENABLED in self._filter_prop_ids and entry.enabled:
@@ -303,6 +303,9 @@ class ModListProxyModel(QSortFilterProxyModel):
             # Conflict filters need conflict data from model row
             if source and source_row < source.rowCount():
                 row_data = source._rows[source_row] if source_row < len(source._rows) else None
+                if (row_data and PROP_HAS_UPDATE in self._filter_prop_ids
+                        and getattr(row_data, "update_info", ())):
+                    match = True
                 if row_data and isinstance(row_data.conflicts, dict):
                     ctype = row_data.conflicts.get("type", "")
                     if PROP_CONFLICT_WIN in self._filter_prop_ids and ctype in ("win", "both"):

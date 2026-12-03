@@ -299,6 +299,7 @@ class _ViewStateMixin:
 
     def closeEvent(self, event) -> None:
         self._redeploy_timer.stop()
+        self._updates_stop()
         self._purge_on_close()
         self._save_ui_state()
         super().closeEvent(event)

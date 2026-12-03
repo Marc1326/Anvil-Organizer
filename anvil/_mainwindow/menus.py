@@ -52,6 +52,7 @@ class _MenusMixin:
         mm.addAction(wa(tr("menu.manage_instances"), self._on_manage_instances))
         mm.addAction(wa(tr("menu.install_mod"), self._on_install_mod, "Ctrl+M"))
         mm.addAction(wa(tr("menu.visit_nexus"), self._on_menu_visit_nexus, "Ctrl+N"))
+        mm.addAction(wa(tr("menu.check_mod_updates"), self._on_menu_check_mod_updates))
         mm.addSeparator()
         mm.addAction(wa(tr("export_import.menu_entry"), self._open_export_import))
         plugin_menu = mm.addMenu(tr("menu.plugin_menu"))

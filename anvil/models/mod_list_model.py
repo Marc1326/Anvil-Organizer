@@ -39,6 +39,7 @@ from anvil.models._mod_list_model.rows import (  # noqa: F401
     _get_conflict_icon,
     _ICON_DIR,
     mod_entry_to_row,
+    update_info,
     ModRow,
     _tinted,
     _version_key,
@@ -77,6 +78,8 @@ def _update_icon() -> QIcon:
 def _update_tooltip(info: tuple) -> str:
     if info[0] == "version":
         return tr("tooltip.update_newer_version", current=info[1], newest=info[2])
+    if info[0] == "old":
+        return tr("tooltip.update_file_old", current=info[1], newest=info[2])
     datum = _format_timestamp(info[1])[:10]
     return tr("tooltip.update_changed_on_nexus", date=datum)
 

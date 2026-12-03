@@ -33,7 +33,8 @@
     "about_anvil": "About Anvil Organizer",
     "about_qt": "About Qt",
     "reshade_wizard": "ReShade assistant …",
-    "main_menu": "Main menu"
+    "main_menu": "Main menu",
+    "check_mod_updates": "Check for mod updates"
   },
   "reshade": {
     "shaders_check_failed": "No answer from GitHub: {count} – please try again later.",
@@ -155,7 +156,10 @@
     "keep_file_names": "Keep file names",
     "share_to_profiles": "Enable in profiles …",
     "move_to_default": "Move to Default",
-    "move_to_profile": "Move to profile"
+    "move_to_profile": "Move to profile",
+    "update_get": "Get update",
+    "update_skip": "Skip version {version}",
+    "update_unskip": "Report version {version} again"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -310,7 +314,8 @@
     "update_changed_on_nexus": "Changed on Nexus on {date} – after you installed it. There may be an update.",
     "keep_file_names": "Anvil leaves this mod's file names untouched.\nIts position in the list no longer has any effect, and a file of the same name from another mod may end up in the game as well.",
     "shared_from_default": "This mod was enabled for this profile from the Default profile. You can only change that there (right-click → Enable in profiles …).",
-    "shared_separator_from_default": "This separator is shared with this profile from the Default profile. Mods you put below it there are enabled here automatically."
+    "shared_separator_from_default": "This separator is shared with this profile from the Default profile. Mods you put below it there are enabled here automatically.",
+    "update_file_old": "This file is marked as old on Nexus ({current}). Current: {newest}"
   },
   "label": {
     "active": "Active:",
@@ -445,7 +450,6 @@
     "nexus_no_game_slug": "No Nexus game slug configured.",
     "profile_settings_failed": "Could not swap the profile's game settings — see the log for details.",
     "modindex_cleared": "Mod index cache cleared. Will be rebuilt on next load.",
-    "update_available_mod": "Update available: {name} ({current} → {newest})",
     "category_assigned_single": "Category assigned: {category} for {name}",
     "no_nexus_category": "No Nexus category known. Run 'Query Nexus Info' first.",
     "nexus_categories_loaded": "Nexus categories loaded: {count} categories",
@@ -653,7 +657,8 @@
     "nexus_categories": "Nexus Categories",
     "nexus_load": "Load",
     "edit_categories": "Edit",
-    "strip_toggle": "Show/hide the filter panel (Ctrl+F)"
+    "strip_toggle": "Show/hide the filter panel (Ctrl+F)",
+    "prop_has_update": "Update available"
   },
   "category": {
     "animations": "Animations",
@@ -1460,5 +1465,31 @@
     "verfx_shaders_by_vertver": "Faithful tube TV and retro filters (NTSC)",
     "uniqfx_by_dwojtasik": "Hide the game HUD, retro look (Demake), depth blur, surface texture …",
     "azen_by_zenteon": "Hobby project with simple, polished effects"
+  },
+  "updates": {
+    "title": "Mod updates",
+    "checking": "Checking for mod updates …",
+    "progress": "Checking for mod updates … {done} of {total}",
+    "already_running": "The mod update check is already running.",
+    "found": "{count} mods have an update. The \"Update available\" filter shows them.",
+    "none": "No new mod updates.",
+    "rate_limit": "Nexus request limit almost reached – check paused. Try again later.",
+    "failed": "Mod update check failed: {reason}",
+    "page_opened": "Nexus files page opened. Download and install the new file – Anvil will then ask whether it should replace the old one.",
+    "manual_download": "Nexus does not allow a direct download for this file (Premium only, or \"Manual Download\").\n\nThe files page is now open in your browser. Download the file to your downloads folder and install it – Anvil recognizes it and replaces the old version in the same place.",
+    "replace_question": "\"{archive}\" is the new version ({version}) of \"{name}\".\n\nReplace the old version? It keeps its place and its profiles; the old one goes into the backup.",
+    "backup_failed": "The old version could not be backed up – update cancelled.\n\n{reason}",
+    "backed_up": "Old version backed up: {path}",
+    "skipped": "\"{name}\": version {version} will no longer be reported.",
+    "nothing_to_check": "No mods with Nexus data – nothing to check.",
+    "download_failed": "Update could not be downloaded: {reason}",
+    "install_after_game": "Update downloaded. The game is running – install it afterwards from the Downloads tab, it replaces the old version.",
+    "restored": "The new version could not be installed – \"{name}\" is back to the old one.",
+    "restore_failed": "The old version could not be restored. It is here:\n{path}\n\n{reason}",
+    "choose_none": "None – install as a new mod",
+    "choose_question": "“{archive}” belongs to a Nexus page you have several mods from.\nWhich one should the new version replace?",
+    "md5_checking": "Asking Nexus about “{archive}” …",
+    "backup_partial": "The old version was backed up to:\n{path}\n\nBut part of it stayed in the mod folder ({reason}), so the new version was not installed. Please delete the leftover by hand and install again.",
+    "merged_warning": "Note: other archives were merged into this mod. Replacing it moves their files into the backup along with the old version."
   }
 }

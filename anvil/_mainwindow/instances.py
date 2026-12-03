@@ -152,8 +152,9 @@ class _InstancesMixin:
             self._batch_query_queue.clear()
         if hasattr(self, "_batch_query_active"):
             self._batch_query_active = False
-        self._update_check_queue.clear()
-        self._pending_update_check = None
+        self._updates_stop(wait=False)
+        self._update_requests.clear()
+        self._update_mod_requests.clear()
         # REDmod-Prozess abbrechen falls aktiv
         self._game_panel.cancel_redmod_if_running()
 
@@ -642,6 +643,8 @@ class _InstancesMixin:
             if prop_set or cat_set or nexus_set:
                 self._filter_panel.restore_state(prop_set, cat_set, nexus_set)
 
+        # Einmal am Tag nach Mod-Updates sehen
+        QTimer.singleShot(3000, self._updates_daily)
         return True
 
     def _switch_to_profile_orders(self, instance_path: Path, paths) -> None:
