@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import fnmatch
+import re
 import struct
 from pathlib import Path
 
@@ -35,9 +36,9 @@ def strip_deploy_prefixes(rel: Path, prefixes: list[str]) -> Path:
 def matches_direct_install(name_lower: str, patterns: list[str]) -> bool:
     """True, wenn *name_lower* eines der Direktinstall-Muster ist.
 
-    Der Name muss mit dem Muster **beginnen**, und das Zeichen danach darf
-    kein Buchstabe sein -- so passt "CET 1.37.1" noch auf "CET", aber
-    "CET NPC Body Tweaks" nicht mehr.
+    Der Name muss mit dem Muster **beginnen**; danach darf nichts mehr kommen
+    oder nur eine Versionsnummer. "CET NPC Body Tweaks" und "Redscript Config
+    Framework" sind keine Frameworks.
 
     Frueher stand hier ein blosses "enthaelt". Damit galt jede Mod mit
     "ArchiveXL" im Namen als Framework und wurde ausgerollt, obwohl sie im
@@ -48,7 +49,18 @@ def matches_direct_install(name_lower: str, patterns: list[str]) -> bool:
         if not name_lower.startswith(pat):
             continue
         rest = name_lower[len(pat):]
-        if not rest or not rest[0].isalpha():
+        if not rest:
+            return True
+        if rest[0].isalpha():
+            continue
+        if re.search(r"\d\.\d", pat):
+            # Muster mit Version ("CET 1.37.1") ist schon eindeutig
+            return True
+        # Sonst darf nur eine Version folgen ("Native Settings UI 1.96",
+        # "mod_settings_v0.2.21") -- "Redscript Config Framework" ist eine
+        # eigene Mod und kein redscript
+        rest = rest.lstrip(" -_.")
+        if not rest or rest[0].isdigit() or (rest[0] == "v" and rest[1:2].isdigit()):
             return True
     return False
 

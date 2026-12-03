@@ -57,3 +57,21 @@ def test_anzeige_und_deployer_teilen_sich_die_funktion() -> None:
     import anvil.mainwindow as mw
 
     assert mw._matches_direct_install is matches_direct_install
+
+
+def test_mod_die_nur_mit_einem_framework_namen_beginnt_ist_keins() -> None:
+    # 03.12.2026: "Redscript Config Framework" galt als redscript -- die Mod
+    # verschwand aus der Liste (auch aus der Suche) und wurde trotz "aus"
+    # immer ausgerollt.
+    for name in ("Redscript Config Framework",
+                 "Redscript Configuration Framework - German",
+                 "Codeware Extensions", "TweakXL Extras", "RED4ext - Plugin Pack",
+                 "ArchiveXL - Hollow Bra"):
+        assert not matches_direct_install(name.lower(), MUSTER), name
+
+
+def test_framework_mit_versionsnummer_bleibt_framework() -> None:
+    for name in ("Native Settings UI 1.96", "mod_settings_v0.2.21", "redscript 0.5.31",
+                 "TweakXL-1.12.2", "Codeware v1.21.6", "RedFileSystem",
+                 "CET 1.37.1 - Scripting fixes"):
+        assert matches_direct_install(name.lower(), MUSTER), name
