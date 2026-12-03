@@ -812,12 +812,6 @@ QMessageBox QPushButton {
   font-size: 11px;
   padding: 4px 6px; }
 
-/* ── Game Lock Overlay ─────────────────────────────────────── */
-
-#game_lock_overlay {
-  border: 1px solid {{line}};
-  border-radius: 9px; }
-
 /* ── FOMOD Installer Dialog ────────────────────────────────── */
 
 #fomodStepLabel {

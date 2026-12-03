@@ -217,17 +217,19 @@ class _GameStartMixin:
     def _lock_ui(self, game_name: str) -> None:
         """Disable the UI while a game is running."""
         self._game_running = True
-        self._lock_label.setText(tr("status.game_lock.running_label", name=game_name))
-        self._lock_overlay.setVisible(True)
-        self._lock_overlay.raise_()
-        self._center_lock_overlay()
+        self._lock_overlay.set_text(
+            tr("status.game_lock.glass_hint", name=game_name))
         self._log_container.setEnabled(False)
         self._toolbar.setEnabled(False)
+        # Glas erst nach dem Ausschalten: jede Aufnahme zeigt dann dieselbe
+        # (ausgeschaltete) Liste, auch nach einer Größenänderung
         if self._classic_layout:
             self._splitter.setEnabled(False)
             self.menuBar().setEnabled(False)
+            self._lock_overlay.setVisible(True)
             return
         self._v_splitter.setEnabled(False)
+        self._lock_overlay.setVisible(True)
         # Die Tastenkürzel hängen am Fenster — auch sie ruhen
         if not getattr(self, "_locked_actions", None):
             self._locked_actions = [a for a in self.actions() if a.isEnabled()]
@@ -421,10 +423,5 @@ class _GameStartMixin:
         self._locked_actions = []
 
     def _center_lock_overlay(self) -> None:
-        """Center the lock overlay on the central widget."""
-        cw = self.centralWidget()
-        if cw is None:
-            return
-        x = (cw.width() - self._lock_overlay.width()) // 2
-        y = (cw.height() - self._lock_overlay.height()) // 2
-        self._lock_overlay.move(x, y)
+        """Die Glasschicht wieder genau über die Mod-Liste legen."""
+        self._lock_overlay.sync()

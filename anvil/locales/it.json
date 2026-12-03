@@ -419,8 +419,7 @@
     "api_connected": "API: connesso",
     "game_started": "Gioco avviato: {name}",
     "game_lock": {
-      "running_label": "Gioco in esecuzione: {name}",
-      "unlock_button": "Sblocca"
+      "glass_hint": "{name} in esecuzione · Clic destro per sbloccare"
     },
     "installed": "Installato: {names}",
     "installed_inactive": "Installato (inattivo): {names}",

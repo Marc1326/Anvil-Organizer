@@ -419,8 +419,7 @@
     "api_connected": "API: подключено",
     "game_started": "Игра запущена: {name}",
     "game_lock": {
-      "running_label": "Игра запущена: {name}",
-      "unlock_button": "Разблокировать"
+      "glass_hint": "{name} запущена · Правый клик — разблокировать"
     },
     "installed": "Установлено: {names}",
     "installed_inactive": "Установлено (неактивно): {names}",

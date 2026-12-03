@@ -17,7 +17,6 @@ from __future__ import annotations
 from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import (
-    QFrame,
     QHBoxLayout,
     QLabel,
     QMenu,
@@ -41,6 +40,7 @@ from anvil.widgets.collapsible_bar import CollapsibleSectionBar
 from anvil.widgets.filter_panel import FilterPanel
 from anvil.widgets.filter_strip import FilterStrip
 from anvil.widgets.game_panel import GamePanel
+from anvil.widgets.glass_lock import GlassLock
 from anvil.widgets.log_panel import LogPanel
 from anvil.widgets.mod_details_panel import ModDetailsPanel
 from anvil.widgets.mod_list import ModListView
@@ -380,27 +380,9 @@ class _LayoutMixin:
     # ── Sperre und Log ───────────────────────────────────────────────
 
     def _build_lock_overlay(self, central: QWidget) -> None:
-        # Schwebt mittig über allem, ohne etwas zu verschieben
-        self._lock_overlay = QFrame(central)
-        self._lock_overlay.setObjectName("game_lock_overlay")
-        self._lock_overlay.setFixedSize(420, 120)
-        overlay_layout = QVBoxLayout(self._lock_overlay)
-        overlay_layout.setContentsMargins(20, 16, 20, 16)
-        overlay_layout.setSpacing(12)
-        self._lock_label = QLabel()
-        self._lock_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._lock_label.setWordWrap(True)
-        overlay_layout.addWidget(self._lock_label)
-        self._unlock_btn = QPushButton(tr("status.game_lock.unlock_button"))
-        self._unlock_btn.setFixedWidth(160)
-        self._unlock_btn.clicked.connect(lambda checked=False: self._on_unlock_clicked())
-        btn_layout = QHBoxLayout()
-        btn_layout.addStretch()
-        btn_layout.addWidget(self._unlock_btn)
-        btn_layout.addStretch()
-        overlay_layout.addLayout(btn_layout)
-        self._lock_overlay.setVisible(False)
-        self._lock_overlay.raise_()
+        # Liegt über der Mod-Liste, verschiebt nichts
+        self._lock_overlay = GlassLock(self._mod_list_view, central)
+        self._lock_overlay.unlock_requested.connect(self._on_unlock_clicked)
 
     def _build_log(self, main_layout: QVBoxLayout, gap: int = LAYOUT_GAP) -> None:
         self._log_container = QWidget()
