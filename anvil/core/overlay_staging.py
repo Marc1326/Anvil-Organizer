@@ -272,6 +272,18 @@ class OverlayStage:
                 zuordnung[name] = aktueller
         return zuordnung
 
+    def _redmod_skript(self, ziel: Path) -> bool:
+        """mods/<Name>/scripts/...: redMod.exe uebersetzt das unter Wine falsch
+        (kaputte final.redscripts). Der Symlink-Weg benennt den Ordner vor dem
+        REDmod-Lauf kurz um; in der Schicht geht das nicht (EXDEV), also
+        kommt er gar nicht erst hinein."""
+        if not self._redmod_path:
+            return False
+        basis = [t.lower() for t in Path(self._redmod_path).parts]
+        teile = [t.lower() for t in ziel.parts]
+        n = len(basis)
+        return len(teile) > n + 2 and teile[:n] == basis and teile[n + 1] == "scripts"
+
     def build(self, base_dir: Path) -> StageResult:
         """Legt die Schichten unter *base_dir* neu an.
 
@@ -363,7 +375,7 @@ class OverlayStage:
                         if is_metadata_rel(rel.as_posix()):
                             continue
                         ziel = angleichen("", ziel_schicht, prefix / rel)
-                        if ziel.as_posix().lower() in self._exclude:
+                        if ziel.as_posix().lower() in self._exclude or self._redmod_skript(ziel):
                             continue
                         _place(src, ziel_schicht / ziel, result)
                         staged_any = True
@@ -427,6 +439,8 @@ class OverlayStage:
                         unbenannt = vorher
 
                 if dest_rel.as_posix().lower() in self._exclude:
+                    continue
+                if not ziel_basis and self._redmod_skript(dest_rel):
                     continue
 
                 if _place(src, ziel_schicht / dest_rel, result):
