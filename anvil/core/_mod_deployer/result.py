@@ -23,3 +23,5 @@ class DeployResult:
     # Echte Ausfaelle: Ordner fehlt, ist unlesbar, oder liefert nichts mehr.
     missing_sources: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    # Overlay: die Schicht hängt nach dem Abräumen noch am Spielordner.
+    overlay_still_mounted: bool = False

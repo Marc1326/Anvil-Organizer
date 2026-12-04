@@ -40,6 +40,8 @@ class _InstancesMixin:
         """
         # Crash-recovery: purge stale deployments from previous sessions
         self._crash_recovery_purge()
+        from anvil.widgets.overlay_helper_check import warn_old_helper
+        QTimer.singleShot(0, lambda: warn_old_helper(self))
 
         if not self.instance_manager.list_instances():
             # No instances yet — open wizard directly
@@ -85,6 +87,8 @@ class _InstancesMixin:
         """
         from anvil.core.mod_deployer import ModDeployer
         from anvil.core.game_process import find_game_process, plugin_watch_target
+        from anvil.core.overlay_deployer import OverlayDeployer
+        from PySide6.QtWidgets import QMessageBox
         for entry in self.instance_manager.list_instances():
             name = entry.get("name", "") if isinstance(entry, dict) else str(entry)
             if not name:
@@ -111,8 +115,22 @@ class _InstancesMixin:
                         flush=True,
                     )
                     continue
-            has_manifest = (instance_path / ModDeployer.MANIFEST_NAME).is_file()
             paths = resolve_instance_paths(instance_path, data)
+            # Ein Overlay überlebt Anvil als Kernel-Mount -- bliebe er hängen,
+            # landete z. B. ein Steam-Update in .overwrite statt im Spiel.
+            overlay = OverlayDeployer(instance_path, game_path,
+                                      overwrite_path=paths.overwrite)
+            if overlay.is_deployed() or overlay.mount_conf_path.is_file():
+                weg = overlay.purge()
+                print(f"[PURGE] {name}: leftover overlay removed="
+                      f"{weg.success} {weg.errors[:2]}", flush=True)
+                if weg.overlay_still_mounted:
+                    # Erst zeigen, wenn das Fenster steht
+                    text = tr("overlay.leftover_failed", name=name,
+                              detail="\n".join(weg.errors[:3]))
+                    QTimer.singleShot(0, lambda t=text: QMessageBox.warning(
+                        self, tr("settings.deploy_overlay"), t))
+            has_manifest = (instance_path / ModDeployer.MANIFEST_NAME).is_file()
             deployer = ModDeployer(
                 instance_path,
                 game_path,
@@ -127,6 +145,27 @@ class _InstancesMixin:
                     f"[PURGE] {name}: removed {orphans} leftover link(s)",
                     flush=True,
                 )
+
+    def _purge_on_leave(self, next_instance: str | None) -> None:
+        """Mods aus dem Spielordner nehmen, bevor die Instanz wechselt."""
+        if self._game_running or self._game_panel.is_game_running():
+            print("[PURGE] instance switch while the game may run — "
+                  "deployment kept", flush=True)
+            return
+        # Keep-deployed belongs to one game only: the mods go out and the
+        # flag drops, so the choice has to be made again per game.
+        leaving = self.instance_manager.current_instance()
+        weg = self._game_panel.silent_purge()
+        if getattr(weg, "overlay_still_mounted", False) is True:
+            # Eine hängende Schicht sieht man nicht -- also sagen, aber erst
+            # nach dem Wechsel (kein Dialog mitten im Abbau)
+            from PySide6.QtWidgets import QMessageBox
+            text = tr("overlay.leftover_failed", name=leaving or "",
+                      detail="\n".join(weg.errors[:3]))
+            QTimer.singleShot(0, lambda: QMessageBox.warning(
+                self, tr("settings.deploy_overlay"), text))
+        if leaving and leaving != next_instance:
+            self._lift_keep_deployed(leaving)
 
     def _teardown_current_instance(self, next_instance: str | None = None) -> None:
         """Phase 1: Alten Instance-State sichern und leeren.
@@ -175,16 +214,7 @@ class _InstancesMixin:
         # ── Schritt 4: Deploy purgen ──
         # silent_purge() braucht _deployer und _current_plugin (noch nicht None!)
         # Läuft das Spiel noch, bleibt alles liegen — der nächste Start räumt auf.
-        if self._game_running or self._game_panel.is_game_running():
-            print("[PURGE] instance switch while the game may run — "
-                  "deployment kept", flush=True)
-        else:
-            # Keep-deployed belongs to one game only: the mods go out and the
-            # flag drops, so the choice has to be made again per game.
-            leaving = self.instance_manager.current_instance()
-            self._game_panel.silent_purge()
-            if leaving and leaving != next_instance:
-                self._lift_keep_deployed(leaving)
+        self._purge_on_leave(next_instance)
 
         # ── Schritt 5: Model leeren ──
         self._mod_list_view.clear_mods()

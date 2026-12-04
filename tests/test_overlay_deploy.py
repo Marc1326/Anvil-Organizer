@@ -1,4 +1,5 @@
 import json
+from unittest.mock import patch
 from pathlib import Path
 
 import pytest
@@ -19,7 +20,7 @@ def ohne_umgebungspruefung(monkeypatch: pytest.MonkeyPatch) -> None:
         "anvil.core.overlay_deployer.mount", lambda *a, **k: (True, "")
     )
     monkeypatch.setattr(
-        "anvil.core.overlay_deployer.unmount", lambda *a, **k: (True, "")
+        "anvil.core.overlay_deployer.is_mounted", lambda *a, **k: False
     )
     monkeypatch.setattr(
         "anvil.core.overlay_deployer.purge_mounts", lambda *a, **k: (True, "")
@@ -263,7 +264,9 @@ def test_deploy_baut_schicht_und_manifest(tmp_path: Path, ohne_umgebungspruefung
     manifest = json.loads(deployer.manifest_path.read_text(encoding="utf-8"))
     assert manifest["mods_staged"] == 1
     assert manifest["mounts"] == [
-        {"target": str(game), "lowerdirs": [str(deployer.stage_dir), str(game)]}
+        {"target": str(game), "lowerdirs": [str(deployer.stage_dir), str(game)],
+         "upperdir": str(instance / ".overwrite"),
+         "workdir": str(instance / ".anvil-work-.overwrite" / "m0")}
     ]
     assert manifest["upperdir"] == str(instance / ".overwrite")
 
@@ -313,15 +316,22 @@ def test_zweiter_deploy_baut_neu_auf(tmp_path: Path, ohne_umgebungspruefung: Non
     assert (deployer.stage_dir / "archive" / "b.archive").is_file()
 
 
-def test_deploy_ohne_mods_meldet_fehler(tmp_path: Path, ohne_umgebungspruefung: None) -> None:
+def test_deploy_ohne_mods_startet_pur(tmp_path: Path, ohne_umgebungspruefung: None) -> None:
+    """Wie beim Symlink-Weg: ohne aktive Mods startet das Spiel ohne Schicht."""
     instance, game, _mods, profiles = _instance(tmp_path)
     write_global_modlist(profiles, [])
     write_active_mods(profiles / "Default", set())
 
-    result = OverlayDeployer(instance, game).deploy()
+    deployer = OverlayDeployer(instance, game)
+    result = deployer.deploy()
+    assert result.success, result.errors
 
-    assert not result.success
+    with patch("anvil.core.overlay_deployer.mount") as einhängen:
+        assert deployer.finish_deploy() == (True, "")
+    einhängen.assert_not_called()
     assert not (instance / OverlayDeployer.MANIFEST_NAME).exists()
+    assert not deployer.mount_conf_path.exists()
+    assert not deployer.stage_root.exists()
 
 
 def test_fehlender_spielordner_wird_gemeldet(tmp_path: Path) -> None:
@@ -339,20 +349,16 @@ def test_dateisystem_wird_erkannt(tmp_path: Path) -> None:
     assert filesystem_of(tmp_path) != ""
 
 
-def test_deploy_legt_das_helferskript_an(tmp_path: Path, ohne_umgebungspruefung: None) -> None:
-    from anvil.core.overlay_mount import helper_path
-
+def test_deploy_legt_kein_helferskript_ins_home(tmp_path: Path, ohne_umgebungspruefung: None) -> None:
+    """Eine Datei im Home ließe sich bis zur Passwort-Eingabe austauschen."""
     instance, game, mods, profiles = _instance(tmp_path)
     _mod(mods, "M", {"archive/a.archive": "x"})
     write_global_modlist(profiles, ["M"])
     write_active_mods(profiles / "Default", {"M"})
 
-    deployer = OverlayDeployer(instance, game)
-    deployer.deploy()
+    OverlayDeployer(instance, game).deploy()
 
-    helfer = helper_path(instance)
-    assert helfer.is_file()
-    assert helfer.stat().st_mode & 0o111
+    assert not (instance / ".overlay-mount-helper").exists()
 
 
 def test_mount_conf_enthaelt_alle_schichten(tmp_path: Path, ohne_umgebungspruefung: None) -> None:
@@ -364,16 +370,15 @@ def test_mount_conf_enthaelt_alle_schichten(tmp_path: Path, ohne_umgebungspruefu
     deployer = OverlayDeployer(instance, game)
     deployer.deploy()
 
-    zeilen = [
-        z for z in deployer.mount_conf_path.read_text(encoding="utf-8").splitlines()
-        if z.startswith("MOUNT=")
-    ]
-    assert len(zeilen) == 1
-    ziel, lower, upper, work = zeilen[0][len("MOUNT="):].split("|")
-    assert ziel == str(game)
-    assert lower.split(":") == [str(deployer.stage_dir), str(game)]
-    assert upper == str(instance / ".overwrite")
-    assert work.startswith(str(deployer.work_dir))
+    from anvil.core.overlay_mount import read_mount_conf
+
+    (eintrag,) = read_mount_conf(deployer.mount_conf_path)
+    assert eintrag.target == game.resolve()
+    assert eintrag.lowers == [deployer.stage_dir.resolve(), game.resolve()]
+    assert eintrag.upper == (instance / ".overwrite").resolve()
+    # Der Arbeitsordner liegt neben der Schreibschicht -- gleiches Laufwerk
+    assert eintrag.work == eintrag.upper.parent / ".anvil-work-.overwrite" / "m0"
+    assert eintrag.work.is_dir()
 
 
 def test_diagnose_erkennt_den_overlay_deploy(tmp_path: Path, ohne_umgebungspruefung: None) -> None:

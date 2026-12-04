@@ -31,6 +31,11 @@ class _ProtonShimsMixin:
                 continue
             dst = game_path / fname
             try:
+                # Liegt dort ein Verweis (Symlink oder Hardlink in der
+                # Overlay-Schicht) auf eine Mod-Datei, würde copy2 die Mod
+                # selbst überschreiben -- erst lösen.
+                if dst.is_symlink() or (dst.is_file() and dst.stat().st_nlink > 1):
+                    dst.unlink()
                 shutil.copy2(src, dst)
                 copied.append(fname)
                 print(f"[SHIM] Deployed {fname}", flush=True)

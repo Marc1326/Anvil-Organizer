@@ -2,34 +2,43 @@
 
 Der Spielordner wird nicht beschrieben.  Er liegt als unterste, nur
 lesbare Schicht in einem Kernel-Overlay; darueber die Mods, darueber
-die Schreibschicht (.overwrite).  Das Einhaengen passiert beim Deploy
-direkt am Spielordner -- jeder Startweg (Anvil, Steam, Verknuepfung)
-sieht danach dieselbe Sicht.  Root-Rechte braucht nur der Mount selbst,
-vermittelt ueber pkexec (siehe overlay_mount).
+die Schreibschicht (.overwrite).  ``deploy()`` baut die Schicht,
+``finish_deploy()`` haengt sie direkt am Spielordner ein -- erst wenn
+alles (Archive, Shims) darin liegt.  Root-Rechte braucht nur der Mount
+selbst, vermittelt ueber pkexec (siehe overlay_mount).
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 from anvil.core.case_paths import CaseIndex
 from anvil.core.mod_deployer import DeployResult
 from anvil.core.overlay_mount import (
+    MountEntry,
+    is_mounted,
     mount,
     mount_requirements,
     purge_mounts,
-    unmount,
-    write_helper,
+    read_mount_conf,
+    write_mount_conf,
 )
 from anvil.core.overlay_staging import OverlayStage, StageResult
 from anvil.core.translator import tr
 
-# Dateisysteme, die overlayfs nicht als Schreibschicht akzeptiert.
-_UNSUPPORTED_UPPER = {"tmpfs", "overlay", "ramfs"}
+# Dateisysteme, die overlayfs nicht als Schreibschicht akzeptiert
+# (fehlende trusted.*-xattrs oder d_type, oder selbst ein Overlay).
+_UNSUPPORTED_UPPER = {
+    "tmpfs", "overlay", "ramfs", "vfat", "msdos", "exfat", "ntfs", "ntfs3",
+    "fuseblk", "fuse", "nfs", "nfs4", "cifs", "smb3", "9p", "squashfs",
+    "iso9660", "ecryptfs", "virtiofs",
+}
 
 
 def filesystem_of(path: Path) -> str:
@@ -75,6 +84,62 @@ def force_rmtree(path: Path) -> None:
     shutil.rmtree(path)
 
 
+# Gescheitertes Abhängen je mount.conf: Zeitpunkt und Meldungen.  Beim
+# Umschalten oder Instanzwechsel rufen mehrere Stellen kurz nacheinander
+# purge() -- nach einem "Abbrechen" soll nicht viermal das Passwort kommen.
+_ABHÄNGEN_GESCHEITERT: dict[Path, tuple[float, list[str]]] = {}
+_NICHT_NOCHMAL_SEKUNDEN = 30.0
+
+
+def _ist_arbeitsordner(work: Path) -> bool:
+    """Dieselbe Regel wie im Helfer: …/.anvil-work-*/m<N> oder …/.overlay/work/m<N>."""
+    if not work.is_absolute() or not re.fullmatch(r"m[0-9]+", work.name):
+        return False
+    eltern = work.parent
+    return eltern.name.startswith(".anvil-work-") or (
+        eltern.name == "work" and eltern.parent.name == ".overlay")
+
+
+def _räume_work(work: Path) -> bool:
+    """Leert und entfernt einen Arbeitsordner, soweit das ohne root geht.
+
+    Nach dem Abhängen liegt darin ein Ordner des Kernels mit den Rechten
+    000 -- er gehört dem Nutzer (seit Helfer 3), nur ältere Fassungen
+    hinterließen ihn root-eigen.  Alles, was nicht wie ein Arbeitsordner
+    heißt, bleibt unangetastet.
+    """
+    if not _ist_arbeitsordner(work):
+        return False
+    if not work.exists() and not work.is_symlink():
+        return True
+    if work.is_symlink() or not work.is_dir():
+        return False
+    try:
+        for kind in work.iterdir():
+            if kind.is_dir() and not kind.is_symlink():
+                try:
+                    kind.rmdir()
+                except OSError:
+                    kind.chmod(0o700)   # der Ordner des Kernels hat 000
+                    force_rmtree(kind)
+            else:
+                kind.unlink()
+        work.rmdir()
+    except OSError:
+        return False
+    return True
+
+
+def _verschachtelt(ziele: list[Path]) -> tuple[Path, Path] | None:
+    """Zwei Ziele gleich oder eines im anderen?  Dann verdeckt eine Schicht
+    die andere, und abhängen ließe sich nur noch die obere."""
+    for i, a in enumerate(ziele):
+        for b in ziele[i + 1:]:
+            if a == b or a in b.parents or b in a.parents:
+                return a, b
+    return None
+
+
 def environment_problems(
     upper_dir: Path | None = None,
     game_path: Path | None = None,
@@ -95,6 +160,31 @@ def environment_problems(
         problems.append(tr("overlay.no_game_path", path=str(game_path)))
 
     return problems
+
+
+def _gerät(path: Path) -> int | None:
+    target = path
+    while not target.exists() and target != target.parent:
+        target = target.parent
+    try:
+        return target.stat().st_dev
+    except OSError:
+        return None
+
+
+def environment_warnings(mods_path: Path | None, instance_path: Path | None) -> list[str]:
+    """Was den Overlay-Weg nicht sperrt, aber teuer macht.
+
+    Die Schicht besteht aus Hardlinks in den Mod-Ordner. Liegen die Mods
+    auf einem anderen Laufwerk als die Instanz, geht das nicht -- dann
+    wird bei jedem Spielstart jede aktive Mod-Datei kopiert.
+    """
+    if mods_path is None or instance_path is None:
+        return []
+    mods, inst = _gerät(mods_path), _gerät(instance_path)
+    if mods is None or inst is None or mods == inst:
+        return []
+    return [tr("overlay.mods_other_drive")]
 
 
 class OverlayDeployer:
@@ -214,7 +304,7 @@ class OverlayDeployer:
 
     @property
     def mount_conf_path(self) -> Path:
-        """Mount-Angaben fuer den Startwrapper, bewusst ohne JSON."""
+        """Mount-Angaben für den Helfer, bewusst ohne JSON."""
         return self._base / "mount.conf"
 
     # ── Schnittstelle ──────────────────────────────────────────────────
@@ -252,7 +342,7 @@ class OverlayDeployer:
         return [schicht, ziel]
 
     def mounts(self) -> list[tuple[Path, list[Path]]]:
-        """Was der Wrapper einhaengen muss: Ziel und seine unteren Schichten."""
+        """Was eingehängt werden muss: Ziel und seine unteren Schichten."""
         eintraege = []
         for basis in self._layers:
             ziel = Path(basis) if basis else self._game_path
@@ -260,6 +350,12 @@ class OverlayDeployer:
         return eintraege
 
     def deploy(self) -> DeployResult:
+        """Baut die Schicht und schreibt die Mount-Angaben -- ohne Einhängen.
+
+        Eingehängt wird erst in ``finish_deploy()``, wenn auch Archive und
+        Shims in der Schicht liegen: Änderungen an einer eingehängten
+        unteren Schicht sieht der Kernel nicht zuverlässig.
+        """
         result = DeployResult()
 
         problems = self.check_requirements()
@@ -270,14 +366,14 @@ class OverlayDeployer:
 
         self._migrate_from_symlinks(result)
 
-        if self.is_deployed():
+        if self.is_deployed() or self.mount_conf_path.is_file():
             purged = self.purge()
             if not purged.success:
                 result.success = False
                 result.errors.extend(purged.errors)
                 return result
 
-        for directory in (self.stage_root, self.work_dir, self.upper_dir):
+        for directory in (self.stage_root, self.upper_dir):
             try:
                 directory.mkdir(parents=True, exist_ok=True)
             except OSError as exc:
@@ -292,14 +388,36 @@ class OverlayDeployer:
             result.success = False
             return result
 
-        if staged.mods_staged == 0:
-            result.success = False
-            result.errors.append("Keine aktiven Mods gefunden.")
-            return result
-
-        self._schreibe_archiv_ladeliste(staged, result)
+        if staged.mods_staged:
+            self._schreibe_archiv_ladeliste(staged, result)
+        else:
+            # Eingehängt wird nur, falls noch etwas in die Schicht kommt
+            # (Proton-Shims) -- sonst startet das Spiel pur, siehe finish_deploy.
+            print("[OVERLAY] no active mods", flush=True)
+        for hinweis in environment_warnings(self._mods_path, self._instance_path):
+            print(f"[OVERLAY] {hinweis}", flush=True)
         result.links_created = staged.files_linked
         result.files_copied = staged.files_copied
+
+        try:
+            entries = self._mount_entries()
+        except OSError as exc:
+            result.success = False
+            result.errors.append(str(exc))
+            return result
+        doppelt = _verschachtelt([e.target for e in entries])
+        if doppelt:
+            result.success = False
+            result.errors.append(tr("overlay.nested_targets",
+                                    a=str(doppelt[0]), b=str(doppelt[1])))
+            return result
+        if any(not e.target.is_dir() for e in entries):
+            result.success = False
+            result.errors.extend(
+                tr("overlay.target_missing", path=str(e.target))
+                for e in entries if not e.target.is_dir()
+            )
+            return result
 
         manifest = {
             "deployed_at": datetime.now(timezone.utc).isoformat(),
@@ -307,36 +425,54 @@ class OverlayDeployer:
             "instance_path": str(self._instance_path),
             "profile": self._profile_name,
             "mounts": [
-                {"target": str(ziel), "lowerdirs": [str(p) for p in unten]}
-                for ziel, unten in self.mounts()
+                {"target": str(e.target), "lowerdirs": [str(p) for p in e.lowers],
+                 "upperdir": str(e.upper), "workdir": str(e.work)}
+                for e in entries
             ],
             "upperdir": str(self.upper_dir),
-            "workdir": str(self.work_dir),
             "mods_staged": staged.mods_staged,
             "files": staged.files_linked + staged.files_copied,
         }
         try:
+            for entry in entries:
+                entry.upper.mkdir(parents=True, exist_ok=True)
+                # Reste eines Absturzes -- der Kernel will ihn leer
+                _räume_work(entry.work)
+                entry.work.mkdir(parents=True, exist_ok=True)
             self._manifest_path.write_text(
                 json.dumps(manifest, indent=2, ensure_ascii=False),
                 encoding="utf-8",
             )
-            self._write_mount_conf()
-            write_helper(self._instance_path)
+            write_mount_conf(self.mount_conf_path, entries)
         except OSError as exc:
             result.success = False
-            result.errors.append(f"Manifest schreiben: {exc}")
+            result.errors.append(tr("overlay.write_failed", detail=str(exc)))
             return result
 
-        ok, protokoll = mount(self._instance_path, self.mount_conf_path)
-        if not ok and protokoll:
-            result.success = False
-            result.errors.append(tr("overlay.mount_failed", detail=protokoll))
-        elif not ok:
-            # Passwort-Dialog abgebrochen: die Schicht steht bereit, der
-            # Mount kann beim naechsten Deploy nachgeholt werden.
-            result.errors.append(tr("overlay.mount_aborted"))
-
         return result
+
+    def finish_deploy(self) -> tuple[bool, str]:
+        """Hängt die fertige Schicht ein.  (True, "") auch ohne Schicht."""
+        if not self.mount_conf_path.is_file():
+            return True, ""
+        if not self._schicht_hat_inhalt():
+            # Wie beim Symlink-Weg: ohne aktive Mods startet das Spiel pur.
+            weg = self.purge()
+            return weg.success, "\n".join(weg.errors)
+        ok, protokoll = mount(self._instance_path, self.mount_conf_path)
+        if ok:
+            return True, ""
+        if protokoll:
+            return False, tr("overlay.mount_failed", detail=protokoll)
+        # Passwort-Dialog abgebrochen: ohne Mods soll das Spiel nicht starten
+        return False, tr("overlay.mount_aborted")
+
+    def _schicht_hat_inhalt(self) -> bool:
+        for schicht in self._layers.values():
+            if schicht.is_dir() and next(
+                    (p for p in schicht.rglob("*") if not p.is_dir()), None):
+                return True
+        return False
 
     def _schreibe_archiv_ladeliste(
         self, staged: StageResult, result: DeployResult
@@ -400,35 +536,59 @@ class OverlayDeployer:
         ziel = hauptschicht / rel_datei
         try:
             ziel.parent.mkdir(parents=True, exist_ok=True)
+            # Liefert eine Mod selbst diese Datei, ist sie hier ein Hardlink
+            # auf das Original -- erst lösen, sonst schriebe Anvil in die Mod.
+            if ziel.exists() or ziel.is_symlink():
+                ziel.unlink()
             ziel.write_text("\n".join(zeilen) + "\n", encoding="utf-8")
             staged.files_copied += 1
         except OSError as exc:
-            result.errors.append(f"Ladeliste {rel_datei}: {exc}")
+            result.errors.append(
+                tr("overlay.write_failed", detail=f"{rel_datei}: {exc}"))
 
-    def _write_mount_conf(self) -> None:
-        """Eine Zeile je Mount: Ziel, untere Schichten, Schreibschicht, Arbeit.
+    def _mount_entries(self) -> list[MountEntry]:
+        """Ziel, untere Schichten, Schreibschicht und Arbeitsordner je Mount.
 
-        Bewusst kein JSON -- der Startwrapper ist ein Shell-Skript und soll
-        ohne Fremdwerkzeug auskommen.
+        Nur der Hauptmount schreibt nach .overwrite. Weitere Schreibschichten
+        dürfen nicht darin liegen, sonst taucht der Ordner im Spiel auf.
+        Der Arbeitsordner liegt neben seiner Schreibschicht -- der Kernel
+        verlangt beide im selben Dateisystem, auch wenn .overwrite
+        umgezogen ist.
         """
-        lines = []
+        entries = []
         for index, (ziel, unten) in enumerate(self.mounts()):
-            # Nur der Hauptmount schreibt nach .overwrite. Weitere Schreib-
-            # schichten duerfen nicht darin liegen -- bwrap verbietet, dass
-            # eine Schreibschicht Vorfahre einer anderen ist, und der Ordner
-            # taucht sonst im Spiel auf.
             upper = self.upper_dir if index == 0 else self._base / f"upper-{index}"
-            work = self.work_dir / f"m{index}"
-            lines.append(
-                "MOUNT="
-                + "|".join([
-                    str(ziel),
-                    ":".join(str(p) for p in unten),
-                    str(upper),
-                    str(work),
-                ])
-            )
-        self.mount_conf_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            upper = upper.resolve()
+            work = upper.parent / f".anvil-work-{upper.name}" / f"m{index}"
+            entries.append(MountEntry(
+                ziel.resolve(), [p.resolve() for p in unten], upper, work))
+        return entries
+
+    def _known_entries(self) -> list[MountEntry]:
+        """Was zuletzt eingehängt wurde: aus mount.conf, sonst aus dem Manifest.
+
+        Ohne mount.conf (ältere Fassungen löschten sie auch bei einem
+        fehlgeschlagenen Abhängen) reichen Ziel und Arbeitsordner zum Abhängen.
+        """
+        if self.mount_conf_path.is_file():
+            entries = read_mount_conf(self.mount_conf_path)
+            if entries:
+                return entries
+        entries = []
+        for index, eintrag in enumerate(self._read_manifest().get("mounts", [])):
+            if not isinstance(eintrag, dict) or not eintrag.get("target"):
+                continue
+            # Ältere Manifeste kennen nur das Ziel
+            upper = Path(eintrag.get("upperdir") or self.upper_dir)
+            work = Path(eintrag.get("workdir") or self.work_dir / f"m{index}")
+            entries.append(MountEntry(Path(eintrag["target"]), [], upper, work))
+        entries = [e for e in entries if _ist_arbeitsordner(e.work)]
+        if not entries:
+            # Weder mount.conf noch Manifest: wenigstens den Spielordner prüfen
+            upper = self.upper_dir.resolve()
+            entries = [MountEntry(self._game_path.resolve(), [], upper,
+                                  upper.parent / f".anvil-work-{upper.name}" / "m0")]
+        return entries
 
     def _migrate_from_symlinks(self, result: DeployResult) -> None:
         """Raeumt einen alten Symlink-Deploy weg, bevor der Overlay uebernimmt.
@@ -454,23 +614,58 @@ class OverlayDeployer:
             print(f"[OVERLAY] {uebrig} Symlink(s) aus dem alten Deploy entfernt", flush=True)
 
     def purge(self) -> DeployResult:
-        """Haengt das Overlay ab und raeumt die Mod-Schicht weg."""
+        """Haengt das Overlay ab und raeumt die Mod-Schicht weg.
+
+        Scheitert das Abhängen (oder wird die Passwort-Abfrage abgebrochen),
+        bleibt alles liegen: Die Schicht ist dann noch eingehängt, und ohne
+        mount.conf könnte Anvil sie nie wieder abnehmen.
+        """
         result = DeployResult()
-
-        if self.mount_conf_path.is_file():
-            ok, protokoll = purge_mounts(self._instance_path, self.mount_conf_path)
-            if not ok and protokoll:
+        entries = self._known_entries()
+        # None = unbekannt -- dann wie eingehängt behandeln
+        if any(is_mounted(e.target) is not False for e in entries):
+            schlüssel = self.mount_conf_path
+            zuletzt = _ABHÄNGEN_GESCHEITERT.get(schlüssel)
+            if zuletzt and time.monotonic() - zuletzt[0] < _NICHT_NOCHMAL_SEKUNDEN:
                 result.success = False
-                result.errors.append(tr("overlay.unmount_failed", detail=protokoll))
+                result.overlay_still_mounted = True
+                result.errors.extend(zuletzt[1])
                 return result
-            self.mount_conf_path.unlink(missing_ok=True)
+            ok, protokoll = self._helfer_purge(entries)
+            noch = [e for e in entries if is_mounted(e.target) is not False]
+            if not ok or noch:
+                result.success = False
+                result.overlay_still_mounted = True
+                if protokoll:
+                    result.errors.append(tr("overlay.unmount_failed", detail=protokoll))
+                elif not ok:
+                    result.errors.append(tr("overlay.unmount_aborted"))
+                else:
+                    result.errors.append(tr(
+                        "overlay.still_mounted", path=str(noch[0].target)))
+                _ABHÄNGEN_GESCHEITERT[schlüssel] = (time.monotonic(), list(result.errors))
+                return result
+            _ABHÄNGEN_GESCHEITERT.pop(schlüssel, None)
 
+        for entry in entries:
+            if not _räume_work(entry.work):
+                # Nur Reste älterer Fassungen gehören root -- dafür kein
+                # Passwort, sie bleiben als leere Ordner liegen.
+                print(f"[OVERLAY] work dir left: {entry.work}", flush=True)
+            for ordner in (entry.work.parent, entry.work.parent.parent):
+                if ordner.name in (".anvil-work-" + entry.upper.name, "work"):
+                    try:
+                        ordner.rmdir()
+                    except OSError:
+                        pass
+
+        self.mount_conf_path.unlink(missing_ok=True)
         if self.stage_root.exists():
             try:
                 force_rmtree(self.stage_root)
             except OSError as exc:
                 result.success = False
-                result.errors.append(f"Schicht entfernen: {exc}")
+                result.errors.append(tr("overlay.remove_failed", detail=str(exc)))
 
         try:
             force_rmtree(self.work_dir)
@@ -481,9 +676,24 @@ class OverlayDeployer:
             self._manifest_path.unlink(missing_ok=True)
         except OSError as exc:
             result.success = False
-            result.errors.append(f"Manifest entfernen: {exc}")
+            result.errors.append(tr("overlay.remove_failed", detail=str(exc)))
 
+        for ordner in sorted(self._base.glob(".anvil-work-*")) + [self._base]:
+            try:
+                ordner.rmdir()
+            except OSError:
+                pass
         return result
+
+    def _helfer_purge(self, entries: list[MountEntry]) -> tuple[bool, str]:
+        """Abhängen per Helfer."""
+        try:
+            # Auch ein altes oder fehlendes mount.conf in das Format bringen,
+            # das der Helfer liest.
+            write_mount_conf(self.mount_conf_path, entries)
+        except OSError as exc:
+            return False, str(exc)
+        return purge_mounts(self._instance_path, self.mount_conf_path)
 
     def deployed_mod_count(self) -> int:
         return int(self._read_manifest().get("mods_staged", 0))

@@ -336,6 +336,14 @@ class GamePanel(
         self._instance_cover_image = instance_cover_image
         self._instance_cover_color = instance_cover_color
 
+        if (instance_dir is not None and self._instance_path is not None
+                and instance_dir != self._instance_path):
+            # Instanzwechsel: Bis set_instance_path() gehört nichts mehr zur
+            # alten Instanz -- sonst prüfte der Overlay-Abbau das neue Spiel
+            # und nähme die Schicht des alten ab.
+            self._instance_path = None
+            self._deployer = None
+
         # Re-init deployer if instance_path already set
         if self._instance_path and game_path:
             self._deployer = self._create_deployer(

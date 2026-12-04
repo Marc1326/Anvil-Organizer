@@ -120,3 +120,56 @@ def test_expertenbereich_verlinkt_das_github_wiki(dialog_factory) -> None:
     link = dialog._deployment_wiki_link
     assert link.openExternalLinks()
     assert 'href="https://github.com/Marc1326/Anvil-Organizer/wiki/' in link.text()
+
+
+def test_umgebung_wird_mit_aufgeloesten_pfaden_geprueft(
+    app: QApplication, dialog_factory, monkeypatch, tmp_path: Path
+) -> None:
+    """Roh steht %INSTANCE_DIR%/.overwrite in der Instanz -- relativ zum Startordner geprüft."""
+    gesehen: list = []
+    monkeypatch.setattr(
+        "anvil.core.overlay_deployer.environment_problems",
+        lambda upper, game: gesehen.append(upper) or [],
+    )
+    monkeypatch.chdir("/")
+    dialog, manager = dialog_factory(overlay=True)
+    manager._data["path_overwrite_directory"] = "%INSTANCE_DIR%/.overwrite"
+    dialog._idata = manager.load_instance("Test")
+    gesehen.clear()
+
+    dialog._check_overlay_requirements()
+
+    assert gesehen == [tmp_path / "instances" / "Test" / ".overwrite"]
+
+
+@pytest.mark.parametrize("version, einrichten, entfernen", [
+    (None, True, False),     # nie eingerichtet
+    (0, True, True),         # alte Fassung ohne Versionszeile
+    ("aktuell", False, True),
+])
+def test_einrichtung_knoepfe_je_nach_stand(
+    app: QApplication, dialog_factory, monkeypatch, version, einrichten, entfernen
+) -> None:
+    from anvil.core._overlay_helper import HELPER_VERSION
+    from anvil.core.translator import tr
+
+    stand = HELPER_VERSION if version == "aktuell" else version
+    monkeypatch.setattr("anvil.core.overlay_mount.system_helper_version", lambda: stand)
+    dialog, _manager = dialog_factory(overlay=True)
+
+    assert (not dialog._btn_polkit.isHidden()) is einrichten
+    assert (not dialog._btn_polkit_remove.isHidden()) is entfernen
+    assert (not dialog._lbl_polkit_outdated.isHidden()) is (version == 0)
+    if version == 0:
+        assert dialog._btn_polkit.text() == tr("settings.overlay_polkit_renew")
+        # Nach "Entfernen" stimmt der alte Hinweis nicht mehr
+        monkeypatch.setattr("anvil.core.overlay_mount.system_helper_version", lambda: None)
+        dialog._refresh_polkit_buttons()
+        assert dialog._btn_polkit.toolTip() == tr("settings.overlay_polkit_hint")
+        assert dialog._lbl_polkit_outdated.isHidden()
+        monkeypatch.setattr("anvil.core.overlay_mount.system_helper_version", lambda: 0)
+
+    dialog._radio_symlink.setChecked(True)
+    app.processEvents()
+    assert dialog._btn_polkit.isHidden()
+    assert dialog._btn_polkit_remove.isHidden()

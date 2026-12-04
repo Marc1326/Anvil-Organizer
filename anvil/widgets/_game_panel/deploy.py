@@ -243,6 +243,14 @@ class _DeployMixin:
             if any_fw_installed:
                 self._deploy_proton_shims(shim_files)
 
+        # Overlay: erst jetzt einhängen, wenn alles in der Schicht liegt
+        finish = getattr(self._deployer, "finish_deploy", None)
+        if result is not None and result.success and callable(finish):
+            ok, meldung = finish()
+            if not ok:
+                result.success = False
+                result.errors.append(meldung)
+
         # Write Proton DLL overrides (e.g. winmm, version for Cyberpunk)
         _dlog("[DEPLOY-CHAIN] About to apply DLL overrides...")
         self._apply_proton_dll_overrides()
@@ -299,7 +307,9 @@ class _DeployMixin:
             )
             return result
         _dlog(f"[DEPLOY-CHAIN] silent_purge() called, deployer={self._deployer is not None}")
-        result = None
+        result = _DeployMixin._purge_stale_overlay(self)
+        if result is not None and not result.success:
+            return result
         if self._deployer:
             result = self._deployer.purge()
             if not bool(getattr(result, "success", False)):
@@ -326,6 +336,27 @@ class _DeployMixin:
         # Remove Proton DLL overrides
         self._remove_proton_dll_overrides()
         return result
+
+    def _purge_stale_overlay(self, instance_path: Path | None = None,
+                             game_path: Path | None = None,
+                             unless_running: bool = False) -> object | None:
+        """Symlink-Betrieb, aber eine Overlay-Schicht liegt noch: abnehmen."""
+        if getattr(self, "_use_overlay", False):
+            return None
+        instance_path = instance_path or self._instance_path
+        game_path = game_path or self._current_game_path
+        if instance_path is None or game_path is None:
+            return None
+        from anvil.core.overlay_deployer import OverlayDeployer
+
+        alt = OverlayDeployer(instance_path, game_path,
+                              overwrite_path=getattr(self, "_overwrite_path", None))
+        if not (alt.is_deployed() or alt.mount_conf_path.is_file()):
+            return None
+        if unless_running and self.is_game_running():
+            return None
+        _dlog("[OVERLAY] leftover overlay layer — removing it")
+        return alt.purge()
 
     def _update_manifest_ba2(self, ba2_paths: list[str], packer) -> None:
         """Update the deploy manifest with BA2 archive info."""
@@ -365,15 +396,16 @@ class _DeployMixin:
         if enabled == self._use_overlay:
             return
         if not enabled and self._deployer is not None:
-            # Ohne das bleibt mount.conf liegen, der Wrapper haengt beim
-            # naechsten Spielstart die eingefrorene alte Schicht ein und
-            # schlaegt damit die frisch gelegten Symlinks.
+            # Ohne das bliebe die Schicht eingehängt, und die frisch gelegten
+            # Symlinks landeten in der Schreibschicht statt im Spiel. Läuft
+            # das Spiel, bleibt sie bis zum Spielende -- silent_purge räumt
+            # sie dann ab (_purge_stale_overlay).
             purge = getattr(self._deployer, "purge", None)
-            conf = getattr(self._deployer, "mount_conf_path", None)
-            if callable(purge) and conf is not None:
+            if callable(purge) and not self.is_game_running():
                 try:
-                    purge()
-                    Path(conf).unlink(missing_ok=True)
+                    ergebnis = purge()
+                    if not ergebnis.success:
+                        _dlog(f"[OVERLAY] Abschalten unvollstaendig: {ergebnis.errors[:2]}")
                 except OSError as exc:
                     _dlog(f"[OVERLAY] Abschalten unvollstaendig: {exc}")
 
@@ -467,10 +499,8 @@ class _DeployMixin:
             # Wechsel Overlay -> Symlink: ein stehender Mount wuerde den
             # Spielordner weiter ueberdecken, und der Symlink-Deploy
             # schriebe in die Schreibschicht statt ins Spiel.
-            from anvil.core.overlay_deployer import OverlayDeployer
-
-            if (instance_path / OverlayDeployer.MANIFEST_NAME).is_file():
-                OverlayDeployer(instance_path, game_path).purge()
+            _DeployMixin._purge_stale_overlay(
+                self, instance_path, game_path, unless_running=True)
 
         return ModDeployer(
             instance_path,

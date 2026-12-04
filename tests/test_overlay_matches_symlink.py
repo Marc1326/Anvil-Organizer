@@ -24,7 +24,7 @@ def ohne_umgebungspruefung(monkeypatch: pytest.MonkeyPatch) -> None:
         "anvil.core.overlay_deployer.mount", lambda *a, **k: (True, "")
     )
     monkeypatch.setattr(
-        "anvil.core.overlay_deployer.unmount", lambda *a, **k: (True, "")
+        "anvil.core.overlay_deployer.is_mounted", lambda *a, **k: False
     )
     monkeypatch.setattr(
         "anvil.core.overlay_deployer.purge_mounts", lambda *a, **k: (True, "")

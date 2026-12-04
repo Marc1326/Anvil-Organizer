@@ -377,6 +377,12 @@ class _GameStartMixin:
             )
             for err in getattr(purge_result, "errors", [])[:5]:
                 print(f"[LAUNCH]   ERROR: {err}", flush=True)
+            if getattr(purge_result, "overlay_still_mounted", False) is True:
+                # Eine hängende Schicht sieht man nicht -- also sagen
+                QMessageBox.warning(
+                    self, tr("settings.deploy_overlay"),
+                    tr("overlay.after_game_failed", detail="\n".join(
+                        getattr(purge_result, "errors", [])[:3])))
         self._log_game_dir_state("after cleanup")
         self._store_profile_settings(purge_result)
 

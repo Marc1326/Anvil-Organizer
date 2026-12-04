@@ -36,6 +36,7 @@ from anvil.core.deploy_rules import (
     target_rel,
 )
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
+from anvil.core.translator import tr
 
 __all__ = ["OverlayStage", "StageResult", "is_metadata_rel", "target_rel"]
 
@@ -72,7 +73,7 @@ def _place(src: Path, dest: Path, result: StageResult) -> str | None:
         return None
 
     if dest.is_dir() and not dest.is_symlink():
-        result.errors.append(f"{dest}: bereits als Ordner belegt")
+        result.errors.append(tr("overlay.dir_in_the_way", path=str(dest)))
         return None
 
     if dest.exists() or dest.is_symlink():
@@ -285,7 +286,7 @@ class OverlayStage:
             base_dir.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
             result.success = False
-            result.errors.append(f"Schicht anlegen: {exc}")
+            result.errors.append(tr("overlay.write_failed", detail=str(exc)))
             return result
 
         mod_to_separator = self._separator_map()

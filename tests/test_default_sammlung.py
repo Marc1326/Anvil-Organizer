@@ -215,6 +215,7 @@ def test_abbau_hebt_dauer_modus_nur_beim_spielwechsel_auf():
             _lift_keep_deployed=mock.Mock(),
             _mod_list_view=mock.MagicMock(),
         )
+        w._purge_on_leave = lambda n, w=w: MainWindow._purge_on_leave(w, n)
         try:
             MainWindow._teardown_current_instance(w, next_instance=ziel)
         except AttributeError:
