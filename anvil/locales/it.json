@@ -640,7 +640,7 @@
     "query_nexus_enter_id": "Inserisci ID Mod Nexus (dall'URL):",
     "query_nexus_parsed_id": "Rilevato dal nome file: Mod ID {id}. Usare?",
     "custom_executables": "Programmi personalizzati",
-    "start_coupled": "Avvia con {name}",
+    "check_in": "Check-in",
     "default_uncoupled_text": "Default non è accoppiato a nessun profilo. Continuare?\n\nCon «Sì» scegli un profilo. Da allora Default si avvia sempre con esso – puoi restare in Default."
   },
   "filter": {
@@ -1421,7 +1421,7 @@
   "whats_new": {
     "title": "Novità di Anvil {version}",
     "intro": "Alcune cose sono cambiate dall'ultimo aggiornamento:",
-    "items": "• Temi: restano solo Anvil Dunkel, Anvil Hell e il nuovo Anvil Cyberpunk. Cyberpunk ha una propria disposizione a riquadri. Se usavi un altro tema, ora hai Anvil Dunkel.\n• Profili: nel profilo Default, clic destro → «Attiva nei profili …» attiva le mod per altri profili.\n• Separa i profili (nuovo, nelle impostazioni, inizialmente disattivato): ogni profilo mostra solo le proprie mod.\n• Ordine per profilo: ogni profilo ha ora il proprio ordine di caricamento con i propri separatori. Al primo avvio ogni profilo riprende l’ordine precedente; prima Anvil crea un backup. Ciò che è condiviso da Default ha lo sfondo colorato e si carica solo finché è attivo in Default, i nuovi profili iniziano vuoti.\n• Backup: ora include ordine di caricamento, plugin, gruppi e impostazioni di gioco di tutti i profili.\n• Cyberpunk 2077: AudioXL e REDGraph sono riconosciuti come framework.\n• Accoppia Default (con profili separati): clic destro su Default → «Accoppia con …». Poi Avvia in Default lancia il profilo accoppiato con le sue mod e impostazioni di gioco.\n• Errori corretti, ad es. un arresto con «Cambia colore gruppo»; un separatore rinominato resta un separatore.",
+    "items": "• Temi: restano solo Anvil Dunkel, Anvil Hell e il nuovo Anvil Cyberpunk. Cyberpunk ha una propria disposizione a riquadri. Se usavi un altro tema, ora hai Anvil Dunkel.\n• Profili: nel profilo Default, clic destro → «Attiva nei profili …» attiva le mod per altri profili.\n• Separa i profili (nuovo, nelle impostazioni, inizialmente disattivato): ogni profilo mostra solo le proprie mod.\n• Ordine per profilo: ogni profilo ha ora il proprio ordine di caricamento con i propri separatori. Al primo avvio ogni profilo riprende l’ordine precedente; prima Anvil crea un backup. Ciò che è condiviso da Default ha lo sfondo colorato e si carica solo finché è attivo in Default, i nuovi profili iniziano vuoti.\n• Backup: ora include ordine di caricamento, plugin, gruppi e impostazioni di gioco di tutti i profili.\n• Cyberpunk 2077: AudioXL e REDGraph sono riconosciuti come framework.\n• Accoppia Default (con profili separati): clic destro su Default → «Accoppia con …». Poi «Check-in» in Default lancia il profilo accoppiato con le sue mod e impostazioni di gioco.\n• Errori corretti, ad es. un arresto con «Cambia colore gruppo»; un separatore rinominato resta un separatore.",
     "more": "Tutte le modifiche in dettaglio sono nel changelog.",
     "open_changelog": "Apri changelog"
   },

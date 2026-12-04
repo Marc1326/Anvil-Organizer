@@ -160,7 +160,7 @@ class _LayoutMixin:
         settings_row = QHBoxLayout()
         settings_row.setSpacing(6)
         self._side_settings_btn = QPushButton(
-            "⚙  " + tr("menu.settings").rstrip(".…"))
+            tr("menu.settings").rstrip(".…"))
         self._side_settings_btn.setObjectName("sideSettingsBtn")
         self._side_settings_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._side_settings_btn.clicked.connect(
@@ -177,7 +177,6 @@ class _LayoutMixin:
         start_row.addWidget(gp._start_btn, 1)
         start_row.addWidget(gp._exe_btn)
         box.body.addLayout(start_row)
-        box.body.addWidget(gp._exe_hint)
 
     def _profile_mod_count(self, name: str) -> int | None:
         """Eingeschaltete Mods eines Profils laut active_mods.json."""

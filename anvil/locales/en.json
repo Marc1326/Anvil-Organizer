@@ -640,7 +640,7 @@
     "query_nexus_enter_id": "Enter Nexus Mod ID (from URL):",
     "query_nexus_parsed_id": "Detected from filename: Mod ID {id}. Use it?",
     "custom_executables": "Custom programs",
-    "start_coupled": "Starts with {name}",
+    "check_in": "Check in",
     "default_uncoupled_text": "Default is not coupled with any profile. Continue?\n\nWith “Yes” you pick a profile. From then on Default always starts with it – you can stay in Default."
   },
   "filter": {
@@ -1421,7 +1421,7 @@
   "whats_new": {
     "title": "New in Anvil {version}",
     "intro": "A few things have changed since the last update:",
-    "items": "• Designs: only Anvil Dunkel, Anvil Hell and the new Anvil Cyberpunk remain. Cyberpunk has its own layout with boxes. If you used another design, you now get Anvil Dunkel.\n• Profiles: in the Default profile, right-click → “Enable in profiles …” turns mods on for other profiles.\n• Separate profiles (new, in the settings, off at first): every profile shows only its own mods.\n• Load order per profile: every profile now has its own load order with its own separators. On first start every profile takes over the previous order; Anvil makes a backup first. Mods shared from Default have a tinted background and load only while they are enabled in Default, new profiles start empty.\n• Backup: now includes load order, plugins, groups and game settings of all profiles.\n• Cyberpunk 2077: AudioXL and REDGraph are recognised as frameworks.\n• Couple Default (with separated profiles): right-click Default → “Couple with …”. After that, Start in Default launches the coupled profile with its mods and game settings.\n• Bug fixes, e.g. a crash on “Change group colour”; a renamed separator stays a separator.",
+    "items": "• Designs: only Anvil Dunkel, Anvil Hell and the new Anvil Cyberpunk remain. Cyberpunk has its own layout with boxes. If you used another design, you now get Anvil Dunkel.\n• Profiles: in the Default profile, right-click → “Enable in profiles …” turns mods on for other profiles.\n• Separate profiles (new, in the settings, off at first): every profile shows only its own mods.\n• Load order per profile: every profile now has its own load order with its own separators. On first start every profile takes over the previous order; Anvil makes a backup first. Mods shared from Default have a tinted background and load only while they are enabled in Default, new profiles start empty.\n• Backup: now includes load order, plugins, groups and game settings of all profiles.\n• Cyberpunk 2077: AudioXL and REDGraph are recognised as frameworks.\n• Couple Default (with separated profiles): right-click Default → “Couple with …”. After that, “Check in” in Default launches the coupled profile with its mods and game settings.\n• Bug fixes, e.g. a crash on “Change group colour”; a renamed separator stays a separator.",
     "more": "All changes in detail are listed in the changelog.",
     "open_changelog": "Open changelog"
   },

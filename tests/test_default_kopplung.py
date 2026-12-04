@@ -300,7 +300,7 @@ def test_texte_in_allen_sprachen():
                   "couple_title", "couple_question"):
             assert d["profile"][k], (datei.name, k)
         assert "{name}" in d["profile"]["coupled_to"]
-        assert "{name}" in d["game_panel"]["start_coupled"]
+        assert d["game_panel"]["check_in"]
         assert d["game_panel"]["default_uncoupled_text"]
 
 
@@ -335,35 +335,35 @@ def test_im_hauptfenster(hauptfenster_prozess, design):
     ergebnis = hauptfenster_prozess(_INSTANZ + """
 bar = fenster._profile_bar
 panel = fenster._game_panel
-ergebnis["vorher"] = [bar.coupling_text(), panel.start_text(), panel._current_profile_name]
+ergebnis["vorher"] = [bar.coupling_text(), panel._start_target, panel._current_profile_name]
 fenster._on_coupling_requested("Vanilla")
 app.processEvents()
-ergebnis["gekoppelt"] = [bar.coupling_text(), panel.start_text(), panel._current_profile_name,
+ergebnis["gekoppelt"] = [bar.coupling_text(), panel._start_target, panel._current_profile_name,
                          im.load_instance("Test").get("default_coupling")]
 fenster._on_profile_changed("Vanilla")
 app.processEvents()
-ergebnis["in_vanilla"] = [panel.start_text(), panel._current_profile_name]
+ergebnis["in_vanilla"] = [panel._start_target, panel._current_profile_name]
 fenster._on_profile_changed("Default")
 app.processEvents()
-ergebnis["zurueck"] = [panel.start_text(), panel._current_profile_name]
+ergebnis["zurueck"] = [panel._start_target, panel._current_profile_name]
 fenster._on_coupling_requested("Mein sehr langes Profil mit ganz viel Text")
 app.processEvents()
-ergebnis["lang"] = [bar.coupling_text().endswith("…"), panel.start_text().endswith("…")]
+ergebnis["lang"] = [bar.coupling_text().endswith("…"), panel.start_text() == "Check-in"]
 fenster._on_profile_renamed("Mein sehr langes Profil mit ganz viel Text", "Kurz")
 app.processEvents()
 ergebnis["umbenannt"] = [bar.coupling_text(), panel._current_profile_name]
 fenster._on_profile_deleted("Kurz")
 app.processEvents()
-ergebnis["geloescht"] = [bar.coupling_text(), panel.start_text(), panel._current_profile_name,
+ergebnis["geloescht"] = [bar.coupling_text(), panel._start_target, panel._current_profile_name,
                          im.load_instance("Test").get("default_coupling")]
 """, design=design)
-    assert ergebnis["vorher"] == ["", "Starten", "Default"]
-    assert ergebnis["gekoppelt"] == ["→ Vanilla", "Startet mit Vanilla", "Vanilla", "Vanilla"]
-    assert ergebnis["in_vanilla"] == ["Starten", "Vanilla"]
-    assert ergebnis["zurueck"] == ["Startet mit Vanilla", "Vanilla"]
+    assert ergebnis["vorher"] == ["", "", "Default"]
+    assert ergebnis["gekoppelt"] == ["→ Vanilla", "Vanilla", "Vanilla", "Vanilla"]
+    assert ergebnis["in_vanilla"] == ["", "Vanilla"]
+    assert ergebnis["zurueck"] == ["Vanilla", "Vanilla"]
     assert ergebnis["lang"] == [True, True]
     assert ergebnis["umbenannt"] == ["→ Kurz", "Kurz"]
-    assert ergebnis["geloescht"] == ["", "Starten", "Default", ""]
+    assert ergebnis["geloescht"] == ["", "", "Default", ""]
 
 
 @pytest.mark.parametrize("design", ["Anvil Dunkel", "Anvil Cyberpunk"])
@@ -374,13 +374,13 @@ def test_gespeicherte_kopplung_beim_laden_und_trennung_aus(hauptfenster_prozess,
     ergebnis = hauptfenster_prozess(instanz + """
 bar = fenster._profile_bar
 panel = fenster._game_panel
-ergebnis["geladen"] = [bar.coupling_text(), panel.start_text(), panel._current_profile_name]
+ergebnis["geladen"] = [bar.coupling_text(), panel._start_target, panel._current_profile_name]
 daten = im.load_instance("Test")
 daten["separate_profiles"] = False
 im.save_instance("Test", daten)
 fenster._apply_separation_change(True)
 app.processEvents()
-ergebnis["ohne_trennung"] = [bar.coupling_text(), panel.start_text(),
+ergebnis["ohne_trennung"] = [bar.coupling_text(), panel._start_target,
                              panel._current_profile_name, bar._coupling_choices]
 daten["separate_profiles"] = True
 im.save_instance("Test", daten)
@@ -388,8 +388,8 @@ fenster._apply_separation_change(False)
 app.processEvents()
 ergebnis["wieder_an"] = [bar.coupling_text(), panel._current_profile_name]
 """, design=design)
-    assert ergebnis["geladen"] == ["→ Vanilla", "Startet mit Vanilla", "Vanilla"]
-    assert ergebnis["ohne_trennung"] == ["", "Starten", "Default", None]
+    assert ergebnis["geladen"] == ["→ Vanilla", "Vanilla", "Vanilla"]
+    assert ergebnis["ohne_trennung"] == ["", "", "Default", None]
     assert ergebnis["wieder_an"] == ["→ Vanilla", "Vanilla"]
 
 
@@ -446,7 +446,7 @@ def test_spielwechsel_nimmt_die_kopplung_des_neuen_spiels(hauptfenster_prozess, 
 bar = fenster._profile_bar
 panel = fenster._game_panel
 def stand():
-    return [bar.coupling_text(), panel.start_text(), panel._current_profile_name,
+    return [bar.coupling_text(), panel._start_target, panel._current_profile_name,
             fenster._coupled_profile()]
 ergebnis["erst"] = stand()
 fenster.switch_instance("Test")          # .current zeigt beim Laden noch auf „Erst“
@@ -460,9 +460,9 @@ if hasattr(bar, "_tab_container"):
     app.processEvents()
     ergebnis["breite"] = bar._tab_container.maximumWidth() >= bar._tabs_widget.sizeHint().width()
 """, design=design)
-    assert ergebnis["erst"] == ["", "Starten", "Default", ""]
-    assert ergebnis["test"] == ["→ Vanilla", "Startet mit Vanilla", "Vanilla", "Vanilla"]
-    assert ergebnis["zurueck"] == ["", "Starten", "Default", ""]
+    assert ergebnis["erst"] == ["", "", "Default", ""]
+    assert ergebnis["test"] == ["→ Vanilla", "Vanilla", "Vanilla", "Vanilla"]
+    assert ergebnis["zurueck"] == ["", "", "Default", ""]
     assert ergebnis.get("breite", True) is True
 
 
@@ -482,13 +482,62 @@ fenster._on_coupling_requested("Weg")
 app.processEvents()
 if hasattr(bar, "_tab_container"):
     ergebnis["breite"] = bar._tab_container.maximumWidth() >= bar._tabs_widget.sizeHint().width()
-ergebnis["gekoppelt"] = [bar.coupling_text(), panel.start_text()]
+ergebnis["gekoppelt"] = [bar.coupling_text(), panel._start_target]
 fenster._teardown_current_instance(next_instance="")
 fenster._apply_instance("")
 app.processEvents()
-ergebnis["kein_spiel"] = [bar.coupling_text(), panel.start_text(), bar._coupling_choices]
+ergebnis["kein_spiel"] = [bar.coupling_text(), panel._start_target, bar._coupling_choices]
 """, design=design)
     assert ergebnis["geerbt"] == ["", ""]
     assert ergebnis.get("breite", True) is True
-    assert ergebnis["gekoppelt"] == ["→ Weg", "Startet mit Weg"]
-    assert ergebnis["kein_spiel"] == ["", "Starten", None]
+    assert ergebnis["gekoppelt"] == ["→ Weg", "Weg"]
+    assert ergebnis["kein_spiel"] == ["", "", None]
+
+
+@pytest.mark.parametrize("design", ["Anvil Dunkel", "Anvil Cyberpunk"])
+def test_knopf_aktiv_und_programmname(hauptfenster_prozess, design):
+    # Knopf heißt immer „Check-in“; welches Profil startet, steht im Tooltip.
+    # „AKTIV“ fehlt an Default, sobald die Profile getrennt sind.
+    ergebnis = hauptfenster_prozess(_INSTANZ + """
+bar = fenster._profile_bar
+panel = fenster._game_panel
+def aktiv():
+    karte = next((k for k in getattr(bar, "_tabs", []) if k.text() == "Default"), None)
+    return karte.badge_visible() if karte is not None and hasattr(karte, "badge_visible") else None
+ergebnis["getrennt"] = [panel.start_text(), aktiv()]
+fenster._on_coupling_requested("Vanilla")
+app.processEvents()
+ergebnis["gekoppelt"] = [panel.start_text(), "Vanilla" in panel._start_btn.toolTip(), aktiv()]
+fenster._on_profile_changed("Vanilla")
+app.processEvents()
+fenster._on_profile_changed("Default")
+app.processEvents()
+ergebnis["zurueck"] = aktiv()
+if hasattr(bar, "_select_profile"):      # Klick auf die Karte, vor jedem Neuaufbau
+    bar._select_profile("Vanilla")
+    bar._select_profile("Default")
+ergebnis["klick"] = aktiv()
+daten = im.load_instance("Test")
+daten["separate_profiles"] = False
+im.save_instance("Test", daten)
+fenster._refresh_coupling_ui()
+app.processEvents()
+ergebnis["zusammen"] = [panel.start_text(), aktiv()]
+ergebnis["hinweis"] = hasattr(panel, "_exe_hint")
+seite = getattr(fenster, "_side_settings_btn", None)
+ergebnis["zahnrad"] = seite is not None and "⚙" in seite.text()
+""", design=design)
+    cyber = design == "Anvil Cyberpunk"
+    assert ergebnis["getrennt"] == ["Check-in", False if cyber else None]
+    assert ergebnis["gekoppelt"] == ["Check-in", True, False if cyber else None]
+    assert ergebnis["zurueck"] == ergebnis["klick"] == (False if cyber else None)
+    assert ergebnis["zusammen"] == ["Check-in", True if cyber else None]
+    assert ergebnis["hinweis"] is False
+    assert ergebnis["zahnrad"] is False
+
+
+def test_kopplung_ist_gruen():
+    qss = (Path(__file__).parent.parent / "anvil" / "styles" / "modern"
+           / "anvil-modern.qss").read_text(encoding="utf-8")
+    block = qss[qss.index("#profileCoupling {"):]
+    assert block[:block.index(";")] == "#profileCoupling {\n  color: {{ok}}"

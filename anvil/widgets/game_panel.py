@@ -179,13 +179,6 @@ class GamePanel(
         self._apply_start_btn_mode()
         self._apply_panel_width()
 
-        # Exe-Hinweis unter dem Start-Button
-        self._exe_hint = QLabel("")
-        self._exe_hint.setObjectName("exeHint")
-        self._exe_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._exe_hint.setVisible(False)
-        top_layout.addWidget(self._exe_hint)
-
 
         # (Deploy-UI entfernt — Deploy/Purge läuft jetzt automatisch)
 

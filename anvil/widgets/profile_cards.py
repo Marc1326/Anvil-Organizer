@@ -330,6 +330,8 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
             ziel = self._coupling_target
             card.set_coupling(coupling_label(ziel, card),
                               tr("profile.coupled_tooltip", name=ziel) if ziel else "")
+            # Koppeln geht nur bei getrennten Profilen
+            card.hide_badge(self._coupling_choices is not None)
 
     def apply_theme_metrics(self) -> None:
         """Optik kommt vollständig aus dem QSS — nur neu polieren."""

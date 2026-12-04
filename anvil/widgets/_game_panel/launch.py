@@ -44,7 +44,6 @@ class _LaunchMixin:
             return
         self._selected_exe_index = index
         self._update_start_tooltip()
-        self._update_exe_hint()
 
     def confirm_start_while_running(self) -> bool:
         """Ask before starting on top of a game that may still be alive.

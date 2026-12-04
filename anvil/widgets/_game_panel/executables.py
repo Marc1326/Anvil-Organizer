@@ -211,7 +211,6 @@ class _ExecutablesMixin:
         if self._executables:
             self._selected_exe_index = 0
         self._update_start_tooltip()
-        self._update_exe_hint()
 
     @staticmethod
     def _exe_identity(exe: dict):
@@ -237,7 +236,6 @@ class _ExecutablesMixin:
                     self._selected_exe_index = i
                     break
         self._update_start_tooltip()
-        self._update_exe_hint()
 
     def _tool_path_args(self) -> dict:
         """Alles, was zum Umrechnen eines Mod-Pfads auf das Spiel noetig ist."""
@@ -347,14 +345,8 @@ class _ExecutablesMixin:
         self.setMaximumWidth(16777215)  # QWIDGETSIZE_MAX
 
     def _apply_start_btn_mode(self) -> None:
-        """Voll breiter „Starten"-Button mit Text + ▾-Exe-Button."""
-        ziel = getattr(self, "_start_target", "")
-        if ziel:
-            from anvil.widgets.coupling_menu import elide
-            self._start_btn.setText(
-                tr("game_panel.start_coupled", name=elide(ziel, self._start_btn)))
-        else:
-            self._start_btn.setText(tr("game_panel.start"))
+        """Voll breiter „Check-in“-Button mit Text + ▾-Exe-Button."""
+        self._start_btn.setText(tr("game_panel.check_in"))
         self._start_btn.setMinimumWidth(0)
         self._start_btn.setSizePolicy(QSizePolicy.Policy.Expanding,
                                       QSizePolicy.Policy.Fixed)
@@ -363,20 +355,11 @@ class _ExecutablesMixin:
         # Das Cover ist reines Bild — Exe-Menü nur am ▾-Button
         self._game_btn.setMenu(None)
 
-    def _update_exe_hint(self) -> None:
-        """Gewählte Exe unter dem Start-Button anzeigen."""
-        name = ""
-        if 0 <= self._selected_exe_index < len(self._executables):
-            name = self._executables[self._selected_exe_index].get("name", "")
-        self._exe_hint.setText(name)
-        self._exe_hint.setVisible(bool(name))
-
     def set_start_target(self, name: str) -> None:
-        """Default gekoppelt: der Knopf sagt, welches Profil wirklich startet."""
+        """Default gekoppelt: der Tooltip sagt, welches Profil wirklich startet."""
         if name == self._start_target:
             return
         self._start_target = name
-        self._apply_start_btn_mode()
         self._update_start_tooltip()
 
     def _update_start_tooltip(self) -> None:
@@ -402,7 +385,6 @@ class _ExecutablesMixin:
         self._apply_start_btn_mode()
         self._apply_panel_width()
         self._update_game_button_icon(self._last_game_name)
-        self._update_exe_hint()
         self._apply_tab_view_modes()
 
     def _apply_tab_view_modes(self) -> None:

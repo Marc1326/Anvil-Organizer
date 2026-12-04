@@ -40,6 +40,7 @@ class ProfileCard(QFrame):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setProperty("active", False)
         self._name = name
+        self._badge_off = False
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(12, 8, 12, 8)
@@ -74,7 +75,7 @@ class ProfileCard(QFrame):
         self._name_lbl.setText(name)
 
     def set_active(self, active: bool) -> None:
-        self._badge.setVisible(active)
+        self._badge.setVisible(active and not self._badge_off)
         if self.property("active") != active:
             self.setProperty("active", active)
             self.style().unpolish(self)
@@ -102,6 +103,14 @@ class ProfileCard(QFrame):
 
     def coupling_text(self) -> str:
         return self._coupling.text()
+
+    def hide_badge(self, hide: bool) -> None:
+        """Default als reine Sammlung wird nie gespielt -- kein „AKTIV“."""
+        self._badge_off = hide
+        self._badge.setVisible(self.isChecked() and not hide)
+
+    def badge_visible(self) -> bool:
+        return not self._badge.isHidden()
 
     def sub_text(self) -> str:
         return self._sub.text()
