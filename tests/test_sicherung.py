@@ -15,6 +15,8 @@ from unittest import mock
 
 import pytest
 
+from tests.kopplung_attrappe import ohne_kopplung
+
 import anvil.mainwindow as mw
 import anvil._mainwindow.backup as mw_backup
 from anvil.core.instance_paths import resolve_instance_paths
@@ -78,7 +80,7 @@ def _fenster(inst, plugin=None, idata=None):
     for name in ("_profile_settings_files", "_purge_left_clean_settings",
                  "_restore_live_settings"):
         setattr(fenster, name, MethodType(getattr(mw.MainWindow, name), fenster))
-    return fenster
+    return ohne_kopplung(fenster)
 
 
 def _sichern(fenster):

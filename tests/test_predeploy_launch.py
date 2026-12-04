@@ -13,6 +13,7 @@ from unittest import mock
 from PySide6.QtWidgets import QApplication
 
 from anvil.mainwindow import MainWindow
+from tests.kopplung_attrappe import ohne_kopplung
 from anvil.widgets.game_panel import GamePanel
 
 
@@ -83,6 +84,7 @@ class PredeployLaunchTests(unittest.TestCase):
             _default_is_collection=lambda: False,
             _default_launch_blocked=lambda: False,
         )
+        ohne_kopplung(window)
 
         success = MainWindow._predeploy_for_launch(window, "game_start")
 

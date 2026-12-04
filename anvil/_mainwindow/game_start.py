@@ -49,18 +49,6 @@ class _GameStartMixin:
                 and self._current_profile_path.name == DEFAULT_PROFILE
                 and self._separation_on())
 
-    def _default_launch_blocked(self) -> bool:
-        """Start mit der Sammlung verweigern und sagen, warum."""
-        if not self._default_is_collection():
-            return False
-        print("[LAUNCH] Default is the collection (profiles separated) — refused",
-              flush=True)
-        QMessageBox.information(
-            self, tr("game_panel.default_blocked_title"),
-            tr("game_panel.default_blocked_text"),
-        )
-        return True
-
     def _predeploy_for_launch(self, reason: str) -> bool | None:
         """Relock frameworks and purge/deploy for a launch.
 
@@ -97,10 +85,11 @@ class _GameStartMixin:
                 return False
             # A skipped swap (game was running) or another instance of the
             # same game may have left someone else's settings behind
-            if self._current_profile_path:
+            spielprofil = self._deploy_profile_path(self._current_profile_path)
+            if spielprofil:
                 # Without a recorded owner the live files count as this profile's
-                self._swap_profile_settings(self._current_profile_path,
-                                            self._current_profile_path,
+                # (Default gekoppelt: die des gekoppelten Profils)
+                self._swap_profile_settings(spielprofil, spielprofil,
                                             purge=purge_result)
             print("[DEPLOY] Pre-launch full deploy (with BA2)", flush=True)
             self._sync_separator_deploy_paths()
@@ -335,7 +324,7 @@ class _GameStartMixin:
             print("[PURGE] keep-deployed switched on — deploying now", flush=True)
             if self._game_panel.has_deployment():
                 self._game_panel.silent_purge()
-            if self._default_is_collection():
+            if self._default_uncoupled():
                 print("[PURGE] Default is the collection — nothing put out",
                       flush=True)
                 return

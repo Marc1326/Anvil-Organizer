@@ -32,6 +32,7 @@ from anvil.widgets.profile_cards import ProfileCards
 # Profil-Reiter (Anvil Dunkel/Hell) und Profil-Karten (Anvil Cyberpunk)
 _BARS = pytest.mark.parametrize("bar_cls", [ProfileBar, ProfileCards])
 from anvil.mainwindow import MainWindow
+from tests.kopplung_attrappe import ohne_kopplung
 
 
 class FakeSkyrimGame:
@@ -1236,6 +1237,7 @@ def test_active_profile_rename_updates_game_panel_and_instance_metadata(
 
     monkeypatch.setattr("anvil._mainwindow.profiles.Toast", lambda *_args, **_kwargs: None)
     window = FakeWindow()
+    ohne_kopplung(window)
     bar = bar_cls()
     bar.set_profiles(["Default", "Old"], active="Old")
     window._profile_bar = bar

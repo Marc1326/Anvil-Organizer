@@ -639,7 +639,9 @@
     "query_nexus_info": "Consultar info do Nexus",
     "query_nexus_enter_id": "Inserir ID do Mod do Nexus (do URL):",
     "query_nexus_parsed_id": "Detetado do nome do ficheiro: Mod ID {id}. Usar?",
-    "custom_executables": "Programas personalizados"
+    "custom_executables": "Programas personalizados",
+    "start_coupled": "Inicia com {name}",
+    "default_uncoupled_text": "O Default não está acoplado a nenhum perfil. Continuar?\n\nCom “Sim” escolhes um perfil. A partir daí o Default inicia sempre com ele – podes ficar no Default."
   },
   "filter": {
     "search_placeholder": "Procurar Mod...",
@@ -1242,7 +1244,13 @@
     "rename": "Renomear",
     "delete": "Excluir",
     "delete_confirm": "Excluir mesmo o perfil \"{name}\"?\nA pasta do perfil será removida.",
-    "one_mod_on": "1 mod ativo"
+    "one_mod_on": "1 mod ativo",
+    "couple_with": "Acoplar com …",
+    "uncouple": "Remover acoplamento",
+    "coupled_to": "→ {name}",
+    "coupled_tooltip": "Iniciar a partir de Default inicia “{name}” (os seus mods, ordem de carregamento e definições do jogo)",
+    "couple_title": "Acoplar Default",
+    "couple_question": "Com que perfil deve o Default iniciar?"
   },
   "storage": {
     "title": "Mover locais de armazenamento",
@@ -1413,7 +1421,7 @@
   "whats_new": {
     "title": "Novidades do Anvil {version}",
     "intro": "Algumas coisas mudaram desde a última atualização:",
-    "items": "• Temas: ficam apenas Anvil Dunkel, Anvil Hell e o novo Anvil Cyberpunk. O Cyberpunk tem a sua própria disposição em caixas. Se usavas outro tema, tens agora Anvil Dunkel.\n• Perfis: no perfil Default, clique direito → «Ativar em perfis …» ativa mods para outros perfis.\n• Separar perfis (novo, nas definições, desativado ao início): cada perfil mostra apenas os seus próprios mods.\n• Ordem por perfil: cada perfil tem agora a sua própria ordem de carregamento com os seus próprios separadores. No primeiro arranque cada perfil adota a ordem anterior; antes o Anvil cria uma cópia de segurança. O que é partilhado a partir do Default aparece com fundo colorido e só carrega enquanto estiver ativado no Default, os perfis novos começam vazios.\n• Cópia de segurança: inclui agora ordem de carregamento, plugins, grupos e definições do jogo de todos os perfis.\n• Cyberpunk 2077: AudioXL e REDGraph são reconhecidos como frameworks.\n• Erros corrigidos, p. ex. uma falha em «Alterar cor do grupo»; um separador renomeado continua a ser um separador.",
+    "items": "• Temas: ficam apenas Anvil Dunkel, Anvil Hell e o novo Anvil Cyberpunk. O Cyberpunk tem a sua própria disposição em caixas. Se usavas outro tema, tens agora Anvil Dunkel.\n• Perfis: no perfil Default, clique direito → «Ativar em perfis …» ativa mods para outros perfis.\n• Separar perfis (novo, nas definições, desativado ao início): cada perfil mostra apenas os seus próprios mods.\n• Ordem por perfil: cada perfil tem agora a sua própria ordem de carregamento com os seus próprios separadores. No primeiro arranque cada perfil adota a ordem anterior; antes o Anvil cria uma cópia de segurança. O que é partilhado a partir do Default aparece com fundo colorido e só carrega enquanto estiver ativado no Default, os perfis novos começam vazios.\n• Cópia de segurança: inclui agora ordem de carregamento, plugins, grupos e definições do jogo de todos os perfis.\n• Cyberpunk 2077: AudioXL e REDGraph são reconhecidos como frameworks.\n• Acoplar Default (com perfis separados): clique direito em Default → “Acoplar com …”. Depois, Iniciar no Default lança o perfil acoplado com os seus mods e definições do jogo.\n• Erros corrigidos, p. ex. uma falha em «Alterar cor do grupo»; um separador renomeado continua a ser um separador.",
     "more": "Todas as alterações em detalhe estão no registo de alterações.",
     "open_changelog": "Abrir registo de alterações"
   },

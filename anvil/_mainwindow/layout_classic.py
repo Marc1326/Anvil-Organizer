@@ -55,6 +55,7 @@ class _ClassicLayoutMixin:
         self._profile_bar.profile_changed.connect(self._on_profile_changed)
         self._profile_bar.profile_delete_requested.connect(self._on_profile_deleted)
         self._profile_bar.profiles_reordered.connect(self._on_profiles_reordered)
+        self._profile_bar.default_coupling_requested.connect(self._on_coupling_requested)
         left_layout.addWidget(self._profile_bar)
 
         # ── Mod-Suche ──

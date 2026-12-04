@@ -1,0 +1,188 @@
+"""Hauptfenster: Default mit einem Profil koppeln.
+
+Bei getrennten Profilen ist Default die Mod-Sammlung und kommt selbst nie
+ins Spiel. Mit Kopplung startet ein Klick in Default das gekoppelte Profil:
+dessen Mods, Reihenfolge und Spiel-Einstellungen gehen ins Spiel.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtWidgets import QInputDialog, QMessageBox
+
+from anvil.core.mod_owners import DEFAULT_PROFILE
+from anvil.core.translator import tr
+from anvil._mainwindow.helpers import _active_instance_paths
+
+COUPLING_KEY = "default_coupling"
+
+
+class _CouplingMixin:
+    # ── Lesen ────────────────────────────────────────────────────────
+
+    def _coupling_data(self) -> tuple[str, dict]:
+        """Instanz, die gerade geladen ist -- beim Spielwechsel zeigt .current
+        noch aufs alte Spiel, bis das neue fertig geladen ist."""
+        if self._current_instance_path is None:
+            return "", {}
+        name = self._current_instance_path.name
+        return name, (self.instance_manager.load_instance(name) or {})
+
+    def _stored_coupling(self) -> str:
+        """Gespeicherte Kopplung, solange das Profil noch da ist."""
+        _name, data = self._coupling_data()
+        ziel = str(data.get(COUPLING_KEY, "") or "").strip()
+        if not ziel or ziel == DEFAULT_PROFILE:
+            return ""
+        if not (_active_instance_paths(self).profiles / ziel).is_dir():
+            return ""
+        return ziel
+
+    def _coupled_profile(self) -> str:
+        """Das Profil, mit dem Default startet -- nur bei getrennten Profilen."""
+        if not self._separation_on():
+            return ""
+        return self._stored_coupling()
+
+    def _deploy_profile_name(self, name: str) -> str:
+        """Welches Profil ins Spiel geht, wenn *name* ausgewählt ist."""
+        if name == DEFAULT_PROFILE:
+            return self._coupled_profile() or name
+        return name
+
+    def _deploy_profile_path(self, path: Path | None) -> Path | None:
+        if path is None:
+            return None
+        name = self._deploy_profile_name(path.name)
+        return path if name == path.name else path.parent / name
+
+    def _default_uncoupled(self) -> bool:
+        """Default ist die Sammlung und mit keinem Profil gekoppelt."""
+        return self._default_is_collection() and not self._coupled_profile()
+
+    # ── Schreiben ────────────────────────────────────────────────────
+
+    def _write_coupling(self, ziel: str) -> None:
+        name, data = self._coupling_data()
+        if not name or not data:
+            return
+        data[COUPLING_KEY] = ziel
+        self.instance_manager.save_instance(name, data)
+
+    def _set_coupling(self, ziel: str) -> None:
+        """Koppeln (*ziel*) oder lösen (leer) -- und gleich wirksam machen."""
+        if ziel == self._coupled_profile():
+            return
+        vorher = self._deploy_profile_path(self._current_profile_path)
+        self._write_coupling(ziel)
+        print(f"[PROFILE] Default coupled with: {ziel or '-'}", flush=True)
+        if (self._current_profile_path is not None
+                and self._current_profile_path.name == DEFAULT_PROFILE):
+            self._apply_deploy_profile(vorher)
+        self._refresh_coupling_ui()
+
+    def _apply_deploy_profile(self, vorher: Path | None) -> None:
+        """Default zeigt jetzt auf ein anderes Profil: Spiel-Ordner nachziehen."""
+        if self._game_running or self._game_panel.is_game_running():
+            print("[PROFILE] game may run — coupling takes effect on next start",
+                  flush=True)
+        elif self._current_instance_path is not None:
+            purge = None
+            if self._game_panel.has_deployment():
+                purge = self._game_panel.silent_purge()
+            neu = self._deploy_profile_path(self._current_profile_path)
+            if neu is not None:
+                self._swap_profile_settings(vorher, neu, purge=purge)
+        self._game_panel.set_instance_path(
+            self._current_instance_path,
+            profile_name=self._deploy_profile_name(DEFAULT_PROFILE))
+        self._sync_separator_deploy_paths()
+        self._sync_keep_file_name_mods()
+        if (self.keeps_mods_deployed() and not self._default_uncoupled()
+                and not (self._game_running or self._game_panel.is_game_running())):
+            self._game_panel.silent_deploy()
+
+    def _on_coupling_requested(self, ziel: str) -> None:
+        """Rechtsklick an Default: koppeln oder lösen."""
+        if ziel and ziel not in self._coupling_choices():
+            return
+        if self._refuse_while_game_runs(tr("profile.couple_title")):
+            return
+        self._set_coupling(ziel)
+
+    def _coupling_after_separation(self, war_an: bool) -> None:
+        """Trennung umgeschaltet: in Default geht jetzt ein anderes Profil ins Spiel."""
+        in_default = (self._current_profile_path is not None
+                      and self._current_profile_path.name == DEFAULT_PROFILE)
+        if in_default:
+            # Auch ohne Kopplung: eben noch draußen war die ganze Sammlung
+            # (Trennung an) bzw. gar nichts (Trennung aus)
+            ziel = self._stored_coupling()
+            vorher = (self._current_profile_path.parent / ziel if war_an and ziel
+                      else self._current_profile_path)
+            self._apply_deploy_profile(vorher)
+        self._refresh_coupling_ui()
+
+    def _coupling_profile_renamed(self, alt: str, neu: str) -> None:
+        if str(self._coupling_data()[1].get(COUPLING_KEY, "") or "") == alt:
+            self._write_coupling(neu)
+
+    def _coupling_profile_deleted(self, geloescht: str) -> None:
+        """Auch für Profile, die außerhalb von Anvil verschwanden: ein neues
+        Profil gleichen Namens erbt die Kopplung nicht."""
+        if str(self._coupling_data()[1].get(COUPLING_KEY, "") or "") == geloescht:
+            self._write_coupling("")
+
+    # ── Oberfläche ───────────────────────────────────────────────────
+
+    def _coupling_choices(self) -> list[str]:
+        return [p for p in self._get_profile_list() if p != DEFAULT_PROFILE]
+
+    def _refresh_coupling_ui(self) -> None:
+        """Anzeige an Default, Rechtsklick-Menü und Start-Knopf."""
+        ziel = self._coupled_profile()
+        bar = getattr(self, "_profile_bar", None)
+        if bar is not None and hasattr(bar, "set_default_coupling"):
+            bar.set_default_coupling(
+                ziel, self._coupling_choices() if self._separation_on() else None)
+        in_default = (self._current_profile_path is not None
+                      and self._current_profile_path.name == DEFAULT_PROFILE)
+        panel = getattr(self, "_game_panel", None)
+        if panel is not None:
+            panel.set_start_target(ziel if in_default else "")
+
+    def _choose_coupling(self) -> str:
+        """Profil fürs Koppeln auswählen lassen; leer bei Abbruch."""
+        wahl = self._coupling_choices()
+        if not wahl:
+            return ""
+        ziel, ok = QInputDialog.getItem(
+            self, tr("profile.couple_title"), tr("profile.couple_question"),
+            wahl, 0, False)
+        return ziel if ok and ziel in wahl else ""
+
+    def _default_launch_blocked(self) -> bool:
+        """Start aus der Sammlung: nur mit Kopplung -- sonst fragen."""
+        if not self._default_is_collection() or self._coupled_profile():
+            return False
+        if not self._coupling_choices():
+            print("[LAUNCH] Default is the collection, no profile to couple — "
+                  "refused", flush=True)
+            QMessageBox.information(
+                self, tr("game_panel.default_blocked_title"),
+                tr("game_panel.default_blocked_text"))
+            return True
+        antwort = QMessageBox.question(
+            self, tr("game_panel.default_blocked_title"),
+            tr("game_panel.default_uncoupled_text"),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes)
+        if antwort != QMessageBox.StandardButton.Yes:
+            print("[LAUNCH] Default uncoupled — start cancelled", flush=True)
+            return True
+        ziel = self._choose_coupling()
+        if not ziel:
+            return True
+        self._set_coupling(ziel)
+        return False

@@ -134,7 +134,8 @@ class _BackupMixin:
         # Liest die Plugin-Liste neu ein
         self._game_panel.set_instance_path(
             self._current_instance_path,
-            profile_name=self._current_profile_path.name)
+            profile_name=self._deploy_profile_name(self._current_profile_path.name))
+        self._refresh_coupling_ui()
         # Zielpfade und Nummerierungs-Ausnahmen stehen in den meta.ini
         self._sync_separator_deploy_paths()
         self._sync_keep_file_name_mods()
@@ -172,7 +173,7 @@ class _BackupMixin:
                  if current_instance else None)
         if not local_inis_enabled(idata):
             return None
-        owner = live_owner(files, self._current_profile_path)
+        owner = live_owner(files, self._deploy_profile_path(self._current_profile_path))
         if owner is None:
             return None
         names = next((n for p, n in restored.items()

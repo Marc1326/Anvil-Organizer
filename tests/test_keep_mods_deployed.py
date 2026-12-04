@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest import TestCase, mock
 
 from anvil.mainwindow import MainWindow
+from tests.kopplung_attrappe import ohne_kopplung
 
 
 def _window(keep: bool, deployed: bool = True, running: bool = False):
@@ -31,7 +32,7 @@ def _window(keep: bool, deployed: bool = True, running: bool = False):
         _default_is_collection=lambda: False,
         _default_launch_blocked=lambda: False,
     )
-    return window, panel
+    return ohne_kopplung(window), panel
 
 
 class PurgeAfterGameTests(TestCase):
@@ -172,7 +173,7 @@ class SettingsSwitchTests(TestCase):
             _default_launch_blocked=lambda: False,
             set_keeps_mods_deployed=mock.MagicMock(),
         )
-        return window, panel
+        return ohne_kopplung(window), panel
 
     def test_switching_on_deploys_after_the_warning_is_accepted(self) -> None:
         window, panel = self._window(keeping=True)

@@ -224,6 +224,8 @@ class GamePanel(
         self._predeploy_hook = None
         # Startsperre (set by MainWindow): False = nicht starten, Grund ist gemeldet
         self._launch_guard = None
+        # Default gekoppelt: Name des Profils, das stattdessen startet
+        self._start_target = ""
         self._instance_dir: Path | None = None
         self._instance_cover_image: str = ""
         self._instance_cover_color: str = ""

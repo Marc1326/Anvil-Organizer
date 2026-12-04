@@ -43,8 +43,7 @@ class _LaunchMixin:
         if index < 0 or index >= len(self._executables):
             return
         self._selected_exe_index = index
-        name = self._executables[index]["name"]
-        self._start_btn.setToolTip(tr("game_panel.start_with_name", name=name))
+        self._update_start_tooltip()
         self._update_exe_hint()
 
     def confirm_start_while_running(self) -> bool:

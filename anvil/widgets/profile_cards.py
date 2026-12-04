@@ -28,6 +28,7 @@ from anvil.core.translator import tr
 from anvil.widgets._profile_cards.drag import _DragMixin
 from anvil.widgets._profile_cards.inline_edit import _InlineEditMixin
 from anvil.widgets._profile_cards.widgets import ProfileCard
+from anvil.widgets.coupling_menu import add_coupling_actions, coupling_label
 
 
 class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
@@ -37,6 +38,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
     profile_renamed = Signal(str, str)  # (old_name, new_name)
     profile_delete_requested = Signal(str)
     profiles_reordered = Signal(list)
+    default_coupling_requested = Signal(str)   # Profilname, leer = lösen
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -45,6 +47,8 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         self._tabs: list[ProfileCard] = []
         self._active_profile: str = ""
         self._count_provider: Callable[[str], int | None] | None = None
+        self._coupling_target = ""
+        self._coupling_choices: list[str] | None = None   # None = kein Koppeln
         self._live_count: int | None = None
         self._suppress_click = False
         self._inline_input: QLineEdit | None = None
@@ -156,6 +160,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
             card.installEventFilter(self)
             self._tabs.append(card)
         self._relayout_cards()
+        self._show_coupling()
 
         if active and active in profiles:
             self._select_profile(active)
@@ -288,6 +293,17 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
             self.profile_delete_requested.emit(name)
 
     def _show_tab_context_menu(self, tab: ProfileCard, pos):
+        if tab.text() == "Default":
+            if self._coupling_choices is None:
+                return
+            menu = QMenu(self)
+            aktionen = add_coupling_actions(menu, self._coupling_target,
+                                            self._coupling_choices)
+            action = menu.exec(tab.mapToGlobal(pos))
+            menu.deleteLater()
+            if action in aktionen:
+                self.default_coupling_requested.emit(aktionen[action])
+            return
         if not self._can_delete(tab.text()):
             return
         menu = QMenu(self)
@@ -296,6 +312,24 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         menu.deleteLater()
         if action == delete_action:
             self.profile_delete_requested.emit(tab.text())
+
+    def set_default_coupling(self, target: str, choices: list[str] | None) -> None:
+        """Kopplung von Default zeigen; *choices* None = Koppeln nicht möglich."""
+        self._coupling_target = target if choices is not None else ""
+        self._coupling_choices = choices
+        self._show_coupling()
+
+    def coupling_text(self) -> str:
+        card = next((c for c in self._tabs if c.text() == "Default"), None)
+        return card.coupling_text() if card is not None else ""
+
+    def _show_coupling(self) -> None:
+        for card in self._tabs:
+            if card.text() != "Default":
+                continue
+            ziel = self._coupling_target
+            card.set_coupling(coupling_label(ziel, card),
+                              tr("profile.coupled_tooltip", name=ziel) if ziel else "")
 
     def apply_theme_metrics(self) -> None:
         """Optik kommt vollständig aus dem QSS — nur neu polieren."""

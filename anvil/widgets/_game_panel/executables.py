@@ -210,7 +210,7 @@ class _ExecutablesMixin:
         # Select first executable by default
         if self._executables:
             self._selected_exe_index = 0
-            self._start_btn.setToolTip(tr("game_panel.start_with_name", name=self._executables[0]['name']))
+        self._update_start_tooltip()
         self._update_exe_hint()
 
     @staticmethod
@@ -235,10 +235,8 @@ class _ExecutablesMixin:
             for i, exe in enumerate(self._executables):
                 if self._exe_identity(exe) == prev:
                     self._selected_exe_index = i
-                    self._start_btn.setToolTip(
-                        tr("game_panel.start_with_name", name=exe["name"])
-                    )
                     break
+        self._update_start_tooltip()
         self._update_exe_hint()
 
     def _tool_path_args(self) -> dict:
@@ -350,7 +348,13 @@ class _ExecutablesMixin:
 
     def _apply_start_btn_mode(self) -> None:
         """Voll breiter „Starten"-Button mit Text + ▾-Exe-Button."""
-        self._start_btn.setText(tr("game_panel.start"))
+        ziel = getattr(self, "_start_target", "")
+        if ziel:
+            from anvil.widgets.coupling_menu import elide
+            self._start_btn.setText(
+                tr("game_panel.start_coupled", name=elide(ziel, self._start_btn)))
+        else:
+            self._start_btn.setText(tr("game_panel.start"))
         self._start_btn.setMinimumWidth(0)
         self._start_btn.setSizePolicy(QSizePolicy.Policy.Expanding,
                                       QSizePolicy.Policy.Fixed)
@@ -366,6 +370,28 @@ class _ExecutablesMixin:
             name = self._executables[self._selected_exe_index].get("name", "")
         self._exe_hint.setText(name)
         self._exe_hint.setVisible(bool(name))
+
+    def set_start_target(self, name: str) -> None:
+        """Default gekoppelt: der Knopf sagt, welches Profil wirklich startet."""
+        if name == self._start_target:
+            return
+        self._start_target = name
+        self._apply_start_btn_mode()
+        self._update_start_tooltip()
+
+    def _update_start_tooltip(self) -> None:
+        """Gewähltes Programm -- und in gekoppeltem Default das Profil dazu."""
+        teile = []
+        if 0 <= self._selected_exe_index < len(self._executables):
+            teile.append(tr("game_panel.start_with_name",
+                            name=self._executables[self._selected_exe_index]["name"]))
+        ziel = getattr(self, "_start_target", "")
+        if ziel:
+            teile.append(tr("profile.coupled_tooltip", name=ziel))
+        self._start_btn.setToolTip("\n".join(teile) or tr("game_panel.start"))
+
+    def start_text(self) -> str:
+        return self._start_btn.text()
 
     def apply_theme_metrics(self) -> None:
         """Cover-Button-Optik an das aktive Theme anpassen (Live-Wechsel)."""

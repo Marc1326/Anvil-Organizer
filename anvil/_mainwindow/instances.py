@@ -222,6 +222,9 @@ class _InstancesMixin:
         self._current_game_path = None
         self._bg3_installer = None
         self._mod_index = None
+        # Kopplungs-Anzeige des alten Spiels weg -- BG3 und „kein Spiel“
+        # setzen sie sonst nie neu
+        self._refresh_coupling_ui()
 
     def switch_instance(self, instance_name: str) -> bool:
         """Switch to a different instance and update all UI components.
@@ -578,7 +581,9 @@ class _InstancesMixin:
         self._game_panel.set_overlay_enabled(
             str(data.get("use_overlay", "")).strip().lower() in ("1", "true", "yes")
         )
-        self._game_panel.set_instance_path(instance_path, profile_name=profile_name)
+        self._game_panel.set_instance_path(
+            instance_path, profile_name=self._deploy_profile_name(profile_name))
+        self._refresh_coupling_ui()
         self._sync_separator_deploy_paths()
         self._sync_keep_file_name_mods()
         if plugin is not None:

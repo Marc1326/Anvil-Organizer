@@ -14,6 +14,7 @@ from unittest import mock
 import pytest
 
 from anvil.mainwindow import MainWindow
+from tests.kopplung_attrappe import ohne_kopplung
 
 
 def _fenster(profil: str = "Default", getrennt: bool = True, keep: bool = False):
@@ -38,7 +39,7 @@ def _fenster(profil: str = "Default", getrennt: bool = True, keep: bool = False)
     )
     w._default_is_collection = lambda: MainWindow._default_is_collection(w)
     w._default_launch_blocked = lambda: MainWindow._default_launch_blocked(w)
-    return w, panel
+    return ohne_kopplung(w), panel
 
 
 @pytest.mark.parametrize("profil, getrennt, gesperrt", [

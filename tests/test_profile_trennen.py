@@ -606,10 +606,11 @@ def test_ziehen_nimmt_unsichtbare_kinder_des_trenners_mit():
 
 
 def test_bg3_schaltet_trennung_aus():
+    from pathlib import Path
     from types import SimpleNamespace
     from anvil.mainwindow import MainWindow
     f = SimpleNamespace(
-        _current_instance_path=object(), _current_profile_path=object(),
+        _current_instance_path=Path("/x/BG3"), _current_profile_path=object(),
         _bg3_installer=object(),
         instance_manager=SimpleNamespace(
             current_instance=lambda: "BG3",

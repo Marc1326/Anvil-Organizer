@@ -33,6 +33,7 @@ from anvil.widgets._profile_bar.styles import (  # noqa: F401
 from anvil.widgets._profile_bar.widgets import FadeEdge, _FocusOutLineEdit  # noqa: F401
 from anvil.widgets._profile_bar.inline_edit import _InlineEditMixin
 from anvil.widgets._profile_bar.drag import _DragMixin
+from anvil.widgets.coupling_menu import add_coupling_actions, coupling_label
 
 
 class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
@@ -53,6 +54,7 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
     profile_renamed = Signal(str, str)  # (old_name, new_name)
     profile_delete_requested = Signal(str)  # Profilname
     profiles_reordered = Signal(list)  # Neue Reihenfolge
+    default_coupling_requested = Signal(str)  # Profilname, leer = lösen
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -122,6 +124,11 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
         self._tabs_layout.setContentsMargins(0, 0, 0, 0)
         self._tabs_layout.setSpacing(4)
         self._tabs_layout.addStretch()
+        self._coupling_target = ""
+        self._coupling_choices: list[str] | None = None   # None = kein Koppeln
+        self._coupling_lbl = QLabel("", self._tabs_widget)
+        self._coupling_lbl.setObjectName("profileCoupling")
+        self._coupling_lbl.setVisible(False)
 
         self._scroll_area.setWidget(self._tabs_widget)
         self._tabs_widget.installEventFilter(self)
@@ -317,6 +324,7 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
 
         self._tabs_layout.addWidget(self._btn_add)
         self._tabs_layout.addStretch()
+        self._show_coupling()
 
         # Select active profile AFTER layout is computed
         def _delayed_select():
@@ -347,7 +355,17 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
     def _show_tab_context_menu(self, tab: QPushButton, pos):
         """Show context menu for profile tab."""
         if tab.text() == "Default":
-            return  # Default-Profil nicht löschbar
+            # Nicht löschbar -- aber koppelbar, wenn die Profile getrennt sind
+            if self._coupling_choices is None:
+                return
+            menu = QMenu(self)
+            aktionen = add_coupling_actions(menu, self._coupling_target,
+                                            self._coupling_choices)
+            action = menu.exec(tab.mapToGlobal(pos))
+            menu.deleteLater()
+            if action in aktionen:
+                self.default_coupling_requested.emit(aktionen[action])
+            return
         if len(self._tabs) <= 1:
             return  # Letztes Profil nicht löschbar
         menu = QMenu(self)
@@ -355,6 +373,40 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
         action = menu.exec(tab.mapToGlobal(pos))
         if action == delete_action:
             self.profile_delete_requested.emit(tab.text())
+
+    def set_default_coupling(self, target: str, choices: list[str] | None) -> None:
+        """Kopplung von Default zeigen; *choices* None = Koppeln nicht möglich."""
+        self._coupling_target = target if choices is not None else ""
+        self._coupling_choices = choices
+        self._show_coupling()
+
+    def _show_coupling(self) -> None:
+        """„→ Profil“ direkt hinter den Default-Reiter setzen."""
+        lbl = self._coupling_lbl
+        idx = self._tabs_layout.indexOf(lbl)
+        if idx >= 0:
+            self._tabs_layout.takeAt(idx)
+        default = next((t for t in self._tabs if t.text() == "Default"), None)
+        ziel = self._coupling_target
+        if default is None or not ziel:
+            lbl.setVisible(False)
+            for tab in self._tabs:
+                tab.setToolTip("")
+            self._update_container_width()
+            self._update_fade_visibility()
+            return
+        lbl.setText(coupling_label(ziel, lbl))
+        tip = tr("profile.coupled_tooltip", name=ziel)
+        lbl.setToolTip(tip)
+        default.setToolTip(tip)
+        self._tabs_layout.insertWidget(self._tabs_layout.indexOf(default) + 1, lbl)
+        lbl.setVisible(True)
+        # Sonst schneidet die Leiste hinten den „+“-Knopf ab
+        self._update_container_width()
+        self._update_fade_visibility()
+
+    def coupling_text(self) -> str:
+        return self._coupling_lbl.text() if self._coupling_lbl.isVisibleTo(self) else ""
 
     def _select_profile(self, profile_name: str, animate: bool = True):
         """Select a profile tab."""

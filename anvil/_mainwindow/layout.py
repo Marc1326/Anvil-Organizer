@@ -150,6 +150,7 @@ class _LayoutMixin:
         bar.profile_changed.connect(self._on_profile_changed)
         bar.profile_delete_requested.connect(self._on_profile_deleted)
         bar.profiles_reordered.connect(self._on_profiles_reordered)
+        bar.default_coupling_requested.connect(self._on_coupling_requested)
         bar.set_count_provider(self._profile_mod_count)
 
         box = self._profile_box = PanelBox(tr("profile.cards_title"), name="profiles")

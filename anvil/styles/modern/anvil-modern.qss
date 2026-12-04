@@ -1182,6 +1182,12 @@ QFileDialog QToolButton {
   font-size: 12px;
   background: transparent; }
 
+/* Kopplung an Default: „→ Vanilla“ */
+#profileCoupling {
+  color: {{txt3}};
+  font-size: 11px;
+  background: transparent; }
+
 /* Benachrichtigungen-Popup: Panel mit sichtbarem Rand */
 #notifPanel {
   background: {{panel}};

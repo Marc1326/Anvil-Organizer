@@ -133,6 +133,7 @@ class _DragMixin:
                 self._tabs_layout.addWidget(t)
             self._tabs_layout.addWidget(self._btn_add)
             self._tabs_layout.addStretch()
+            self._show_coupling()
 
             self._update_container_width()
 

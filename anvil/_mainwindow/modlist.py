@@ -464,7 +464,7 @@ class _ModlistMixin:
             return True
         print("[PURGE] Cleaning up leftover deployment", flush=True)
         purge_result = self._game_panel.silent_purge()
-        if keep and self._default_is_collection():
+        if keep and self._default_uncoupled():
             # Sonst laedt ein Start ueber Steam die ganze Sammlung
             print("[PURGE] Default is the collection — nothing put out",
                   flush=True)

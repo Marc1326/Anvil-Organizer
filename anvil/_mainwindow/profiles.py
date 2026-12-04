@@ -85,6 +85,7 @@ class _ProfilesMixin:
         # soll dem neuen keine geteilten Mods vererben.
         shared_mods.remove_profile(profiles_dir, name)
         mod_owners.remove_profile(profiles_dir, name)
+        self._coupling_profile_deleted(name)
         # Das neue Profil beginnt leer: Reihenfolge wie Default, keine Mod an.
         # Was Default mit ihm teilt, schaltet der Abgleich beim Wechsel ein.
         default_profile = profiles_dir / "Default"
@@ -155,6 +156,8 @@ class _ProfilesMixin:
             reject_rename(str(exc))
             return
         rename_owner(self._profile_settings_files(), old_path, new_path)
+        self._coupling_profile_deleted(new_name)
+        self._coupling_profile_renamed(old_name, new_name)
         # Ziele eines frueheren Profils gleichen Namens nicht erben
         shared_mods.remove_profile(profiles_dir, new_name)
         shared_mods.rename_profile(profiles_dir, old_name, new_name)
@@ -172,6 +175,12 @@ class _ProfilesMixin:
             self._game_panel.set_instance_path(
                 self._current_instance_path, profile_name=new_name
             )
+        elif (self._current_profile_path is not None
+              and self._deploy_profile_name(self._current_profile_path.name) == new_name):
+            # Das gekoppelte Profil heisst jetzt anders
+            self._game_panel.set_instance_path(
+                self._current_instance_path, profile_name=new_name)
+        self._refresh_coupling_ui()
 
         Toast(self, tr("toast.profile_renamed", old=old_name, new=new_name))
 
@@ -291,9 +300,13 @@ class _ProfilesMixin:
                   "deployment kept", flush=True)
         else:
             purge = self._game_panel.silent_purge()
-            self._swap_profile_settings(old_profile_path, new_profile_path,
-                                        purge=purge)
-        self._game_panel.set_instance_path(self._current_instance_path, profile_name=name)
+            # Default gekoppelt: es tauscht das Profil, das ins Spiel geht
+            self._swap_profile_settings(
+                self._deploy_profile_path(old_profile_path),
+                self._deploy_profile_path(new_profile_path), purge=purge)
+        self._game_panel.set_instance_path(
+            self._current_instance_path, profile_name=self._deploy_profile_name(name))
+        self._refresh_coupling_ui()
         self._sync_separator_deploy_paths()
         self._sync_keep_file_name_mods()
         # The new profile has to reach the game directory now: with
@@ -302,7 +315,7 @@ class _ProfilesMixin:
         # the new profile along the old paths.
         if self.keeps_mods_deployed() and not (
                 self._game_running or self._game_panel.is_game_running()):
-            if self._default_is_collection():
+            if self._default_uncoupled():
                 # Die Sammlung gehoert nicht ins Spiel -- sonst laedt ein
                 # Start ueber Steam alles auf einmal
                 print("[PURGE] keep-deployed is on, but Default is the "
@@ -378,6 +391,13 @@ class _ProfilesMixin:
         except ValueError:
             return
 
+        war_gekoppelt = (self._current_profile_path is not None
+                         and self._current_profile_path.name != name
+                         and self._deploy_profile_name(
+                             self._current_profile_path.name) == name)
+        if war_gekoppelt and self._refuse_while_game_runs(tr("profile.delete")):
+            return
+
         # Profil-Ordner löschen
         if profile_path.exists():
             try:
@@ -387,6 +407,10 @@ class _ProfilesMixin:
                 return
 
         shared_mods.remove_profile(profiles_dir, name)
+        self._coupling_profile_deleted(name)
+        if war_gekoppelt:
+            # Default startete dieses Profil -- es muss aus dem Spiel
+            self._apply_deploy_profile(profile_path)
         # Seine Mods gehen nach Default -- verloren geht nichts
         mod_owners.remove_profile(profiles_dir, name)
 
@@ -428,6 +452,7 @@ class _ProfilesMixin:
         elif self._separation_on():
             # Die Mods des geloeschten Profils gehoeren jetzt Default
             self._refresh_shared_view()
+        self._refresh_coupling_ui()
 
         Toast(self, tr("toast.profile_deleted", name=name))
 

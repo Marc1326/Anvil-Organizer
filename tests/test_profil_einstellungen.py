@@ -10,6 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.kopplung_attrappe import ohne_kopplung
+
 from anvil.core.profile_settings import (
     OWNER_MARKER,
     SETTINGS_DIR,
@@ -509,7 +511,7 @@ def _wechsel_fenster(tmp_path, dateien, *, purge, bg3=False, laeuft=False,
     neu = instanz / ".profiles" / "Neu"
     (neu / SETTINGS_DIR).mkdir()
     (neu / SETTINGS_DIR / "Prefs.ini").write_text("Neu")
-    return fenster, ablauf, MainWindow._on_profile_changed
+    return ohne_kopplung(fenster), ablauf, MainWindow._on_profile_changed
 
 
 def test_wechsel_tauscht_nach_purge_und_vor_deploy(tmp_path):

@@ -391,6 +391,8 @@ class InstanceManager:
             s.setValue("separate_profiles", data["separate_profiles"])
         if "keep_mods_deployed" in data:
             s.setValue("keep_mods_deployed", data["keep_mods_deployed"])
+        if "default_coupling" in data:
+            s.setValue("default_coupling", data["default_coupling"])
         s.endGroup()
 
         s.beginGroup("Paths")

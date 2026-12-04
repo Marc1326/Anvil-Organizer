@@ -50,6 +50,10 @@ class ProfileCard(QFrame):
         self._name_lbl = QLabel(name)
         self._name_lbl.setObjectName("profileCardName")
         top.addWidget(self._name_lbl, 1)
+        self._coupling = QLabel("")
+        self._coupling.setObjectName("profileCoupling")
+        self._coupling.setVisible(False)
+        top.addWidget(self._coupling)
         self._badge = QLabel(tr("profile.active_badge"))
         self._badge.setObjectName("profileCardBadge")
         self._badge.setVisible(False)
@@ -58,7 +62,7 @@ class ProfileCard(QFrame):
         self._sub = QLabel("")
         self._sub.setObjectName("profileCardSub")
         lay.addWidget(self._sub)
-        for lbl in (self._name_lbl, self._badge, self._sub):
+        for lbl in (self._name_lbl, self._coupling, self._badge, self._sub):
             lbl.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setMinimumHeight(54)
 
@@ -89,6 +93,15 @@ class ProfileCard(QFrame):
             self._sub.setText(tr("profile.one_mod_on"))
         else:
             self._sub.setText(tr("profile.mods_on", count=count))
+
+    def set_coupling(self, text: str, tooltip: str = "") -> None:
+        """Kleiner Hinweis „→ Profil“ an Default."""
+        self._coupling.setText(text)
+        self._coupling.setVisible(bool(text))
+        self.setToolTip(tooltip)
+
+    def coupling_text(self) -> str:
+        return self._coupling.text()
 
     def sub_text(self) -> str:
         return self._sub.text()

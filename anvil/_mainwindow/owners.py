@@ -14,10 +14,10 @@ class _ModOwnersMixin:
                 or self._current_profile_path is None
                 or self._bg3_installer is not None):
             return False
-        name = self.instance_manager.current_instance()
-        if not name:
-            return False
-        return mod_owners.separation_enabled(self.instance_manager.load_instance(name))
+        # Der geladene Pfad, nicht .current: beim Spielwechsel steht dort
+        # noch das alte Spiel, bis das neue fertig geladen ist
+        return mod_owners.separation_enabled(
+            self.instance_manager.load_instance(self._current_instance_path.name))
 
     def _owner_keep(self) -> set[str]:
         """Frameworks gehoeren keinem Profil -- ihr An/Aus gilt fuers Spiel."""
@@ -226,3 +226,4 @@ class _ModOwnersMixin:
             self._log_panel.add_log("info", tr("log.profiles_joined"))
         self._reload_mod_list()
         self._refresh_profile_counts()
+        self._coupling_after_separation(war_an)
