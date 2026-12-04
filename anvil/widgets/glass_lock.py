@@ -80,6 +80,8 @@ class GlassLock(QWidget):
         super().__init__(parent)
         self.setObjectName("glassLock")
         self._target = target
+        self._wanted = False
+        self._watched: list[QWidget] = []
         self._text = ""
         self._backdrop = QPixmap()
         self._captured_size = QSize()
@@ -89,6 +91,12 @@ class GlassLock(QWidget):
         self._recapture.setSingleShot(True)
         self._recapture.setInterval(150)
         self._recapture.timeout.connect(self._capture_if_resized)
+        # Ein-/Ausblenden erst nach dem Umschalten prüfen -- vorher steht
+        # nicht fest, ob das Ziel zu sehen ist
+        self._reapply = QTimer(self)
+        self._reapply.setSingleShot(True)
+        self._reapply.setInterval(0)
+        self._reapply.timeout.connect(self._apply)
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
         self.setCursor(Qt.CursorShape.ArrowCursor)
@@ -106,15 +114,49 @@ class GlassLock(QWidget):
         return self._text
 
     def setVisible(self, visible: bool) -> None:  # noqa: N802 - Qt-Name
+        """Gewünscht ist *visible* -- zu sehen nur, solange das Ziel zu sehen ist
+        (z. B. zugeklappter Bereich: kein Glas, aufgeklappt: Glas wieder da)."""
+        self._wanted = visible
         if visible:
+            self._watch_chain()
+        self._apply()
+
+    def wanted(self) -> bool:
+        return self._wanted
+
+    def _target_shown(self) -> bool:
+        parent = self.parentWidget()
+        return parent is not None and self._target.isVisibleTo(parent)
+
+    def _apply(self) -> None:
+        if self._wanted and self._target_shown():
+            war_da = self.isVisible()
             self._fit()
             self._capture()
-        super().setVisible(visible)
-        if visible:
-            self.raise_()
+            super().setVisible(True)
+            if not war_da:
+                # Nur beim Erscheinen nach oben -- sonst schöbe sich ein
+                # Neuladen über ein anderes Glas, das gerade obenauf liegt
+                self.raise_()
         else:
+            super().setVisible(False)
             self._recapture.stop()
             self._backdrop = QPixmap()
+
+    def _watch_chain(self) -> None:
+        """Ziel und seine Eltern bis zu unserem beobachten: Verschieben,
+        Größe, Ein-/Ausblenden. Erst beim Zeigen -- der Aufbau hängt das Ziel
+        vorher evtl. noch um."""
+        parent = self.parentWidget()
+        kette = []
+        w = self._target
+        while w is not None and w is not parent:
+            kette.append(w)
+            w = w.parentWidget()
+        for w in kette:
+            if w not in self._watched:
+                w.installEventFilter(self)
+        self._watched = kette
 
     # ── Lage und Bild ──────────────────────────────────────────────
 
@@ -148,9 +190,12 @@ class GlassLock(QWidget):
             self._recapture.start()
 
     def eventFilter(self, obj, event):  # noqa: N802
-        if obj is self._target and event.type() in (QEvent.Type.Resize,
-                                                     QEvent.Type.Move):
-            self.sync()
+        if obj is self._target or obj in self._watched:
+            typ = event.type()
+            if typ in (QEvent.Type.Resize, QEvent.Type.Move):
+                self.sync()
+            elif typ in (QEvent.Type.Show, QEvent.Type.Hide) and self._wanted:
+                self._reapply.start()
         return False
 
     def hint_font(self) -> QFont:

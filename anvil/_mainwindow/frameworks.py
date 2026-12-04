@@ -15,6 +15,12 @@ from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _path_matches, _active_instance_paths
 
 
+
+def _left_open(inst: Path) -> bool:
+    """Noch etwas frei -- oder die 5-Minuten-Uhr steht noch da."""
+    return (framework_state.has_unlocked(inst)
+            or framework_state.get_box_expiry(inst) is not None)
+
 class _FrameworksMixin:
     # ── Nach dem Installieren/Aktualisieren eines Frameworks ─────────
 
@@ -318,6 +324,8 @@ class _FrameworksMixin:
         if not instance_path or not instance_path.is_dir():
             return []
         changed = framework_state.lock_all(instance_path)
+        if self._current_instance_path == instance_path:
+            self._sync_fw_glass()
         if not changed:
             return []
         if self._current_instance_path == instance_path:
@@ -351,7 +359,7 @@ class _FrameworksMixin:
         if not inst_root or not inst_root.is_dir():
             return
         for inst in inst_root.iterdir():
-            if inst.is_dir() and framework_state.has_unlocked(inst):
+            if inst.is_dir() and _left_open(inst):
                 framework_state.lock_all(inst)
 
     def _fw_toggle_active(self, fw_name: str) -> None:

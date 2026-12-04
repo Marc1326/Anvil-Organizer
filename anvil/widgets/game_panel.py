@@ -150,14 +150,6 @@ class GamePanel(
         # Start-Button
         self._start_btn = QPushButton()
         self._start_btn.setObjectName("startButton")
-        _play_icon = str(get_anvil_base() / "styles" / "icons" / "files" / "play.png")
-        if os.path.exists(_play_icon):
-            # Dreieck dunkel wie der Button-Text (accent_text)
-            from anvil.styles.dark_theme import tinted_pixmap
-            pix = tinted_pixmap(
-                QPixmap(_play_icon), theme_color("accent_text", "#0d1113"))
-            self._start_btn.setIcon(QIcon(pix))
-            self._start_btn.setIconSize(QSize(24, 24))
         self._start_btn.setFixedHeight(36)
         self._start_btn.setToolTip(tr("game_panel.start"))
         self._start_btn.clicked.connect(self._on_start_clicked)

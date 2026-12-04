@@ -68,7 +68,6 @@ class _ExtrasMixin:
                 installed = fw.get("installed", False)
                 locked = bool(fw.get("locked", False))
 
-                # Gesperrt zeigt die Liste selbst (Glas + Schloss, _DropFrameworkTree)
                 item.setText(1, name)
                 item.setText(2, fw.get("description", ""))
                 item.setText(3, fw.get("version", ""))
@@ -165,10 +164,9 @@ class _ExtrasMixin:
     def _on_fw_context_menu(self, pos) -> None:
         """Forward framework context menu request with item data."""
         item = self._fw_tree.itemAt(pos)
-        if item is None:
-            return
-        fw_data = item.data(0, Qt.ItemDataRole.UserRole)
-        if fw_data:
+        # Leere Fläche: leeres dict -- dort gibt es nur „Wieder sperren“
+        fw_data = item.data(0, Qt.ItemDataRole.UserRole) if item is not None else {}
+        if fw_data is not None:
             self.fw_context_menu_requested.emit(
                 self._fw_tree.viewport().mapToGlobal(pos), fw_data,
             )

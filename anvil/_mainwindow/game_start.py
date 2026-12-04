@@ -206,6 +206,7 @@ class _GameStartMixin:
     def _lock_ui(self, game_name: str) -> None:
         """Disable the UI while a game is running."""
         self._game_running = True
+        self._lock_game_name = game_name
         self._lock_overlay.set_text(
             tr("status.game_lock.glass_hint", name=game_name))
         self._log_container.setEnabled(False)
@@ -253,6 +254,7 @@ class _GameStartMixin:
         are then cleaned up on the next game start.
         """
         self._game_running = False
+        self._lock_game_name = ""     # Spiel vorbei: nichts mehr „wieder sperren“
         if not stopped:
             print("[LAUNCH] game state unknown — keeping the deployment",
                   flush=True)
@@ -410,6 +412,19 @@ class _GameStartMixin:
         for act in getattr(self, "_locked_actions", None) or []:
             act.setEnabled(True)
         self._locked_actions = []
+
+    def _can_relock_game(self) -> bool:
+        """Spiel läuft noch, die Oberfläche wurde aber freigegeben."""
+        return (bool(getattr(self, "_lock_game_name", ""))
+                and not self._lock_overlay.wanted()
+                and (self._game_running or self._game_panel.is_game_running()))
+
+    def _relock_game(self) -> None:
+        # Das Spiel kann geendet haben, während das Menü offen war
+        if not self._can_relock_game():
+            return
+        print("[LAUNCH] relock: UI wieder gesperrt", flush=True)
+        self._lock_ui(self._lock_game_name)
 
     def _center_lock_overlay(self) -> None:
         """Die Glasschicht wieder genau über die Mod-Liste legen."""

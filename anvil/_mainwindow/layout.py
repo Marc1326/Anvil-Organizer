@@ -383,6 +383,7 @@ class _LayoutMixin:
         # Liegt über der Mod-Liste, verschiebt nichts
         self._lock_overlay = GlassLock(self._mod_list_view, central)
         self._lock_overlay.unlock_requested.connect(self._on_unlock_clicked)
+        self._build_fw_glass(central)
 
     def _build_log(self, main_layout: QVBoxLayout, gap: int = LAYOUT_GAP) -> None:
         self._log_container = QWidget()

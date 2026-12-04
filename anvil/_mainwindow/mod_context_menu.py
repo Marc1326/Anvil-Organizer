@@ -103,6 +103,12 @@ class _ModContextMenuMixin:
 
         menu = QMenu(self)
 
+        # Spiel läuft, das Glas wurde weggeklickt: wieder drüberlegen
+        act_relock = None
+        if self._can_relock_game():
+            act_relock = menu.addAction(tr("context.relock"))
+            menu.addSeparator()
+
         # Vorlage: Mod-Name als Kopfzeile (bei Einzelauswahl)
         if single:
             _hdr_name = self._mod_list_view.get_current_mod_name()
@@ -471,6 +477,9 @@ class _ModContextMenuMixin:
         # ── Execute ───────────────────────────────────────────────
         chosen = menu.exec(global_pos)
 
+        if act_relock is not None and chosen == act_relock:
+            self._relock_game()
+            return
         if act_share is not None and chosen == act_share:
             self._ctx_share_to_profiles(selected_rows)
             return

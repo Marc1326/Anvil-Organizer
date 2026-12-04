@@ -394,7 +394,8 @@ class _InstancesMixin:
             self._status_bar.update_instance(game_name, short_name, store)
             return False
         # Falls in dieser Instanz noch Frameworks unlocked sind, locken.
-        if framework_state.has_unlocked(instance_path):
+        if (framework_state.has_unlocked(instance_path)
+                or framework_state.get_box_expiry(instance_path) is not None):
             framework_state.lock_all(instance_path)
 
         # 4. Downloads tab — zentral aufgelöste Pfade verwenden

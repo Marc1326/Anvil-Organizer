@@ -2,7 +2,7 @@
 
 from PySide6.QtWidgets import QTreeView, QTreeWidget, QAbstractItemView
 from PySide6.QtCore import Qt, QModelIndex, Signal, QTimer, QItemSelection
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor
 
 from anvil.core.mod_installer import is_installable_archive
 from anvil.models.mod_list_model import (
@@ -521,60 +521,10 @@ class _DropTreeView(QTreeView):
             source.set_conflict_highlight(win_rows, lose_rows)
 
 
-def _lock_overlay(painter: QPainter, rect, theme_color) -> None:
-    """Gesperrte Framework-Zeile: dezente Glasschicht, rechts ein feines Schloss.
-
-    Farben aus dem Design: das Glas in der Textfarbe (hell auf dunkel,
-    dunkel auf hell), das Schloss in der gedaempften Textfarbe.
-    """
-    painter.save()
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    glas = QColor(theme_color("txt", "#e7e9ed"))
-    oben, unten = QColor(glas), QColor(glas)
-    oben.setAlpha(22)
-    unten.setAlpha(6)
-    verlauf = QLinearGradient(rect.topLeft(), rect.bottomLeft())
-    verlauf.setColorAt(0, oben)
-    verlauf.setColorAt(1, unten)
-    painter.fillRect(rect, verlauf)
-    kante = QColor(glas)
-    kante.setAlpha(30)
-    painter.setPen(QPen(kante, 1))
-    painter.drawLine(rect.left(), rect.top(), rect.right(), rect.top())
-
-    farbe = QColor(theme_color("txt3", "#8a919c"))
-    farbe.setAlpha(170)
-    h = max(9.0, min(14.0, rect.height() * 0.48))
-    b = h * 0.78
-    # Rechts am Zeilenende -- dort steht kein Text
-    x = rect.right() - b - 10
-    y = rect.center().y() - h / 2
-    koerper_h = h * 0.58
-    stift = QPen(farbe, 1.3)
-    painter.setPen(stift)
-    painter.setBrush(Qt.BrushStyle.NoBrush)
-    painter.drawRoundedRect(x, y + h - koerper_h, b, koerper_h, 1.6, 1.6)
-    buegel = QPainterPath()
-    rand = b * 0.2
-    buegel.moveTo(x + rand, y + h - koerper_h)
-    buegel.lineTo(x + rand, y + h * 0.28)
-    buegel.arcTo(x + rand, y, b - 2 * rand, h * 0.56, 180, -180)
-    buegel.lineTo(x + b - rand, y + h - koerper_h)
-    painter.drawPath(buegel)
-    painter.restore()
-
-
 class _DropFrameworkTree(QTreeWidget):
     """QTreeWidget that accepts external archive file drops for framework installation."""
 
     archives_dropped = Signal(list)  # list of file path strings
-
-    def drawRow(self, painter, option, index):
-        super().drawRow(painter, option, index)
-        fw = index.siblingAtColumn(0).data(Qt.ItemDataRole.UserRole)
-        if isinstance(fw, dict) and fw.get("locked") and fw.get("installed"):
-            from anvil.styles.dark_theme import theme_color
-            _lock_overlay(painter, option.rect, theme_color)
 
     def dragEnterEvent(self, event):
         print(f"[FW-TREE] dragEnterEvent: hasUrls={event.mimeData().hasUrls()}", flush=True)

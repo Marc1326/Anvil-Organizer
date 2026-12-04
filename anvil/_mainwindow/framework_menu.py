@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QTextEdit,
     QDialogButtonBox,
 )
-from PySide6.QtCore import QTimer
 from anvil.core.subprocess_env import host_open_path
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.core.case_paths import CaseIndex
@@ -56,6 +55,9 @@ class _FrameworkMenuMixin:
 
     def _on_fw_context_menu(self, global_pos, fw_data: dict) -> None:
         """Context menu for framework mods."""
+        if not fw_data:
+            self._fw_relock_menu(global_pos)
+            return
         menu = QMenu(self)
         name = fw_data.get("name", "")
         installed = fw_data.get("installed", False)
@@ -63,10 +65,8 @@ class _FrameworkMenuMixin:
         nexus_id = int(fw_data.get("nexus_id", 0) or 0)
 
         locked = bool(fw_data.get("locked", False))
-        act_toggle_lock = menu.addAction(
-            tr("context.fw_unlock" if locked else "context.fw_lock"),
-        )
-        act_toggle_lock.setEnabled(installed)
+        # Gesperrt/frei gilt für alle zusammen (Glas über der Liste)
+        act_relock = menu.addAction(tr("context.relock"))
 
         menu.addSeparator()
 
@@ -99,8 +99,8 @@ class _FrameworkMenuMixin:
 
         if chosen == act_info:
             self._fw_show_info(fw_data)
-        elif chosen == act_toggle_lock:
-            self._fw_toggle_lock(name)
+        elif chosen == act_relock:
+            self._fw_lock_all()
         elif chosen == act_nexus_query_fw:
             self._query_framework_nexus()
         elif chosen == act_check_update:
@@ -388,28 +388,3 @@ class _FrameworkMenuMixin:
         dlg.resize(600, 400)
         _center_on_parent(dlg)
         dlg.exec()
-
-    def _fw_toggle_lock(self, fw_name: str) -> None:
-        """Toggle lock state of a framework."""
-        if not self._current_instance_path:
-            return
-        st = framework_state.get(self._current_instance_path, fw_name)
-        new_locked = not bool(st.get("locked", False))
-        framework_state.set_entry(
-            self._current_instance_path, fw_name, locked=new_locked,
-        )
-        # Shared unlock-box: every unlock resets the 5-min timer;
-        # when nothing is unlocked anymore, drop the box.
-        if not new_locked:
-            from datetime import datetime, timedelta, timezone
-            framework_state.set_box_expiry(
-                self._current_instance_path,
-                datetime.now(timezone.utc) + timedelta(minutes=5),
-            )
-        elif not framework_state.has_unlocked(self._current_instance_path):
-            framework_state.clear_box(self._current_instance_path)
-        self.statusBar().showMessage(
-            tr("status.fw_locked" if new_locked else "status.fw_unlocked", name=fw_name),
-            3000,
-        )
-        QTimer.singleShot(0, self._reload_mod_list)
