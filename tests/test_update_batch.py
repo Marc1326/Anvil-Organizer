@@ -199,7 +199,9 @@ def sofort():
                     side_effect=lambda _ms, f: f()), \
             mock.patch("anvil._mainwindow.updates_batch.QMessageBox") as box, \
             mock.patch("anvil._mainwindow.updates.host_open_url") as browser, \
-            mock.patch("anvil._mainwindow.updates.QMessageBox"):
+            mock.patch("anvil._mainwindow.updates.QMessageBox"), \
+            mock.patch("anvil.dialogs.update_rest_dialog.UpdateRestDialog") as rest:
+        box.rest = rest       # Liste der offenen Mods statt Meldung
         yield box, browser
 
 
@@ -725,7 +727,8 @@ def test_anhalten_waehrend_der_anzeige_holt_keine_weitere():
     schlange = []
     with mock.patch("anvil._mainwindow.updates_batch.QTimer.singleShot",
                     side_effect=lambda _ms, f: schlange.append(f)), \
-            mock.patch("anvil._mainwindow.updates_batch.QMessageBox"):
+            mock.patch("anvil._mainwindow.updates_batch.QMessageBox"), \
+            mock.patch("anvil.dialogs.update_rest_dialog.UpdateRestDialog"):
         mods = [_mod("A"), _mod("BB")]
         w, _ = _fenster(mods)
         st = _stapel(w, ["A", "BB"])
@@ -1777,6 +1780,11 @@ def _box(*a, **k):
     SICHTBAR.extend(d.isVisible() for d in fenster.findChildren(QProgressDialog))
     return box.return_value
 box.side_effect = _box
+_rest_offen = fenster._update_rest_open
+def _rest(*a, **k):
+    SICHTBAR.extend(d.isVisible() for d in fenster.findChildren(QProgressDialog))
+    return _rest_offen(*a, **k)
+fenster._update_rest_open = _rest
 with mock.patch("anvil._mainwindow.updates_batch.QMessageBox", box):
     fenster._update_batch_start(["Alpha", "Beta"])
     schleife = QEventLoop()
@@ -1790,6 +1798,11 @@ ergebnis["lade"] = LADE
 ergebnis["fortschritt_offen"] = SICHTBAR
 ergebnis["text"] = box.call_args[0][2] if box.call_args else ""
 ergebnis["details"] = box.return_value.setDetailedText.call_args[0][0] if box.return_value.setDetailedText.call_args else ""
+REST = fenster._update_rest_dlg
+if REST is not None:            # Liste der offenen Mods statt Meldung
+    ergebnis["text"] = REST.summary_text()
+    ergebnis["details"] = REST.as_text()
+    ergebnis["rest_sichtbar"] = REST.isVisible()
 for n in ("Alpha", "Beta"):
     ergebnis[n] = (mods / n / "archive" / "pc" / "mod" / f"{n.lower()}.archive").read_text()
 ergebnis["auftraege"] = len(fenster._update_requests)
@@ -1831,8 +1844,8 @@ ergebnis["merker"] = fenster._update_skip_archive
     assert ergebnis["Alpha"] == "alt" and ergebnis["Beta"] == "neu"
     assert ergebnis["text"].startswith("1 ")
     # Eigene Entscheidung: uebersprungen, kein Fehler
-    assert tr("updates.batch_details_failed") not in ergebnis["details"]
-    assert "Alpha" in ergebnis["details"].split(tr("updates.batch_details_skipped"))[1]
+    assert (tr("updates.rest_section_failed") + ":") not in ergebnis["details"]
+    assert "Alpha" in ergebnis["details"].split((tr("updates.rest_section_skipped") + ":"))[1]
     assert ergebnis["auftraege"] == 0
 
 
@@ -1865,7 +1878,7 @@ ergebnis["gezeigt"] = gezeigt
     assert ergebnis["gezeigt"] == [True]
     assert ergebnis["Alpha"] == "alt" and ergebnis["Beta"] == "neu"
     assert ergebnis["text"].startswith("1 ")
-    assert "Alpha" in ergebnis["details"].split(tr("updates.batch_details_skipped"))[1]
+    assert "Alpha" in ergebnis["details"].split((tr("updates.rest_section_skipped") + ":"))[1]
     assert ergebnis["auftraege"] == 0
 
 
@@ -1945,7 +1958,7 @@ VERHALTEN = {"Alpha": "langsam", "Beta": "fehler"}
     assert ergebnis["fertig"], ergebnis
     assert ergebnis["Alpha"] == "neu" and ergebnis["Beta"] == "alt", ergebnis
     assert ergebnis["text"].startswith("1 ")
-    fehler = ergebnis["details"].split(tr("updates.batch_details_failed"))[1]
+    fehler = ergebnis["details"].split((tr("updates.rest_section_failed") + ":"))[1]
     assert "Beta: kaputt" in fehler and "Alpha" not in fehler
     assert ergebnis["lade"] == [tr("updates.batch_loading", done=1, total=2, name="Alpha",
                                    percent=50)]
@@ -2038,7 +2051,7 @@ VERHALTEN = {"Beta": "ohne_meta"}
 """ + _STAPEL_LAUF)
     assert ergebnis["fertig"], ergebnis
     assert ergebnis["Alpha"] == "neu" and ergebnis["Beta"] == "alt"
-    fehler = ergebnis["details"].split(tr("updates.batch_details_failed"))[1]
+    fehler = ergebnis["details"].split((tr("updates.rest_section_failed") + ":"))[1]
     assert "Beta: " + tr("updates.batch_reason_no_meta") in fehler
 
 

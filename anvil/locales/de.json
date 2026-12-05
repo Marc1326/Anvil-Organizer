@@ -1578,6 +1578,19 @@
     "batch_toast_one": "Klicken: 1 Update direkt holen",
     "batch_fomod": "Installer fragt nach",
     "batch_fomod_tip": "Diese Mod hat einen Installer mit Auswahl. Er erscheint unterwegs mit deiner letzten Auswahl – ein Klick auf Installieren genügt.",
-    "batch_stopped_rate_limit": "Angehalten: Das Nexus-Abfragelimit ist erreicht. Hole die übrigen Updates später."
+    "batch_stopped_rate_limit": "Angehalten: Das Nexus-Abfragelimit ist erreicht. Hole die übrigen Updates später.",
+    "rest_title": "Updates – noch offen",
+    "rest_intro": "Diese Mods sind noch nicht aktualisiert. „Auf Nexus“ öffnet die Dateiseite der Mod. Lade dort die neue Datei herunter und installiere sie im Download-Reiter – Anvil fragt dann, ob sie die alte ersetzen soll (die alte kommt in die Sicherung). Ist sie ersetzt, bekommt die Zeile einen Haken. Das Fenster kann offen bleiben, während du weiterarbeitest.",
+    "rest_section_failed": "Nicht geklappt",
+    "rest_section_skipped": "Übersprungen",
+    "rest_section_page": "Nur über die Nexus-Seite",
+    "rest_link": "Auf Nexus",
+    "rest_link_tip": "Öffnet die Dateiseite dieser Mod auf Nexus",
+    "rest_done": "aktualisiert",
+    "rest_retry": "Nochmal versuchen ({count})",
+    "rest_bell_hint": "Klicken öffnet die Liste der offenen Updates.",
+    "rest_gone": "Diese Liste gibt es nicht mehr (neuerer Durchlauf oder anderes Spiel).",
+    "rest_missing": "Diese Mod steht nicht mehr in der Liste.",
+    "rest_updated_log": "Aktualisiert: {names}"
   }
 }

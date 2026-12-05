@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import time
 
-from PySide6.QtCore import Qt, QRectF
+from PySide6.QtCore import Qt, QRectF, QTimer
 from PySide6.QtGui import QPainter, QColor, QBrush, QFont
 from PySide6.QtWidgets import (
     QToolButton, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
@@ -82,6 +82,8 @@ class NotificationPanel(QWidget):
         layout.addWidget(title)
 
         self._list = QListWidget()
+        self._list.itemClicked.connect(self._on_item_clicked)
+        self._shown: list = []
         layout.addWidget(self._list)
 
         btn_row = QHBoxLayout()
@@ -99,6 +101,7 @@ class NotificationPanel(QWidget):
     def _refresh(self) -> None:
         self._list.clear()
         items = self._center.items()
+        self._shown = items
         if not items:
             placeholder = QListWidgetItem(tr("notifications.empty"))
             placeholder.setForeground(QColor("#808080"))
@@ -114,6 +117,15 @@ class NotificationPanel(QWidget):
             if color:
                 item.setForeground(QColor(color))
             self._list.addItem(item)
+
+    def _on_item_clicked(self, item) -> None:
+        zeile = self._list.row(item)
+        if not 0 <= zeile < len(self._shown) or self._shown[zeile].action is None:
+            return
+        aktion = self._shown[zeile].action
+        self.close()
+        # Erst nach dem Schliessen: das Panel ist ein Popup
+        QTimer.singleShot(0, aktion)
 
     def _on_mark_read(self) -> None:
         self._center.mark_all_read()

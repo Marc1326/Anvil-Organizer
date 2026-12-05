@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -30,10 +31,16 @@ class _Stapel:
     erledigt: list[str] = field(default_factory=list)
     fehler: list[tuple[str, str]] = field(default_factory=list)
     uebersprungen: list[str] = field(default_factory=list)
+    rest: list[tuple[str, str, str]] = field(default_factory=list)   # (Ordner, Art, Grund)
     grund: str = ""                      # warum angehalten
     nur_manuell: int = 0                 # 403 von Nexus
     fenster: QProgressDialog | None = None
     wache: QTimer | None = None
+
+
+def _ausgelassen(st: _Stapel, ordner: str, name: str) -> None:
+    st.uebersprungen.append(name)
+    st.rest.append((ordner, "skipped", ""))
 
 
 class _UpdatesBatchMixin:
@@ -197,7 +204,7 @@ class _UpdatesBatchMixin:
         st.offen.pop(0)
         st.nummer += 1
         if entry is None or not _direkt(entry):
-            st.uebersprungen.append(name)
+            _ausgelassen(st, ordner, name)
             QTimer.singleShot(0, self._update_batch_next)
             return
         if self._game_running or self._game_panel.is_game_running():
@@ -211,7 +218,7 @@ class _UpdatesBatchMixin:
             # Laeuft schon (einzeln angeklickt oder von Hand ueber Nexus geladen):
             # dieser Download ersetzt die Mod selbst
             self._update_requests.setdefault(schluessel, entry.name)
-            st.uebersprungen.append(name)
+            _ausgelassen(st, ordner, name)
             QTimer.singleShot(0, self._update_batch_next)
             return
         st.aktuell = (ordner, name, schluessel)
@@ -304,7 +311,7 @@ class _UpdatesBatchMixin:
         if st is None or st.aktuell is None or st.aktuell[2] != schluessel:
             return False
         st.grund = tr("updates.batch_stopped_game")
-        st.uebersprungen.append(st.aktuell[1])
+        _ausgelassen(st, st.aktuell[0], st.aktuell[1])
         st.aktuell = None
         QTimer.singleShot(0, self._update_batch_next)
         return True
@@ -315,15 +322,16 @@ class _UpdatesBatchMixin:
         if st is None or st.aktuell is None or st.aktuell[2] != schluessel:
             return
         st.wache.stop()
-        _, name, _ = st.aktuell
+        ordner, name, _ = st.aktuell
         st.aktuell = None
         st.dl_id = -1
         if uebersprungen:
             self._update_requests.pop(schluessel, None)
-            st.uebersprungen.append(name)
+            _ausgelassen(st, ordner, name)
         elif fehler:
             self._update_requests.pop(schluessel, None)
             st.fehler.append((name, fehler))
+            st.rest.append((ordner, "failed", fehler))
         else:
             st.erledigt.append(name)
         QTimer.singleShot(0, self._update_batch_next)
@@ -357,11 +365,12 @@ class _UpdatesBatchMixin:
             # keinen Download (ein neuer Klick nimmt sie wieder auf)
             offen["verworfen"] = True
         self._update_requests.pop(schluessel, None)
-        st.uebersprungen.append(st.aktuell[1])
+        _ausgelassen(st, st.aktuell[0], st.aktuell[1])
         st.aktuell = None
 
     def _update_batch_abort(self) -> None:
         """Instanzwechsel: still aufhoeren."""
+        self._update_rest_close()       # die Liste gehoert zur alten Instanz
         st = getattr(self, "_update_batch", None)
         if st is None:
             return
@@ -402,7 +411,7 @@ class _UpdatesBatchMixin:
         # Was nach dem Anhalten noch offen war, gilt als uebersprungen
         for ordner in st.offen:
             e = next((x for x in self._current_mod_entries if x.name == ordner), None)
-            st.uebersprungen.append((e.display_name or e.name) if e is not None else ordner)
+            _ausgelassen(st, ordner, (e.display_name or e.name) if e is not None else ordner)
         text = tr("updates.batch_summary", ok=len(st.erledigt), failed=len(st.fehler),
                   skipped=len(st.uebersprungen))
         if st.grund:
@@ -418,6 +427,19 @@ class _UpdatesBatchMixin:
             details.append(tr("updates.batch_details_skipped"))
             details += [f"  {n}" for n in st.uebersprungen]
         self._log_panel.add_log("info", text.replace("\n\n", " "))
+        zeilen = self._update_rest_items(st)
+        if zeilen:
+            # Statt einer Meldung die Liste: von dort aus von Hand weiter. Die
+            # Namen des Erledigten standen sonst unter „Details“ -- jetzt im Log
+            if st.erledigt:
+                self._log_panel.add_log("info", tr("updates.rest_updated_log",
+                                                   names=", ".join(st.erledigt)))
+            self._update_rest_open(text, zeilen)
+            self._notification_center.add(
+                "warning" if st.fehler else "info", tr("updates.batch_title"),
+                text.replace("\n\n", " ") + "\n" + tr("updates.rest_bell_hint"),
+                action=functools.partial(self._update_rest_reopen, self._update_rest_gen))
+            return
         self._notification_center.add(
             "warning" if st.fehler else "info", tr("updates.batch_title"),
             text.replace("\n\n", " "))
@@ -427,3 +449,81 @@ class _UpdatesBatchMixin:
             box.setDetailedText("\n".join(details))
         box.exec()
         box.deleteLater()
+
+    # ── Was offen blieb ──────────────────────────────────────────────
+
+    def _update_rest_items(self, st: _Stapel) -> list:
+        """Nicht geklappt, uebersprungen, und was nur ueber die Nexus-Seite geht."""
+        from anvil.dialogs.update_rest_dialog import RestItem
+        infos = {i.folder: i for _, its in self._updates_batch_groups() for i in its}
+        zeilen, gesehen = [], set()
+        for ordner, art, grund in st.rest:
+            i = infos.get(ordner)
+            # Ohne Update (inzwischen ersetzt oder geloescht) ist nichts mehr zu tun
+            if i is None or ordner in gesehen:
+                continue
+            gesehen.add(ordner)
+            zeilen.append(RestItem(ordner, i.name, i.old, i.new, art, grund,
+                                   direct=i.direct and not i.framework))
+        # Frameworks nicht: die installiert Anvil anders als ein Ersetzen
+        zeilen += [RestItem(i.folder, i.name, i.old, i.new, "page")
+                   for i in infos.values()
+                   if i.folder not in gesehen and not i.direct and not i.framework]
+        return zeilen
+
+    def _update_rest_open(self, text: str, zeilen: list) -> None:
+        from anvil.dialogs.update_rest_dialog import UpdateRestDialog
+        self._update_rest_close()
+        dlg = UpdateRestDialog(self, text, zeilen)
+        dlg.link_requested.connect(self._update_rest_link)
+        dlg.retry_requested.connect(self._update_rest_retry)
+        self._update_rest_dlg = dlg
+        self._update_rest_gen = getattr(self, "_update_rest_gen", 0) + 1
+        dlg.show()
+
+    def _update_rest_close(self) -> None:
+        dlg = getattr(self, "_update_rest_dlg", None)
+        self._update_rest_dlg = None
+        if dlg is not None:
+            dlg.hide()
+            dlg.deleteLater()
+
+    def _update_rest_reopen(self, gen: int) -> None:
+        """Klick auf die Meldung in der Glocke."""
+        dlg = getattr(self, "_update_rest_dlg", None)
+        if dlg is None or gen != getattr(self, "_update_rest_gen", 0):
+            self.statusBar().showMessage(tr("updates.rest_gone"), 8000)
+            return
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+
+    def _update_rest_mark(self, ordner: str) -> None:
+        dlg = getattr(self, "_update_rest_dlg", None)
+        if dlg is not None:
+            dlg.mark_done(ordner)
+
+    def _update_rest_link(self, ordner: str) -> None:
+        entry = next((e for e in self._current_mod_entries
+                      if e.name == ordner and not e.is_separator), None)
+        if entry is None or entry.nexus_id <= 0:
+            self.statusBar().showMessage(tr("updates.rest_missing"), 8000)
+            return
+        self._update_open_page(entry)
+
+    def _update_rest_retry(self, ordner: list) -> None:
+        if not self._nexus_api.has_api_key():
+            QMessageBox.warning(self, "Nexus API", tr("status.nexus_api_key_missing"))
+            return
+        if getattr(self, "_update_batch", None) is not None:
+            self.statusBar().showMessage(tr("updates.batch_already"), 5000)
+            return
+        if self._game_running or self._game_panel.is_game_running():
+            self.statusBar().showMessage(tr("updates.batch_game_running"), 8000)
+            return
+        holbar = [o for o in ordner
+                  if any(e.name == o and _direkt(e) for e in self._current_mod_entries)]
+        if not holbar:
+            return
+        self._update_rest_close()
+        self._update_batch_start(holbar)

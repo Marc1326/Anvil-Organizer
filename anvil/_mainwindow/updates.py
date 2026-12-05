@@ -391,8 +391,12 @@ class _UpdatesMixin:
             self._update_requests[(entry.nexus_id, neu)] = entry.name
             self._handle_nxm_link(NxmLink(game=slug, mod_id=entry.nexus_id, file_id=neu))
             return
+        self._update_open_page(entry)
+
+    def _update_open_page(self, entry) -> None:
         # Welche Datei es ist, weiss Anvil nicht -- der Nutzer waehlt selbst,
         # und die naechste Datei dieser Mod ersetzt dann die installierte
+        slug = self._updates_slug() or "site"
         self._update_mod_request_add(entry.nexus_id, entry.name)
         host_open_url(f"https://www.nexusmods.com/{slug}/mods/{entry.nexus_id}?tab=files")
         self.statusBar().showMessage(tr("updates.page_opened"), 15000)
@@ -642,6 +646,7 @@ class _UpdatesMixin:
         from anvil.core.mod_metadata import write_meta_ini
         self._update_backup = None
         self._update_request_done()
+        self._update_rest_mark(mod_path.name)
         # Das alte Archiv gilt im Download-Reiter nicht mehr als installiert
         self._clear_install_meta(mod_path.name)
         mod_id, file_id = getattr(self, "_update_found_ids", (0, 0))

@@ -1578,6 +1578,19 @@
     "batch_toast_one": "Clic : récupérer 1 mise à jour directement",
     "batch_fomod": "l'installateur demandera",
     "batch_fomod_tip": "Ce mod a un installateur avec des options. Il apparaît en cours de route avec tes derniers choix – un clic sur Installer suffit.",
-    "batch_stopped_rate_limit": "Arrêté : la limite de requêtes Nexus est atteinte. Récupère les autres mises à jour plus tard."
+    "batch_stopped_rate_limit": "Arrêté : la limite de requêtes Nexus est atteinte. Récupère les autres mises à jour plus tard.",
+    "rest_title": "Mises à jour en attente",
+    "rest_intro": "Ces mods ne sont pas encore à jour. « Sur Nexus » ouvre la page des fichiers du mod. Télécharge-y le nouveau fichier et installe-le depuis l'onglet Téléchargements – Anvil demande alors s'il doit remplacer l'ancien (l'ancien va dans la sauvegarde). Une fois remplacé, la ligne reçoit une coche. La fenêtre peut rester ouverte pendant que tu continues.",
+    "rest_section_failed": "Échoués",
+    "rest_section_skipped": "Ignorés",
+    "rest_section_page": "Uniquement via la page Nexus",
+    "rest_link": "Sur Nexus",
+    "rest_link_tip": "Ouvre la page des fichiers de ce mod sur Nexus",
+    "rest_done": "mis à jour",
+    "rest_retry": "Réessayer ({count})",
+    "rest_bell_hint": "Cliquer ouvre la liste des mises à jour en attente.",
+    "rest_gone": "Cette liste n'existe plus (passage plus récent ou autre jeu).",
+    "rest_missing": "Ce mod n'est plus dans la liste.",
+    "rest_updated_log": "Mis à jour : {names}"
   }
 }

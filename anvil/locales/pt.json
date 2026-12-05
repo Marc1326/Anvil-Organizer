@@ -1578,6 +1578,19 @@
     "batch_toast_one": "Clique: obter 1 atualização diretamente",
     "batch_fomod": "o instalador vai perguntar",
     "batch_fomod_tip": "Este mod tem um instalador com opções. Aparece pelo caminho com as suas últimas escolhas – basta um clique em Instalar.",
-    "batch_stopped_rate_limit": "Parado: o limite de pedidos do Nexus foi atingido. Obtenha as restantes atualizações mais tarde."
+    "batch_stopped_rate_limit": "Parado: o limite de pedidos do Nexus foi atingido. Obtenha as restantes atualizações mais tarde.",
+    "rest_title": "Atualizações pendentes",
+    "rest_intro": "Estes mods ainda não foram atualizados. «No Nexus» abre a página de arquivos do mod. Descarrega ali o novo arquivo e instala-o a partir do separador Downloads – o Anvil pergunta então se deve substituir o antigo (o antigo vai para a cópia de segurança). Depois de substituído, a linha recebe um visto. A janela pode ficar aberta enquanto continuas a trabalhar.",
+    "rest_section_failed": "Falharam",
+    "rest_section_skipped": "Ignorados",
+    "rest_section_page": "Só pela página do Nexus",
+    "rest_link": "No Nexus",
+    "rest_link_tip": "Abre a página de arquivos deste mod no Nexus",
+    "rest_done": "atualizado",
+    "rest_retry": "Tentar de novo ({count})",
+    "rest_bell_hint": "Clica para abrir a lista de atualizações pendentes.",
+    "rest_gone": "Esta lista já não existe (execução mais recente ou outro jogo).",
+    "rest_missing": "Este mod já não está na lista.",
+    "rest_updated_log": "Atualizados: {names}"
   }
 }

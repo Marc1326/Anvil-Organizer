@@ -351,6 +351,7 @@ def _fenster(tmp_path: Path, entries=()):
         _update_batch_window=lambda: None, _update_batch_installed=lambda _k: None,
         _update_batch_game_started=lambda _k: False,
         _update_batch_link_failed=lambda _k, _m: False, _update_batch_key=lambda: None,
+        _update_rest_mark=lambda _o: None,
     )
     for name in ("_update_target_for", "_update_take_old", "_update_restore_old",
                  "_ctx_update_skip", "_on_updates_done", "_updates_report",

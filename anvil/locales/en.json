@@ -1578,6 +1578,19 @@
     "batch_toast_one": "Click: get 1 update directly",
     "batch_fomod": "installer will ask",
     "batch_fomod_tip": "This mod has an installer with options. It appears on the way with your last choices – one click on Install is enough.",
-    "batch_stopped_rate_limit": "Stopped: the Nexus request limit has been reached. Get the remaining updates later."
+    "batch_stopped_rate_limit": "Stopped: the Nexus request limit has been reached. Get the remaining updates later.",
+    "rest_title": "Updates – still open",
+    "rest_intro": "These mods are not updated yet. “On Nexus” opens the mod's files page. Download the new file there and install it from the Downloads tab – Anvil then asks whether it should replace the old one (the old one goes into the backup). Once replaced, the row gets a check mark. The window can stay open while you keep working.",
+    "rest_section_failed": "Failed",
+    "rest_section_skipped": "Skipped",
+    "rest_section_page": "Only via the Nexus page",
+    "rest_link": "On Nexus",
+    "rest_link_tip": "Opens this mod's files page on Nexus",
+    "rest_done": "updated",
+    "rest_retry": "Try again ({count})",
+    "rest_bell_hint": "Click to open the list of open updates.",
+    "rest_gone": "This list no longer exists (newer run or another game).",
+    "rest_missing": "This mod is no longer in the list.",
+    "rest_updated_log": "Updated: {names}"
   }
 }

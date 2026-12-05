@@ -8,6 +8,7 @@ damit Badge und Panel sich aktualisieren können.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from PySide6.QtCore import QObject, Signal
@@ -20,6 +21,7 @@ class Notification:
     message: str = ""
     timestamp: float = field(default_factory=time.time)
     read: bool = False
+    action: Callable[[], None] | None = None     # Klick im Panel
 
 
 class NotificationCenter(QObject):
@@ -31,14 +33,15 @@ class NotificationCenter(QObject):
         super().__init__(parent)
         self._items: list[Notification] = []
 
-    def add(self, level: str, title: str, message: str = "") -> None:
+    def add(self, level: str, title: str, message: str = "",
+            action: Callable[[], None] | None = None) -> None:
         """Fügt eine Benachrichtigung (neueste zuerst) hinzu."""
         if not title:
             return
         if level not in ("info", "warning", "error"):
             level = "info"
         self._items.insert(0, Notification(level=level, title=str(title),
-                                           message=str(message)))
+                                           message=str(message), action=action))
         self.changed.emit()
 
     def items(self) -> list[Notification]:
