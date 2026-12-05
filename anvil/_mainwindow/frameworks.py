@@ -9,6 +9,7 @@ import shutil
 from PySide6.QtWidgets import QMessageBox
 from PySide6.QtCore import QTimer
 from anvil.core.mod_installer import ModInstaller
+from anvil.core.temp_space import cleans_up_on_error
 from anvil.core import framework_state
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
@@ -258,6 +259,8 @@ class _FrameworksMixin:
                     flush=True,
                 )
 
+    # Laeuft vor _install_archives und ist von dessen Aufraeumen nicht erfasst
+    @cleans_up_on_error
     def _try_install_as_framework(self, archive: Path) -> bool:
         """Check if an archive is a framework mod and install it if confirmed.
 
@@ -421,6 +424,7 @@ class _FrameworksMixin:
         self.statusBar().showMessage(msg, 3000)
         self._nexus_api.update_check_framework(slug, nexus_id, name)
 
+    @cleans_up_on_error
     def _on_fw_archives_dropped(self, paths: list) -> None:
         """Handle archives dropped onto the framework tree."""
         if not self._current_instance_path or not self._current_plugin:

@@ -12,6 +12,7 @@ from anvil.core.ui_helpers import _center_on_parent
 from anvil.dialogs.quick_install_dialog import QuickInstallDialog
 from anvil.dialogs.query_overwrite_dialog import QueryOverwriteDialog, OverwriteAction
 from anvil.core.mod_installer import ModInstaller
+from anvil.core.temp_space import remove_entries, temp_entries
 from anvil.core.fomod_parser import (
     detect_fomod,
     detect_fomod_script,
@@ -173,12 +174,17 @@ class _InstallMixin:
     def _install_archives(self, archives: list[Path], insert_at: int | None = None,
                           reinstall_mod_path: Path | None = None) -> None:
         # Update-Pruefungen warten, bis die Liste wieder stimmt
+        if not getattr(self, "_install_depth", 0):
+            self._install_temp_before = temp_entries()
         self._install_depth = getattr(self, "_install_depth", 0) + 1
         try:
             self._install_archives_now(archives, insert_at, reinstall_mod_path)
         finally:
             self._install_depth -= 1
             if not self._install_depth:
+                # Bricht eine Installation mittendrin ab (z. B. Platte voll),
+                # bleibt ihr Entpackordner sonst liegen
+                remove_entries(temp_entries() - self._install_temp_before)
                 self._updates_resume()
 
     def _install_archives_now(self, archives: list[Path], insert_at: int | None = None,

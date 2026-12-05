@@ -151,6 +151,11 @@ def main():
     from anvil.core.debug_log import start_debug_log
     start_debug_log(f"v{APP_VERSION}")
 
+    # Entpackreste eines abgestuerzten Laufs; erst nach der Sperre, sonst
+    # traefe es die Dateien einer laufenden Instanz
+    from anvil.core.temp_space import clean_temp_root
+    clean_temp_root()
+
     # Qt-eigene Übersetzungen laden (für About Qt, Datei-Dialoge, etc.)
     lang = Translator.instance().current_language
     qt_translator = QTranslator(app)

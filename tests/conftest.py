@@ -42,6 +42,18 @@ def _anvil_dunkel():
 
 
 @pytest.fixture(scope="session")
+def _test_anvil_basis(tmp_path_factory):
+    return tmp_path_factory.mktemp("anvil-basis")
+
+
+@pytest.fixture(autouse=True)
+def _zwischenordner_nicht_im_echten_anvil(_test_anvil_basis, monkeypatch):
+    """Entpacken legt sonst Ordner in <Anvil-Ordner>/cache/entpacken an."""
+    from anvil.core import temp_space
+    monkeypatch.setattr(temp_space, "resolve_base_dir", lambda: _test_anvil_basis)
+
+
+@pytest.fixture(scope="session")
 def _aufraeum_home(tmp_path_factory):
     return tmp_path_factory.mktemp("qt-aufraeumen")
 

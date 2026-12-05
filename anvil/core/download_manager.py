@@ -26,7 +26,8 @@ CHUNK_SIZE = 64 * 1024  # 64 KB per read
 class _DownloadWorker(QThread):
     """Background thread that downloads a file via urllib."""
 
-    progress = Signal(int, int)        # (bytes_received, bytes_total)
+    # 64 Bit: ueber 2 GB laeuft ein int-Signal ueber
+    progress = Signal("qint64", "qint64")  # (bytes_received, bytes_total)
     finished = Signal(bytes)           # empty bytes — file written to disk
     error = Signal(str)                # error message
 

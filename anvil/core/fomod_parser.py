@@ -11,13 +11,13 @@ from __future__ import annotations
 import json
 import shutil
 import sys
-import tempfile
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
 from anvil.core.case_paths import CaseIndex
+from anvil.core.temp_space import make_temp_dir
 
 
 # ── Data structures ───────────────────────────────────────────────────
@@ -477,8 +477,16 @@ def assemble_fomod_files(source_dir: Path, files: list[FomodFile]) -> Path | Non
         Path to new temp directory, or *None* if empty.
         Caller must clean up the returned directory.
     """
-    dest = Path(tempfile.mkdtemp(prefix="anvil_fomod_"))
+    dest = make_temp_dir("anvil_fomod_")
+    try:
+        return _assemble_into(source_dir, files, dest)
+    except BaseException:
+        # Z. B. Platte voll: halbe Kopie nicht liegen lassen
+        shutil.rmtree(dest, ignore_errors=True)
+        raise
 
+
+def _assemble_into(source_dir: Path, files: list[FomodFile], dest: Path) -> Path | None:
     # Sort by priority so higher-priority files overwrite lower
     sorted_files = sorted(files, key=lambda f: f.priority)
 

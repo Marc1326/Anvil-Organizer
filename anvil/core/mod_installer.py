@@ -22,11 +22,11 @@ import subprocess
 import sys
 
 from anvil.core.subprocess_env import clean_subprocess_env
-import tempfile
 import zipfile
 from pathlib import Path
 
 from anvil.core.mod_metadata import create_default_meta_ini
+from anvil.core.temp_space import cleans_up_on_error, make_temp_dir
 
 # Type hint only - avoid circular import
 from typing import TYPE_CHECKING
@@ -193,6 +193,7 @@ class ModInstaller:
 
         return best, variants
 
+    @cleans_up_on_error
     def install_from_archive(
         self,
         archive_path: Path,
@@ -233,7 +234,7 @@ class ModInstaller:
             folder_name = self._unique_name(base)
 
         # 2. Extract into a temporary directory
-        tmp = Path(tempfile.mkdtemp(prefix="anvil_install_"))
+        tmp = make_temp_dir("anvil_install_")
         try:
             if not self._extract(archive_path, tmp):
                 return None
@@ -275,6 +276,7 @@ class ModInstaller:
             if tmp.is_dir():
                 shutil.rmtree(tmp, ignore_errors=True)
 
+    @cleans_up_on_error
     def extract_to_temp(self, archive_path: Path) -> Path | None:
         """Extract archive to a temporary directory.
 
@@ -284,7 +286,7 @@ class ModInstaller:
         """
         if archive_path.is_dir():
             print(f"[extract_to_temp] input is DIRECTORY: {archive_path}", flush=True)
-            tmp = Path(tempfile.mkdtemp(prefix="anvil_install_"))
+            tmp = make_temp_dir("anvil_install_")
             for item in archive_path.iterdir():
                 dest = tmp / item.name
                 if item.is_dir():
@@ -302,7 +304,7 @@ class ModInstaller:
             print(f"mod_installer: file not found: {archive_path}", file=sys.stderr)
             return None
 
-        tmp = Path(tempfile.mkdtemp(prefix="anvil_install_"))
+        tmp = make_temp_dir("anvil_install_")
         if not self._extract(archive_path, tmp):
             shutil.rmtree(tmp, ignore_errors=True)
             return None
