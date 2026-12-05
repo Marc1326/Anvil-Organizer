@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QDialog,
@@ -39,6 +40,13 @@ class UpdateItem:
 class _Schalter(CheckboxDelegate):
     """Der Schalter der Mod-Liste -- nur wo man ihn auch schalten kann."""
 
+    def editorEvent(self, event, model, option, index):
+        # Nur die linke Taste schaltet -- wie beim Klick auf den Namen
+        if (isinstance(event, QMouseEvent)
+                and event.button() != Qt.MouseButton.LeftButton):
+            return False
+        return super().editorEvent(event, model, option, index)
+
     def paint(self, painter, option, index):
         if index.flags() & Qt.ItemFlag.ItemIsUserCheckable:
             super().paint(painter, option, index)
@@ -65,13 +73,22 @@ class _Liste(QTreeWidget):
             return
         super().keyPressEvent(event)
 
+    def mouseDoubleClickEvent(self, event):
+        # Qt meldet Doppelklicks jeder Taste, Einfachklicks nur der linken
+        if event.button() != Qt.MouseButton.LeftButton:
+            event.accept()
+            return
+        super().mouseDoubleClickEvent(event)
+
 
 class UpdateAllDialog(QDialog):
     """*gruppen*: Liste aus (Trennername, [UpdateItem, ...]) in Listenreihenfolge.
 
     Alle Schalter stehen anfangs an. Der Schalter an einer Trenner-Zeile
-    schaltet die ganze Gruppe. Mods ohne bekannte Datei stehen grau und
-    ohne Schalter da -- die gehen nur ueber die Nexus-Seite.
+    schaltet die ganze Gruppe; er bleibt an, solange eine Mod darin an ist.
+    Ein Klick auf Name oder Version schaltet die Zeile mit. Mods ohne
+    bekannte Datei stehen grau und ohne Schalter da -- die gehen nur ueber
+    die Nexus-Seite.
     """
 
     def __init__(self, parent, gruppen: list[tuple[str, list[UpdateItem]]]):
@@ -79,6 +96,13 @@ class UpdateAllDialog(QDialog):
         self.setObjectName("updateAllDialog")
         self.setWindowTitle(tr("updates.batch_title"))
         self.setMinimumSize(560, 420)
+        breite, hoehe = 820, 660
+        bildschirm = (parent.screen() if parent is not None else None) or self.screen()
+        if bildschirm is not None:
+            frei = bildschirm.availableGeometry()
+            breite = max(560, min(breite, frei.width() - 40))
+            hoehe = max(420, min(hoehe, frei.height() - 40))
+        self.resize(breite, hoehe)
         self._sperre = False
 
         layout = QVBoxLayout(self)
@@ -156,6 +180,9 @@ class UpdateAllDialog(QDialog):
                     zeile.setFlags(Qt.ItemFlag.NoItemFlags)
         self._liste.expandAll()
         self._liste.itemChanged.connect(self._on_item_changed)
+        self._liste.itemClicked.connect(self._on_item_clicked)
+        # Doppelklick wie auf dem Schalter: zweimal geschaltet, also unveraendert
+        self._liste.itemDoubleClicked.connect(self._on_item_clicked)
         layout.addWidget(self._liste, 1)
 
         unten = QHBoxLayout()
@@ -181,6 +208,13 @@ class UpdateAllDialog(QDialog):
     @staticmethod
     def _schaltbar(item) -> bool:
         return bool(item.flags() & Qt.ItemFlag.ItemIsUserCheckable)
+
+    def _on_item_clicked(self, item, spalte: int) -> None:
+        # Spalte 0 schaltet der Schalter selbst; Name und Version schalten mit
+        if spalte == 0 or not self._schaltbar(item):
+            return
+        an = item.checkState(0) == Qt.CheckState.Checked
+        item.setCheckState(0, Qt.CheckState.Unchecked if an else Qt.CheckState.Checked)
 
     def _on_item_changed(self, item, spalte: int) -> None:
         if spalte != 0 or self._sperre:
@@ -210,8 +244,10 @@ class UpdateAllDialog(QDialog):
             return
         kinder = [kopf.child(k) for k in range(kopf.childCount())
                   if self._schaltbar(kopf.child(k))]
-        alle = all(k.checkState(0) == Qt.CheckState.Checked for k in kinder)
-        kopf.setCheckState(0, Qt.CheckState.Checked if alle else Qt.CheckState.Unchecked)
+        # An, solange noch eine Mod der Gruppe an ist -- sonst sieht eine
+        # einzeln abgewaehlte Mod aus, als waere die ganze Gruppe aus
+        eine = any(k.checkState(0) == Qt.CheckState.Checked for k in kinder)
+        kopf.setCheckState(0, Qt.CheckState.Checked if eine else Qt.CheckState.Unchecked)
 
     def _alle(self, an: bool) -> None:
         stand = Qt.CheckState.Checked if an else Qt.CheckState.Unchecked

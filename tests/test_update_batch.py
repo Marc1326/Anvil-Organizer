@@ -1046,13 +1046,136 @@ def _dialog_zwei():
                                          UpdateItem("S", "S", "1", "2", direct=False)])])
 
 
-def test_eine_von_zwei_aus_ueberschrift_aus(app):
+def test_eine_von_zwei_aus_ueberschrift_bleibt_an(app):
+    """Eine einzeln abgewaehlte Mod darf nicht aussehen, als waere die Gruppe aus."""
     d = _dialog_zwei()
     kopf = _kopf(d, 0)
     kopf.child(0).setCheckState(0, Qt.CheckState.Unchecked)
-    assert kopf.checkState(0) == Qt.CheckState.Unchecked
+    assert kopf.checkState(0) == Qt.CheckState.Checked
+    assert d.auswahl() == ["B"]
+    kopf.child(1).setCheckState(0, Qt.CheckState.Unchecked)
+    assert kopf.checkState(0) == Qt.CheckState.Unchecked       # jetzt ist keine mehr an
+    assert d.auswahl() == []
     kopf.child(0).setCheckState(0, Qt.CheckState.Checked)
     assert kopf.checkState(0) == Qt.CheckState.Checked
+    assert d.auswahl() == ["A"]
+    d.deleteLater()
+
+
+def test_ueberschrift_bei_teilauswahl_schaltet_alle_aus(app):
+    d = _dialog_zwei()
+    kopf = _kopf(d, 0)
+    kopf.child(0).setCheckState(0, Qt.CheckState.Unchecked)
+    kopf.setCheckState(0, Qt.CheckState.Unchecked)
+    assert d.auswahl() == []
+    kopf.setCheckState(0, Qt.CheckState.Checked)
+    assert d.auswahl() == ["A", "B"]
+    d.deleteLater()
+
+
+def _maus_auf(d, item, spalte):
+    from PySide6.QtTest import QTest
+    liste = d._liste
+    r = liste.visualItemRect(item)
+    x = liste.columnViewportPosition(spalte) + liste.columnWidth(spalte) // 2
+    QTest.mouseClick(liste.viewport(), Qt.MouseButton.LeftButton,
+                     pos=QPoint(x, r.center().y()))
+    QApplication.processEvents()
+
+
+def test_echter_klick_auf_schalter_und_name(app):
+    d = _dialog_zwei()
+    d.show()
+    QApplication.processEvents()
+    kopf = _kopf(d, 0)
+    _maus_auf(d, kopf.child(0), 0)                     # Schalter von A
+    assert d.auswahl() == ["B"]
+    assert kopf.checkState(0) == Qt.CheckState.Checked
+    _maus_auf(d, kopf.child(1), 1)                     # Name von B
+    assert d.auswahl() == []
+    assert kopf.checkState(0) == Qt.CheckState.Unchecked
+    _maus_auf(d, kopf.child(1), 2)                     # Versionsspalte von B
+    assert d.auswahl() == ["B"]
+    _maus_auf(d, kopf.child(2), 1)                     # grau, nur ueber die Seite
+    assert d.auswahl() == ["B"]
+    assert kopf.child(2).data(0, Qt.ItemDataRole.CheckStateRole) is None
+    _maus_auf(d, kopf, 1)                              # Trenner-Name schaltet die Gruppe
+    assert d.auswahl() == []
+    _maus_auf(d, kopf, 1)
+    assert d.auswahl() == ["A", "B"]
+    d.deleteLater()
+
+
+def _echter_doppelklick(d, item, spalte, taste=Qt.MouseButton.LeftButton):
+    """Folge wie bei einer echten Maus; QTest.mouseDClick bildet sie nicht nach."""
+    from PySide6.QtCore import QEvent, QPointF
+    from PySide6.QtGui import QMouseEvent
+    liste = d._liste
+    r = liste.visualItemRect(item)
+    p = QPoint(liste.columnViewportPosition(spalte) + liste.columnWidth(spalte) // 2,
+               r.center().y())
+    for typ in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease,
+                QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick,
+                QEvent.Type.MouseButtonRelease):
+        knopf = (Qt.MouseButton.NoButton if typ == QEvent.Type.MouseButtonRelease
+                 else taste)
+        QApplication.sendEvent(liste.viewport(), QMouseEvent(
+            typ, QPointF(p), QPointF(liste.viewport().mapToGlobal(p)),
+            taste, knopf, Qt.KeyboardModifier.NoModifier))
+    QApplication.processEvents()
+
+
+@pytest.mark.parametrize("taste", [Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton,
+                                   Qt.MouseButton.MiddleButton])
+@pytest.mark.parametrize("spalte", [0, 1, 2])
+def test_doppelklick_aendert_nichts(app, spalte, taste):
+    d = _dialog_zwei()
+    d.show()
+    QApplication.processEvents()
+    kopf = _kopf(d, 0)
+    _echter_doppelklick(d, kopf.child(0), spalte, taste)
+    assert d.auswahl() == ["A", "B"]
+    _echter_doppelklick(d, kopf, spalte, taste)
+    assert d.auswahl() == ["A", "B"]
+    d.deleteLater()
+
+
+@pytest.mark.parametrize("taste", [Qt.MouseButton.RightButton, Qt.MouseButton.MiddleButton])
+@pytest.mark.parametrize("spalte", [0, 1])
+def test_nur_die_linke_taste_schaltet(app, taste, spalte):
+    from PySide6.QtTest import QTest
+    d = _dialog_zwei()
+    d.show()
+    QApplication.processEvents()
+    liste = d._liste
+    item = _kopf(d, 0).child(0)
+    r = liste.visualItemRect(item)
+    QTest.mouseClick(liste.viewport(), taste, pos=QPoint(
+        liste.columnViewportPosition(spalte) + liste.columnWidth(spalte) // 2, r.center().y()))
+    QApplication.processEvents()
+    assert d.auswahl() == ["A", "B"]
+    d.deleteLater()
+
+
+def _fenster_auf_bildschirm(breite, hoehe):
+    from unittest import mock
+    from PySide6.QtCore import QRect
+    from anvil.dialogs.update_all_dialog import UpdateAllDialog, UpdateItem
+    bildschirm = mock.Mock()
+    bildschirm.availableGeometry.return_value = QRect(0, 0, breite, hoehe)
+    with mock.patch.object(UpdateAllDialog, "screen", return_value=bildschirm):
+        return UpdateAllDialog(None, [("G", [UpdateItem("A", "A", "1", "2")])])
+
+
+def test_fenster_passt_auf_kleinen_bildschirm(app):
+    d = _fenster_auf_bildschirm(700, 500)
+    assert (d.width(), d.height()) == (660, 460)
+    d.deleteLater()
+
+
+def test_fenster_ist_gross_genug(app):
+    d = _fenster_auf_bildschirm(1920, 1080)
+    assert (d.width(), d.height()) == (820, 660)
     d.deleteLater()
 
 
