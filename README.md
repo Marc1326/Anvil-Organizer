@@ -1,5 +1,8 @@
 # 🔨 Anvil Organizer
 
+> **Anvil 2.0 and all later versions are released on GitLab:** https://gitlab.com/Marc13261/anvil-organizer  
+> This GitHub repository stays at version 1.9 (last release: [1.9.1](https://github.com/Marc1326/Anvil-Organizer/releases/tag/v1.9.1)).
+
 A native **Linux mod manager** built with Python and PySide6 (Qt6).
 
 Most mod managers only target Windows — Anvil fills the gap on Linux.
