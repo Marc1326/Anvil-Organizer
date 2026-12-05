@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.9.1] — 2026-12-05
+
+> **This is the last 1.x version.** Anvil 2.0 and all later versions are released on GitLab:
+> https://gitlab.com/Marc13261/anvil-organizer — this GitHub repository stays at 1.9.
+
+### Fixes
+- **Frameworks and presets open properly again.** Clicking their bar only lifted the height limit, so the area opened but stayed empty. Now a click opens it at the last height you dragged it to (or 220 px), an open area always shows at least one row, and the mod list keeps at least 120 px.
+- **The backup includes the load order again.** It saved an old file that nothing reads anymore, so the order and which mods were enabled were missing. The backup now contains the real order and the enabled mods of every profile. When restoring, mods installed later keep their place and state, deleted mods do not come back, and a broken backup changes nothing and is reported.
+- **AppImage: Cyberpunk 2077 and Ghost Recon Breakpoint work again.** Two modules were missing from the AppImage (reading Cyberpunk archive contents, deploying for Ghost Recon Breakpoint).
+
 ## [1.9.0] — 2026-10-04
 
 ### Neu
