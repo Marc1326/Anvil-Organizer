@@ -62,6 +62,8 @@ Das Design **Anvil Cyberpunk** hat einen eigenen Aufbau mit Kästen. Es fällt k
 - **Die Sicherung nimmt mehr mit:** pro Profil Plugin-Liste, Gruppen und Spiel-Einstellungen, dazu An/Aus der Frameworks, eigene Eigenschaften und die FOMOD-Auswahl jeder Mod. Später dazugekommene Plugins behalten beim Wiederherstellen Platz und Zustand. Die gesicherten Spiel-INIs des Profils, dem die INIs im Spiel gerade gehören, schreibt Anvil wie beim Profilwechsel ins Spiel (überschreiben, nie löschen) — außer das Spiel läuft oder „Lokale INIs" ist aus.
 
 ### Fixes
+
+- Anvil could crash when the search box above the mod list was cleared (×) while a mod was selected: highlighting its conflict partners during the list rebuild made the list rebuild again, endlessly.
 - Installing or updating a very large mod (several GB, e.g. Named NPCs AIO 4K) could fill the temporary folder: in the Flatpak it shares a few GB of memory with the desktop. Every install after it failed, and the half-unpacked files stayed behind. Anvil now unpacks into `<Anvil folder>/cache/entpacken` on disk, cleans up after a failed install and removes its own leftovers there on start.
 - Downloads over 2 GB flooded the log with overflow errors while showing their progress.
 - Clicking “Mod Manager Download” on Nexus a second time while the same file was still loading started a second download into the same file, which could break the archive. Anvil now shows “already being downloaded” instead.

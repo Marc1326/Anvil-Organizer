@@ -508,7 +508,19 @@ class _DropTreeView(QTreeView):
     def selectionChanged(self, selected: QItemSelection, deselected: QItemSelection) -> None:
         """Handle Setting 6 (separator conflict highlighting) and mod conflict highlighting."""
         super().selectionChanged(selected, deselected)
+        # Erst danach hervorheben: die Auswahl aendert sich auch mitten im
+        # Umbau des Filters (Suche geleert). Ein dataChanged genau dann
+        # liess den Filter Zeilen doppelt einfuegen und lief im Kreis, bis
+        # Python abbrach -- im Flatpak ein Absturz.
+        if not getattr(self, "_highlight_pending", False):
+            self._highlight_pending = True
+            QTimer.singleShot(0, self, self._highlight_later)
 
+    def _highlight_later(self) -> None:
+        self._highlight_pending = False
+        self._highlight_for_selection()
+
+    def _highlight_for_selection(self) -> None:
         if not self._conflicts_from_separator and not self._conflict_highlight_on_select:
             return
 

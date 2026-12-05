@@ -141,7 +141,7 @@ class _ViewStateMixin:
             "ModList/conflicts_on_separator", True, type=bool)
 
         # Setting 6: Conflicts FROM separator (highlight external conflicting mods)
-        # Note: This flag is checked in _DropTreeView.selectionChanged(), not in the model
+        # Note: This flag is checked in _DropTreeView._highlight_for_selection(), not in the model
         tree._conflicts_from_separator = s.value(
             "ModList/conflicts_from_separator", True, type=bool)
 
