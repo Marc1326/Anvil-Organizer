@@ -106,7 +106,7 @@ def _download_archive_record(
     meta_install_file = ""
     meta = Path(str(entry) + ".meta")
     if meta.is_file():
-        cp = configparser.ConfigParser()
+        cp = configparser.ConfigParser(interpolation=None)
         try:
             cp.read(str(meta), encoding="utf-8")
             display_name = cp.get("General", "name", fallback="").strip() or entry.name

@@ -48,6 +48,9 @@ class _ClassicMenusMixin:
         self._get_all_updates_actions = [*getattr(self, "_get_all_updates_actions", []), act]
         fm.aboutToShow.connect(self._updates_get_all_refresh)
 
+        act = fm.addAction(tr("menu.install_collection"))
+        act.triggered.connect(self._collection_menu)
+
         fm.addSeparator()
 
         act = fm.addAction(tr("export_import.menu_entry"))

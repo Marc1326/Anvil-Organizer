@@ -154,7 +154,7 @@ class ModInstaller:
         aus_meta: list[str] = []
         meta_path = Path(str(archive_path) + ".meta")
         if meta_path.is_file():
-            cp = configparser.ConfigParser()
+            cp = configparser.ConfigParser(interpolation=None)
             try:
                 cp.read(str(meta_path), encoding="utf-8")
                 meta_name = cp.get("General", "modName", fallback="")

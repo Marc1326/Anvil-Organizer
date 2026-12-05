@@ -658,7 +658,7 @@ class _InstallMixin:
                     s = self._settings()
                     if s.value("Interface/hide_downloads_after_install", False, type=bool):
                         meta_path = Path(str(archive) + ".meta")
-                        cp = configparser.ConfigParser()
+                        cp = configparser.ConfigParser(interpolation=None)
                         cp.optionxform = str  # CamelCase-Keys beibehalten
                         if meta_path.is_file():
                             try:
@@ -707,7 +707,7 @@ class _InstallMixin:
     def _write_install_meta(self, archive: Path, mod_name: str) -> None:
         """Write installed=true and installationFile=mod_name to the archive's .meta file."""
         meta_path = Path(str(archive) + ".meta")
-        cp = configparser.ConfigParser()
+        cp = configparser.ConfigParser(interpolation=None)
         cp.optionxform = str  # CamelCase-Keys beibehalten
         if meta_path.is_file():
             try:
@@ -732,7 +732,7 @@ class _InstallMixin:
         if not downloads_path.is_dir():
             return
         for meta_file in downloads_path.glob("*.meta"):
-            cp = configparser.ConfigParser()
+            cp = configparser.ConfigParser(interpolation=None)
             cp.optionxform = str  # CamelCase-Keys beibehalten
             try:
                 cp.read(str(meta_file), encoding="utf-8")
@@ -755,7 +755,7 @@ class _InstallMixin:
         if not downloads_path.is_dir():
             return
         for meta_file in downloads_path.glob("*.meta"):
-            cp = configparser.ConfigParser()
+            cp = configparser.ConfigParser(interpolation=None)
             cp.optionxform = str  # CamelCase-Keys beibehalten
             try:
                 cp.read(str(meta_file), encoding="utf-8")

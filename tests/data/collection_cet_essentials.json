@@ -1,0 +1,263 @@
+{
+  "info": {
+    "author": "Reyik",
+    "authorUrl": "",
+    "name": "CET+Essentials",
+    "description": "",
+    "installInstructions": "",
+    "domainName": "cyberpunk2077",
+    "gameVersions": [
+      "2.3.1.0"
+    ]
+  },
+  "mods": [
+    {
+      "name": "Codeware",
+      "version": "1.20.3",
+      "optional": false,
+      "domainName": "cyberpunk2077",
+      "source": {
+        "type": "nexus",
+        "modId": 7780,
+        "fileId": 144164,
+        "md5": "a92c73a9979b6a5c275cf9aa0a14ba06",
+        "fileSize": 1960546,
+        "logicalFilename": "Codeware",
+        "updatePolicy": "latest",
+        "tag": "ShAtU6d5S"
+      },
+      "author": "psiberx",
+      "details": {
+        "category": "Modders Resources",
+        "type": ""
+      },
+      "phase": 0
+    },
+    {
+      "name": "Virtual Atelier",
+      "version": "1.4.9",
+      "optional": false,
+      "domainName": "cyberpunk2077",
+      "source": {
+        "type": "nexus",
+        "modId": 2987,
+        "fileId": 136973,
+        "md5": "e7175a612b8100ca61e8546b240768c0",
+        "fileSize": 360410,
+        "logicalFilename": "Virtual Atelier",
+        "updatePolicy": "latest",
+        "tag": "mjS_6Rv8rM"
+      },
+      "author": "Pacings",
+      "details": {
+        "category": "Characters",
+        "type": ""
+      },
+      "phase": 0
+    },
+    {
+      "name": "RED4ext",
+      "version": "1.30.0",
+      "optional": false,
+      "domainName": "cyberpunk2077",
+      "source": {
+        "type": "nexus",
+        "modId": 2380,
+        "fileId": 139049,
+        "md5": "960c33330d67826e9b4eeaedb7f3bbbd",
+        "fileSize": 575834,
+        "logicalFilename": "RED4ext",
+        "updatePolicy": "latest",
+        "tag": "9xFIzMsJW-"
+      },
+      "author": "WopsS",
+      "details": {
+        "category": "Modders Resources",
+        "type": ""
+      },
+      "phase": 0
+    },
+    {
+      "name": "TweakXL",
+      "version": "1.11.3",
+      "optional": false,
+      "domainName": "cyberpunk2077",
+      "source": {
+        "type": "nexus",
+        "modId": 4197,
+        "fileId": 130803,
+        "md5": "7da932977cb3cf215b82a456c356435c",
+        "fileSize": 1028720,
+        "logicalFilename": "TweakXL",
+        "updatePolicy": "latest",
+        "tag": "sTtZ8V3e0N"
+      },
+      "author": "psiberx",
+      "details": {
+        "category": "Modders Resources",
+        "type": ""
+      },
+      "phase": 0
+    },
+    {
+      "name": "Equipment-EX",
+      "version": "1.2.9",
+      "optional": false,
+      "domainName": "cyberpunk2077",
+      "source": {
+        "type": "nexus",
+        "modId": 6945,
+        "fileId": 139837,
+        "md5": "e0d51775815067e480b209cac920ed2a",
+        "fileSize": 89413,
+        "logicalFilename": "Equipment-EX",
+        "updatePolicy": "latest",
+        "tag": "qd8QtemRG9"
+      },
+      "author": "psiberx and DJ_Kovrik",
+      "details": {
+        "category": "Appearance",
+        "type": ""
+      },
+      "phase": 0
+    },
+    {
+      "name": "ArchiveXL",
+      "version": "1.26.7",
+      "optional": false,
+      "domainName": "cyberpunk2077",
+      "source": {
+        "type": "nexus",
+        "modId": 4198,
+        "fileId": 145042,
+        "md5": "4616da26e2384170d5a2ba59ce54cbf7",
+        "fileSize": 1029988,
+        "logicalFilename": "ArchiveXL",
+        "updatePolicy": "latest",
+        "tag": "aQiToWjJSs"
+      },
+      "author": "psiberx",
+      "details": {
+        "category": "Modders Resources",
+        "type": ""
+      },
+      "phase": 0
+    },
+    {
+      "name": "BrowserExtensionFramework",
+      "version": "0.9.7",
+      "optional": false,
+      "domainName": "cyberpunk2077",
+      "source": {
+        "type": "nexus",
+        "modId": 10038,
+        "fileId": 121987,
+        "md5": "543998667dc298a6275a913f27356c92",
+        "fileSize": 6108,
+        "logicalFilename": "BrowserExtensionFramework",
+        "updatePolicy": "latest",
+        "tag": "diuxQF3J9f"
+      },
+      "author": "r457 and gh057",
+      "details": {
+        "category": "Modders Resources",
+        "type": ""
+      },
+      "phase": 0
+    },
+    {
+      "name": "mod_settings_v0.2.21.zip",
+      "version": "0.2.21",
+      "optional": false,
+      "domainName": "cyberpunk2077",
+      "source": {
+        "type": "nexus",
+        "modId": 4885,
+        "fileId": 114228,
+        "md5": "5e52cbdefa171bf49413f7378ca7a59c",
+        "fileSize": 389792,
+        "logicalFilename": "mod_settings_v0.2.21.zip",
+        "updatePolicy": "latest",
+        "tag": "DTvwVymn_W"
+      },
+      "author": "Jack Humbert",
+      "details": {
+        "category": "User Interface",
+        "type": ""
+      },
+      "phase": 0
+    },
+    {
+      "name": "redscript",
+      "version": "0.5.31",
+      "optional": false,
+      "domainName": "cyberpunk2077",
+      "source": {
+        "type": "nexus",
+        "modId": 1511,
+        "fileId": 120421,
+        "md5": "a759726f79a9cf722ecbe7279e42cb6c",
+        "fileSize": 948910,
+        "logicalFilename": "redscript",
+        "updatePolicy": "latest",
+        "tag": "ZQOsCsmOQq"
+      },
+      "author": "jac3km4",
+      "details": {
+        "category": "Modders Resources",
+        "type": ""
+      },
+      "phase": 0
+    },
+    {
+      "name": "Cyber Engine Tweaks - CET 1.37.1 - Scripting fixes",
+      "version": "1.37.1",
+      "optional": false,
+      "domainName": "cyberpunk2077",
+      "source": {
+        "type": "nexus",
+        "modId": 107,
+        "fileId": 123169,
+        "md5": "25eb16ba5bd646b983f6309b9bac71bd",
+        "fileSize": 35227011,
+        "logicalFilename": "CET 1.37.1 - Scripting fixes",
+        "updatePolicy": "latest",
+        "tag": "x570eCC3Mc"
+      },
+      "author": "yamashi",
+      "details": {
+        "category": "Modders Resources",
+        "type": ""
+      },
+      "phase": 0
+    },
+    {
+      "name": "No Intro Videos - redscript",
+      "version": "0.8",
+      "optional": false,
+      "domainName": "cyberpunk2077",
+      "source": {
+        "type": "nexus",
+        "modId": 533,
+        "fileId": 124614,
+        "md5": "009fe5ca303a9bf04f87452264a6ef41",
+        "fileSize": 766,
+        "logicalFilename": "No Intro Videos - redscript",
+        "updatePolicy": "latest",
+        "tag": "G7PnF_w1xT"
+      },
+      "author": "DJ_Kovrik",
+      "details": {
+        "category": "User Interface",
+        "type": ""
+      },
+      "phase": 0
+    }
+  ],
+  "modRules": [],
+  "loadOrder": [],
+  "tools": [],
+  "collectionConfig": {
+    "recommendNewProfile": false
+  }
+}

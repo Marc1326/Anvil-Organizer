@@ -218,7 +218,7 @@ class FomodDialog(QDialog):
         """Return all selected plugins across all visible steps."""
         self._save_current_step()
         result: list[FomodPlugin] = []
-        for step_idx, group_sels in self._step_selections.items():
+        for step_idx, group_sels in self._gueltige_auswahl()[0].items():
             step = self._config.install_steps[step_idx]
             for grp_idx, plugin_indices in group_sels.items():
                 group = step.groups[grp_idx]
@@ -239,7 +239,33 @@ class FomodDialog(QDialog):
             ``{step_index: {group_index: [plugin_indices]}}``
         """
         self._save_current_step()
-        return dict(self._step_selections)
+        return self._gueltige_auswahl()[0]
+
+    def _gueltige_auswahl(self) -> tuple[dict[int, dict[int, list[int]]], dict[str, str]]:
+        """Auswahl und Flags nur aus Schritten, die der Reihe nach sichtbar sind.
+
+        Eine Wahl in einem Schritt, den eine spaetere Aenderung verborgen hat
+        (oder eine Vorbelegung fuer ihn), zaehlt nicht.
+        """
+        flags: dict[str, str] = {}
+        auswahl: dict[int, dict[int, list[int]]] = {}
+        for si, step in enumerate(self._config.install_steps):
+            if step.visible_conditions is not None and not evaluate_conditions(
+                    step.visible_conditions, step.visible_operator, flags):
+                continue
+            sel = self._step_selections.get(si)
+            if sel is None:
+                continue
+            auswahl[si] = sel
+            for gi, plugin_indices in sel.items():
+                if gi >= len(step.groups):
+                    continue
+                group = step.groups[gi]
+                for pi in plugin_indices:
+                    if 0 <= pi < len(group.plugins):
+                        for fname, fval in group.plugins[pi].condition_flags:
+                            flags[fname] = fval
+        return auswahl, flags
 
     # -- Step navigation ---------------------------------------------------
 
@@ -535,18 +561,9 @@ class FomodDialog(QDialog):
         step_idx = self._visible_steps[self._current_vis_idx]
         self._step_selections[step_idx] = self._collect_current_selections()
 
-        # Rebuild all flags from scratch (order matters)
+        # Flags neu aufbauen (Reihenfolge zaehlt, verborgene Schritte nicht)
         self._flags.clear()
-        for si in sorted(self._step_selections):
-            step = self._config.install_steps[si]
-            for gi, plugin_indices in self._step_selections[si].items():
-                if gi >= len(step.groups):
-                    continue
-                group = step.groups[gi]
-                for pi in plugin_indices:
-                    if 0 <= pi < len(group.plugins):
-                        for fname, fval in group.plugins[pi].condition_flags:
-                            self._flags[fname] = fval
+        self._flags.update(self._gueltige_auswahl()[1])
 
     def _go_next(self) -> None:
         """Advance to the next visible step, or accept on the last."""

@@ -79,7 +79,7 @@ class _DownloadActionsMixin:
         meta = Path(path + ".meta")
         if not meta.is_file():
             return False
-        cp = configparser.ConfigParser()
+        cp = configparser.ConfigParser(interpolation=None)
         try:
             cp.read(str(meta), encoding="utf-8")
             return cp.getboolean("General", "removed", fallback=False)
@@ -92,7 +92,7 @@ class _DownloadActionsMixin:
         if not path:
             return
         meta_path = Path(path + ".meta")
-        cp = configparser.ConfigParser()
+        cp = configparser.ConfigParser(interpolation=None)
         cp.optionxform = str  # CamelCase-Keys beibehalten
         if meta_path.is_file():
             try:

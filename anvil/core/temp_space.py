@@ -37,6 +37,19 @@ def temp_root() -> Path | None:
         return None
 
 
+# Zwischenordner, die ein Hintergrund-Thread gerade benutzt: das Aufraeumen
+# nach einer Installation laesst sie liegen
+_BELEGT: set[Path] = set()
+
+
+def hold(path: Path) -> None:
+    _BELEGT.add(path)
+
+
+def release(path: Path) -> None:
+    _BELEGT.discard(path)
+
+
 def make_temp_dir(prefix: str) -> Path:
     """Neuer Zwischenordner; ohne Anvil-Ordner im Systemordner."""
     if not prefix.startswith(PREFIX):
@@ -51,7 +64,8 @@ def temp_entries() -> set[Path]:
         return set()
     try:
         return {p for p in root.iterdir()
-                if p.name.startswith(PREFIX) and p.is_dir() and not p.is_symlink()}
+                if p.name.startswith(PREFIX) and p.is_dir() and not p.is_symlink()
+                and p not in _BELEGT}
     except OSError:
         return set()
 

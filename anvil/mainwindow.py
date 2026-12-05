@@ -80,6 +80,8 @@ from anvil._mainwindow.nexus_query import _NexusQueryMixin
 from anvil._mainwindow.nexus import _NexusMixin
 from anvil._mainwindow.updates import _UpdatesMixin
 from anvil._mainwindow.updates_batch import _UpdatesBatchMixin
+from anvil._mainwindow.collections import _CollectionsMixin
+from anvil._mainwindow.collection_install import _CollectionInstallMixin
 from anvil._mainwindow.notifications import _NotificationsMixin
 from anvil._mainwindow.mod_picture import _ModPictureMixin
 
@@ -119,6 +121,8 @@ class MainWindow(
     _NexusMixin,
     _UpdatesMixin,
     _UpdatesBatchMixin,
+    _CollectionsMixin,
+    _CollectionInstallMixin,
     _NotificationsMixin,
     _ModPictureMixin,
     QMainWindow,

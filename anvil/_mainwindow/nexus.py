@@ -379,6 +379,8 @@ class _NexusMixin:
             self._fw_update_check_current = ""
             return
         if tag.startswith("download_link:"):
+            if self._collection_link_failed(tag, message):
+                return
             if self._update_download_failed(tag, message):
                 return
             self._drop_pending_link(tag)
@@ -434,9 +436,7 @@ class _NexusMixin:
         receives an nxm:// link.
         """
         if is_collection_nxm(url):
-            QMessageBox.information(
-                self, tr("nxm.collection_title"), tr("nxm.collection_message"),
-            )
+            self._collection_open_link(url)
             return
         nxm_link = parse_nxm_url(url)
         if nxm_link:
@@ -477,6 +477,9 @@ class _NexusMixin:
         if getattr(self, "_update_batch", None) is not None:
             # Mitten in „Alle Updates holen“ weder wechseln noch spielen
             self.statusBar().showMessage(tr("updates.batch_already"), 8000)
+            return
+        if self._collection_busy():
+            self.statusBar().showMessage(tr("collections.busy"), 8000)
             return
         if self.instance_manager.current_instance() != name:
             self.switch_instance(name)

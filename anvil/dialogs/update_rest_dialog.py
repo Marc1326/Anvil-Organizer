@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from anvil.core.nexus_collections import plain_tooltip
 from anvil.core.translator import tr
 
 _ROLE_ORDNER = Qt.ItemDataRole.UserRole
@@ -40,10 +41,15 @@ class UpdateRestDialog(QDialog):
     link_requested = Signal(str)
     retry_requested = Signal(list)
 
-    def __init__(self, parent, summary: str, items: list[RestItem]):
+    def __init__(self, parent, summary: str, items: list[RestItem], *,
+                 title: str = "", intro: str = "", versions_only: bool = False,
+                 texts: dict[str, str] | None = None):
         super().__init__(parent)
+        self._nur_version = versions_only
+        # Eigene Texte fuer einzelne Stellen, z. B. {"rest_link": "collections.rest_link"}
+        self._texte = dict(texts or {})
         self.setObjectName("updateRestDialog")
-        self.setWindowTitle(tr("updates.rest_title"))
+        self.setWindowTitle(title or tr("updates.rest_title"))
         self.setModal(False)
         self.setMinimumSize(560, 360)
         breite, hoehe = 860, 560
@@ -60,12 +66,13 @@ class UpdateRestDialog(QDialog):
 
         layout = QVBoxLayout(self)
         kopf = QLabel(summary)
+        kopf.setTextFormat(Qt.TextFormat.PlainText)
         kopf.setWordWrap(True)
         schrift = kopf.font()
         schrift.setBold(True)
         kopf.setFont(schrift)
         layout.addWidget(kopf)
-        intro = QLabel(tr("updates.rest_intro"))
+        intro = QLabel(intro or tr("updates.rest_intro"))
         intro.setWordWrap(True)
         layout.addWidget(intro)
 
@@ -91,7 +98,7 @@ class UpdateRestDialog(QDialog):
             if not teil:
                 continue
             titel = QTreeWidgetItem()
-            titel.setText(0, tr(f"updates.rest_section_{abschnitt}"))
+            titel.setText(0, self._t(f"rest_section_{abschnitt}"))
             fett = titel.font(0)
             fett.setBold(True)
             titel.setFont(0, fett)
@@ -101,16 +108,17 @@ class UpdateRestDialog(QDialog):
                 zeile = QTreeWidgetItem(titel)
                 zeile.setText(0, it.name)
                 zeile.setData(0, _ROLE_ORDNER, it.folder)
-                zeile.setText(1, f"{it.old or '?'}  →  {it.new or '?'}")
+                zeile.setText(1, it.new if self._nur_version
+                              else f"{it.old or '?'}  →  {it.new or '?'}")
                 zeile.setText(2, it.reason)
                 if it.reason:
-                    zeile.setToolTip(2, it.reason)
+                    zeile.setToolTip(2, plain_tooltip(it.reason))
                 zeile.setFlags(Qt.ItemFlag.ItemIsEnabled)
                 self._zeilen[it.folder] = zeile
         self._liste.expandAll()
         for ordner, zeile in self._zeilen.items():
-            knopf = QPushButton(tr("updates.rest_link"))
-            knopf.setToolTip(tr("updates.rest_link_tip"))
+            knopf = QPushButton(self._t("rest_link"))
+            knopf.setToolTip(self._t("rest_link_tip"))
             # Enter soll das Fenster schliessen, nicht Nexus oeffnen
             knopf.setAutoDefault(False)
             knopf.clicked.connect(
@@ -132,6 +140,9 @@ class UpdateRestDialog(QDialog):
         unten.addWidget(schliessen)
         layout.addLayout(unten)
         self._zaehlen()
+
+    def _t(self, key: str) -> str:
+        return tr(self._texte.get(key, f"updates.{key}"))
 
     def _nochmal_ordner(self) -> list[str]:
         return [i.folder for i in self._items
@@ -174,7 +185,7 @@ class UpdateRestDialog(QDialog):
         for abschnitt in _ABSCHNITTE:
             teil = [i for i in self._items if i.section == abschnitt]
             if teil:
-                zeilen.append(tr(f"updates.rest_section_{abschnitt}") + ":")
+                zeilen.append(self._t(f"rest_section_{abschnitt}") + ":")
                 zeilen += [f"  {i.name}: {i.reason}" if i.reason else f"  {i.name}"
                            for i in teil]
         return "\n".join(zeilen)

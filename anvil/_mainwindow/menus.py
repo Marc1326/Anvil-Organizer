@@ -56,6 +56,7 @@ class _MenusMixin:
         act_alle = wa(tr("menu.get_all_mod_updates"), self._updates_get_all)
         self._get_all_updates_actions = [*getattr(self, "_get_all_updates_actions", []), act_alle]
         mm.addAction(act_alle)
+        mm.addAction(wa(tr("menu.install_collection"), self._collection_menu))
         mm.aboutToShow.connect(self._updates_get_all_refresh)
         mm.addSeparator()
         mm.addAction(wa(tr("export_import.menu_entry"), self._open_export_import))

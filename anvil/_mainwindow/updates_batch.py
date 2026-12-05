@@ -114,6 +114,7 @@ class _UpdatesBatchMixin:
 
     def _updates_get_all_allowed(self) -> bool:
         return (self._nexus_api.has_api_key() and getattr(self, "_update_batch", None) is None
+                and not self._collection_active()
                 and not self._game_running and not self._game_panel.is_game_running()
                 and self._updates_batch_count() > 0)
 
@@ -124,8 +125,9 @@ class _UpdatesBatchMixin:
             act.setEnabled(frei)
 
     def _updates_get_all(self, _checked: bool = False) -> None:
-        if getattr(self, "_update_batch", None) is not None:
-            self.statusBar().showMessage(tr("updates.batch_already"), 5000)
+        if getattr(self, "_update_batch", None) is not None or self._collection_active():
+            self.statusBar().showMessage(tr("collections.busy" if self._collection_active()
+                                            else "updates.batch_already"), 5000)
             return
         if not self._nexus_api.has_api_key():
             QMessageBox.warning(self, "Nexus API", tr("status.nexus_api_key_missing"))
@@ -515,8 +517,9 @@ class _UpdatesBatchMixin:
         if not self._nexus_api.has_api_key():
             QMessageBox.warning(self, "Nexus API", tr("status.nexus_api_key_missing"))
             return
-        if getattr(self, "_update_batch", None) is not None:
-            self.statusBar().showMessage(tr("updates.batch_already"), 5000)
+        if getattr(self, "_update_batch", None) is not None or self._collection_active():
+            self.statusBar().showMessage(tr("collections.busy" if self._collection_active()
+                                            else "updates.batch_already"), 5000)
             return
         if self._game_running or self._game_panel.is_game_running():
             self.statusBar().showMessage(tr("updates.batch_game_running"), 8000)

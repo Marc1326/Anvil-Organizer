@@ -85,6 +85,7 @@ class LogEntry(QFrame):
 
         # Message
         msg_label = QLabel(message)
+        msg_label.setTextFormat(Qt.TextFormat.PlainText)   # Namen kommen auch von Nexus
         msg_label.setWordWrap(False)
         if level == "error":
             text_color = config["color"]

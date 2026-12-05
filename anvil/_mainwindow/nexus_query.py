@@ -33,7 +33,7 @@ class _NexusQueryMixin:
             # 2a: Find .meta file by installationFile name (recursive)
             if inst_file and downloads_path and downloads_path.is_dir():
                 for meta_candidate in downloads_path.rglob(inst_file + ".meta"):
-                    cp_meta = configparser.ConfigParser()
+                    cp_meta = configparser.ConfigParser(interpolation=None)
                     cp_meta.optionxform = str
                     try:
                         cp_meta.read(str(meta_candidate), encoding="utf-8")
@@ -77,7 +77,7 @@ class _NexusQueryMixin:
                         # Try .meta file first for modID
                         meta_path = f if f.suffix.lower() == '.meta' else Path(str(f) + ".meta")
                         if meta_path.is_file():
-                            cp_meta = configparser.ConfigParser()
+                            cp_meta = configparser.ConfigParser(interpolation=None)
                             cp_meta.optionxform = str
                             try:
                                 cp_meta.read(str(meta_path), encoding="utf-8")
@@ -180,7 +180,7 @@ class _NexusQueryMixin:
             # Fallback 2: .meta file via installationFile
                 if inst_file and downloads_path and downloads_path.is_dir():
                     for meta_candidate in downloads_path.rglob(inst_file + ".meta"):
-                        cp_meta = configparser.ConfigParser()
+                        cp_meta = configparser.ConfigParser(interpolation=None)
                         cp_meta.optionxform = str
                         try:
                             cp_meta.read(str(meta_candidate), encoding="utf-8")
@@ -221,7 +221,7 @@ class _NexusQueryMixin:
                             continue
                         meta_path = f if f.suffix.lower() == '.meta' else Path(str(f) + ".meta")
                         if meta_path.is_file():
-                            cp_meta = configparser.ConfigParser()
+                            cp_meta = configparser.ConfigParser(interpolation=None)
                             cp_meta.optionxform = str
                             try:
                                 cp_meta.read(str(meta_path), encoding="utf-8")

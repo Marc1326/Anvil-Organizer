@@ -465,7 +465,7 @@ class _DownloadsMixin:
         meta = Path(archive_path + ".meta")
         if not meta.is_file():
             return None
-        cp = configparser.ConfigParser()
+        cp = configparser.ConfigParser(interpolation=None)
         try:
             cp.read(str(meta), encoding="utf-8")
         except Exception:
