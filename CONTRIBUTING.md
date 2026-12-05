@@ -6,13 +6,13 @@ Thanks for your interest in contributing! Anvil Organizer is an open-source Linu
 
 ### Reporting Bugs
 
-- Use the [Bug Report](https://github.com/Marc1326/Anvil-Organizer/issues/new?template=bug_report.md) template
+- Use the [Bug Report](https://gitlab.com/Marc13261/anvil-organizer/-/issues/new?issuable_template=bug_report) template
 - Include your Linux distro, Anvil version, and the game you're modding
 - Paste terminal output or screenshots if possible
 
 ### Suggesting Features
 
-- Use the [Feature Request](https://github.com/Marc1326/Anvil-Organizer/issues/new?template=feature_request.md) template
+- Use the [Feature Request](https://gitlab.com/Marc13261/anvil-organizer/-/issues/new?issuable_template=feature_request) template
 - Check existing issues first to avoid duplicates
 - Describe your use case — *why* you need it, not just *what*
 
@@ -40,8 +40,8 @@ Anvil supports 7 languages (DE, EN, ES, FR, IT, PT, RU). Translation files are i
 ## Development Setup
 
 ```bash
-git clone https://github.com/Marc1326/Anvil-Organizer.git
-cd Anvil-Organizer
+git clone https://gitlab.com/Marc13261/anvil-organizer.git
+cd anvil-organizer
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python main.py

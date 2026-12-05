@@ -1,18 +1,17 @@
 #!/bin/bash
 # Anvil Organizer — Flatpak Installer/Updater
-# Downloads the latest .flatpak bundle from GitHub and installs it
+# Downloads the latest .flatpak bundle from GitLab and installs it
 #
 # Usage:
 #   chmod +x install-flatpak.sh
 #   ./install-flatpak.sh
 #
 # Or one-liner:
-#   curl -sSL https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/install-flatpak.sh | bash
+#   curl -sSL https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/install-flatpak.sh | bash
 
 set -e
 
-REPO="Marc1326/Anvil-Organizer"
-RELEASES_API_URL="https://api.github.com/repos/${REPO}/releases/latest"
+RELEASES_API_URL="https://gitlab.com/api/v4/projects/Marc13261%2Fanvil-organizer/releases"
 APP_ID="com.github.Marc1326.AnvilOrganizer"
 BUNDLE_NAME="anvil-organizer.flatpak"
 
@@ -20,6 +19,17 @@ echo "========================================"
 echo "  Anvil Organizer — Flatpak Install"
 echo "========================================"
 echo ""
+
+# Newest release that is not a beta (v2.0.0b1, v2.0.0rc1) and has a file ending in $1.
+# Prints "<version> <url>".
+pick_release() {
+    tr ',' '\n' | awk -v want="$1" '
+        /"tag_name":/ { tag = $0; sub(/.*"tag_name": *"/, "", tag); sub(/".*/, "", tag); beta = (tag ~ /(a|b|rc)[0-9]+$/); next }
+        /"direct_asset_url":/ && !beta && tag != "" {
+            url = $0; sub(/.*"direct_asset_url": *"/, "", url); sub(/".*/, "", url)
+            if (url ~ ("\\" want "$")) { sub(/^v/, "", tag); print tag " " url; exit }
+        }'
+}
 
 # ── Fetch latest release info ───────────────────────────────
 echo "[..] Checking for latest version..."
@@ -32,8 +42,9 @@ else
     exit 1
 fi
 
-VERSION="$(echo "$JSON" | grep -o '"tag_name" *: *"[^"]*"' | sed 's/.*: *"v\{0,1\}\([^"]*\)"/\1/' | head -1)"
-BUNDLE_URL="$(echo "$JSON" | grep -o '"browser_download_url" *: *"[^"]*\.flatpak"' | sed 's/.*: *"\([^"]*\)"/\1/' | head -1)"
+PICKED="$(echo "$JSON" | pick_release ".flatpak")"
+VERSION="${PICKED%% *}"
+BUNDLE_URL="${PICKED#* }"
 
 if [ -z "$BUNDLE_URL" ]; then
     echo "ERROR: No .flatpak bundle found in the latest release."

@@ -21,8 +21,8 @@
   <launchable type="desktop-id">com.github.Marc1326.AnvilOrganizer.desktop</launchable>
 
   <url type="homepage">https://anvil-organizer.net</url>
-  <url type="bugtracker">https://github.com/Marc1326/Anvil-Organizer/issues</url>
-  <url type="vcs-browser">https://github.com/Marc1326/Anvil-Organizer</url>
+  <url type="bugtracker">https://gitlab.com/Marc13261/anvil-organizer/-/issues</url>
+  <url type="vcs-browser">https://gitlab.com/Marc13261/anvil-organizer</url>
 
   <developer id="com.github.Marc1326">
     <name>Marc</name>

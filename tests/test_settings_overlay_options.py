@@ -114,12 +114,12 @@ def test_overlay_speichert_dauerbetrieb_immer_als_false(dialog_factory) -> None:
     assert manager.saved["keep_mods_deployed"] is False
 
 
-def test_expertenbereich_verlinkt_das_github_wiki(dialog_factory) -> None:
+def test_expertenbereich_verlinkt_das_wiki(dialog_factory) -> None:
     dialog, _manager = dialog_factory(overlay=True)
 
     link = dialog._deployment_wiki_link
     assert link.openExternalLinks()
-    assert 'href="https://github.com/Marc1326/Anvil-Organizer/wiki/' in link.text()
+    assert 'href="https://gitlab.com/Marc13261/anvil-organizer/-/wikis/' in link.text()
 
 
 def test_umgebung_wird_mit_aufgeloesten_pfaden_geprueft(

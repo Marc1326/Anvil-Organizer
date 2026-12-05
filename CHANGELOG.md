@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+> **Anvil 2.0 is released on GitLab:** https://gitlab.com/Marc13261/anvil-organizer — downloads, wiki and bug reports are there now. The GitHub repository stays at 1.9.
+
 ### Neuer Aufbau im Design Cyberpunk
 **Anvil Dunkel und Anvil Hell behalten den gewohnten Aufbau** — Menüleiste, Profil-Reiter, Spiel-Seitenleiste rechts mit Cover und Starten, Frameworks und Presets unter der Mod-Liste. Dort ändert sich nichts.
 
@@ -75,14 +77,18 @@ Das Design **Anvil Cyberpunk** hat einen eigenen Aufbau mit Kästen. Es fällt k
 - „Mod umbenennen“ auf einem Trenner machte daraus eine gewöhnliche Mod (die Endung fehlte). Er bleibt jetzt ein Trenner.
 - Einstellungen → Style: Der gewählte Knopf (z. B. „Komfortabel“, „Violett“) schneidet seine fette Schrift nicht mehr ab.
 - In der Spiel-Seitenleiste war kein Reiter ausgewählt (leere Seite statt „Daten“). Im Log hatten Symbol und Uhrzeit jedes Eintrags einen eigenen Strich.
-- **Eine Sicherung bringt die Ladereihenfolge wieder zurück.** Bisher fehlten die echte Reihenfolge und welche Mods an waren. Jetzt sind Reihenfolge und Aktiv-Status aller Profile enthalten. Später installierte Mods behalten beim Wiederherstellen Platz und Zustand.
-- Frameworks- und Presets-Bereich gingen beim Aufklappen leer auf. Jetzt sind sie aufgeklappt auch sichtbar.
 - Beim Spielstart über Steam mit Proton-Shim stand statt des Hinweises nur ein interner Schlüssel im Fenster. Jetzt steht dort, welche Startoption in Steam einzutragen ist.
 - „Gruppenfarbe ändern…“ im Kontextmenü einer Mod-Gruppe brachte Anvil zum Absturz.
-- Im AppImage fehlten Programmteile für Cyberpunk 2077 (Lesen der Archiv-Inhalte) und für Ghost Recon Breakpoint (Ausrollen der Mods).
 
 ### Intern
 - Große Dateien (Hauptfenster, Mod-Liste, Seitenleiste, Deployer, Einstellungen u. a.) sind nach Aufgaben in kleinere Teile aufgeteilt. Für Nutzer ändert sich nichts.
+
+## [1.9.1] — 2026-12-05
+
+### Fixes
+- **Frameworks and presets open properly again.** Clicking their bar only lifted the height limit, so the area opened but stayed empty. Now a click opens it at the last height you dragged it to (or 220 px), an open area always shows at least one row, and the mod list keeps at least 120 px.
+- **The backup includes the load order again.** It saved an old file that nothing reads anymore, so the order and which mods were enabled were missing. The backup now contains the real order and the enabled mods of every profile. When restoring, mods installed later keep their place and state, deleted mods do not come back, and a broken backup changes nothing and is reported.
+- **AppImage: Cyberpunk 2077 and Ghost Recon Breakpoint work again.** Two modules were missing from the AppImage (reading Cyberpunk archive contents, deploying for Ghost Recon Breakpoint).
 
 ## [1.9.0] — 2026-10-04
 

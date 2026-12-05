@@ -21,8 +21,8 @@
   <launchable type="desktop-id">net.anvil_organizer.AnvilOrganizer.desktop</launchable>
 
   <url type="homepage">https://anvil-organizer.net</url>
-  <url type="bugtracker">https://github.com/Marc1326/Anvil-Organizer/issues</url>
-  <url type="vcs-browser">https://github.com/Marc1326/Anvil-Organizer</url>
+  <url type="bugtracker">https://gitlab.com/Marc13261/anvil-organizer/-/issues</url>
+  <url type="vcs-browser">https://gitlab.com/Marc13261/anvil-organizer</url>
 
   <developer id="net.anvil_organizer">
     <name>Marc</name>
@@ -35,15 +35,15 @@
   <screenshots>
     <screenshot type="default">
       <caption>Baldur's Gate 3 mod list with categories and download manager</caption>
-      <image>https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/site/img/screenshots/bg3-modlist.png</image>
+      <image>https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/site/img/screenshots/bg3-modlist.png</image>
     </screenshot>
     <screenshot>
       <caption>Cyberpunk 2077 mod list with conflict detection and frameworks</caption>
-      <image>https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/site/img/screenshots/cyberpunk-modlist.png</image>
+      <image>https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/site/img/screenshots/cyberpunk-modlist.png</image>
     </screenshot>
     <screenshot>
       <caption>Starfield mod list with plugin management</caption>
-      <image>https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/site/img/screenshots/starfield-modlist.png</image>
+      <image>https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/site/img/screenshots/starfield-modlist.png</image>
     </screenshot>
   </screenshots>
 

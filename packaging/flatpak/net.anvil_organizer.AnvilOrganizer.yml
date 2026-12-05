@@ -77,6 +77,6 @@ modules:
           /app/share/metainfo/net.anvil_organizer.AnvilOrganizer.metainfo.xml
     sources:
       - type: git
-        url: https://github.com/Marc1326/Anvil-Organizer.git
+        url: https://gitlab.com/Marc13261/anvil-organizer.git
         tag: v1.2.2
         commit: 3dd4eb87249a99b93573ea4c4aaab0248c471d3a

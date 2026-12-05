@@ -34,10 +34,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Marc1326/Anvil-Organizer"
-Repository = "https://github.com/Marc1326/Anvil-Organizer"
-Issues = "https://github.com/Marc1326/Anvil-Organizer/issues"
-Wiki = "https://github.com/Marc1326/Anvil-Organizer/wiki"
+Homepage = "https://gitlab.com/Marc13261/anvil-organizer"
+Repository = "https://gitlab.com/Marc13261/anvil-organizer"
+Issues = "https://gitlab.com/Marc13261/anvil-organizer/-/issues"
+Wiki = "https://gitlab.com/Marc13261/anvil-organizer/-/wikis/Home"
 
 [project.scripts]
 anvil-organizer = "anvil.__main__:main"

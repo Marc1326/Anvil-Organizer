@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Anvil Organizer
+GenericName=Mod Manager
+Comment=Native Linux Mod Manager
+Exec=anvil-organizer %u
+Icon=anvil-organizer
+Terminal=false
+Categories=Game;Utility;
+Keywords=mod;modding;gaming;steam;proton;nexus;
+StartupWMClass=anvil-organizer
+MimeType=x-scheme-handler/nxm;

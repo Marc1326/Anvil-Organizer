@@ -168,7 +168,7 @@ Bei gleichem Namen gewinnt die Python-Definition.
 - GameShortName muss EINDEUTIG sein — kein anderes Plugin darf denselben verwenden
 - Teste mit `Tested = False` bis du sicher bist, dass alles funktioniert
 - Lies die bestehenden Plugins als Vorlage: `anvil/plugins/games/`
-- Wiki: https://github.com/Marc1326/Anvil-Organizer/wiki
+- Wiki: https://gitlab.com/Marc13261/anvil-organizer/-/wikis/Home
 """
 
 

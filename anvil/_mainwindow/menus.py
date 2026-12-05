@@ -85,9 +85,9 @@ class _MenusMixin:
         hm.setObjectName("helpMenu")
         hm.addAction(wa(tr("menu.help_item"), self._on_menu_help, "Ctrl+H"))
         hm.addAction(wa(tr("menu.documentation"), lambda: host_open_url(
-            "https://github.com/Marc1326/Anvil-Organizer/wiki")))
+            "https://gitlab.com/Marc13261/anvil-organizer/-/wikis/Home")))
         hm.addAction(wa(tr("menu.report_issue"), lambda: host_open_url(
-            "https://github.com/Marc1326/Anvil-Organizer/issues")))
+            "https://gitlab.com/Marc13261/anvil-organizer/-/issues")))
         hm.addSeparator()
         # Die Pruefung arbeitet ueber git -- in Paketen (Flatpak, AUR, AppImage)
         # taete der Eintrag nichts
@@ -392,7 +392,7 @@ class _MenusMixin:
 
     def _on_menu_help(self) -> None:
         """Hilfe → Hilfe (Strg+H)."""
-        host_open_url("https://github.com/Marc1326/Anvil-Organizer")
+        host_open_url("https://gitlab.com/Marc13261/anvil-organizer")
 
     def _clear_modindex_cache(self) -> None:
         """Clear the mod file index cache and trigger a full re-scan."""

@@ -7,13 +7,13 @@
 #   ./Anvil-Organizer-installer.sh
 #
 # Or one-liner:
-#   curl -sSL https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/Anvil-Organizer-installer.sh | bash
+#   curl -sSL https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/Anvil-Organizer-installer.sh | bash
 
 set -e
 
-REPO="Marc1326/Anvil-Organizer"
-RELEASES_API_URL="https://api.github.com/repos/${REPO}/releases/latest"
-ICON_URL="https://raw.githubusercontent.com/${REPO}/main/anvil/resources/logo.png"
+PROJECT="Marc13261/anvil-organizer"
+RELEASES_API_URL="https://gitlab.com/api/v4/projects/Marc13261%2Fanvil-organizer/releases"
+ICON_URL="https://gitlab.com/${PROJECT}/-/raw/main/anvil/resources/logo.png"
 
 APPLICATIONS_DIR="${HOME}/Applications"
 XDG_DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -29,6 +29,17 @@ echo "  Anvil Organizer — Installer"
 echo "========================================"
 echo ""
 
+# Newest release that is not a beta (v2.0.0b1, v2.0.0rc1) and has a file ending in $1.
+# Prints "<version> <url>".
+pick_release() {
+    tr ',' '\n' | awk -v want="$1" '
+        /"tag_name":/ { tag = $0; sub(/.*"tag_name": *"/, "", tag); sub(/".*/, "", tag); beta = (tag ~ /(a|b|rc)[0-9]+$/); next }
+        /"direct_asset_url":/ && !beta && tag != "" {
+            url = $0; sub(/.*"direct_asset_url": *"/, "", url); sub(/".*/, "", url)
+            if (url ~ ("\\" want "$")) { sub(/^v/, "", tag); print tag " " url; exit }
+        }'
+}
+
 # ── Fetch latest release info ───────────────────────────────
 echo "[..] Checking for latest version..."
 if command -v curl &>/dev/null; then
@@ -40,8 +51,9 @@ else
     exit 1
 fi
 
-VERSION="$(echo "$JSON" | grep -o '"tag_name" *: *"[^"]*"' | sed 's/.*: *"v\{0,1\}\([^"]*\)"/\1/' | head -1)"
-APPIMAGE_URL="$(echo "$JSON" | grep -o '"browser_download_url" *: *"[^"]*\.AppImage"' | sed 's/.*: *"\([^"]*\)"/\1/' | head -1)"
+PICKED="$(echo "$JSON" | pick_release ".AppImage")"
+VERSION="${PICKED%% *}"
+APPIMAGE_URL="${PICKED#* }"
 
 if [ -z "$APPIMAGE_URL" ]; then
     echo "ERROR: Could not find an AppImage in the latest release."

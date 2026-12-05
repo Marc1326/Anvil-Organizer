@@ -8,9 +8,8 @@ Most mod managers only target Windows — Anvil fills the gap on Linux.
 ![Qt](https://img.shields.io/badge/GUI-PySide6%20(Qt6)-green)
 ![License](https://img.shields.io/badge/License-GPL--3.0-orange)
 ![Platform](https://img.shields.io/badge/Platform-Linux-lightgrey)
-![GitHub stars](https://img.shields.io/github/stars/Marc1326/Anvil-Organizer)
-![GitHub Downloads](https://img.shields.io/github/downloads/Marc1326/Anvil-Organizer/total)
-![Latest Release](https://img.shields.io/github/v/release/Marc1326/Anvil-Organizer)
+![GitLab stars](https://img.shields.io/gitlab/stars/Marc13261%2Fanvil-organizer)
+![Latest Release](https://img.shields.io/gitlab/v/release/Marc13261%2Fanvil-organizer)
 
 > ✅ **Feature complete** — The general feature set is finished. Development continues with bug fixes, game plugins, and companion apps required by individual games. Feedback and bug reports are welcome!
 
@@ -37,7 +36,7 @@ Most mod managers only target Windows — Anvil fills the gap on Linux.
 - **BG3 Auto-Deploy** — every change is immediately written to modsettings.lsx
 - **Ghost Recon Breakpoint** — native Linux Forge archive deployment with verified backups and restore
 - **Framework Reverse-Sync** — detects newer framework versions and preserves them
-- **Self-update** — checks GitHub for updates, one-click git pull + restart
+- **Self-update** — checks for updates, one-click git pull + restart
 - **7 languages** — DE, EN, FR, ES, IT, PT, RU
 - **Dark and light design** — accent color and row density adjustable
 
@@ -55,7 +54,7 @@ Most mod managers only target Windows — Anvil fills the gap on Linux.
 | Fallout 4 | F4SE Proton Shim (auto-injection), BA2 packing, plugins.txt |
 | Starfield | SFSE Proton Shim, Address Library detection |
 
-### Beta (28) — [Feedback welcome!](https://github.com/Marc1326/Anvil-Organizer/issues)
+### Beta (28) — [Feedback welcome!](https://gitlab.com/Marc13261/anvil-organizer/-/issues)
 
 | Game | Steam | GOG | Game | Steam | GOG |
 |------|:-----:|:---:|------|:-----:|:---:|
@@ -148,14 +147,14 @@ Use **[GoodbyeWindows](https://github.com/Marc1326/GoodbyeWindows)** to transfer
 One command to install Anvil with desktop entry and NXM handler:
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/Anvil-Organizer-installer.sh | bash
+curl -sSL https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/Anvil-Organizer-installer.sh | bash
 ```
 
 This downloads the latest AppImage to `~/Applications/`, creates a desktop entry, and registers the NXM link handler.
 
 ### AppImage (manual)
 
-Download from [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest), make executable, run:
+Download from [GitLab Releases](https://gitlab.com/Marc13261/anvil-organizer/-/releases), make executable, run:
 
 ```bash
 chmod +x Anvil_Organizer-*-x86_64.AppImage
@@ -165,7 +164,7 @@ chmod +x Anvil_Organizer-*-x86_64.AppImage
 ### .deb Package (Debian / Ubuntu)
 
 ```bash
-# Download from GitHub Releases, then:
+# Download from GitLab Releases, then:
 sudo apt install ./anvil-organizer_*_amd64.deb
 ```
 
@@ -184,8 +183,8 @@ paru -S anvil-organizer-git
 ### From Source
 
 ```bash
-git clone https://github.com/Marc1326/Anvil-Organizer.git
-cd Anvil-Organizer
+git clone https://gitlab.com/Marc13261/anvil-organizer.git
+cd anvil-organizer
 chmod +x install.sh
 ./install.sh
 ```
@@ -195,8 +194,8 @@ This creates a virtual environment, installs dependencies, and adds a desktop en
 ### Manual Install
 
 ```bash
-git clone https://github.com/Marc1326/Anvil-Organizer.git
-cd Anvil-Organizer
+git clone https://gitlab.com/Marc13261/anvil-organizer.git
+cd anvil-organizer
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python main.py
@@ -211,7 +210,7 @@ Anvil checks for updates on startup. When updates are available, a notification 
 Manual update:
 
 ```bash
-cd Anvil-Organizer
+cd anvil-organizer
 git pull
 .venv/bin/pip install -r requirements.txt  # only if dependencies changed
 ```
@@ -277,7 +276,7 @@ The plugin is saved to `~/.anvil-organizer/plugins/games/` and loaded automatica
 
 You can also edit existing plugins via **File → Game Plugin → Edit** to change paths, add frameworks, or update cover images.
 
-Full guide with examples: **[Wiki — Create Game Plugin](https://github.com/Marc1326/Anvil-Organizer/wiki/Create-Game-Plugin)**
+Full guide with examples: **[Wiki — Create Game Plugin](https://gitlab.com/Marc13261/anvil-organizer/-/wikis/Create-Game-Plugin)**
 
 ---
 

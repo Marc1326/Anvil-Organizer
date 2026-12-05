@@ -182,12 +182,12 @@ class _ClassicMenusMixin:
 
         act = hm.addAction(tr("menu.documentation"))
         act.triggered.connect(
-            lambda: host_open_url("https://github.com/Marc1326/Anvil-Organizer/wiki")
+            lambda: host_open_url("https://gitlab.com/Marc13261/anvil-organizer/-/wikis/Home")
         )
 
         act = hm.addAction(tr("menu.report_issue"))
         act.triggered.connect(
-            lambda: host_open_url("https://github.com/Marc1326/Anvil-Organizer/issues")
+            lambda: host_open_url("https://gitlab.com/Marc13261/anvil-organizer/-/issues")
         )
 
         hm.addSeparator()
