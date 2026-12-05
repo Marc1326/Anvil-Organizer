@@ -137,6 +137,16 @@ class _FrameworkMixin:
         if not has_fw_ext:
             return None  # No point checking further without executables
 
+        # DLLs im eigenen Unterordner eines Mod-Plugin-Ordners gehoeren zu
+        # einer normalen Mod (red4ext/plugins/<Mod>/x.dll)
+        plugin_dirs = [d.lower().strip("/") + "/"
+                       for d in getattr(self, "GameModPluginDirs", [])]
+        if plugin_dirs and all(
+            any(f.startswith(d) and "/" in f[len(d):] for d in plugin_dirs)
+            for f in fw_files
+        ):
+            return None
+
         # Criterion 2: Keywords in filename (+25)
         for entry in lower_contents:
             name_lower = Path(entry).stem.lower()

@@ -108,6 +108,11 @@ class BaseGame(_DetectionMixin, _FrameworkMixin, _HooksMixin):
     copied into the game root during deploy and removed during purge.
     Only deployed when the corresponding framework is installed."""
 
+    GameModPluginDirs: list[str] = []
+    """Ordner, in denen normale Mods eigene DLLs in einem Unterordner
+    mitbringen (Cyberpunk: ``red4ext/plugins/<Mod>/``). Solche DLLs machen
+    ein Archiv nicht zum Framework-Verdacht."""
+
     GameCopyDeployPaths: list[str] = []
     """Relative paths (from game root) where files must be deployed as
     copies instead of symlinks.  Used when a tool (e.g. CET's Lua VM)

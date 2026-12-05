@@ -112,6 +112,7 @@ class MeinGamePlugin(BaseGame):
 | `GameDirectInstallMods` | `list[str]`  | `[]`    | Framework-Mods die direkt kopiert werden |
 | `GameLMLPath`          | `str`         | `""`    | LML-Mod-Pfad (z.B. "lml" für RDR2) |
 | `GameCopyDeployPaths`  | `list[str]`   | `[]`    | Pfade wo Kopien statt Symlinks nötig sind |
+| `GameModPluginDirs`    | `list[str]`   | `[]`    | Ordner, in denen normale Mods eigene DLLs (im Unterordner) mitbringen |
 
 ### Proton-Pfade (automatische Auflösung)
 

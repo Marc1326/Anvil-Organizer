@@ -59,6 +59,7 @@ Das Design **Anvil Cyberpunk** hat einen eigenen Aufbau mit Kästen. Es fällt k
 - **Die Sicherung nimmt mehr mit:** pro Profil Plugin-Liste, Gruppen und Spiel-Einstellungen, dazu An/Aus der Frameworks, eigene Eigenschaften und die FOMOD-Auswahl jeder Mod. Später dazugekommene Plugins behalten beim Wiederherstellen Platz und Zustand. Die gesicherten Spiel-INIs des Profils, dem die INIs im Spiel gerade gehören, schreibt Anvil wie beim Profilwechsel ins Spiel (überschreiben, nie löschen) — außer das Spiel läuft oder „Lokale INIs" ist aus.
 
 ### Fixes
+- Cyberpunk mods that ship their own RED4ext plugin (e.g. Identity Character Studio) were offered as a “framework”. Confirming that with an empty target folder copied only the two DLLs into the game root, and the rest of the mod went missing. Such mods now install as normal mods. If you already confirmed it: remove the entry under “Edit Game Plugin…” (Frameworks table), delete the copied DLLs from the game root, then install the mod again.
 - „Mod umbenennen“ auf einem Trenner machte daraus eine gewöhnliche Mod (die Endung fehlte). Er bleibt jetzt ein Trenner.
 - Einstellungen → Style: Der gewählte Knopf (z. B. „Komfortabel“, „Violett“) schneidet seine fette Schrift nicht mehr ab.
 - In der Spiel-Seitenleiste war kein Reiter ausgewählt (leere Seite statt „Daten“). Im Log hatten Symbol und Uhrzeit jedes Eintrags einen eigenen Strich.

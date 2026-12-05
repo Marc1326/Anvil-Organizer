@@ -55,6 +55,10 @@ class Cyberpunk2077Game(BaseGame):
         "version": "native,builtin",     # CET (Ultimate ASI Loader)
     }
 
+    # Viele Mods bringen ein eigenes RED4ext-Plugin mit (neben archive/ und
+    # r6/scripts/) -- das ist eine normale Mod, kein Framework.
+    GameModPluginDirs = ["red4ext/plugins"]
+
     GameCopyDeployPaths = [
         "bin/x64/plugins/cyber_engine_tweaks",
         # RED4ext lädt seine Plugins über den Windows-DLL-Loader. Ein Symlink
