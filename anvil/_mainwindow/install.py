@@ -277,8 +277,10 @@ class _InstallMixin:
                         shutil.rmtree(temp_dir, ignore_errors=True)
                         continue
 
-            # 2b. Heuristic: detect possible unknown framework
-            if self._current_plugin is not None and self._current_game_path:
+            # 2b. Heuristic: detect possible unknown framework -- nicht bei einem
+            # angeforderten Update: die installierte Mod ist schon eine normale Mod
+            if (self._current_plugin is not None and self._current_game_path
+                    and not self._update_requested(archive)):
                 detection = self._current_plugin.detect_possible_framework(file_list)
                 if detection is not None:
                     from anvil.widgets.framework_detect_dialog import FrameworkDetectDialog
@@ -327,6 +329,10 @@ class _InstallMixin:
             # (beim Neu-Installieren steht das Ziel schon fest)
             update_ordner = (None if reinstall_mod_path
                              else self._update_target_for(archive))
+            # Der Merker stammt nur aus diesem _update_target_for-Aufruf
+            if not reinstall_mod_path and getattr(self, "_update_skip_archive", False):
+                shutil.rmtree(temp_dir, ignore_errors=True)
+                continue
 
             # 3. FOMOD installer check
             fomod_name_override = None
@@ -367,6 +373,8 @@ class _InstallMixin:
                                       previous_choices=previous_choices)
                     _center_on_parent(dlg)
                     if dlg.exec() != QDialog.DialogCode.Accepted:
+                        if update_ordner:
+                            self._update_user_skipped = True
                         shutil.rmtree(temp_dir, ignore_errors=True)
                         continue
                     # Save choices data for post-install persistence

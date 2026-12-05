@@ -79,6 +79,7 @@ from anvil._mainwindow.categories import _CategoriesMixin
 from anvil._mainwindow.nexus_query import _NexusQueryMixin
 from anvil._mainwindow.nexus import _NexusMixin
 from anvil._mainwindow.updates import _UpdatesMixin
+from anvil._mainwindow.updates_batch import _UpdatesBatchMixin
 from anvil._mainwindow.notifications import _NotificationsMixin
 from anvil._mainwindow.mod_picture import _ModPictureMixin
 
@@ -117,6 +118,7 @@ class MainWindow(
     _NexusQueryMixin,
     _NexusMixin,
     _UpdatesMixin,
+    _UpdatesBatchMixin,
     _NotificationsMixin,
     _ModPictureMixin,
     QMainWindow,
@@ -223,6 +225,9 @@ class MainWindow(
         self._updates_deferred: list = []
         self._install_depth = 0
         self._update_backup = None
+        self._update_batch = None
+        self._update_skip_archive = False
+        self._update_user_skipped = False
         self._fw_query_slug: str = ""
         self._fw_query_total: int = 0
         self._fw_query_done: int = 0
@@ -251,6 +256,7 @@ class MainWindow(
         self._mod_list_view.fw_archives_dropped.connect(self._on_fw_archives_dropped)
         self._mod_list_view.fw_active_toggle.connect(self._on_fw_active_toggle)
         self._mod_list_view.preset_toggled.connect(self._on_preset_toggled)
+        self._mod_list_view.update_clicked.connect(self._update_symbol_clicked)
         self._mod_list_view.preset_context_menu_requested.connect(
             self._on_preset_context_menu)
         self._mod_list_view.reorder_blocked.connect(

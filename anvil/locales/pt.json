@@ -34,7 +34,8 @@
     "about_qt": "Sobre o Qt",
     "reshade_wizard": "Assistente ReShade …",
     "main_menu": "Menu principal",
-    "check_mod_updates": "Procurar atualizações de mods"
+    "check_mod_updates": "Procurar atualizações de mods",
+    "get_all_mod_updates": "Obter todas as atualizações …"
   },
   "reshade": {
     "shaders_check_failed": "Sem resposta do GitHub: {count} – tenta mais tarde.",
@@ -315,7 +316,8 @@
     "keep_file_names": "O Anvil deixa os nomes de ficheiro deste mod inalterados.\nA sua posição na lista deixa de ter efeito e um ficheiro com o mesmo nome de outro mod pode ficar também no jogo.",
     "shared_from_default": "Este mod foi ativado para este perfil a partir do perfil Default. Só podes alterar isso lá (clique direito → Ativar em perfis …).",
     "shared_separator_from_default": "Este separador está partilhado com este perfil a partir do perfil Default. Os mods que colocares por baixo dele lá ficam ativados aqui automaticamente.",
-    "update_file_old": "Este arquivo está marcado como antigo no Nexus ({current}). Atual: {newest}"
+    "update_file_old": "Este arquivo está marcado como antigo no Nexus ({current}). Atual: {newest}",
+    "update_click": "Clique no símbolo: obter a atualização"
   },
   "label": {
     "active": "Ativo:",
@@ -404,6 +406,7 @@
     "mod_activation_failed": "Não foi possível ativar o Mod",
     "mod_deactivation_failed": "Não foi possível desativar o Mod",
     "modlist_exported_check": "Lista de Mods exportada ✓",
+    "nexus_already_requested": "Este arquivo já está sendo baixado.",
     "nexus_loading": "Nexus: A carregar links de download para Mod {id}...",
     "nexus_error": "Erro Nexus: {message}",
     "nexus_no_link": "Nexus: Nenhum link de download recebido.",
@@ -1541,6 +1544,40 @@
     "choose_question": "“{archive}” pertence a uma página do Nexus da qual você tem vários mods.\nQual deles a nova versão deve substituir?",
     "md5_checking": "Consultando o Nexus sobre “{archive}” …",
     "backup_partial": "A versão antiga foi salva em:\n{path}\n\nMas um resto ficou na pasta do mod ({reason}), por isso a nova versão não foi instalada. Apague o resto manualmente e instale de novo.",
-    "merged_warning": "Atenção: outros arquivos foram mesclados neste mod. Ao substituí-lo, os ficheiros deles também vão para a cópia de segurança com a versão antiga."
+    "merged_warning": "Atenção: outros arquivos foram mesclados neste mod. Ao substituí-lo, os ficheiros deles também vão para a cópia de segurança com a versão antiga.",
+    "batch_title": "Obter todas as atualizações",
+    "batch_intro": "Estes mods têm uma atualização. Desative o que não deve ser atualizado.\n\nO Anvil baixa as novas versões uma após a outra e substitui as antigas. As antigas vão para o backup (.backups/Mod-Updates).",
+    "batch_all_on": "Tudo ligado",
+    "batch_all_off": "Tudo desligado",
+    "batch_start": "Atualizar {count} mods",
+    "batch_no_group": "Sem separador",
+    "batch_page_only": "só pela página do Nexus",
+    "batch_framework": "framework – não aqui",
+    "batch_framework_tip": "O Anvil instala frameworks de outra forma que mods normais (também na pasta do jogo) e faz perguntas. Por isso não estão aqui – atualize-os como na primeira instalação.",
+    "batch_none": "Nenhum mod tem uma atualização que o Anvil possa obter diretamente. Primeiro «Procurar atualizações de mods».",
+    "batch_game_running": "O jogo está a correr. Obtenha as atualizações depois de jogar.",
+    "batch_already": "As atualizações já estão a decorrer.",
+    "batch_progress": "Atualização {done} de {total}: {name}",
+    "batch_loading": "Atualização {done} de {total}: {name}\na baixar … {percent} %",
+    "batch_stop": "Parar",
+    "batch_summary": "{ok} atualizados, {failed} falharam, {skipped} ignorados.",
+    "batch_stopped": "Parado.",
+    "batch_stopped_game": "Parado: o jogo foi iniciado. Uma atualização já baixada está no separador Downloads e substitui o mod quando a instalar depois de jogar.",
+    "batch_stopped_premium": "Parado: o Nexus não permite download direto. Isso exige Nexus Premium – caso contrário use «Obter atualização» e a página do Nexus.",
+    "batch_reason_no_answer": "sem resposta do Nexus",
+    "batch_reason_not_replaced": "não substituído",
+    "batch_reason_manual": "só download manual (página do Nexus)",
+    "batch_details_ok": "Atualizados:",
+    "batch_details_failed": "Falharam:",
+    "batch_details_skipped": "Ignorados:",
+    "batch_toast": "Clique: obter {count} atualizações diretamente",
+    "batch_start_one": "Atualizar 1 mod",
+    "batch_reason_no_meta": "download sem dados do Nexus (.meta) – não instalado",
+    "already_loading": "Esta atualização já está a ser baixada.",
+    "batch_stopped_game_now": "Parado: o jogo está a correr. Obtenha as restantes atualizações depois de jogar.",
+    "batch_toast_one": "Clique: obter 1 atualização diretamente",
+    "batch_fomod": "o instalador vai perguntar",
+    "batch_fomod_tip": "Este mod tem um instalador com opções. Aparece pelo caminho com as suas últimas escolhas – basta um clique em Instalar.",
+    "batch_stopped_rate_limit": "Parado: o limite de pedidos do Nexus foi atingido. Obtenha as restantes atualizações mais tarde."
   }
 }

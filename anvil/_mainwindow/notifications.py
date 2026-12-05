@@ -119,8 +119,10 @@ class _NotificationsMixin:
             duration=8000,
             clickable=True,
         )
+        # Erst nach dem Klick: der Toast raeumt sich sonst mitten im Dialog weg
         toast.clicked.connect(
-            lambda checked=False: self._show_update_dialog(count, changelog)
+            lambda checked=False: QTimer.singleShot(
+                0, lambda: self._show_update_dialog(count, changelog))
         )
 
     def _show_update_dialog(self, count: int, changelog: str):

@@ -34,7 +34,8 @@
     "about_qt": "Acerca de Qt",
     "reshade_wizard": "Asistente de ReShade …",
     "main_menu": "Menú principal",
-    "check_mod_updates": "Buscar actualizaciones de mods"
+    "check_mod_updates": "Buscar actualizaciones de mods",
+    "get_all_mod_updates": "Obtener todas las actualizaciones …"
   },
   "reshade": {
     "shaders_check_failed": "Sin respuesta de GitHub: {count} – inténtalo más tarde.",
@@ -315,7 +316,8 @@
     "keep_file_names": "Anvil deja intactos los nombres de archivo de este mod.\nSu posición en la lista deja de tener efecto y un archivo con el mismo nombre de otro mod puede quedar también en el juego.",
     "shared_from_default": "Este mod se activó para este perfil desde el perfil Default. Solo puedes cambiarlo allí (clic derecho → Activar en perfiles …).",
     "shared_separator_from_default": "Este separador está compartido con este perfil desde el perfil Default. Los mods que pongas debajo allí se activan aquí automáticamente.",
-    "update_file_old": "Este archivo está marcado como antiguo en Nexus ({current}). Actual: {newest}"
+    "update_file_old": "Este archivo está marcado como antiguo en Nexus ({current}). Actual: {newest}",
+    "update_click": "Clic en el símbolo: obtener la actualización"
   },
   "label": {
     "active": "Activo:",
@@ -404,6 +406,7 @@
     "mod_activation_failed": "No se pudo activar el Mod",
     "mod_deactivation_failed": "No se pudo desactivar el Mod",
     "modlist_exported_check": "Lista de Mods exportada ✓",
+    "nexus_already_requested": "Este archivo ya se está descargando.",
     "nexus_loading": "Nexus: Cargando enlaces de descarga para Mod {id}...",
     "nexus_error": "Error de Nexus: {message}",
     "nexus_no_link": "Nexus: No se recibió enlace de descarga.",
@@ -1541,6 +1544,40 @@
     "choose_question": "«{archive}» pertenece a una página de Nexus de la que tienes varios mods.\n¿Cuál debe reemplazar la nueva versión?",
     "md5_checking": "Consultando a Nexus sobre «{archive}» …",
     "backup_partial": "La versión anterior se guardó en:\n{path}\n\nPero quedó un resto en la carpeta del mod ({reason}), así que la nueva versión no se instaló. Borra el resto a mano e instala de nuevo.",
-    "merged_warning": "Atención: en este mod se fusionaron otros archivos. Al reemplazarlo, sus archivos también pasan a la copia de seguridad junto con la versión antigua."
+    "merged_warning": "Atención: en este mod se fusionaron otros archivos. Al reemplazarlo, sus archivos también pasan a la copia de seguridad junto con la versión antigua.",
+    "batch_title": "Obtener todas las actualizaciones",
+    "batch_intro": "Estos mods tienen una actualización. Desactiva lo que no se deba actualizar.\n\nAnvil descarga las versiones nuevas una tras otra y sustituye las antiguas. Las antiguas van a la copia de seguridad (.backups/Mod-Updates).",
+    "batch_all_on": "Todo activado",
+    "batch_all_off": "Todo desactivado",
+    "batch_start": "Actualizar {count} mods",
+    "batch_no_group": "Sin separador",
+    "batch_page_only": "solo desde la página de Nexus",
+    "batch_framework": "framework – no aquí",
+    "batch_framework_tip": "Anvil instala los frameworks de otra forma que los mods normales (también en la carpeta del juego) y pregunta durante el proceso. Por eso no están aquí: actualízalos igual que en la primera instalación.",
+    "batch_none": "Ningún mod tiene una actualización que Anvil pueda obtener directamente. Primero «Buscar actualizaciones de mods».",
+    "batch_game_running": "El juego está en marcha. Obtén las actualizaciones después de jugar.",
+    "batch_already": "Las actualizaciones ya están en marcha.",
+    "batch_progress": "Actualización {done} de {total}: {name}",
+    "batch_loading": "Actualización {done} de {total}: {name}\ndescargando … {percent} %",
+    "batch_stop": "Detener",
+    "batch_summary": "{ok} actualizados, {failed} fallidos, {skipped} omitidos.",
+    "batch_stopped": "Detenido.",
+    "batch_stopped_game": "Detenido: se inició el juego. Una actualización ya descargada está en la pestaña Descargas y sustituye el mod cuando la instales después de jugar.",
+    "batch_stopped_premium": "Detenido: Nexus no permite descargas directas. Eso requiere Nexus Premium; si no, usa «Obtener actualización» y la página de Nexus.",
+    "batch_reason_no_answer": "sin respuesta de Nexus",
+    "batch_reason_not_replaced": "no sustituido",
+    "batch_reason_manual": "solo descarga manual (página de Nexus)",
+    "batch_details_ok": "Actualizados:",
+    "batch_details_failed": "Fallidos:",
+    "batch_details_skipped": "Omitidos:",
+    "batch_toast": "Clic: obtener {count} actualizaciones directamente",
+    "batch_start_one": "Actualizar 1 mod",
+    "batch_reason_no_meta": "descarga sin datos de Nexus (.meta) – no instalada",
+    "already_loading": "Esta actualización ya se está descargando.",
+    "batch_stopped_game_now": "Detenido: el juego está en marcha. Obtén las demás actualizaciones después de jugar.",
+    "batch_toast_one": "Clic: obtener 1 actualización directamente",
+    "batch_fomod": "el instalador preguntará",
+    "batch_fomod_tip": "Este mod tiene un instalador con opciones. Aparece durante el proceso con tu última selección: basta con un clic en Instalar.",
+    "batch_stopped_rate_limit": "Detenido: se alcanzó el límite de consultas de Nexus. Obtén las demás actualizaciones más tarde."
   }
 }

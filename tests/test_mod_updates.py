@@ -347,6 +347,10 @@ def _fenster(tmp_path: Path, entries=()):
         _update_md5_lookup=mock.Mock(return_value=(0, 0)), _owner_hidden=set(),
         _notification_center=mock.Mock(), statusBar=mock.Mock(),
         _reload_mod_list=mock.Mock(), _settings=mock.Mock(),
+        # „Alle Updates holen“ laeuft hier nicht
+        _update_batch_window=lambda: None, _update_batch_installed=lambda _k: None,
+        _update_batch_game_started=lambda _k: False,
+        _update_batch_link_failed=lambda _k, _m: False, _update_batch_key=lambda: None,
     )
     for name in ("_update_target_for", "_update_take_old", "_update_restore_old",
                  "_ctx_update_skip", "_on_updates_done", "_updates_report",

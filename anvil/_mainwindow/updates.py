@@ -323,6 +323,8 @@ class _UpdatesMixin:
                                     or not worker.quiet):
             level = "warning" if stats.abgebrochen or fehlgeschlagen else "info"
             self._notification_center.add(level, tr("updates.title"), text)
+        if worker.only is None and anzahl and not stats.abgebrochen:
+            self._updates_offer_all(anzahl)
 
     def _updates_count(self, only: set[str] | None = None) -> int:
         """Mods mit Hinweis, die im aktuellen Profil zu sehen sind."""
@@ -361,9 +363,30 @@ class _UpdatesMixin:
         entry = self._entry_for_row(row)
         if entry is None or entry.nexus_id <= 0:
             return
+        self._update_get_entry(entry)
+
+    def _update_is_loading(self, key: tuple) -> bool:
+        """Wird diese Datei schon geholt (Link angefragt oder Download offen)?
+
+        Auch ohne Update-Auftrag: wer die Datei selbst ueber die Nexus-Seite laedt,
+        schreibt in dieselbe .part.
+        """
+        offen = getattr(self, "_pending_nxm_links", {}).get(key)
+        if offen is not None and not (isinstance(offen, dict) and offen.get("verworfen")):
+            return True
+        return any((t.mod_id, t.file_id) == key
+                   for t in self._game_panel.download_manager().active_downloads())
+
+    def _update_get_entry(self, entry) -> None:
         slug = self._updates_slug() or "site"
         neu = entry.newest_file_id
         if neu and neu != entry.file_id:
+            if self._update_is_loading((entry.nexus_id, neu)):
+                # Zweimal in dieselbe Datei laden macht das Archiv kaputt. Der
+                # laufende Download ersetzt die Mod danach (falls noch kein Auftrag)
+                self._update_requests.setdefault((entry.nexus_id, neu), entry.name)
+                self.statusBar().showMessage(tr("updates.already_loading"), 5000)
+                return
             from anvil.core.nxm_handler import NxmLink
             self._update_requests[(entry.nexus_id, neu)] = entry.name
             self._handle_nxm_link(NxmLink(game=slug, mod_id=entry.nexus_id, file_id=neu))
@@ -400,6 +423,8 @@ class _UpdatesMixin:
             return False
         getattr(self, "_pending_nxm_links", {}).pop(key, None)
         self._log_panel.add_log("info", f"Nexus: {message}")
+        if self._update_batch_link_failed(key, message):
+            return True
         if "403" not in message:
             self.statusBar().showMessage(tr("updates.download_failed", reason=message), 10000)
             return True
@@ -415,23 +440,38 @@ class _UpdatesMixin:
             QTimer.singleShot(0, lambda a=archiv: self._update_install_later(a))
 
     def _update_install_later(self, archiv: Path) -> None:
-        if _read_dl_meta(archiv) not in self._update_requests:
+        schluessel = _read_dl_meta(archiv)
+        if schluessel not in self._update_requests:
             return  # schon installiert, Instanz gewechselt oder abgelehnt
-        if QApplication.activeModalWidget() is not None:
+        offen = QApplication.activeModalWidget()
+        if offen is not None and offen is not self._update_batch_window():
             # Gerade offen: ein Dialog, oft eine andere Installation
             QTimer.singleShot(3000, lambda a=archiv: self._update_install_later(a))
             return
         if self._game_running or self._game_panel.is_game_running():
             # Der Auftrag bleibt: Installieren aus dem Download-Reiter ersetzt ohne Rueckfrage
             self.statusBar().showMessage(tr("updates.install_after_game"), 15000)
+            self._update_batch_game_started(schluessel)
             return
-        if archiv.is_file():
-            self._install_archives([archiv])
-            self._game_panel.refresh_downloads()
+        # Der Merker gilt nur fuer diese Installation
+        self._update_user_skipped = False
+        try:
+            if archiv.is_file():
+                self._install_archives([archiv])
+                self._game_panel.refresh_downloads()
+        finally:
+            self._update_batch_installed(schluessel)
+
+    def _update_requested(self, archive: Path) -> bool:
+        """Ist dieses Archiv ein angefordertes Update einer installierten Mod?"""
+        ordner = self._update_requests.get(_read_dl_meta(archive))
+        return bool(ordner) and (_active_instance_paths(self).mods / ordner).is_dir()
 
     def _update_target_for(self, archive: Path) -> str | None:
         """Ersetzt dieses Archiv eine installierte Mod? Dann deren Ordner."""
         self._update_found_ids = (0, 0)
+        self._update_skip_archive = False
+        self._update_user_skipped = False
         self._update_pending = None
         mod_id, file_id = _read_dl_meta(archive)
         mods = _active_instance_paths(self).mods
@@ -441,6 +481,9 @@ class _UpdatesMixin:
                 e = next((e for e in self._current_mod_entries if e.name == ordner), None)
                 if not self._update_ask_merged(archive, (e and e.display_name) or ordner,
                                                e.newest_version if e else ""):
+                    # Im Stapel heisst Nein: diese Mod auslassen, nicht als neue anlegen
+                    self._update_skip_archive = self._update_batch_key() == (mod_id, file_id)
+                    self._update_user_skipped = True
                     return None
             self._update_found_ids = (mod_id, file_id)
             # Verbraucht wird der Auftrag erst, wenn die Installation gelingt

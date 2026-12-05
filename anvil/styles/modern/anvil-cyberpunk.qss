@@ -64,6 +64,10 @@ QTabBar QToolButton {
   #installModBtn:hover, #createBtn:hover, #switchBtn:hover, #setOkBtn:hover {
     background: {{accent}};
     color: {{accent_text}}; }
+#updateAllDialog #setOkBtn:disabled {
+  background: {{panel2}};
+  color: {{txt3}};
+  border-color: {{line}}; }
 
 QMessageBox QPushButton:default {
   background: {{accent_soft}};

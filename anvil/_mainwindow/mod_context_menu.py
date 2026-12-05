@@ -447,6 +447,8 @@ class _ModContextMenuMixin:
         act_nexus_query_all.setEnabled(self._nexus_api.has_api_key() and bool(self._current_mod_entries))
         act_check_updates = nexus_info_menu.addAction(tr("menu.check_mod_updates"))
         act_check_updates.setEnabled(self._nexus_api.has_api_key() and bool(self._current_mod_entries))
+        act_get_all_updates = nexus_info_menu.addAction(tr("menu.get_all_mod_updates"))
+        act_get_all_updates.setEnabled(self._updates_get_all_allowed())
         # Nexus: nur aktiviert wenn Mod eine Nexus-ID hat
         act_nexus = menu.addAction(tr("context.visit_nexus"))
         has_nexus = single and _ctx_entry is not None and _ctx_entry.nexus_id > 0
@@ -537,6 +539,8 @@ class _ModContextMenuMixin:
             self._ctx_update_skip(selected_rows[0], skip=False)
         elif chosen == act_check_updates:
             self._on_menu_check_mod_updates()
+        elif chosen == act_get_all_updates:
+            self._updates_get_all()
         elif chosen == act_remove:
             self._ctx_remove_mods(selected_rows)
         elif act_fix_preset is not None and chosen == act_fix_preset:

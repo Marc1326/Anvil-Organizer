@@ -1,7 +1,9 @@
 """Baumansichten der Mod-Liste mit Ziehen und Ablegen."""
 
-from PySide6.QtWidgets import QTreeView, QTreeWidget, QAbstractItemView
-from PySide6.QtCore import Qt, QModelIndex, Signal, QTimer, QItemSelection
+from PySide6.QtWidgets import (
+    QApplication, QTreeView, QTreeWidget, QAbstractItemView, QStyle, QStyleOptionViewItem,
+)
+from PySide6.QtCore import Qt, QEvent, QModelIndex, QPoint, Signal, QTimer, QItemSelection
 from PySide6.QtGui import QColor
 
 from anvil.core.mod_installer import is_installable_archive
@@ -9,6 +11,7 @@ from anvil.models.mod_list_model import (
     COL_CHECK,
     COL_NAME,
     COL_PRIORITY,
+    COL_VERSION,
     MIME_MOD_ROWS,
     ROLE_IS_SEPARATOR,
     ROLE_FOLDER_NAME,
@@ -25,9 +28,20 @@ class _DropTreeView(QTreeView):
     archives_dropped = Signal(list)  # list of file path strings
     archives_dropped_at = Signal(list, int)  # list of file paths + target source row
     reorder_blocked = Signal()  # Ziehversuch, waehrend nicht nach Priorität sortiert ist
+    update_clicked = Signal(str)  # Klick auf das Update-Symbol (Ordnername)
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._pending_update_row = -1
+        self._hand_cursor = False
+        self.viewport().setMouseTracking(True)
+        # Erst melden, wenn kein Doppelklick folgt -- der oeffnet die Details
+        self._update_click_timer = QTimer(self)
+        self._update_click_timer.setSingleShot(True)
+        self._update_click_timer.timeout.connect(
+            lambda: self.update_clicked.emit(self._update_click_folder))
+        self._update_click_folder = ""
+        self._update_press_pos = QPoint()
         self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self._collapsed_separators: set[str] = set()
@@ -123,10 +137,74 @@ class _DropTreeView(QTreeView):
 
     # ── Separator click on any column ────────────────────────────
 
+    def _update_icon_row(self, pos) -> int:
+        """Quellzeile, wenn *pos* auf dem Update-Symbol einer Mod liegt, sonst -1."""
+        idx = self.indexAt(pos)
+        if not idx.isValid() or idx.column() != COL_VERSION:
+            return -1
+        proxy = self.model()
+        if not isinstance(proxy, ModListProxyModel):
+            return -1
+        source_idx = proxy.mapToSource(idx)
+        source = proxy.sourceModel()
+        if not source_idx.isValid() or source is None:
+            return -1
+        if source.data(source.index(source_idx.row(), 0), ROLE_IS_SEPARATOR):
+            return -1
+        if idx.data(Qt.ItemDataRole.DecorationRole) is None:
+            return -1
+        opt = QStyleOptionViewItem()
+        self.initViewItemOption(opt)
+        opt.rect = self.visualRect(idx)
+        self.itemDelegateForIndex(idx).initStyleOption(opt, idx)
+        rect = self.style().subElementRect(
+            QStyle.SubElement.SE_ItemViewItemDecoration, opt, self)
+        if rect.isEmpty():
+            return -1
+        return source_idx.row() if rect.adjusted(-3, -3, 3, 3).contains(pos) else -1
+
+    def mouseDoubleClickEvent(self, event):
+        # Laeuft der Zeitgeber noch, gehoert dieser Doppelklick zum Symbol-Klick
+        # (jeder andere Druck dazwischen haette ihn schon gemeldet): verwerfen
+        self._update_click_timer.stop()
+        super().mouseDoubleClickEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if event.buttons() == Qt.MouseButton.NoButton:
+            ueber = self._update_icon_row(event.position().toPoint()) >= 0
+            if ueber != self._hand_cursor:
+                self._hand_cursor = ueber
+                if ueber:
+                    self.viewport().setCursor(Qt.CursorShape.PointingHandCursor)
+                else:
+                    self.viewport().unsetCursor()
+        super().mouseMoveEvent(event)
+
+    def leaveEvent(self, event):
+        if self._hand_cursor:
+            self._hand_cursor = False
+            self.viewport().unsetCursor()
+        super().leaveEvent(event)
+
     def mousePressEvent(self, event):
         """Klick auf Separator/Group-Head merken — Toggle erst in mouseReleaseEvent (damit DnD starten kann)."""
         self._pending_separator_toggle = None
         self._pending_group_toggle = None
+        self._pending_update_row = -1
+        if self._update_click_timer.isActive():
+            # Neuer Druck (links, rechts, Strg …), kein Doppelklick -- der kaeme als
+            # eigenes Ereignis: der Klick aufs Symbol davor zaehlt, und zwar vor
+            # allem, was dieser Druck ausloest (z. B. ein Kontextmenue)
+            self._update_click_timer.stop()
+            self.update_clicked.emit(self._update_click_folder)
+        self._update_press_pos = event.position().toPoint()
+        # Qt reicht auch den zweiten Druck eines Doppelklicks hierher durch --
+        # der ist nie ein Klick aufs Symbol (auch nicht in der Nachbarzeile).
+        # Strg/Umschalt waehlen nur aus.
+        if (event.type() == QEvent.Type.MouseButtonPress
+                and event.button() == Qt.MouseButton.LeftButton
+                and event.modifiers() == Qt.KeyboardModifier.NoModifier):
+            self._pending_update_row = self._update_icon_row(event.position().toPoint())
         if event.button() == Qt.MouseButton.LeftButton:
             idx = self.indexAt(event.pos())
             if idx.isValid():
@@ -150,6 +228,17 @@ class _DropTreeView(QTreeView):
 
     def mouseReleaseEvent(self, event):
         """Toggle Separator/Group nur wenn KEIN Drag stattfand."""
+        zeile, self._pending_update_row = self._pending_update_row, -1
+        if (zeile >= 0 and event.button() == Qt.MouseButton.LeftButton
+                and self._update_icon_row(event.position().toPoint()) == zeile
+                # Ein Zittern beim Klicken ist noch kein Ziehen
+                and (event.position().toPoint() - self._update_press_pos).manhattanLength()
+                < QApplication.startDragDistance()):
+            source = self.model().sourceModel()
+            # Der Name, nicht die Zeile: bis zum Melden kann die Liste neu laden
+            self._update_click_folder = source.data(source.index(zeile, 0), ROLE_FOLDER_NAME) or ""
+            if self._update_click_folder:
+                self._update_click_timer.start(QApplication.doubleClickInterval())
         if self._pending_separator_toggle is not None:
             folder = self._pending_separator_toggle
             self._pending_separator_toggle = None

@@ -903,6 +903,11 @@ QFileDialog QToolButton {
   #setOkBtn:hover {
     background: {{accent_hover}}; }
 
+/* „Alle Updates holen“: gesperrt, solange kein Schalter an ist */
+#updateAllDialog #setOkBtn:disabled {
+  background: {{panel2}};
+  color: {{txt3}}; }
+
 #setCancelBtn {
   background: {{panel2}};
   border: 1px solid {{line}};

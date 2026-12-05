@@ -53,6 +53,10 @@ class _MenusMixin:
         mm.addAction(wa(tr("menu.install_mod"), self._on_install_mod, "Ctrl+M"))
         mm.addAction(wa(tr("menu.visit_nexus"), self._on_menu_visit_nexus, "Ctrl+N"))
         mm.addAction(wa(tr("menu.check_mod_updates"), self._on_menu_check_mod_updates))
+        act_alle = wa(tr("menu.get_all_mod_updates"), self._updates_get_all)
+        self._get_all_updates_actions = [*getattr(self, "_get_all_updates_actions", []), act_alle]
+        mm.addAction(act_alle)
+        mm.aboutToShow.connect(self._updates_get_all_refresh)
         mm.addSeparator()
         mm.addAction(wa(tr("export_import.menu_entry"), self._open_export_import))
         plugin_menu = mm.addMenu(tr("menu.plugin_menu"))

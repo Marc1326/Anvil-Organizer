@@ -65,6 +65,7 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
     preset_toggled = Signal(str, bool)  # Mod-Ordnername + neuer Zustand
     preset_context_menu_requested = Signal(QPoint, str)  # global pos + Ordnername
     reorder_blocked = Signal()  # forwarded from _DropTreeView
+    update_clicked = Signal(str)  # Update-Symbol angeklickt (Ordnername)
     frameworks_changed = Signal(int, str)  # Anzahl, Status („alle installiert")
     view_features_changed = Signal(bool)  # Sortieren/Spaltenwahl an (aus bei BG3)
 
@@ -85,6 +86,7 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         self._tree.archives_dropped.connect(self.archives_dropped)
         self._tree.archives_dropped_at.connect(self.archives_dropped_at)
         self._tree.reorder_blocked.connect(self.reorder_blocked)
+        self._tree.update_clicked.connect(self.update_clicked)
         self._tree.setRootIsDecorated(False)
         self._tree.setAlternatingRowColors(True)
         self._tree.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)

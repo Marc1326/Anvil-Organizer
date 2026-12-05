@@ -192,6 +192,7 @@ class _InstancesMixin:
         if hasattr(self, "_batch_query_active"):
             self._batch_query_active = False
         self._updates_stop(wait=False)
+        self._update_batch_abort()
         self._update_requests.clear()
         self._update_mod_requests.clear()
         # REDmod-Prozess abbrechen falls aktiv

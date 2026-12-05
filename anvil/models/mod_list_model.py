@@ -422,7 +422,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                     if ctype == "both":
                         return tr("tooltip.conflict_both", wins=wins, losses=losses)
             if c == COL_VERSION and getattr(r, "update_info", ()):
-                return _update_tooltip(r.update_info)
+                return _update_tooltip(r.update_info) + "\n" + tr("tooltip.update_click")
             if r.is_framework and c == COL_NAME:
                 return tr("tooltip.direct_install")
             if getattr(r, "is_foreign", False) and c == COL_NAME:

@@ -43,6 +43,11 @@ class _ClassicMenusMixin:
         act = fm.addAction(tr("menu.check_mod_updates"))
         act.triggered.connect(self._on_menu_check_mod_updates)
 
+        act = fm.addAction(tr("menu.get_all_mod_updates"))
+        act.triggered.connect(self._updates_get_all)
+        self._get_all_updates_actions = [*getattr(self, "_get_all_updates_actions", []), act]
+        fm.aboutToShow.connect(self._updates_get_all_refresh)
+
         fm.addSeparator()
 
         act = fm.addAction(tr("export_import.menu_entry"))

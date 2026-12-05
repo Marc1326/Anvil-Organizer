@@ -34,6 +34,20 @@ class _NexusMixin:
                 tr("status.nexus_api_key_missing"),
             )
             return
+        schluessel = (nxm_link.mod_id, nxm_link.file_id)
+        offen = getattr(self, "_pending_nxm_links", {}).get(schluessel)
+        if isinstance(offen, dict) and offen.get("verworfen"):
+            # Die verworfene Anfrage laeuft noch: ihre Antwort gilt wieder
+            offen["verworfen"] = False
+            offen["nxm"] = nxm_link
+            self.statusBar().showMessage(
+                tr("status.nexus_loading", id=nxm_link.mod_id), 5000)
+            return
+        if self._update_is_loading(schluessel):
+            # Schon angefragt oder am Laden: eine zweite Anfrage schriebe in
+            # dieselbe .part oder faende nach einem Fehler keinen Eintrag mehr
+            self.statusBar().showMessage(tr("status.nexus_already_requested"), 5000)
+            return
 
         self.statusBar().showMessage(
             tr("status.nexus_loading", id=nxm_link.mod_id), 5000,
@@ -108,8 +122,21 @@ class _NexusMixin:
         first = data[0]
         return first.get("URI", "") if isinstance(first, dict) else ""
 
+    def _drop_pending_link(self, tag: str) -> None:
+        """Link-Anfrage ist erledigt (auch ohne Download) -- sonst gilt die
+        Datei bis zum Neustart als „wird schon geladen“."""
+        try:
+            _, _, mod_id, file_id = tag.split(":")
+            key = (int(mod_id), int(file_id))
+        except ValueError:
+            return
+        getattr(self, "_pending_nxm_links", {}).pop(key, None)
+
     def _on_nexus_response(self, tag: str, data: object) -> None:
         """Handle Nexus API responses."""
+        if tag.startswith("download_link:") and not (isinstance(data, list) and data):
+            self._drop_pending_link(tag)
+            return
         if tag.startswith("download_link:") and isinstance(data, list) and data:
             # Download link response — start download
             # Parse tag: "download_link:{game}:{mod_id}:{file_id}"
@@ -126,6 +153,10 @@ class _NexusMixin:
             entry = pending.get((tag_mod_id, tag_file_id))
             if not entry:
                 return
+            if entry.get("verworfen"):
+                # Im Stapel angehalten: kein Download mehr
+                pending.pop((tag_mod_id, tag_file_id), None)
+                return
             nxm = entry["nxm"]
 
             # Gelieferte Server für die Settings-Auswahl merken
@@ -133,6 +164,7 @@ class _NexusMixin:
             # Bevorzugten Server wählen (Fallback: erster Eintrag)
             url = self._select_download_server(data)
             if not url:
+                pending.pop((tag_mod_id, tag_file_id), None)
                 self.statusBar().showMessage(tr("status.nexus_no_link"), 5000)
                 return
 
@@ -346,8 +378,10 @@ class _NexusMixin:
             self._fw_update_check_name = ""
             self._fw_update_check_current = ""
             return
-        if tag.startswith("download_link:") and self._update_download_failed(tag, message):
-            return
+        if tag.startswith("download_link:"):
+            if self._update_download_failed(tag, message):
+                return
+            self._drop_pending_link(tag)
         if tag.startswith("query_mod_info:"):
             # Separate framework query mode
             if self._fw_query_active and self._pending_fw_query_name:
@@ -440,6 +474,10 @@ class _NexusMixin:
         self.show()
         self.raise_()
         self.activateWindow()
+        if getattr(self, "_update_batch", None) is not None:
+            # Mitten in „Alle Updates holen“ weder wechseln noch spielen
+            self.statusBar().showMessage(tr("updates.batch_already"), 8000)
+            return
         if self.instance_manager.current_instance() != name:
             self.switch_instance(name)
         # Globaler Schalter: Spiel starten oder nur Anvil öffnen
