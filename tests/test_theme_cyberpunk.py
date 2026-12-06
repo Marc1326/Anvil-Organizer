@@ -128,7 +128,8 @@ def test_cyberpunk_regeln_im_zusatz():
     knopf = _regel(qss, "QPushButton")[-1]
     assert "transparent" in knopf and haupt in knopf
     zweitknopf = _regel(qss, "#setCancelBtn")[-1]
-    assert zweit in zweitknopf
+    # Neon ist pink -- Knoepfe tragen dann die Hauptfarbe (Marc 06.12.)
+    assert haupt in zweitknopf and zweit not in zweitknopf
     leiste = _regel(qss, "#sectionBar")[-1]
     assert "border-left" in leiste and haupt in leiste
     leistentitel = _regel(qss, "#sectionBarLabel")[-1]

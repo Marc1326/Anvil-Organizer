@@ -17,6 +17,12 @@ Wo eine Funktion *order* bekommt, ist es die Reihenfolge von Default -- nur
 dort entscheidet sich, was unter einem geteilten Trenner steht. Ausnahmen
 (``visible_names``, ``move``) sagen es selbst.
 
+Cyberpunk (``GameModsInSeveralProfiles``): Eine Mod kann zusaetzlich in
+weiteren Profilen liegen -- ``"also": {"Mod A": ["EBB"]}``. Dort ist sie
+eine ganz normale eigene Mod: eigener Platz in der Reihenfolge, eigener
+Schalter. ``owners`` bleibt der erste Besitzer; ``also`` gibt es nur fuer
+Mods, die nicht Default gehoeren.
+
 An/Aus bleibt in ``active_mods.json`` -- Deploy, Reihenfolge und Konflikte
 wissen von der Trennung nichts. Damit nichts Unsichtbares ins Spiel geht,
 ist eine fremde Mod in einem Profil immer aus (``enforce_owners``).
@@ -63,18 +69,64 @@ def load_owners(profiles_dir: Path, raw: bool = False) -> dict[str, str]:
 
     Sonst stuende eine Mod in keinem Profil und waere ueberall aus, etwa
     nach einer Sicherung, die ein inzwischen geloeschtes Profil kennt.
+    Ausnahme: Liegt die Mod noch in einem weiteren Profil (``also``), das es
+    gibt, gehoert sie dem ersten davon.
     *raw*: ungefiltert -- beim Umbenennen ist der alte Ordner schon weg.
     """
     roh = _read(profiles_dir).get("owners")
     if not isinstance(roh, dict):
         return {}
     vorhanden = None if raw else set(_real_profiles(profiles_dir))
-    return {
+    owners = {
         name: profil for name, profil in roh.items()
         if isinstance(name, str) and name and isinstance(profil, str)
         and profil and profil != DEFAULT_PROFILE
         and (vorhanden is None or profil in vorhanden)
     }
+    if vorhanden is not None:
+        # Liegt eine Mod noch in einem weiteren Profil, das es gibt, gehoert
+        # sie diesem -- statt Default
+        for name, ziele in _raw_also(profiles_dir).items():
+            if name in owners or not isinstance(roh.get(name), str):
+                continue
+            rest = sorted(p for p in ziele if p in vorhanden and p != DEFAULT_PROFILE)
+            if rest:
+                owners[name] = rest[0]
+    return owners
+
+
+def load_also(profiles_dir: Path, owners: dict[str, str] | None = None
+              ) -> dict[str, list[str]]:
+    """Weitere Profile je Mod (ohne den Besitzer selbst).
+
+    Nur fuer Mods, die einem Profil gehoeren, und nur Profile, die es gibt.
+    """
+    roh = _read(profiles_dir).get("also")
+    if not isinstance(roh, dict):
+        return {}
+    if owners is None:
+        owners = load_owners(profiles_dir)
+    vorhanden = set(_real_profiles(profiles_dir))
+    also: dict[str, list[str]] = {}
+    for name, ziele in roh.items():
+        if not isinstance(name, str) or name not in owners or not isinstance(ziele, list):
+            continue
+        rest = sorted({p for p in ziele if isinstance(p, str) and p in vorhanden
+                       and p not in (DEFAULT_PROFILE, owners[name])})
+        if rest:
+            also[name] = rest
+    return also
+
+
+def profiles_of(name: str, owners: dict[str, str],
+                also: dict[str, list[str]] | None = None) -> set[str]:
+    """Alle Profile, in denen die Mod als eigene Mod liegt."""
+    return {owner_of(name, owners), *((also or {}).get(name, ()))}
+
+
+def owns(name: str, profile: str, owners: dict[str, str],
+         also: dict[str, list[str]] | None = None) -> bool:
+    return profile in profiles_of(name, owners, also)
 
 
 def _load_auto_shared(profiles_dir: Path) -> dict[str, list[str]]:
@@ -120,8 +172,8 @@ def _write(profiles_dir: Path, inhalt: dict) -> bool:
 
 
 def save_owners(profiles_dir: Path, owners: dict[str, str],
-                known=None, auto=None) -> bool:
-    """Schreibt die Zuordnung. *known*/*auto* None: bisherige behalten."""
+                known=None, auto=None, also=None) -> bool:
+    """Schreibt die Zuordnung. *known*/*auto*/*also* None: bisherige behalten."""
     if known is None:
         known = load_known(profiles_dir)
     inhalt: dict = {
@@ -134,6 +186,15 @@ def save_owners(profiles_dir: Path, owners: dict[str, str],
     auto = {n: sorted(z) for n, z in auto.items() if z}
     if auto:
         inhalt["auto_shared"] = auto
+    if also is None:
+        also = _raw_also(profiles_dir)
+    also = {n: sorted({p for p in z if isinstance(p, str)
+                       and p not in (DEFAULT_PROFILE, inhalt["owners"][n])})
+            for n, z in also.items()
+            if n in inhalt["owners"] and isinstance(z, list)}
+    also = {n: z for n, z in also.items() if z}
+    if also:
+        inhalt["also"] = also
     if (not inhalt["owners"] and known is None
             and not _owners_path(profiles_dir).exists()):
         return True
@@ -145,14 +206,16 @@ def owner_of(name: str, owners: dict[str, str]) -> str:
 
 
 def visible_names(owners: dict[str, str], profile: str,
-                  order: list[str]) -> set[str]:
+                  order: list[str],
+                  also: dict[str, list[str]] | None = None) -> set[str]:
     """Was *profile* in seiner Liste zeigt (*order*: seine Reihenfolge).
 
-    Eigene Mods, dazu jeder Trenner, der dem Profil gehoert oder unter dem
-    eine eigene Mod steht -- sonst stuende die Mod unter dem falschen Trenner.
+    Eigene Mods (auch die, die zusaetzlich hier liegen), dazu jeder Trenner,
+    der dem Profil gehoert oder unter dem eine eigene Mod steht -- sonst
+    stuende die Mod unter dem falschen Trenner.
     """
     eigen = {n for n in order
-             if not is_separator(n) and owner_of(n, owners) == profile}
+             if not is_separator(n) and owns(n, profile, owners, also)}
     sichtbar = set(eigen)
     trenner = ""
     for name in order:
@@ -225,6 +288,7 @@ def auto_sort(profiles_dir: Path, order: list[str],
     aktiv = {p: read_active_mods(profiles_dir / p) for p in alle_profile}
     data = shared_mods.load_shared(profiles_dir)
     alt = load_owners(profiles_dir)
+    alt_also = load_also(profiles_dir, alt)
     geteilt_nach: dict[str, set[str]] = {}
     for p in profile:
         # Was einem Profil gehoert, teilt Default nicht -- auch nicht ueber
@@ -242,7 +306,9 @@ def auto_sort(profiles_dir: Path, order: list[str],
         in_default = name in aktiv.get(DEFAULT_PROFILE, set())
         geteilt = geteilt_nach.get(name, set())
         bisher = alt.get(name)
-        if bisher in profile and an_in <= {bisher} and not geteilt and not in_default:
+        # Eine Mod in mehreren Profilen bleibt dort, solange sie nur dort an ist
+        if (bisher in profile and an_in <= profiles_of(name, alt, alt_also)
+                and not geteilt and not in_default):
             neu[name] = bisher
             continue
         if geteilt:
@@ -297,6 +363,13 @@ def auto_sort(profiles_dir: Path, order: list[str],
         "owners": {n: p for n, p in neu.items() if p != DEFAULT_PROFILE},
         "known": sorted(set(order)),
     }
+    # Weitere Profile bleiben, solange die Mod demselben Profil gehoert
+    also = {n: [p for p in z if p != inhalt["owners"][n]]
+            for n, z in alt_also.items()
+            if inhalt["owners"].get(n) == alt.get(n)}
+    also = {n: z for n, z in also.items() if z}
+    if also:
+        inhalt["also"] = also
     if auto:
         # Fuers Ausschalten: dieses Teilen nimmt Anvil dann wieder zurueck
         inhalt["auto_shared"] = auto
@@ -353,7 +426,11 @@ def forget_known(profiles_dir: Path, order: list[str] | None = None) -> None:
     if load_known(profiles_dir) is None:
         return
     leave_separation(profiles_dir, order)
-    _write(profiles_dir, {"owners": load_owners(profiles_dir)})
+    inhalt: dict = {"owners": load_owners(profiles_dir)}
+    also = load_also(profiles_dir, inhalt["owners"])
+    if also:
+        inhalt["also"] = also
+    _write(profiles_dir, inhalt)
 
 
 def leave_separation(profiles_dir: Path, order: list[str] | None) -> None:
@@ -429,6 +506,7 @@ def enforce_owners(profiles_dir: Path, order: list[str],
         # jedes andere Profil waere leer
         return set()
     owners = load_owners(profiles_dir)
+    also = load_also(profiles_dir, owners)
     data = shared_mods.load_shared(profiles_dir)
     geaendert: set[str] = set()
     for profil in _real_profiles(profiles_dir):
@@ -439,7 +517,7 @@ def enforce_owners(profiles_dir: Path, order: list[str],
         fremd = {
             n for n in aktiv
             if n in bekannt and n not in keep and not is_separator(n)
-            and owner_of(n, owners) != profil and n not in geteilt
+            and not owns(n, profil, owners, also) and n not in geteilt
         }
         if fremd:
             write_active_mods(pfad, aktiv - fremd)
@@ -468,11 +546,13 @@ def move(profiles_dir: Path, names: list[str], to_profile: str,
         Die verschobenen Namen.
     """
     owners = load_owners(profiles_dir)
+    also = load_also(profiles_dir, owners)
     kinder = _children(order)
 
     def darf(name: str) -> bool:
         return (name not in keep
-                and (from_profile is None or owner_of(name, owners) == from_profile))
+                and (from_profile is None or owner_of(name, owners) == from_profile
+                     or (from_profile in also.get(name, ()) and not is_separator(name))))
 
     alle: list[str] = []
     for name in names:
@@ -499,6 +579,33 @@ def move(profiles_dir: Path, names: list[str], to_profile: str,
         order if shared_order is None else shared_order).items() for k in ks}
     verschoben: list[str] = []
     for name in alle:
+        if name in also and not is_separator(name):
+            # Liegt in mehreren Profilen: nur aus *from_profile* (bzw. dem
+            # Besitzer) ins Ziel. Nach Default ginge sie allen weg -- erst
+            # die anderen Profile abwaehlen.
+            von = from_profile or owner_of(name, owners)
+            if to_profile == DEFAULT_PROFILE or to_profile == von:
+                continue
+            profile = profiles_of(name, owners, also)
+            if to_profile not in profile:
+                profile = (profile - {von}) | {to_profile}
+                if name in aktiv(von):
+                    aktiv(von).discard(name)
+                    aktiv(to_profile).add(name)
+            else:
+                # Liegt dort schon: hier nur weg, ihr Platz dort bleibt. War
+                # sie hier an, ist sie es dort auch -- sonst fiele sie raus
+                profile = profile - {von}
+                if name in aktiv(von):
+                    aktiv(von).discard(name)
+                    aktiv(to_profile).add(name)
+            if owner_of(name, owners) not in profile:
+                owners[name] = to_profile if to_profile in profile else sorted(profile)[0]
+            also[name] = sorted(profile - {owners[name]})
+            if not also[name]:
+                del also[name]
+            verschoben.append(name)
+            continue
         von = owner_of(name, owners)
         if von == to_profile:
             continue
@@ -531,6 +638,7 @@ def move(profiles_dir: Path, names: list[str], to_profile: str,
             aktiv(to_profile).add(name)
         if to_profile == DEFAULT_PROFILE:
             owners.pop(name, None)
+            also.pop(name, None)
         else:
             owners[name] = to_profile
         if von == DEFAULT_PROFILE and data.targets(name):
@@ -549,8 +657,49 @@ def move(profiles_dir: Path, names: list[str], to_profile: str,
         write_active_mods(profiles_dir / p, menge)
     if shared_geaendert:
         shared_mods.save_shared(profiles_dir, data)
-    save_owners(profiles_dir, owners)
+    save_owners(profiles_dir, owners, also=also)
     return verschoben
+
+
+def set_profiles(profiles_dir: Path, name: str, profiles: set[str]) -> bool:
+    """Die Mod liegt in genau diesen Profilen (ohne Default, mindestens eins).
+
+    Der Besitzer bleibt, solange er dabei ist. Wo sie wegfaellt, geht sie aus
+    (``active_mods.json``). Wo sie dazukommt, steht sie noch nicht an -- das
+    entscheidet der Aufrufer. False, wenn nichts zu tun war.
+    """
+    owners = load_owners(profiles_dir)
+    if name not in owners:
+        return False
+    vorhanden = set(_real_profiles(profiles_dir)) - {DEFAULT_PROFILE}
+    neu = {p for p in profiles if p in vorhanden}
+    also = load_also(profiles_dir, owners)
+    alt = profiles_of(name, owners, also)
+    if not neu or neu == alt:
+        return False
+    for weg in alt - neu:
+        pfad = profiles_dir / weg
+        aktiv = read_active_mods(pfad)
+        if name in aktiv:
+            write_active_mods(pfad, aktiv - {name})
+    if owners[name] not in neu:
+        owners[name] = sorted(neu)[0]
+    rest = sorted(neu - {owners[name]})
+    if rest:
+        also[name] = rest
+    else:
+        also.pop(name, None)
+    return save_owners(profiles_dir, owners, also=also)
+
+
+def remove_from_profile(profiles_dir: Path, name: str, profile: str) -> bool:
+    """Aus einem von mehreren Profilen nehmen. False: liegt nur dort (oder
+    gar nicht) -- dann ist es ein echtes Loeschen."""
+    owners = load_owners(profiles_dir)
+    profile_jetzt = profiles_of(name, owners, load_also(profiles_dir, owners))
+    if name not in owners or profile not in profile_jetzt or len(profile_jetzt) < 2:
+        return False
+    return set_profiles(profiles_dir, name, profile_jetzt - {profile})
 
 
 def rename_mod(profiles_dir: Path, old: str, new: str) -> None:
@@ -566,7 +715,10 @@ def rename_mod(profiles_dir: Path, old: str, new: str) -> None:
     auto = _load_auto_shared(profiles_dir)
     if old in auto:
         auto[new] = auto.pop(old)
-    save_owners(profiles_dir, owners, known=known, auto=auto)
+    also = load_also(profiles_dir)
+    if old in also:
+        also[new] = also.pop(old)
+    save_owners(profiles_dir, owners, known=known, auto=auto, also=also)
 
 
 def remove_mod(profiles_dir: Path, name: str) -> None:
@@ -577,28 +729,51 @@ def remove_mod(profiles_dir: Path, name: str) -> None:
         return
     owners.pop(name, None)
     auto.pop(name, None)
+    also = load_also(profiles_dir)
+    also.pop(name, None)
     save_owners(profiles_dir, owners,
-                known=None if known is None else known - {name}, auto=auto)
+                known=None if known is None else known - {name}, auto=auto,
+                also=also)
+
+
+def _raw_also(profiles_dir: Path) -> dict[str, list[str]]:
+    roh = _read(profiles_dir).get("also")
+    if not isinstance(roh, dict):
+        return {}
+    return {n: [p for p in z if isinstance(p, str)]
+            for n, z in roh.items() if isinstance(n, str) and isinstance(z, list)}
 
 
 def rename_profile(profiles_dir: Path, old: str, new: str) -> None:
     owners = load_owners(profiles_dir, raw=True)
     auto = _load_auto_shared(profiles_dir)
+    also = _raw_also(profiles_dir)
     if (old in owners.values() or new in owners.values()
-            or any(old in z or new in z for z in auto.values())):
+            or any(old in z or new in z for z in auto.values())
+            or any(old in z or new in z for z in also.values())):
         # Ein frueheres Profil gleichen Namens vererbt nichts
         owners = {n: (new if p == old else p) for n, p in owners.items()
                   if p != new}
         auto = {n: sorted({new if p == old else p for p in z if p != new})
                 for n, z in auto.items()}
-        save_owners(profiles_dir, owners, auto=auto)
+        also = {n: sorted({new if p == old else p for p in z if p != new})
+                for n, z in also.items()}
+        save_owners(profiles_dir, owners, auto=auto, also=also)
 
 
 def remove_profile(profiles_dir: Path, name: str) -> None:
-    """Die Mods eines geloeschten Profils gehen nach Default."""
+    """Die Mods eines geloeschten Profils gehen nach Default -- ausser sie
+    liegen noch in einem anderen Profil, dann gehoeren sie diesem."""
     owners = load_owners(profiles_dir, raw=True)
     auto = _load_auto_shared(profiles_dir)
+    also = _raw_also(profiles_dir)
     rest = {n: p for n, p in owners.items() if p != name}
+    # Nur Profile, die es noch gibt -- sonst wuerde ein verschwundenes Profil Besitzer
+    echt = set(_real_profiles(profiles_dir)) - {name, DEFAULT_PROFILE}
+    also_rest = {n: [p for p in z if p in echt] for n, z in also.items()}
+    for n, p in owners.items():
+        if p == name and also_rest.get(n):
+            rest[n] = sorted(also_rest[n])[0]
     auto_rest = {n: [p for p in z if p != name] for n, z in auto.items()}
-    if rest != owners or auto_rest != auto:
-        save_owners(profiles_dir, rest, auto=auto_rest)
+    if rest != owners or auto_rest != auto or also_rest != also:
+        save_owners(profiles_dir, rest, auto=auto_rest, also=also_rest)

@@ -1,0 +1,234 @@
+"""Hauptfenster: eine Mod in mehreren Profilen (Cyberpunk, Profile getrennt).
+
+In jedem dieser Profile ist sie eine ganz normale eigene Mod: eigener Platz
+in der Reihenfolge, eigener Schalter. Die Spalte „Auch in“ zeigt die anderen
+Profile mit der Prioritaet dort. Default bleibt, wie es ist -- dort gibt es
+weder den Rechtsklick noch die Spalte.
+"""
+
+from __future__ import annotations
+
+from PySide6.QtCore import Qt
+
+from anvil.core import mod_owners
+from anvil.core.translator import tr
+from anvil.core.ui_helpers import _center_on_parent
+from anvil.widgets.toast import Toast
+from anvil._mainwindow.helpers import _active_instance_paths
+
+
+class _MultiProfileMixin:
+    def _multi_profile_on(self) -> bool:
+        """Darf eine Mod hier in mehreren Profilen liegen?"""
+        plugin = getattr(self, "_current_plugin", None)
+        return (bool(getattr(plugin, "GameModsInSeveralProfiles", False))
+                and self._separation_on()
+                and not self._in_default_profile())
+
+    def _multi_profile_entries(self, rows: list[int]) -> list:
+        """Eigene Mods der Auswahl (keine Trenner, Frameworks, Geteiltes)."""
+        if not self._multi_profile_on():
+            return []
+        aktuell = self._current_profile_path.name
+        if not any(p not in (aktuell, mod_owners.DEFAULT_PROFILE)
+                   for p in self._get_profile_list()):
+            return []
+        zeilen = self._mod_list_view.source_model()._rows
+        geteilt = {zeilen[r].folder_name for r in rows
+                   if 0 <= r < len(zeilen) and getattr(zeilen[r], "is_shared", False)}
+        profiles_dir = _active_instance_paths(self).profiles
+        owners = mod_owners.load_owners(profiles_dir)
+        also = mod_owners.load_also(profiles_dir, owners)
+        eintraege = []
+        for r in rows:
+            e = self._entry_for_row(r)
+            if (e is None or e.is_separator or e.is_foreign or e.is_direct_install
+                    or e.name in geteilt
+                    or not mod_owners.owns(e.name, aktuell, owners, also)):
+                continue
+            eintraege.append(e)
+        return eintraege
+
+    # ── Rechtsklick: Auch in Profil nutzen … ──────────────────────
+
+    def _ctx_also_in_profiles(self, rows: list[int]) -> None:
+        from anvil.dialogs.share_profiles_dialog import ShareProfilesDialog
+
+        eintraege = self._multi_profile_entries(rows)
+        if not eintraege:
+            return
+        profiles_dir = _active_instance_paths(self).profiles
+        owners = mod_owners.load_owners(profiles_dir)
+        also = mod_owners.load_also(profiles_dir, owners)
+        aktuell = self._current_profile_path.name
+        ziele = [p for p in self._get_profile_list()
+                 if p != mod_owners.DEFAULT_PROFILE]
+        zustand: dict[str, Qt.CheckState] = {}
+        for profil in ziele:
+            if profil == aktuell:
+                continue
+            drin = sum(1 for e in eintraege
+                       if mod_owners.owns(e.name, profil, owners, also))
+            if drin == 0:
+                zustand[profil] = Qt.CheckState.Unchecked
+            elif drin == len(eintraege):
+                zustand[profil] = Qt.CheckState.Checked
+            else:
+                zustand[profil] = Qt.CheckState.PartiallyChecked
+        if len(eintraege) == 1:
+            e = eintraege[0]
+            titel = tr("dialog.also_header", name=e.display_name or e.name)
+        else:
+            titel = tr("dialog.also_header_many", count=len(eintraege))
+        dlg = ShareProfilesDialog(
+            self, titel, ziele, zustand, {aktuell},
+            window_title=tr("dialog.also_title"),
+            explanation=tr("dialog.also_explanation"),
+            locked_key="dialog.also_this_profile",
+            partly_key="dialog.also_partly")
+        _center_on_parent(dlg)
+        if not dlg.exec():
+            return
+        self._apply_also_in(eintraege, dlg.auswahl())
+
+    def _apply_also_in(self, eintraege: list, auswahl: dict) -> None:
+        """Gewaehlte Profile setzen; Neues dort an derselben Stelle wie hier,
+        mit demselben Schalter."""
+        profiles_dir = _active_instance_paths(self).profiles
+        aktuell = self._current_profile_path.name
+        # Der aktuelle Stand muss auf der Platte sein, bevor er umzieht
+        self._write_current_modlist()
+        hier_an = {e.name for e in self._current_mod_entries
+                   if e.enabled and not e.is_foreign}
+        dazu: dict[str, list[str]] = {}
+        weg = 0
+        for e in eintraege:
+            owners = mod_owners.load_owners(profiles_dir)
+            jetzt = mod_owners.profiles_of(
+                e.name, owners, mod_owners.load_also(profiles_dir, owners))
+            neu = set(jetzt)
+            for profil, stand in auswahl.items():
+                if stand == Qt.CheckState.Checked:
+                    neu.add(profil)
+                elif stand == Qt.CheckState.Unchecked:
+                    neu.discard(profil)
+            neu.add(aktuell)
+            if neu == jetzt or not mod_owners.set_profiles(profiles_dir, e.name, neu):
+                continue
+            weg += len(jetzt - neu)
+            for profil in neu - jetzt:
+                dazu.setdefault(profil, []).append(e.name)
+        if not dazu and not weg:
+            return
+        for profil, namen in dazu.items():
+            self._place_in_profile(profil, namen, hier_an & set(namen))
+        namen = ", ".join(e.display_name or e.name for e in eintraege[:3])
+        if len(eintraege) > 3:
+            namen += " …"
+        self._log_panel.add_log("info", tr("log.also_in_changed", names=namen))
+        Toast(self, tr("toast.also_in_changed"))
+        self._reload_mod_list()
+        self._refresh_profile_counts()
+        self._schedule_redeploy()
+
+    def _place_in_profile(self, profil: str, namen: list[str],
+                          an: set[str]) -> None:
+        """*namen* im Profil *profil* einreihen wie hier; *an* dort einschalten.
+
+        Es zaehlt nur, was das Zielprofil selbst hat: seine Mods als Nachbarn,
+        seine und die Default-Trenner. Ein fremder Trenner kaeme sonst mit.
+        """
+        from anvil.core.mod_list_io import (
+            place_like, read_active_mods, read_profile_modlist,
+            write_active_mods, write_profile_modlist)
+        profiles_dir = _active_instance_paths(self).profiles
+        pfad = profiles_dir / profil
+        owners = mod_owners.load_owners(profiles_dir)
+        also = mod_owners.load_also(profiles_dir, owners)
+        menge = set(namen)
+
+        def zaehlt(n: str) -> bool:
+            if mod_owners.is_separator(n):
+                return mod_owners.owner_of(n, owners) in (profil, mod_owners.DEFAULT_PROFILE)
+            return n in menge or mod_owners.owns(n, profil, owners, also)
+
+        quelle = [n for n in self._owner_order() if zaehlt(n)]
+        vorher = read_profile_modlist(pfad, profiles_dir)
+        write_profile_modlist(
+            pfad, place_like(vorher, quelle, namen, read_active_mods(pfad)),
+            profiles_dir, propagate=False)
+        if an:
+            write_active_mods(pfad, read_active_mods(pfad) | an)
+
+    # ── Löschen: nur aus diesem Profil, wenn sie noch woanders liegt ──
+
+    def _only_here_names(self, names: list[str]) -> list[str]:
+        """Was beim Loeschen nur aus diesem Profil geht (liegt noch woanders)."""
+        if not self._multi_profile_on():
+            return []
+        profiles_dir = _active_instance_paths(self).profiles
+        owners = mod_owners.load_owners(profiles_dir)
+        also = mod_owners.load_also(profiles_dir, owners)
+        aktuell = self._current_profile_path.name
+        return [n for n in names
+                if mod_owners.owns(n, aktuell, owners, also)
+                and len(mod_owners.profiles_of(n, owners, also)) > 1]
+
+    def _remove_from_this_profile(self, names: list[str]) -> None:
+        profiles_dir = _active_instance_paths(self).profiles
+        aktuell = self._current_profile_path.name
+        self._write_current_modlist()
+        for name in names:
+            mod_owners.remove_from_profile(profiles_dir, name, aktuell)
+        anzeige = {e.name: getattr(e, "display_name", "") or e.name
+                   for e in self._current_mod_entries}
+        self._log_panel.add_log(
+            "info", tr("log.removed_from_profile",
+                       names=", ".join(anzeige.get(n, n) for n in names[:3])
+                       + (" …" if len(names) > 3 else ""),
+                       profile=aktuell))
+
+    # ── Spalte „Auch in“ ──────────────────────────────────────────
+
+    def _mark_also_rows(self, rows: list) -> list:
+        """Andere Profile derselben Mod samt Prioritaet und Schalter dort."""
+        an = self._multi_profile_on()
+        view = getattr(self, "_mod_list_view", None)
+        if view is not None and hasattr(view, "set_also_in_available"):
+            view.set_also_in_available(an)
+        for zeile in rows:
+            zeile.also_in = ()
+        if not an:
+            return rows
+        from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
+        profiles_dir = _active_instance_paths(self).profiles
+        owners = mod_owners.load_owners(profiles_dir)
+        also = mod_owners.load_also(profiles_dir, owners)
+        if not also:
+            return rows
+        aktuell = self._current_profile_path.name
+        # Wie die Prioritaets-Spalte zaehlt: nur Mods, die es gibt, jede einmal
+        vorhanden = {e.name for e in getattr(self, "_current_mod_entries", ())}
+        cache: dict[str, tuple[dict[str, int], set[str]]] = {}
+        for zeile in rows:
+            name = zeile.folder_name
+            if zeile.is_separator or name not in owners:
+                continue
+            alle = mod_owners.profiles_of(name, owners, also)
+            if aktuell not in alle or len(alle) < 2:
+                continue
+            andere = alle - {aktuell}
+            teile = []
+            for profil in sorted(andere, key=str.casefold):
+                if profil not in cache:
+                    pfad = profiles_dir / profil
+                    plaetze: dict[str, int] = {}
+                    for n in read_profile_modlist(pfad, profiles_dir):
+                        if n in vorhanden and n not in plaetze:
+                            plaetze[n] = len(plaetze)
+                    cache[profil] = (plaetze, read_active_mods(pfad))
+                plaetze, aktiv = cache[profil]
+                if name in plaetze:
+                    teile.append((profil, plaetze[name], name in aktiv))
+            zeile.also_in = tuple(teile)
+        return rows

@@ -13,6 +13,7 @@ from anvil.models.mod_list_model import (
     ROLE_GROUP_NAME,
     ROLE_IS_GROUP_HEAD,
     ROLE_CONFLICT_TYPE,
+    ROLE_ALSO_IN,
 )
 from anvil.widgets._mod_list.common import _SEP_BAR_DEFAULT
 
@@ -432,4 +433,48 @@ class CategoryPillDelegate(QStyledItemDelegate):
             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
             metrics.elidedText(text, Qt.TextElideMode.ElideRight, pill_w - 12),
         )
+        painter.restore()
+
+
+class AlsoInDelegate(QStyledItemDelegate):
+    """„Auch in“: andere Profile mit Priorität; wo die Mod aus ist, grau."""
+
+    def paint(self, painter: QPainter, option, index):
+        teile = index.data(ROLE_ALSO_IN) or ()
+        if not teile:
+            super().paint(painter, option, index)
+            return
+        self.initStyleOption(option, index)
+        option.text = ""
+        style = option.widget.style() if option.widget else None
+        if style:
+            style.drawControl(style.ControlElement.CE_ItemViewItem, option,
+                              painter, option.widget)
+        painter.save()
+        painter.setFont(option.font)
+        metrics = painter.fontMetrics()
+        rect = option.rect.adjusted(6, 0, -4, 0)
+        an_farbe = QColor(theme_color("txt", "#d6dae0"))
+        aus_farbe = QColor(theme_color("txt3", "#666d78"))
+        x = rect.x()
+        rechts = rect.right()
+        for i, (profil, platz, an) in enumerate(teile):
+            stuecke = [(" · ", aus_farbe)] if i else []
+            stuecke.append((f"{profil} {platz}", an_farbe if an else aus_farbe))
+            for text, farbe in stuecke:
+                breite = metrics.horizontalAdvance(text)
+                if x + breite > rechts:
+                    painter.setPen(QPen(aus_farbe))
+                    painter.drawText(
+                        QRect(x, rect.y(), max(0, rechts - x), rect.height()),
+                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                        metrics.elidedText(text, Qt.TextElideMode.ElideRight,
+                                           max(0, rechts - x)))
+                    painter.restore()
+                    return
+                painter.setPen(QPen(farbe))
+                painter.drawText(
+                    QRect(x, rect.y(), breite, rect.height()),
+                    Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, text)
+                x += breite
         painter.restore()

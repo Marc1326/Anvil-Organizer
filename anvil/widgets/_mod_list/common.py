@@ -16,6 +16,7 @@ from anvil.models.mod_list_model import (
     COL_SIZE,
     COL_DOWNLOAD_DATE,
     COL_ARCHIVE_SIZE,
+    COL_ALSO_IN,
 )
 
 
@@ -55,6 +56,7 @@ _COLUMN_KEYS = {
     COL_SIZE: "size",
     COL_DOWNLOAD_DATE: "download_date",
     COL_ARCHIVE_SIZE: "archive_size",
+    COL_ALSO_IN: "also_in",
 }
 _KEY_COLUMNS = {key: col for col, key in _COLUMN_KEYS.items()}
 _COLUMN_TITLES = {
@@ -68,6 +70,7 @@ _COLUMN_TITLES = {
     COL_SIZE: "label.header_mod_size",
     COL_DOWNLOAD_DATE: "label.header_download_date",
     COL_ARCHIVE_SIZE: "label.header_archive_size",
+    COL_ALSO_IN: "label.header_also_in",
 }
 _DEFAULT_WIDTHS = {
     COL_NAME: 300,
@@ -81,16 +84,22 @@ _DEFAULT_WIDTHS = {
     COL_SIZE: 80,
     COL_DOWNLOAD_DATE: 130,
     COL_ARCHIVE_SIZE: 90,
+    COL_ALSO_IN: 170,
 }
 # Ohne Priorität gäbe es keinen Weg zurück in die Ordnung, in der man ziehen kann.
 _NOT_HIDEABLE = {COL_CHECK, COL_NAME, COL_PRIORITY}
-_EXTRA_COLUMNS = (COL_INSTALLED_AT, COL_SIZE, COL_DOWNLOAD_DATE, COL_ARCHIVE_SIZE)
+_EXTRA_COLUMNS = (COL_INSTALLED_AT, COL_SIZE, COL_DOWNLOAD_DATE, COL_ARCHIVE_SIZE,
+                  COL_ALSO_IN)
+# Nur da, wo eine Mod in mehreren Profilen liegen kann (Cyberpunk, getrennte
+# Profile, nicht in Default) -- dort von Anfang an sichtbar
+_ALSO_IN_DEFAULT_VISIBLE = True
 # Breitester Wert, den die Zusatzspalten anzeigen -- er soll ganz hineinpassen
 _SAMPLE_VALUES = {
     COL_INSTALLED_AT: "2026-09-14 21:27",
     COL_SIZE: "1023.99 MB",
     COL_DOWNLOAD_DATE: "2026-09-14 21:27",
     COL_ARCHIVE_SIZE: "1023.99 MB",
+    COL_ALSO_IN: "Vanilla 120 · EBB 45",
 }
 
 

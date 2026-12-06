@@ -59,6 +59,7 @@ from anvil._mainwindow.modlist import _ModlistMixin
 from anvil._mainwindow.presets import _PresetsMixin
 from anvil._mainwindow.shared import _SharedModsMixin
 from anvil._mainwindow.owners import _ModOwnersMixin
+from anvil._mainwindow.multi_profile import _MultiProfileMixin
 from anvil._mainwindow.coupling import _CouplingMixin
 from anvil._mainwindow.framework_glass import _FrameworkGlassMixin
 from anvil._mainwindow.separators import _SeparatorsMixin
@@ -102,6 +103,7 @@ class MainWindow(
     _CouplingMixin,
     _FrameworkGlassMixin,
     _ModOwnersMixin,
+    _MultiProfileMixin,
     _SeparatorsMixin,
     _GroupsMixin,
     _FrameworksMixin,

@@ -240,6 +240,10 @@ class Cyberpunk2077Game(BaseGame):
     NeedsRedmodDeploy: bool = True
     """Enable automatic ``redMod.exe deploy`` before game launch."""
 
+    # Body-Profile (Vanilla, EBB, ...) brauchen dieselben Kopf-/Augen-Mods,
+    # jeweils mit eigener Reihenfolge
+    GameModsInSeveralProfiles: bool = True
+
     _REDMOD_BINARY = "tools/redmod/bin/redMod.exe"
 
     # ── Überschriebene Methoden ────────────────────────────────────────

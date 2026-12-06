@@ -299,6 +299,10 @@ class _ModContextMenuMixin:
         act_share = None
         if has_selection and self._can_share(selected_rows):
             act_share = menu.addAction(tr("context.share_to_profiles"))
+        # Cyberpunk: dieselbe Mod auch in anderen Profilen, mit eigener Prioritaet
+        act_also = None
+        if has_selection and self._multi_profile_entries(selected_rows):
+            act_also = menu.addAction(tr("context.also_in_profiles"))
         # Profile getrennt: Mods in ein anderes Profil geben
         act_move: dict = {}
         ziele = (self._move_targets()
@@ -484,6 +488,9 @@ class _ModContextMenuMixin:
             return
         if act_share is not None and chosen == act_share:
             self._ctx_share_to_profiles(selected_rows)
+            return
+        if act_also is not None and chosen == act_also:
+            self._ctx_also_in_profiles(selected_rows)
             return
         if chosen in act_move:
             self._ctx_move_to_profile(selected_rows, act_move[chosen])

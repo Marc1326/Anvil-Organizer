@@ -316,12 +316,23 @@ class _ModActionsMixin:
             return
 
         names = [e.name for e in entries]
+        # Liegt eine Mod noch in anderen Profilen, geht sie nur hier weg --
+        # der Ordner bleibt
+        nur_hier = self._only_here_names(names)
+        loeschen = [n for n in names if n not in nur_hier]
 
-        if len(names) == 1:
-            msg = tr("dialog.remove_mod_single", name=names[0])
-        else:
-            names_list = "\n".join(f"  • {n}" for n in names)
-            msg = tr("dialog.remove_mod_multi", count=len(names), list=names_list)
+        teile = []
+        if len(loeschen) == 1:
+            teile.append(tr("dialog.remove_mod_single", name=loeschen[0]))
+        elif loeschen:
+            names_list = "\n".join(f"  • {n}" for n in loeschen)
+            teile.append(tr("dialog.remove_mod_multi", count=len(loeschen), list=names_list))
+        if len(nur_hier) == 1:
+            teile.append(tr("dialog.remove_only_here_one", name=nur_hier[0]))
+        elif nur_hier:
+            teile.append(tr("dialog.remove_only_here",
+                            list="\n".join(f"  • {n}" for n in nur_hier)))
+        msg = "\n\n".join(teile)
 
         reply = QMessageBox.question(
             self, tr("dialog.remove_mod_title"), msg,
@@ -330,7 +341,14 @@ class _ModActionsMixin:
         if reply != QMessageBox.StandardButton.Yes:
             return
 
-        self._delete_mod_folders(names)
+        if nur_hier:
+            self._remove_from_this_profile(nur_hier)
+        if loeschen:
+            self._delete_mod_folders(loeschen)
+        else:
+            self._reload_mod_list()
+            self._refresh_profile_counts()
+            self._schedule_redeploy()
 
     def _delete_mod_folders(self, names: list[str]) -> None:
         """Ordner, Listeneintrag und Zwischenspeicher der Mods entfernen.

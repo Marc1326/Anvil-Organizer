@@ -103,6 +103,11 @@ class BaseGame(_DetectionMixin, _FrameworkMixin, _HooksMixin):
     """If True, ``redMod.exe deploy`` is run before game launch to compile
     REDmod mods.  Only relevant for Cyberpunk 2077."""
 
+    GameModsInSeveralProfiles: bool = False
+    """If True and profiles are separated, a mod can belong to several
+    profiles, each with its own place in the load order and its own switch
+    (right-click → "Also use in profile …", column "Also in")."""
+
     ProtonShimFiles: list[str] = []
     """DLL filenames shipped in anvil/data/shims/<GameShortName>/ that are
     copied into the game root during deploy and removed during purge.

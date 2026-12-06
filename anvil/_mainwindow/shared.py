@@ -222,7 +222,8 @@ class _SharedModsMixin:
         geteilt = getattr(self, "_shared_namen", set())
         for zeile in rows:
             zeile.is_shared = zeile.folder_name in geteilt
-        return rows
+        # Mods in mehreren Profilen: Spalte „Auch in“
+        return self._mark_also_rows(rows)
 
     def _refresh_shared_view(self) -> None:
         """Liste neu aufbauen, ohne die Mods neu einzulesen.

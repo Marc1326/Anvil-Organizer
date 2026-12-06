@@ -34,12 +34,12 @@
     color: {{accent_text}}; }
 
 #modHeadBtn, #modFilterBtn {
-  color: {{accent2}};
-  border: 1px solid {{accent2}}; }
+  color: {{button2}};
+  border: 1px solid {{button2}}; }
   #modHeadBtn:hover, #modFilterBtn:hover, #modFilterBtn:checked {
-    background: {{accent2_soft}};
-    color: {{accent2}};
-    border-color: {{accent2}}; }
+    background: {{button2_soft}};
+    color: {{button2}};
+    border-color: {{button2}}; }
 
 #mainMenuBtn, #helpMenuBtn {
   color: {{accent}}; }

@@ -77,7 +77,8 @@ class _ModOwnersMixin:
         keep = self._owner_keep()
         profil = self._current_profile_path.name
         owners = mod_owners.load_owners(profiles_dir)
-        sichtbar = mod_owners.visible_names(owners, profil, order)
+        sichtbar = mod_owners.visible_names(
+            owners, profil, order, mod_owners.load_also(profiles_dir, owners))
         # Offene Frameworks stehen in jedem Profil, Geteiltes aus Default
         # in seinen Zielprofilen -- samt ihrem Trenner
         offen = {e.name for e in visible_entries if e.is_direct_install}
@@ -147,12 +148,14 @@ class _ModOwnersMixin:
             return eintraege
         # Nur anbieten, was wirklich wandert: Eigenes oder ein Trenner mit
         # eigenen Mods darunter (ein Default-Trenner ueber Geteiltem nicht)
-        owners = mod_owners.load_owners(_active_instance_paths(self).profiles)
+        profiles_dir = _active_instance_paths(self).profiles
+        owners = mod_owners.load_owners(profiles_dir)
+        also = mod_owners.load_also(profiles_dir, owners)
         aktuell = self._current_profile_path.name
         kinder = mod_owners._children(self._owner_order())
 
         def eigen(name):
-            return mod_owners.owner_of(name, owners) == aktuell
+            return mod_owners.owns(name, aktuell, owners, also)
 
         return [e for e in eintraege
                 if eigen(e.name) or (e.is_separator and any(
@@ -174,11 +177,36 @@ class _ModOwnersMixin:
         # Was im Ziel schon an ist (z. B. aus Default geteilt), behaelt dort
         # seinen Platz -- sonst aenderte sich die Ladereihenfolge im Ziel
         an_vorher = read_active_mods(ziel_pfad)
+        owners = mod_owners.load_owners(profiles_dir)
+        also = mod_owners.load_also(profiles_dir, owners)
+        # Liegt sie im Ziel schon, behaelt sie dort ihren eigenen Platz --
+        # auch, wenn sie mit ihrem Trenner kommt
+        schon_da = {n for n in self._owner_order()
+                    if mod_owners.owns(n, ziel, owners, also)}
+        # Nach Default erst, wenn sie nur noch in einem Profil liegt
+        mehrfach = []
+        if ziel == mod_owners.DEFAULT_PROFILE:
+            kinder = mod_owners._children(self._owner_order())
+            betroffen = {e.name for e in eintraege}
+            for e in eintraege:
+                if e.is_separator:
+                    betroffen.update(kinder.get(e.name, ()))
+            anzeige = {e.name: e.display_name or e.name
+                       for e in self._current_mod_entries}
+            aktuell = self._current_profile_path.name
+            mehrfach = [anzeige.get(n, n) for n in self._owner_order()
+                        if n in betroffen and not mod_owners.is_separator(n)
+                        and mod_owners.owns(n, aktuell, owners, also)
+                        and len(mod_owners.profiles_of(n, owners, also)) > 1]
         verschoben = mod_owners.move(
             profiles_dir, [e.name for e in eintraege], ziel,
             self._owner_order(), self._owner_keep(),
             from_profile=self._current_profile_path.name,
             shared_order=self._default_order())
+        if mehrfach:
+            Toast(self, tr("toast.multi_not_to_default",
+                           names=", ".join(mehrfach[:3])
+                           + (" …" if len(mehrfach) > 3 else "")))
         if not verschoben:
             return
         # Im Zielprofil an derselben Stelle wie hier -- sonst stuende es dort
@@ -188,7 +216,8 @@ class _ModOwnersMixin:
             ziel_pfad,
             place_like(read_profile_modlist(ziel_pfad, profiles_dir),
                        self._owner_order(),
-                       [n for n in verschoben if n not in an_vorher],
+                       [n for n in verschoben
+                        if n not in an_vorher and n not in schon_da],
                        an_vorher),
             profiles_dir, propagate=False)
         anzeige = {e.name: e.display_name or e.name
@@ -198,7 +227,9 @@ class _ModOwnersMixin:
             namen += " …"
         self._log_panel.add_log(
             "info", tr("log.moved_to_profile", names=namen, profile=ziel))
-        if len(verschoben) == 1:
+        if mehrfach:
+            pass  # der Hinweis oben ist wichtiger
+        elif len(verschoben) == 1:
             Toast(self, tr("toast.moved_one_to_profile", profile=ziel))
         else:
             Toast(self, tr("toast.moved_to_profile",

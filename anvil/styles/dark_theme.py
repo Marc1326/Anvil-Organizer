@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import colorsys
 import re
 from pathlib import Path
 
@@ -202,6 +203,13 @@ def _cyber_line(bg: str, main: str) -> str:
     return line
 
 
+def _is_pink(hex_color: str) -> bool:
+    """Pink/Magenta: Farbton zwischen Violett und Rot, kräftig genug."""
+    r, g, b = (int(hex_color.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    hue, _light, sat = colorsys.rgb_to_hls(r, g, b)
+    return 0.80 <= hue <= 0.97 and sat >= 0.35
+
+
 def _cyber_palette(pair: str | None) -> dict[str, str]:
     base = dict(MODERN_BASE[MODERN_THEME_CYBER])
     main, second = MODERN_CYBER_PAIRS.get(
@@ -215,6 +223,11 @@ def _cyber_palette(pair: str | None) -> dict[str, str]:
     base["accent_pressed"] = _shade(main, -0.25)
     base["accent2"] = second
     base["accent2_soft"] = _rgba(second, 0.14)
+    # Zweitknöpfe nie pink: ist die Zweitfarbe pink, tragen sie
+    # die Hauptfarbe
+    knopf = main if _is_pink(second) else second
+    base["button2"] = knopf
+    base["button2_soft"] = _rgba(knopf, 0.14)
     # Flags für Paint-Code: eckig zeichnen (theme_radius/theme_corners),
     # Zahlen in Monospace
     base["square"] = "1"

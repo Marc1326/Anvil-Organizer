@@ -21,6 +21,7 @@ from anvil.models.mod_list_model import (
     COL_CONFLICTS,
     COL_CATEGORY,
     COL_PRIORITY,
+    COL_ALSO_IN,
     ROLE_IS_SEPARATOR,
     ROLE_FOLDER_NAME,
 )
@@ -43,6 +44,7 @@ from anvil.widgets._mod_list.common import (  # noqa: F401
 )
 from anvil.widgets._mod_list.scrollbar import SeparatorMarkingScrollBar  # noqa: F401
 from anvil.widgets._mod_list.delegates import (  # noqa: F401
+    AlsoInDelegate,
     CategoryPillDelegate,
     CheckboxDelegate,
     ConflictBadgeDelegate,
@@ -134,6 +136,8 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         self._tree.setItemDelegateForColumn(COL_CONFLICTS, self._conflict_delegate)
         self._category_delegate = CategoryPillDelegate(self._tree)
         self._tree.setItemDelegateForColumn(COL_CATEGORY, self._category_delegate)
+        self._also_in_delegate = AlsoInDelegate(self._tree)
+        self._tree.setItemDelegateForColumn(COL_ALSO_IN, self._also_in_delegate)
         # Column widths — all Interactive (resizable by mouse)
         header = self._tree.header()
         header.setStretchLastSection(False)

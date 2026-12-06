@@ -30,7 +30,7 @@ from anvil.core.mod_entry import ModEntry
 from anvil.core.persistent_header import PersistentHeader
 from anvil.core.translator import Translator
 from anvil.models.mod_list_model import (
-    COL_ARCHIVE_SIZE, COL_CATEGORY, COL_CHECK, COL_CONFLICTS, COL_COUNT,
+    COL_ALSO_IN, COL_ARCHIVE_SIZE, COL_CATEGORY, COL_CHECK, COL_CONFLICTS, COL_COUNT,
     COL_DOWNLOAD_DATE, COL_INSTALLED_AT, COL_MARKERS, COL_NAME, COL_PRIORITY,
     COL_SIZE, COL_VERSION, ROLE_FOLDER_NAME, ROLE_SORT_VALUE,
     ModListModel, ModRow, mod_entry_to_row,
@@ -658,7 +658,8 @@ def test_kopfzeilen_menue(ansicht):
     assert not aktionen[0].isEnabled(), "schon nach Priorität sortiert"
     spalten = {a.data(): a for a in aktionen[1:]}
     assert COL_CHECK not in spalten
-    assert set(spalten) == set(range(COL_NAME, COL_COUNT))
+    # „Auch in“ gibt es nur bei Cyberpunk mit getrennten Profilen
+    assert set(spalten) == set(range(COL_NAME, COL_COUNT)) - {COL_ALSO_IN}
     for col in (COL_NAME, COL_PRIORITY):
         assert spalten[col].isChecked() and not spalten[col].isEnabled()
     assert spalten[COL_CATEGORY].isChecked() and spalten[COL_CATEGORY].isEnabled()

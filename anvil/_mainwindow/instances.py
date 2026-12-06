@@ -246,6 +246,7 @@ class _InstancesMixin:
 
         # ── Schritt 7: State-Variablen nullen ──
         self._current_mod_entries = []
+        self._mod_list_view.set_also_in_available(False)
         self._current_profile_path = None
         self._current_instance_path = None
         self._current_instance_paths = None
@@ -315,6 +316,7 @@ class _InstancesMixin:
             self.setWindowTitle(f"Anvil Organizer v{APP_VERSION}")
             self._game_panel.update_game("Kein Spiel ausgewählt", None)
             self._mod_list_view.clear_mods()
+            self._mod_list_view.set_also_in_available(False)
             self._current_mod_entries = []
             self._current_profile_path = None
             self._current_instance_path = None
@@ -396,6 +398,7 @@ class _InstancesMixin:
             self._current_profile_path = None
             self._current_downloads_path = instance_paths.downloads
             self._current_mod_entries = []
+            self._mod_list_view.set_also_in_available(False)
             self._mod_index = None
             self._game_panel.set_downloads_path(
                 instance_paths.downloads,

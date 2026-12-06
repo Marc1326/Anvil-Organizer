@@ -9,19 +9,20 @@ bleibt unangetastet.
 import json
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, Qt, QPoint, QTimer, Signal
+from PySide6.QtCore import QEvent, Qt, QPoint, QSize, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import theme_radius
+from anvil.styles.dark_theme import theme_color, theme_radius
 
 # Platzhalterfarben aus dem Design-Handoff (Spiele ohne Icon)
 _CHIP_COLORS = ["#3d4a52", "#4a4238", "#3a3f4a", "#443c4a", "#464040", "#3c4644"]
@@ -298,8 +299,67 @@ class TitleBarSpan(QWidget):
         self.raise_()
 
 
+class CenteredSlot(QWidget):
+    """Platz in der Werkzeugleiste (Aufbau mit Kaesten): stellt die
+    Spielauswahl in die Mitte der ganzen Leiste -- so weit links und rechts
+    Platz ist. Er nimmt den freien Raum ein, den sonst der Abstandhalter
+    vor den rechten Knoepfen hatte.
+    """
+
+    def __init__(self, bar: QWidget, child: QWidget):
+        super().__init__(bar)
+        self.setObjectName("instanceSlot")
+        self._bar = bar
+        self._child = child
+        child.setParent(self)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding,
+                           QSizePolicy.Policy.Preferred)
+        bar.installEventFilter(self)
+
+    def _child_size(self):
+        c = self._child
+        w = max(c.minimumWidth(), min(c.sizeHint().width(), c.maximumWidth()))
+        h = max(c.minimumHeight(), c.sizeHint().height())
+        return w, h
+
+    def sizeHint(self):  # noqa: N802
+        w, h = self._child_size()
+        return QSize(w, h)
+
+    def minimumSizeHint(self):  # noqa: N802
+        return self.sizeHint()
+
+    def relayout(self) -> None:
+        self.updateGeometry()
+        self._place()
+
+    def _place(self) -> None:
+        w, h = self._child_size()
+        h = min(h, self.height()) if self.height() > 0 else h
+        mitte = self._bar.width() / 2 - self.x()
+        x = int(max(0, min(mitte - w / 2, self.width() - w)))
+        self._child.setGeometry(x, max(0, (self.height() - h) // 2), w, h)
+
+    def resizeEvent(self, event):  # noqa: N802
+        super().resizeEvent(event)
+        self._place()
+
+    def moveEvent(self, event):  # noqa: N802
+        super().moveEvent(event)
+        self._place()
+
+    def eventFilter(self, obj, event):  # noqa: N802
+        if obj is self._bar and event.type() == QEvent.Type.Resize:
+            self._place()
+        return super().eventFilter(obj, event)
+
+
 class InstanceDropdown(QWidget):
     """Dropdown-Knopf mit aktiver Instanz; Popup zum Wechseln."""
+
+    # Cyberpunk: kuerzer -- unten nur das Profil, lange Namen mit „…“;
+    # alles ausgeschrieben im Tooltip
+    CYBER_WIDTH = 200
 
     instance_selected = Signal(str)
     new_instance_requested = Signal()
@@ -337,7 +397,9 @@ class InstanceDropdown(QWidget):
         arrow.setObjectName("instDropArrow")
         lay.addWidget(arrow)
 
-        self.setMinimumWidth(290)
+        self._arrow = arrow
+        self._normal_min = 290
+        self.setMinimumWidth(self._normal_min)
         self.setMinimumHeight(54)
         self.refresh_current()
         self.apply_theme_metrics()
@@ -348,8 +410,7 @@ class InstanceDropdown(QWidget):
         """Anzeige aus der aktuell geladenen Instanz aktualisieren."""
         current = self._instance_manager.current_instance() or ""
         if not current:
-            self._name_lbl.setText(tr("instance.none"))
-            self._sub_lbl.setText("")
+            self._set_texts(tr("instance.none"), "")
             self._chip.setPixmap(_chip_pixmap(None, "?", 32, 32))
             return
         inst = next(
@@ -358,24 +419,57 @@ class InstanceDropdown(QWidget):
             None,
         )
         if inst is None:
-            self._name_lbl.setText(current)
-            self._sub_lbl.setText("")
+            self._set_texts(current, "")
             self._chip.setPixmap(_chip_pixmap(None, current, 32, 32))
             return
         store = (inst.get("detected_store", "") or "?").capitalize()
         profile = inst.get("selected_profile", "") or "—"
-        self._name_lbl.setText(current)
-        self._sub_lbl.setText(f"{store} · {tr('instance.profile_prefix')} {profile}")
+        profil = f"{tr('instance.profile_prefix')} {profile}"
+        self._set_texts(current, f"{store} · {profil}", profil)
         self._chip.setPixmap(instance_chip(
             inst, self._instance_manager.instances_path(), self._icon_manager,
             w=32, h=32))
 
+    def _set_texts(self, name: str, sub: str, short_sub: str | None = None) -> None:
+        if not self._cyber():
+            self._name_lbl.setText(name)
+            self._sub_lbl.setText(sub)
+            self.setToolTip("")
+            return
+        lay = self.layout()
+        m = lay.contentsMargins()
+        platz = (self.CYBER_WIDTH - m.left() - m.right() - self._chip.width()
+                 - self._arrow.sizeHint().width() - 2 * lay.spacing())
+        kurz = sub if short_sub is None else short_sub
+        for lbl, text in ((self._name_lbl, name), (self._sub_lbl, kurz)):
+            lbl.ensurePolished()
+            lbl.setText(lbl.fontMetrics().elidedText(
+                text, Qt.TextElideMode.ElideRight, max(0, platz)))
+        self.setToolTip(f"{name}\n{sub}".strip())
+
     # ── Theme ─────────────────────────────────────────────────────────
 
+    @staticmethod
+    def _cyber() -> bool:
+        return theme_color("square", "") == "1"
+
+    def set_normal_min_width(self, width: int) -> None:
+        """Mindestbreite ausserhalb von Cyberpunk (je nach Aufbau)."""
+        self._normal_min = width
+        self.apply_theme_metrics()
+
     def apply_theme_metrics(self) -> None:
-        """Chip-Farben neu zeichnen."""
+        """Chip-Farben neu zeichnen, Breite je nach Design."""
+        if self._cyber():
+            self.setFixedWidth(self.CYBER_WIDTH)
+        else:
+            self.setMinimumWidth(self._normal_min)
+            self.setMaximumWidth(16777215)
         self.setVisible(True)
         self.refresh_current()
+        slot = self.parentWidget()
+        if isinstance(slot, CenteredSlot):
+            slot.relayout()
 
     # ── Popup ─────────────────────────────────────────────────────────
 

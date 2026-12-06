@@ -6,6 +6,7 @@ from PySide6.QtGui import QColor, QBrush, QFont, QIcon
 from anvil.core.translator import tr
 from anvil.styles.dark_theme import theme_color
 from anvil.models._mod_list_model.constants import (  # noqa: F401
+    COL_ALSO_IN,
     COL_ARCHIVE_SIZE,
     COL_CATEGORY,
     COL_CHECK,
@@ -29,6 +30,7 @@ from anvil.models._mod_list_model.constants import (  # noqa: F401
     ROLE_IS_GROUP_HEAD,
     ROLE_IS_SEPARATOR,
     ROLE_SEP_COLOR,
+    ROLE_ALSO_IN,
     ROLE_SORT_VALUE,
     _SIZE_COLUMNS,
 )
@@ -47,6 +49,11 @@ from anvil.models._mod_list_model.rows import (  # noqa: F401
 from anvil.models._mod_list_model.drag_drop import _DragDropMixin
 
 _MONO_FONT: QFont | None = None
+
+
+def _also_in_text(also) -> str:
+    """„EBB 45 · Vanilla 120“ -- andere Profile mit der Prioritaet dort."""
+    return " · ".join(f"{profil} {platz}" for profil, platz, _an in also)
 
 
 def _shared_color() -> str:
@@ -205,6 +212,9 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             if info is None:
                 return False, None
             return True, info[1] if col == COL_DOWNLOAD_DATE else info[0]
+        if col == COL_ALSO_IN:
+            also = getattr(r, "also_in", ())
+            return bool(also), (len(also), _also_in_text(also).casefold())
         return False, None
 
     def _is_separator_collapsed(self, folder_name: str) -> bool:
@@ -343,6 +353,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                 if c == COL_DOWNLOAD_DATE:
                     return _format_timestamp(info[1])
                 return _format_size(info[0])
+            if c == COL_ALSO_IN:
+                return _also_in_text(getattr(r, "also_in", ()))
         if role == Qt.ItemDataRole.DecorationRole:
             if c == COL_VERSION and getattr(r, "update_info", ()):
                 return _update_icon()
@@ -390,7 +402,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                 font = QFont()
                 font.setBold(True)
                 return font
-            if c in (COL_VERSION, COL_PRIORITY) and theme_color("mono", ""):
+            if c in (COL_VERSION, COL_PRIORITY, COL_ALSO_IN) and theme_color("mono", ""):
                 return _mono_font()
         if role == Qt.ItemDataRole.ForegroundRole:
             if c == COL_VERSION and getattr(r, "update_info", ()):
@@ -423,6 +435,11 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                         return tr("tooltip.conflict_both", wins=wins, losses=losses)
             if c == COL_VERSION and getattr(r, "update_info", ()):
                 return _update_tooltip(r.update_info) + "\n" + tr("tooltip.update_click")
+            if c == COL_ALSO_IN and getattr(r, "also_in", ()):
+                return "\n".join(
+                    tr("tooltip.also_in_on" if an else "tooltip.also_in_off",
+                       profile=profil, priority=platz)
+                    for profil, platz, an in r.also_in)
             if r.is_framework and c == COL_NAME:
                 return tr("tooltip.direct_install")
             if getattr(r, "is_foreign", False) and c == COL_NAME:
@@ -486,6 +503,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             return ""
         if role == ROLE_SORT_VALUE:
             return self.sort_value(index.row(), c)
+        if role == ROLE_ALSO_IN:
+            return getattr(r, "also_in", ())
         return None
 
     def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
@@ -548,6 +567,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             if section == COL_PRIORITY:
                 from anvil.core.load_order_scope import scope_tooltip
                 return scope_tooltip(getattr(self, "_load_order_plugin", None))
+            if section == COL_ALSO_IN:
+                return tr("tooltip.header_also_in")
             return None
         if role != Qt.ItemDataRole.DisplayRole:
             return None
@@ -564,6 +585,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             tr("label.header_mod_size"),
             tr("label.header_download_date"),
             tr("label.header_archive_size"),
+            tr("label.header_also_in"),
         ]
         if 0 <= section < len(headers):
             # Spaltenköpfe in VERSALIEN (Handoff-Typografie)

@@ -18,7 +18,7 @@ from anvil.styles.dark_theme import (
 from anvil.widgets.toast import Toast
 from anvil.version import APP_VERSION
 from anvil.widgets.instance_wizard import CreateInstanceWizard
-from anvil.widgets.instance_dropdown import InstanceDropdown
+from anvil.widgets.instance_dropdown import CenteredSlot, InstanceDropdown
 from anvil.widgets.switch_overlay import SwitchOverlay
 from anvil.widgets.notification_panel import NotificationButton
 from anvil.core.translator import tr
@@ -130,7 +130,7 @@ class _MenusMixin:
         menu.aboutToShow.connect(self._update_toolbar_menu)
 
     def _build_title_widgets(self) -> None:
-        """☰ vorne, rechts Instanz-Auswahl, Hell/Dunkel, Glocke und ?."""
+        """☰ vorne, Instanz-Auswahl in der Mitte, rechts Hell/Dunkel, Glocke und ?."""
         bar = self._toolbar
         self._main_menu_btn = QToolButton(bar)
         self._main_menu_btn.setObjectName("mainMenuBtn")
@@ -150,9 +150,15 @@ class _MenusMixin:
         self._instance_dropdown.manager_requested.connect(
             self._on_manage_instances)
         # Schmaler als früher in der Titelzeile — alles steht jetzt in einer Reihe
-        self._instance_dropdown.setMinimumWidth(200)
+        self._instance_dropdown.set_normal_min_width(200)
         self._instance_dropdown.setMinimumHeight(40)
-        bar.addWidget(self._instance_dropdown)
+        # In der Mitte der Leiste: der Platz ersetzt den Abstandhalter vor
+        # den rechten Knöpfen
+        for act in bar.actions():
+            w = bar.widgetForAction(act)
+            if w is not None and w.objectName() == "toolbarSpacer":
+                act.setVisible(False)
+        bar.addWidget(CenteredSlot(bar, self._instance_dropdown))
 
         self._title_theme_btn = QToolButton()
         self._title_theme_btn.setObjectName("titleThemeBtn")

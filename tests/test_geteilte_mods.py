@@ -293,6 +293,8 @@ class _Fenster:
     _follow_order_on_disk = _MW._follow_order_on_disk
     _store_new_folders = _MW._store_new_folders
     _mark_shared_rows = _MW._mark_shared_rows
+    _mark_also_rows = _MW._mark_also_rows
+    _multi_profile_on = _MW._multi_profile_on
     _refuse_shared_toggle = _MW._refuse_shared_toggle
     _write_current_modlist = _MW._write_current_modlist
     _share_targets = _MW._share_targets

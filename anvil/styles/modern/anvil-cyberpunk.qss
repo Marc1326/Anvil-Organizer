@@ -74,18 +74,18 @@ QMessageBox QPushButton:default {
   color: {{accent}};
   border: 1px solid {{accent}}; }
 
-/* Zweitknöpfe in der Zweitfarbe */
+/* Zweitknöpfe in der Zweitfarbe -- außer sie ist pink, dann Hauptfarbe */
 #setCancelBtn, #okBtn, #wizCancelBtn, #instActionBtn, #titleThemeBtn, #titleNotifBtn,
 #filterResetBtn, #filterManageBtn, #filterNexusLoadBtn, QMessageBox QPushButton {
   background: transparent;
-  color: {{accent2}};
-  border: 1px solid {{accent2}}; }
+  color: {{button2}};
+  border: 1px solid {{button2}}; }
   #setCancelBtn:hover, #okBtn:hover, #wizCancelBtn:hover, #instActionBtn:hover,
   #titleThemeBtn:hover, #titleNotifBtn:hover, #filterResetBtn:hover,
   #filterManageBtn:hover, #filterNexusLoadBtn:hover, QMessageBox QPushButton:hover {
-    background: {{accent2_soft}};
-    color: {{accent2}};
-    border-color: {{accent2}}; }
+    background: {{button2_soft}};
+    color: {{button2}};
+    border-color: {{button2}}; }
 
 #instNewBtn, #instManagerBtn, #exploreBtn, #coverSwatch, #instCloseBtn,
 #instResetBtn, #catEditLink {

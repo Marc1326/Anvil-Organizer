@@ -14,6 +14,7 @@ from anvil.models.mod_list_model import (
     COL_PRIORITY,
     COL_INSTALLED_AT,
     COL_COUNT,
+    COL_ALSO_IN,
 )
 from anvil.widgets._mod_list.common import (
     _check_col_width,
@@ -25,6 +26,7 @@ from anvil.widgets._mod_list.common import (
     _NOT_HIDEABLE,
     _SAMPLE_VALUES,
     _view_settings,
+    _ALSO_IN_DEFAULT_VISIBLE,
 )
 
 
@@ -100,9 +102,46 @@ class _ColumnsMixin:
         if current.isValid():
             self._tree.scrollTo(current)
 
+    def _column_offered(self, col: int) -> bool:
+        """„Auch in“ gibt es nur, wo eine Mod in mehreren Profilen liegen kann."""
+        return col != COL_ALSO_IN or getattr(self, "_also_in_available", False)
+
+    def set_also_in_available(self, available: bool) -> None:
+        """Spalte „Auch in“ anbieten (Cyberpunk, getrennte Profile, nicht Default)."""
+        available = bool(available)
+        if available == getattr(self, "_also_in_available", False):
+            return
+        self._also_in_available = available
+        if not self._view_features:
+            return
+        sichtbar = available and bool(_view_settings().value(
+            f"modlist/column_visible/{_COLUMN_KEYS[COL_ALSO_IN]}",
+            _ALSO_IN_DEFAULT_VISIBLE, type=bool))
+        self._tree.setColumnHidden(COL_ALSO_IN, not sichtbar)
+        header = self._tree.header()
+        s = _view_settings()
+        # Die gemerkte Sortierung bleibt -- auch wenn die Spalte kurz fehlt
+        ziel = None
+        if sichtbar:
+            self._tree.setColumnWidth(COL_ALSO_IN, self._standard_width(COL_ALSO_IN))
+            if (_KEY_COLUMNS.get(str(s.value("modlist/sort_column", ""))) == COL_ALSO_IN
+                    and header.sortIndicatorSection() != COL_ALSO_IN):
+                ziel = (COL_ALSO_IN, Qt.SortOrder.DescendingOrder
+                        if str(s.value("modlist/sort_order", "asc")) == "desc"
+                        else Qt.SortOrder.AscendingOrder)
+        elif header.sortIndicatorSection() == COL_ALSO_IN:
+            ziel = (COL_PRIORITY, Qt.SortOrder.AscendingOrder)
+        if ziel is not None:
+            self._restoring = True
+            try:
+                header.setSortIndicator(*ziel)
+            finally:
+                self._restoring = False
+
     def set_column_visible(self, col: int, visible: bool) -> None:
         """Spalte ein- oder ausblenden und die Wahl merken."""
-        if col in _NOT_HIDEABLE or col not in _COLUMN_KEYS or not self._view_features:
+        if (col in _NOT_HIDEABLE or col not in _COLUMN_KEYS or not self._view_features
+                or not self._column_offered(col)):
             return
         header = self._tree.header()
         self._tree.setColumnHidden(col, not visible)
@@ -126,9 +165,13 @@ class _ColumnsMixin:
         try:
             for col, key in _COLUMN_KEYS.items():
                 visible = col < COL_INSTALLED_AT
+                if col == COL_ALSO_IN:
+                    visible = _ALSO_IN_DEFAULT_VISIBLE
                 name = f"modlist/column_visible/{key}"
                 if col not in _NOT_HIDEABLE and s.contains(name):
                     visible = s.value(name, visible, type=bool)
+                if not self._column_offered(col):
+                    visible = False
                 self._tree.setColumnHidden(col, not visible)
             self._widen_visible_columns()
 
@@ -188,6 +231,8 @@ class _ColumnsMixin:
                 COL_PRIORITY, Qt.SortOrder.AscendingOrder))
         menu.addSeparator()
         for col in _COLUMN_KEYS:
+            if not self._column_offered(col):
+                continue
             act = menu.addAction(tr(_COLUMN_TITLES[col]))
             act.setMenuRole(QAction.MenuRole.NoRole)
             act.setCheckable(True)

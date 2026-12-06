@@ -53,9 +53,12 @@ class ShareProfilesDialog(QDialog):
 
     def __init__(self, parent, titel: str, profile: list[str],
                  zustand: dict[str, Qt.CheckState],
-                 gesperrt: set[str] | None = None):
+                 gesperrt: set[str] | None = None, *,
+                 window_title: str = "", explanation: str = "",
+                 locked_key: str = "dialog.share_via_separator",
+                 partly_key: str = "dialog.share_partly"):
         super().__init__(parent)
-        self.setWindowTitle(tr("dialog.share_title"))
+        self.setWindowTitle(window_title or tr("dialog.share_title"))
         self.setMinimumWidth(420)
         gesperrt = gesperrt or set()
 
@@ -65,7 +68,7 @@ class ShareProfilesDialog(QDialog):
         kopf.setWordWrap(True)
         layout.addWidget(kopf)
 
-        erklaerung = QLabel(tr("dialog.share_explanation"))
+        erklaerung = QLabel(explanation or tr("dialog.share_explanation"))
         erklaerung.setWordWrap(True)
         layout.addWidget(erklaerung)
 
@@ -93,9 +96,9 @@ class ShareProfilesDialog(QDialog):
             if name in gesperrt:
                 stand = Qt.CheckState.Checked
                 flags &= ~Qt.ItemFlag.ItemIsEnabled
-                text = tr("dialog.share_via_separator", name=name)
+                text = tr(locked_key, name=name)
             elif stand == Qt.CheckState.PartiallyChecked:
-                text = tr("dialog.share_partly", name=name)
+                text = tr(partly_key, name=name)
             item.setFlags(flags)
             item.setText(1, text)
             item.setData(1, _ROLE_PROFIL, name)

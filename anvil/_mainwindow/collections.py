@@ -166,8 +166,10 @@ class _CollectionsMixin:
         if entry.is_direct_install or not self._separation_on():
             return True
         profiles = _active_instance_paths(self).profiles
-        besitzer = mod_owners.owner_of(folder, mod_owners.load_owners(profiles))
-        if ziel and besitzer == ziel:
+        owners = mod_owners.load_owners(profiles)
+        besitzer = mod_owners.owner_of(folder, owners)
+        if ziel and mod_owners.owns(folder, ziel, owners,
+                                    mod_owners.load_also(profiles, owners)):
             return True
         if besitzer != mod_owners.DEFAULT_PROFILE:
             return False
@@ -178,8 +180,9 @@ class _CollectionsMixin:
         """Welche vorhandene Kopie benutzen? Die des Zielprofils zuerst."""
         frei = [o for o in ordner if self._collection_reusable(o, ziel)]
         if ziel and self._separation_on() and len(frei) > 1:
-            besitzer = mod_owners.load_owners(_active_instance_paths(self).profiles)
-            frei.sort(key=lambda o: mod_owners.owner_of(o, besitzer) != ziel)
+            pd = _active_instance_paths(self).profiles
+            b, a = mod_owners.load_owners(pd), mod_owners.load_also(pd)
+            frei.sort(key=lambda o: not mod_owners.owns(o, ziel, b, a))
         return frei[0] if frei else None
 
     def _collection_fetched(self, abruf: _Abruf) -> None:
