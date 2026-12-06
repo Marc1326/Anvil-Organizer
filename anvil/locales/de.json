@@ -497,6 +497,8 @@
     "keep_file_names_off": "{name}: Dateinamen werden wieder durchnummeriert",
     "keep_file_names_failed": "{name}: Merker konnte nicht gespeichert werden",
     "shared_changed": "Profile für Mods aus Default geändert: {names}",
+    "order_aligned": "„{profile}“ an Default angeglichen",
+    "order_aligned_backup": "„{profile}“ an Default angeglichen, Sicherung angelegt",
     "moved_to_profile": "Nach „{profile}“ verschoben: {names}",
     "also_in_changed": "Profile geändert: {names}",
     "removed_from_profile": "Aus „{profile}“ genommen (liegt noch in anderen Profilen): {names}",

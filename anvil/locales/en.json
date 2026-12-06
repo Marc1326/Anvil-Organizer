@@ -497,6 +497,8 @@
     "keep_file_names_off": "{name}: file names are numbered again",
     "keep_file_names_failed": "{name}: could not save the marker",
     "shared_changed": "Profiles for mods from Default changed: {names}",
+    "order_aligned": "“{profile}” aligned with Default",
+    "order_aligned_backup": "“{profile}” aligned with Default, backup created",
     "moved_to_profile": "Moved to “{profile}”: {names}",
     "also_in_changed": "Profiles changed: {names}",
     "removed_from_profile": "Taken out of “{profile}” (still in other profiles): {names}",

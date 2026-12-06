@@ -114,7 +114,68 @@ class _SharedModsMixin:
         geaendert = shared_mods.sync_profiles(
             profiles_dir, self._shared_order(),
             self._shared_exclude(), mit_ziel, besitzer)
+        gekoppelt = self._align_coupled()
+        if gekoppelt:
+            geaendert.add(gekoppelt)
         return geaendert | self._enforce_owners()
+
+    def _align_coupled(self, backup: bool = False) -> str:
+        """Das gekoppelte Profil bekommt fuer alles Geteilte die Reihenfolge
+        von Default. Name des Profils, wenn sich dort etwas geaendert hat.
+
+        Gesichert wird beim ersten Ausrichten und mit *backup* (Koppeln) --
+        nicht bei jedem Zug, sonst saehe man vor lauter Sicherungen nichts.
+        """
+        ziel = self._coupled_profile()
+        if not ziel or not self._shared_available():
+            return ""
+        profiles_dir = _active_instance_paths(self).profiles
+        ergebnis = shared_mods.align_order(
+            profiles_dir, shared_mods.DEFAULT_PROFILE, ziel,
+            self._shared_order(), self._shared_exclude(),
+            backup=backup or not shared_mods.has_align_backup(
+                profiles_dir, ziel))
+        if not ergebnis:
+            return ""
+        print(f"[SHARED] order of {ziel} aligned with Default ({ergebnis})",
+              flush=True)
+        # Sonst wundert man sich, warum ploetzlich eine andere Mod gewinnt
+        schluessel = ("log.order_aligned_backup"
+                      if ergebnis == shared_mods.ALIGNED_BACKUP
+                      else "log.order_aligned")
+        self._log_panel.add_log("info", tr(schluessel, profile=ziel))
+        return ziel
+
+    def _follow_shared_order(self, moved) -> None:
+        """Nach dem Umsortieren: gekoppelte Profile ziehen gegenseitig nach,
+        die anderen folgen Default bei dem, was dort verschoben wurde."""
+        if (not moved or not self._shared_available()
+                or not self._separation_on()):
+            return
+        profiles_dir = _active_instance_paths(self).profiles
+        profil = self._shared_profile()
+        gekoppelt = self._coupled_profile()
+        if gekoppelt and profil == gekoppelt:
+            # Erst nur das Gezogene neben seinen Nachbarn -- so rutscht keine
+            # andere Mod an einer eigenen vorbei --, dann den Rest angleichen
+            gefolgt = shared_mods.follow_moved(
+                profiles_dir, gekoppelt, shared_mods.DEFAULT_PROFILE,
+                self._shared_order(), moved, self._shared_exclude())
+            if not (shared_mods.align_order(
+                    profiles_dir, gekoppelt, shared_mods.DEFAULT_PROFILE,
+                    self._shared_order(), self._shared_exclude()) or gefolgt):
+                return      # Default hat nichts uebernommen
+            print(f"[SHARED] Default follows {gekoppelt}", flush=True)
+        elif not self._in_default_profile():
+            return
+        order = self._shared_order()
+        # Auch das gekoppelte Profil: dort richtet der Abgleich danach den
+        # Rest aus
+        for p in self._get_profile_list():
+            if p in (shared_mods.DEFAULT_PROFILE, profil):
+                continue
+            shared_mods.follow_moved(profiles_dir, shared_mods.DEFAULT_PROFILE,
+                                     p, order, moved, self._shared_exclude())
 
     def _sync_shared_mods(self) -> bool:
         """Geteilte Mods in alle Profile eintragen.

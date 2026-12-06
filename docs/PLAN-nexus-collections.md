@@ -113,4 +113,6 @@ Anvil soll Nexus-Collections installieren können. Heute zeigt Anvil bei einem C
 - [x] Prüfer Runde 4 (Code 1 LOW, Architektur 3 LOW), Runde 5 (Architektur 0; Code 1 MEDIUM + 1 LOW),
   Nachprüfung Runde 6 (1 LOW) – alles behoben, je mit Test und Mutationsprobe; 82 Collection-Tests grün
 - [x] Commit auf beta (nur Collection-Dateien; die parallele Arbeit „geteilte Reihenfolge“ bleibt ungestaged)
-- [ ] Nach dem Spiel: Kopplungs-Test nochmal, Flatpak bauen, Praxistest durch Marc
+- [x] Nach dem Spiel: Kopplungs-/Hilfe-Tests grün (135), Flatpak gebaut aus dad0cca (ohne die halbfertige
+  „geteilte Reihenfolge“)
+- [ ] Praxistest durch Marc

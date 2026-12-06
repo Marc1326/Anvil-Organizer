@@ -313,6 +313,9 @@ class _Fenster:
     def _sync_shared_mods(self):
         return False
 
+    def _follow_shared_order(self, _moved):
+        pass
+
     def _separation_on(self):
         return False
 

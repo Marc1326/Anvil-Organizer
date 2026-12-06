@@ -57,6 +57,7 @@ def _fenster(tmp_path, *, profil="Default", getrennt=True, kopplung="",
         _get_profile_list=lambda: list(profile),
         _refuse_while_game_runs=lambda _t: False,
         _swap_profile_settings=mock.Mock(),
+        _align_coupled=lambda **_k: "",
     )
     for name in ("_default_is_collection", "_default_launch_blocked", "_coupled_profile",
                  "_coupling_data",
@@ -541,3 +542,34 @@ def test_kopplung_ist_gruen():
            / "anvil-modern.qss").read_text(encoding="utf-8")
     block = qss[qss.index("#profileCoupling {"):]
     assert block[:block.index(";")] == "#profileCoupling {\n  color: {{ok}}"
+
+
+# ── Koppeln richtet die Reihenfolge aus ───────────────────────────────
+
+def test_koppeln_richtet_vor_dem_ausrollen_aus(tmp_path):
+    w, panel, _ = _fenster(tmp_path)
+    ablauf = []
+    w._align_coupled = lambda **k: ablauf.append(("ausrichten", k)) or "Vanilla"
+    panel.silent_purge.side_effect = lambda: ablauf.append("abraeumen")
+    w._on_coupling_requested("Vanilla")
+    # Beim Koppeln wird immer gesichert, nicht nur beim ersten Mal
+    assert ablauf[:2] == [("ausrichten", {"backup": True}), "abraeumen"]
+
+
+def test_koppeln_mit_offenem_zielprofil_zieht_liste_und_spiel_nach(tmp_path):
+    w, _, _ = _fenster(tmp_path, profil="Vanilla")
+    w._align_coupled = lambda **_k: "Vanilla"
+    w._follow_order_on_disk = mock.Mock()
+    w._refresh_shared_view = mock.Mock()
+    w._schedule_redeploy = mock.Mock()
+    w._on_coupling_requested("Vanilla")
+    w._follow_order_on_disk.assert_called_once()
+    w._refresh_shared_view.assert_called_once()
+    w._schedule_redeploy.assert_called_once()
+
+
+def test_loesen_richtet_nichts_aus(tmp_path):
+    w, _, _ = _fenster(tmp_path, kopplung="Vanilla")
+    w._align_coupled = mock.Mock(return_value="")
+    w._on_coupling_requested("")
+    w._align_coupled.assert_not_called()

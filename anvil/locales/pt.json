@@ -497,6 +497,8 @@
     "keep_file_names_off": "{name}: os nomes de ficheiro voltam a ser numerados",
     "keep_file_names_failed": "{name}: não foi possível guardar a marca",
     "shared_changed": "Perfis dos mods do Default alterados: {names}",
+    "order_aligned": "«{profile}» alinhado com Default",
+    "order_aligned_backup": "«{profile}» alinhado com Default, backup criado",
     "moved_to_profile": "Movido para «{profile}»: {names}",
     "also_in_changed": "Perfis alterados: {names}",
     "removed_from_profile": "Retirado de “{profile}” (ainda noutros perfis): {names}",

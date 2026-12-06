@@ -497,6 +497,8 @@
     "keep_file_names_off": "{name}: i nomi dei file vengono di nuovo numerati",
     "keep_file_names_failed": "{name}: impossibile salvare il contrassegno",
     "shared_changed": "Profili delle mod da Default modificati: {names}",
+    "order_aligned": "«{profile}» allineato a Default",
+    "order_aligned_backup": "«{profile}» allineato a Default, backup creato",
     "moved_to_profile": "Spostato in «{profile}»: {names}",
     "also_in_changed": "Profili modificati: {names}",
     "removed_from_profile": "Tolta da «{profile}» (ancora in altri profili): {names}",

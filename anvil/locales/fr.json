@@ -497,6 +497,8 @@
     "keep_file_names_off": "{name} : les noms de fichiers sont de nouveau numérotés",
     "keep_file_names_failed": "{name} : impossible d'enregistrer le marqueur",
     "shared_changed": "Profils des mods depuis Default modifiés : {names}",
+    "order_aligned": "« {profile} » aligné sur Default",
+    "order_aligned_backup": "« {profile} » aligné sur Default, sauvegarde créée",
     "moved_to_profile": "Déplacé vers « {profile} » : {names}",
     "also_in_changed": "Profils modifiés : {names}",
     "removed_from_profile": "Retiré de « {profile} » (encore dans d’autres profils) : {names}",

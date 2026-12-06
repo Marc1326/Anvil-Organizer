@@ -77,6 +77,14 @@ class _CouplingMixin:
         vorher = self._deploy_profile_path(self._current_profile_path)
         self._write_coupling(ziel)
         print(f"[PROFILE] Default coupled with: {ziel or '-'}", flush=True)
+        # Vor dem Ausrollen: ab jetzt gilt die Reihenfolge von Default
+        if ziel and self._align_coupled(backup=True) and (
+                self._current_profile_path is not None
+                and self._current_profile_path.name == ziel):
+            # Das Zielprofil ist offen: Liste und Spielordner nachziehen
+            self._follow_order_on_disk()
+            self._refresh_shared_view()
+            self._schedule_redeploy()
         if (self._current_profile_path is not None
                 and self._current_profile_path.name == DEFAULT_PROFILE):
             self._apply_deploy_profile(vorher)

@@ -497,6 +497,8 @@
     "keep_file_names_off": "{name}: имена файлов снова нумеруются",
     "keep_file_names_failed": "{name}: не удалось сохранить отметку",
     "shared_changed": "Профили для модов из Default изменены: {names}",
+    "order_aligned": "«{profile}» выровнен по Default",
+    "order_aligned_backup": "«{profile}» выровнен по Default, резервная копия создана",
     "moved_to_profile": "Перемещено в «{profile}»: {names}",
     "also_in_changed": "Профили изменены: {names}",
     "removed_from_profile": "Убран из «{profile}» (есть ещё в других профилях): {names}",

@@ -86,6 +86,9 @@ class _FensterUmsortieren:
     def _sync_shared_mods(self):
         return False
 
+    def _follow_shared_order(self, _moved):
+        pass
+
     def _separation_on(self):
         return False
 
@@ -116,6 +119,35 @@ def test_m1_filter_folgt_nach_dem_verschieben(ansicht_bauen):
     assert _sichtbare_mods(v) == ["gamma_mod"]
     px.set_filter_state("beta", set(), set())
     assert _sichtbare_mods(v) == ["beta_mod"]
+
+
+def test_umsortieren_zieht_geteiltes_vor_dem_abgleich_nach(ansicht_bauen):
+    """Erst speichern, dann die anderen Profile nachziehen, dann abgleichen --
+    sonst holte der Abgleich einen Zug im gekoppelten Profil zurück."""
+    from anvil.mainwindow import MainWindow
+
+    ablauf = []
+
+    class _F(_FensterUmsortieren):
+        def _write_current_modlist(self):
+            ablauf.append("speichern")
+
+        def _follow_shared_order(self, moved):
+            ablauf.append(("nachziehen", list(moved)))
+
+        def _sync_shared_mods(self):
+            ablauf.append("abgleichen")
+            return False
+
+    eintraege = [
+        ModEntry(name="Sep_separator", is_separator=True),
+        ModEntry(name="alpha_mod", display_name="Alpha"),
+        ModEntry(name="beta_mod", display_name="Beta"),
+    ]
+    v = ansicht_bauen(eintraege)
+    assert v.source_model()._move_single_row(2, 1)
+    MainWindow._on_mods_reordered(_F(v, list(eintraege)))
+    assert ablauf == ["speichern", ("nachziehen", ["beta_mod"]), "abgleichen"]
 
 
 # ── N5 ───────────────────────────────────────────────────────────────

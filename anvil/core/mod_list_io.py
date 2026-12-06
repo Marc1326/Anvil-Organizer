@@ -348,8 +348,8 @@ def _store_profile_list(profiles_dir: Path, profile_path: Path,
 
 def write_profile_modlist(profile_path: Path, mod_names: list[str],
                           profiles_dir: Path | None = None, *,
-                          propagate: bool = True) -> None:
-    """Reihenfolge eines Profils schreiben.
+                          propagate: bool = True) -> bool:
+    """Reihenfolge eines Profils schreiben. False, wenn das nicht ging.
 
     *propagate*: Was die anderen Profile noch nicht kennen (neu installiert,
     neu angelegt), kommt dort dazu -- Mods ganz oben, Trenner ganz unten,
@@ -361,11 +361,11 @@ def write_profile_modlist(profile_path: Path, mod_names: list[str],
     ensure_profile_modlists(profiles_dir)
     if not profile_modlists_active(profiles_dir):
         # Umstellung gescheitert: wie vorher die gemeinsame Liste
-        write_global_modlist(profiles_dir, mod_names)
-        return
-    _store_profile_list(profiles_dir, profile_path, mod_names)
+        return write_global_modlist(profiles_dir, mod_names)
+    ok = _store_profile_list(profiles_dir, profile_path, mod_names)
     if propagate:
         _add_to_other_profiles(profiles_dir, profile_path.name, mod_names)
+    return ok
 
 
 def _add_to_other_profiles(profiles_dir: Path, current: str,

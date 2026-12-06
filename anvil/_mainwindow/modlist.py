@@ -303,7 +303,8 @@ class _ModlistMixin:
             # mitten in der Liste. Bewegt wird nur, was gezogen wurde --
             # haengten sie an einem Nachbarn, zoegen sie mit ihm um.
             # Die anderen Profile haben ihre eigene Reihenfolge -- ein Zug
-            # hier aendert an ihnen nichts.
+            # hier aendert an ihnen nichts, ausser an geteilten Mods
+            # (_follow_shared_order weiter unten).
             reihenfolge = apply_visible_move(
                 vorher, [n for n in vorher if n not in versteckt],
                 neu_sichtbar, gezogen, self._together_fn())
@@ -336,6 +337,9 @@ class _ModlistMixin:
         # Check group consistency after DnD
         self._check_group_consistency_after_reorder(model)
         self._mod_list_view._tree._apply_separator_filter()
+        # Gekoppelte Profile haben dieselbe Reihenfolge -- egal, wo geschoben
+        # wurde. Vor dem Abgleich, sonst zoege der den Zug hier zurueck.
+        self._follow_shared_order(gezogen or [])
         # In Default kann eine Mod in einen geteilten Trenner gezogen worden
         # sein -- dann ist sie jetzt in dessen Profilen an. Bei Trennung kann
         # ein Trenner leer geworden sein, der hier nicht mehr zu sehen ist.

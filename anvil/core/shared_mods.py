@@ -21,7 +21,13 @@ Die geteilten Mods stehen zusaetzlich in der ``active_mods.json`` des
 Zielprofils. Deploy, Zaehler und Konflikte brauchen deshalb nichts davon zu
 wissen, und eine aeltere Anvil-Version sieht sie einfach als aktive Mods.
 In der Reihenfolge des Zielprofils kommt neu Geteiltes ganz nach unten
-(niedrigste Prioritaet) -- die eigenen Mods des Profils gewinnen.
+(niedrigste Prioritaet) -- die eigenen Mods des Profils gewinnen. Bei
+getrennten Profilen kommt es direkt ueber die naechste geteilte Mod, die in
+Default unter ihm steht (gleicher Trenner) und die es dort auch gibt; ein
+neu geteilter Trenner kommt hinter den Block seines geteilten Vorgaengers
+aus Default.
+Das mit Default gekoppelte Profil hat fuer alles Geteilte dieselbe
+Reihenfolge wie Default, auch die der geteilten Trenner (``align_order``).
 """
 
 from __future__ import annotations
@@ -29,6 +35,7 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 from anvil.core.mod_list_io import (
@@ -256,8 +263,10 @@ def sync_profiles(profiles_dir: Path, order: list[str],
     (Profile trennen, Name -> Profil): unter die Trenner anderer Profile,
     im Zielprofil unsichtbar, rutscht nichts Geteiltes.
     Neu Geteiltes wird eingeschaltet und kommt in der Reihenfolge des
-    Zielprofils ganz nach unten -- war es dort schon an, bleibt es, wo es
-    ist. Nicht mehr Geteiltes, das hier eingeschaltet wurde, geht wieder aus.
+    Zielprofils ganz nach unten (mit *owners* direkt ueber seinen Nachbarn
+    aus Default, ein Trenner hinter den Block seines geteilten Vorgaengers,
+    wenn es den dort gibt) -- war es dort schon an, bleibt es, wo es ist. Nicht
+    mehr Geteiltes, das hier eingeschaltet wurde, geht wieder aus.
     Welche Mods und Profile geteilt sind, aendert sich dabei nie -- fehlt ein
     Mod-Ordner nur gerade (Laufwerk nicht eingehaengt), darf die
     Einstellung nicht verlorengehen.
@@ -291,8 +300,10 @@ def sync_profiles(profiles_dir: Path, order: list[str],
                 geaendert.add(name)
             fremd = {n for n, p in (owners or {}).items()
                      if is_separator(n) and p not in (DEFAULT_PROFILE, name)}
+            # Neben den Nachbarn nur bei getrennten Profilen (*owners*)
             if _move_to_bottom(profiles_dir, pfad, neu - alt - aktiv,
-                               data, name, order, exclude, pinned, fremd):
+                               data, name, order, exclude, pinned, fremd,
+                               beside=owners is not None):
                 geaendert.add(name)
         else:
             # Profil gibt es nicht (mehr) -- nichts zu merken
@@ -316,8 +327,18 @@ def sync_profiles(profiles_dir: Path, order: list[str],
 def _move_to_bottom(profiles_dir: Path, pfad: Path, namen: set[str],
                     data: SharedMods, profile: str, order: list[str],
                     exclude, pinned=frozenset(),
-                    hidden=frozenset()) -> bool:
-    """Neu Geteiltes ans Ende der Reihenfolge von *profile*.
+                    hidden=frozenset(), beside: bool = False) -> bool:
+    """Neu Geteiltes in die Reihenfolge von *profile* einreihen.
+
+    Mit *beside* (getrennte Profile): Steht in Default darunter (unter
+    demselben Trenner) eine geteilte Mod, die auch hier steht, kommt es
+    direkt ueber die naechste davon. Unter einen gesperrten Trenner, unter
+    dem es nicht schon in Default steht, kommt es so aber nie. Ein Trenner,
+    der mit seinen Mods neu kommt, landet hinter dem Block des geteilten
+    Trenners, der in Default ueber ihm steht -- unten ueberholte er beim
+    Abgleich sonst einen alten Block (``align_blocks``).
+
+    Sonst gilt:
 
     Reihenfolge und Trenner kommen aus Default (*order*). Ein Trenner, dessen
     geteilte Mods alle neu sind und unter dem im Profil nichts anderes steht,
@@ -344,6 +365,18 @@ def _move_to_bottom(profiles_dir: Path, pfad: Path, namen: set[str],
               | set(hidden))
     for name in [n for n in order if n in namen]:
         trenner = separator_of(name, order)
+        # Steht in Default unter ihr eine Mod, die auch hier steht, kommt
+        # sie hier direkt ueber die naechste davon -- sonst landete eine Uebersetzung
+        # unter ihrem Original und verloere im Spiel
+        nachbar = (_neighbour_below(name, order, rest, geteilt_set)
+                   if beside else None)
+        if nachbar is not None:
+            bei = separator_of(nachbar, rest)
+            # Gesperrt sind auch die unsichtbaren Trenner anderer Profile
+            if bei == trenner or (trenner not in sperre
+                                  and bei not in sperre):
+                rest.insert(rest.index(nachbar), name)
+                continue
         if not trenner or (trenner not in geteilt_set and trenner not in pinned):
             rest.insert(_bottom_position(rest, sperre), name)
             continue
@@ -355,7 +388,16 @@ def _move_to_bottom(profiles_dir: Path, pfad: Path, namen: set[str],
             # ihren Trenner (und dessen Zielpfad), Neues reiht sich bei ihm ein.
             if trenner in rest:
                 rest.remove(trenner)
-            rest.append(trenner)
+            vor = (_separator_above(trenner, order, rest,
+                                    sperre & set(eingestellt))
+                   if beside else None)
+            if vor is None:
+                rest.append(trenner)
+            else:
+                pos = rest.index(vor) + 1
+                while pos < len(rest) and not is_separator(rest[pos]):
+                    pos += 1
+                rest.insert(pos, trenner)
             unten.add(trenner)
         if trenner not in rest:
             rest.append(name)
@@ -367,6 +409,280 @@ def _move_to_bottom(profiles_dir: Path, pfad: Path, namen: set[str],
     if rest == liste:
         return False
     write_profile_modlist(pfad, rest, profiles_dir, propagate=False)
+    return True
+
+
+def _separator_above(trenner: str, order: list[str], liste: list[str],
+                     geteilt) -> str | None:
+    """Naechster geteilter Trenner ueber *trenner* in *order*, der in
+    *liste* steht."""
+    da = set(liste)
+    for n in reversed(order[:order.index(trenner)]):
+        if n in geteilt and n in da and is_separator(n):
+            return n
+    return None
+
+
+def _neighbour_below(name: str, order: list[str], liste: list[str],
+                     geteilt: set[str]) -> str | None:
+    """Naechste geteilte Mod unter *name* in *order* (bis zum naechsten
+    Trenner), die in *liste* steht."""
+    da = set(liste)
+    for n in order[order.index(name) + 1:]:
+        if is_separator(n):
+            return None
+        if n in geteilt and n in da:
+            return n
+    return None
+
+
+def follow_order(target: list[str], source: list[str], names) -> list[str]:
+    """*names* in *target* so ordnen, wie sie in *source* stehen.
+
+    Die Plaetze bleiben dieselben: alles andere steht danach, wo es stand,
+    und jede Mod bleibt unter ihrem Trenner (der kann einen eigenen Zielpfad
+    haben). Innerhalb eines Trenners bekommen die genannten Mods ihre Plaetze
+    in der Reihenfolge von *source*.
+    """
+    rang = {n: i for i, n in enumerate(source)}
+    namen = {n for n in names if n in rang and not is_separator(n)}
+    ergebnis = list(target)
+    start = 0
+    for i in range(len(target) + 1):
+        if i < len(target) and not is_separator(target[i]):
+            continue
+        plaetze = [j for j in range(start, i) if target[j] in namen]
+        for j, n in zip(plaetze, sorted((target[j] for j in plaetze),
+                                        key=rang.__getitem__)):
+            ergebnis[j] = n
+        start = i + 1
+    return ergebnis
+
+
+def _separator_map(liste: list[str]) -> dict[str, str]:
+    """Name -> Trenner darueber ('' = keiner)."""
+    karte: dict[str, str] = {}
+    trenner = ""
+    for n in liste:
+        if is_separator(n):
+            trenner = n
+        else:
+            karte[n] = trenner
+    return karte
+
+
+def _common_names(profiles_dir: Path, source: str, target: str,
+                  order: list[str], exclude, separators: bool = False) -> set[str]:
+    """Was beide Profile aus Default gemeinsam haben (Mods, mit
+    *separators* nur die geteilten Trenner)."""
+    anderes = target if source == DEFAULT_PROFILE else source
+    data = load_shared(profiles_dir)
+    return {n for n in shared_names(data, anderes, order, exclude,
+                                    switched=False)
+            if is_separator(n) == separators}
+
+
+def _blocks(liste: list[str]) -> list[list[str]]:
+    """Trenner mit den Mods darunter; der erste Block hat keinen Trenner."""
+    bloecke: list[list[str]] = [[]]
+    for n in liste:
+        if is_separator(n):
+            bloecke.append([n])
+        else:
+            bloecke[-1].append(n)
+    return bloecke
+
+
+def align_blocks(target: list[str], source: list[str], mods,
+                 separators) -> list[str]:
+    """*target* fuer das Gemeinsame wie *source* ordnen.
+
+    *separators*: Trenner, die es in beiden Profilen gibt. Nur zwischen
+    ihnen wechselt eine Mod den Trenner (alter und neuer muessen beide
+    dazugehoeren) -- dann landen ihre Dateien am selben Ort wie in
+    *source*. Von den Bloecken dieser Trenner bleiben so viele wie moeglich
+    stehen (``_kept_blocks``); die uebrigen kommen direkt hinter den Block,
+    der in *source* ueber ihnen steht (ohne solchen vor den ersten) -- sonst rutschte z. B. ein neu
+    geteilter Trenner, der hier noch ganz unten steht, einen anderen Block
+    unter die eigenen Mods des Profils. Alle anderen Bloecke bleiben, wo sie
+    sind. Innerhalb eines Trenners ruecken die gemeinsamen Mods wie in
+    *source* (``follow_order``), alles andere bleibt auf seinem Platz.
+    """
+    dort = _separator_map(source)
+    trenner = set(separators) & set(source) & set(target)
+    hier = _separator_map(target)
+    bloecke = _blocks(target)
+    kopf = {b[0]: b for b in bloecke[1:]}
+    rang = {n: i for i, n in enumerate(source)}
+    for name in [n for n in source if n in mods and n in hier]:
+        alt, neu = hier[name], dort.get(name, "")
+        if alt != neu and alt in trenner and neu in trenner:
+            kopf[alt].remove(name)
+            # Ueber die naechste geteilte Mod darunter aus *source*, sonst
+            # ruecken unberuehrte Mods beim Ordnen unter eigene Mods
+            block = kopf[neu]
+            unten = next((n for n in source[rang[name] + 1:]
+                          if is_separator(n) or (n in mods and n in block)),
+                         None)
+            if unten is None or is_separator(unten):
+                block.append(name)
+            else:
+                block.insert(block.index(unten), name)
+    geteilt = [b for b in bloecke[1:] if b[0] in trenner]
+    bleiben = _kept_blocks(geteilt, rang)
+    wandern = sorted((b for b in geteilt if b[0] not in bleiben),
+                     key=lambda b: rang[b[0]])
+    bloecke = [b for b in bloecke if not b or b[0] not in trenner
+               or b[0] in bleiben]
+    for block in wandern:
+        davor = [i for i, b in enumerate(bloecke)
+                 if b and b[0] in trenner and rang[b[0]] < rang[block[0]]]
+        if davor:
+            bloecke.insert(max(davor, key=lambda i: rang[bloecke[i][0]]) + 1,
+                           block)
+        else:
+            danach = [i for i, b in enumerate(bloecke)
+                      if b and b[0] in trenner]
+            bloecke.insert(min(danach) if danach else len(bloecke), block)
+    ergebnis = [n for b in bloecke for n in b]
+    hier = _separator_map(ergebnis)
+    gleich = {n for n in mods if n in hier and n in dort and hier[n] == dort[n]}
+    return follow_order(ergebnis, source, gleich)
+
+
+def _kept_blocks(bloecke: list[list[str]], rang: dict) -> set[str]:
+    """Die Trenner, deren Bloecke stehen bleiben: die laengste Folge, die
+    schon wie in der Quelle steht. Bei Gleichstand bleiben die oberen --
+    ein neu angekommener Block steht unten und wandert dann selbst an seinen
+    Platz, statt alte Bloecke unter die eigenen Mods zu schieben."""
+    if not bloecke:
+        return set()
+    n = len(bloecke)
+    wert = [n * n + 1 + (n - i) for i in range(n)]
+    beste = wert[:]
+    vor = [-1] * len(bloecke)
+    for i in range(len(bloecke)):
+        for j in range(i):
+            if (rang[bloecke[j][0]] < rang[bloecke[i][0]]
+                    and beste[j] + wert[i] > beste[i]):
+                beste[i], vor[i] = beste[j] + wert[i], j
+    i = max(range(n), key=lambda k: (beste[k], -k))
+    bleiben = set()
+    while i >= 0:
+        bleiben.add(bloecke[i][0])
+        i = vor[i]
+    return bleiben
+
+
+ALIGN_BACKUP = "modlist.txt.vor-angleichen"
+
+
+def has_align_backup(profiles_dir: Path, profile: str) -> bool:
+    """Gibt es fuer *profile* schon eine Sicherung vor dem Ausrichten?"""
+    return any((profiles_dir / profile).glob(f"{ALIGN_BACKUP}-*"))
+
+
+ALIGNED = "aligned"
+ALIGNED_BACKUP = "aligned_backup"
+
+
+def align_order(profiles_dir: Path, source: str, target: str,
+                order: list[str], exclude=frozenset(),
+                backup: bool = False) -> str:
+    """Gekoppelte Profile: das Gemeinsame in *target* so ordnen wie in
+    *source* (``align_blocks``). Eines der beiden ist Default. *order*:
+    Reihenfolge von Default.
+
+    Eine Mod, die hier unter einem Trenner steht, den es dort nicht gibt
+    (eigener Trenner des Profils), bleibt dort -- sonst holte der naechste
+    Abgleich einen Zug in diesem Profil zurueck.
+
+    *backup*: vor der Aenderung die alte Liste daneben ablegen (eine Datei
+    pro Tag). Rueckgabe: '' (nichts geaendert), ``ALIGNED`` oder
+    ``ALIGNED_BACKUP`` (geaendert und gesichert).
+    """
+    if DEFAULT_PROFILE not in (source, target) or source == target:
+        return ""
+    mods = _common_names(profiles_dir, source, target, order, exclude)
+    if not mods:
+        return ""
+    ziel = profiles_dir / target
+    if not ziel.is_dir():
+        return ""
+    trenner = _common_names(profiles_dir, source, target, order, exclude,
+                            separators=True)
+    liste = read_profile_modlist(ziel, profiles_dir)
+    quelle = read_profile_modlist(profiles_dir / source, profiles_dir)
+    if len(set(liste)) != len(liste) or len(set(quelle)) != len(quelle):
+        # Doppelte Namen: nicht raten, welcher gemeint ist
+        print(f"shared_mods: duplicate names, {target} not aligned",
+              file=sys.stderr)
+        return ""
+    neu = align_blocks(liste, quelle, mods, trenner)
+    if neu == liste:
+        return ""
+    gesichert = False
+    sicherung = ziel / f"{ALIGN_BACKUP}-{date.today().isoformat()}"
+    if backup and not sicherung.exists():
+        try:
+            sicherung.write_text("".join(f"+{n}\n" for n in liste),
+                                 encoding="utf-8")
+        except OSError as exc:
+            print(f"shared_mods: backup failed: {sicherung}: {exc}",
+                  file=sys.stderr)
+            return ""
+        gesichert = True
+    if not write_profile_modlist(ziel, neu, profiles_dir, propagate=False):
+        return ""
+    return ALIGNED_BACKUP if gesichert else ALIGNED
+
+
+def follow_moved(profiles_dir: Path, source: str, target: str,
+                 order: list[str], moved, exclude=frozenset()) -> bool:
+    """Nach einem Zug: nur die verschobenen Mods ruecken in *target* neben
+    denselben Nachbarn wie in *source* (unter ihrem Trenner).
+    Alles andere behaelt dort seine eigene Reihenfolge. Erst ueber den
+    Nachbarn darunter, sonst unter den darueber -- steht keiner der beiden
+    hier unter ihrem Trenner, bleibt die Mod, wo sie ist.
+    """
+    namen = _common_names(profiles_dir, source, target, order, exclude)
+    gezogen = [n for n in moved if n in namen]
+    if not gezogen:
+        return False
+    ziel = profiles_dir / target
+    if not ziel.is_dir():
+        return False
+    quelle = read_profile_modlist(profiles_dir / source, profiles_dir)
+    liste = read_profile_modlist(ziel, profiles_dir)
+    neu = list(liste)
+    # Von unten nach oben: jede Mod kommt ueber ihren Nachbarn darunter --
+    # der muss schon an seinem neuen Platz stehen
+    rang = {n: i for i, n in enumerate(quelle)}
+    gezogen.sort(key=lambda n: rang.get(n, -1), reverse=True)
+    for name in gezogen:
+        if name not in neu or name not in quelle:
+            continue
+        trenner = separator_of(name, neu)
+        rest = [n for n in neu if n != name]
+        stelle = None
+        nachbar = _neighbour_below(name, quelle, rest, namen)
+        if nachbar is not None and separator_of(nachbar, rest) == trenner:
+            stelle = rest.index(nachbar)
+        else:
+            # Von oben her: direkt unter die gemeinsame Mod darueber
+            for n in reversed(quelle[:quelle.index(name)]):
+                if is_separator(n):
+                    break
+                if n in namen and n in rest:
+                    if separator_of(n, rest) == trenner:
+                        stelle = rest.index(n) + 1
+                    break
+        if stelle is not None:
+            rest.insert(stelle, name)
+            neu = rest
+    if neu == liste:
+        return False
+    write_profile_modlist(ziel, neu, profiles_dir, propagate=False)
     return True
 
 

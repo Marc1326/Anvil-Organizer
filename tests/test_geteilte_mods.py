@@ -309,6 +309,11 @@ class _Fenster:
     _separation_on = _MW._separation_on
     _owner_order = _MW._owner_order
     _owner_keep = _MW._owner_keep
+    _align_coupled = _MW._align_coupled
+    _follow_shared_order = _MW._follow_shared_order
+    _coupled_profile = _MW._coupled_profile
+    _stored_coupling = _MW._stored_coupling
+    _coupling_data = _MW._coupling_data
     del _MW
 
     def __init__(self, view, profiles, profil, eintraege):
@@ -320,6 +325,7 @@ class _Fenster:
         self._profiles = profiles
         self._profile_bar = None
         self.getrennt = False
+        self.kopplung = ""
         fenster = self
 
         class _IM:
@@ -327,7 +333,8 @@ class _Fenster:
                 return "Spiel"
 
             def load_instance(self, _n):
-                return {"separate_profiles": "true" if fenster.getrennt else "false"}
+                return {"separate_profiles": "true" if fenster.getrennt else "false",
+                        "default_coupling": fenster.kopplung}
 
         self.instance_manager = _IM()
 
