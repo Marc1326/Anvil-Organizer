@@ -551,8 +551,9 @@ class _CollectionsMixin:
                 # Installiert ist sie -- klappt das Einsortieren nicht, nur melden
                 lauf.fertig_ordner[idx] = ordner
                 try:
+                    # Neu Geladenes bleibt aus -- einschalten entscheidest du
                     self._collection_place(lauf.separator, self._collection_folders(lauf),
-                                           [ordner], fresh=lauf.trenner_frisch)
+                                           [], fresh=lauf.trenner_frisch)
                     lauf.trenner_frisch = False
                     self._reload_mod_list()
                 except Exception as exc:  # noqa: BLE001

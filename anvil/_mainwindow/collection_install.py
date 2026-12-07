@@ -74,7 +74,8 @@ class _CollectionInstallMixin:
         if temp_dir is None:
             return None, tr("collections.reason_extract")
         try:
-            if self._install_presets_from(temp_dir, archive):
+            # Wie die anderen neuen Mods einer Collection: bleibt aus
+            if self._install_presets_from(temp_dir, archive, enable=False):
                 return "", ""
             plugin = self._current_plugin
             if plugin is not None:
@@ -186,8 +187,10 @@ class _CollectionInstallMixin:
             "fileid": str(mod.file_id),
             "newestFileId": str(mod.file_id),
             "installationFile": archive.name,
-            "version": dl.get("version") or mod.version,
-            "newestVersion": dl.get("version") or mod.version,
+            # Der Download kennt nur die neueste Fassung der Seite -- die
+            # Collection legt die Datei fest, also gilt ihre Version
+            "version": mod.version or dl.get("version", ""),
+            "newestVersion": mod.version or dl.get("version", ""),
             "repository": "Nexus",
             "collection": collection_name,
         }

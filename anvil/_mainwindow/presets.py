@@ -393,7 +393,8 @@ class _PresetsMixin:
             0, lambda: self._load_preset_section(
                 self._current_plugin, self._preset_namen))
 
-    def _install_presets_from(self, temp_dir: Path, archive: Path) -> bool:
+    def _install_presets_from(self, temp_dir: Path, archive: Path,
+                              enable: bool = True) -> bool:
         """Legt gefundene Presets als eigene Mods an.
 
         Gesichts-Presets bringen fast immer ein ``.archive`` mit -- das
@@ -471,7 +472,7 @@ class _PresetsMixin:
                     pos = order.index(separator) + 1 if separator in order else len(order)
                     order.insert(pos, name)
                     _write_order(self, order)
-                if self._current_profile_path:
+                if self._current_profile_path and enable:
                     aktiv = read_active_mods(self._current_profile_path)
                     aktiv.add(name)
                     write_active_mods(self._current_profile_path, aktiv)

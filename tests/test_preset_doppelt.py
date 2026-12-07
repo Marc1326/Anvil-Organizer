@@ -355,3 +355,22 @@ def test_preset_trenner_kommt_in_die_reihenfolge_des_offenen_profils(tmp_path: P
 
     assert read_profile_modlist(profiles / "Vanilla") == ["Mod A", "Mod B", "Presets_separator"]
     assert read_profile_modlist(profiles / "Default") == ["Mod B", "Mod A", "Presets_separator"]
+
+
+def test_preset_aus_collection_bleibt_aus(tmp_path: Path) -> None:
+    """Collections schalten neue Mods nicht ein -- auch keine Presets."""
+    from anvil.core.mod_list_io import read_active_mods
+
+    fenster = _Fenster(tmp_path)
+    fenster._install_presets_from(
+        _paket(tmp_path, "Bad Corpo"), Path("a.zip"), enable=False)
+    assert _preset_mods(fenster)
+    assert not read_active_mods(fenster._current_profile_path) & set(_preset_mods(fenster))
+
+
+def test_preset_von_hand_geht_an(tmp_path: Path) -> None:
+    from anvil.core.mod_list_io import read_active_mods
+
+    fenster = _Fenster(tmp_path)
+    fenster._install_presets_from(_paket(tmp_path, "Bad Corpo"), Path("a.zip"))
+    assert set(_preset_mods(fenster)) <= read_active_mods(fenster._current_profile_path)

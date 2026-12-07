@@ -475,8 +475,11 @@ def test_echtes_fenster_installiert_eine_collection(hauptfenster_prozess, getren
     assert ergebnis["vanilla_unberuehrt"] == []
     # Default bleibt, wie es war (eine Mod von Vanilla ist dort ohnehin aus)
     assert ergebnis["default_an"] == (["Vorhanden"] if getrennt else ["Nur Vanilla", "Vorhanden"])
-    for n in ("Alpha", "Kleid", "Meine Sammlung_separator", "Vorhanden"):
+    for n in ("Meine Sammlung_separator", "Vorhanden"):
         assert n in ergebnis["an"], ergebnis["an"]
+    # Neu geladene Mods kommen aus an -- einschalten entscheidet der Nutzer
+    for n in ("Alpha", "Kleid", "Nur Vanilla (2)"):
+        assert n not in ergebnis["an"], ergebnis["an"]
     if getrennt:
         # Gehoert einem anderen Profil: wird neu geladen statt geteilt
         assert dict(map(tuple, ergebnis["plan"]))["Nur Vanilla"] == "new"
@@ -790,7 +793,7 @@ def test_echtes_fenster_nochmal_versuchen_bis_zum_ende(hauptfenster_prozess):
     ergebnis = _echt(hauptfenster_prozess, False, verhalten={701: "429"}, danach="""
 # Nutzer schaltet eine installierte Mod der Collection aus, dann Nochmal versuchen
 from anvil.core.mod_list_io import write_active_mods
-an = read_active_mods(p); an.discard("Alpha"); write_active_mods(p, an)
+an = read_active_mods(p); an.add("Alpha"); write_active_mods(p, an)
 fenster._on_profile_changed("Sammlung")
 VERHALTEN.clear()
 fenster._nexus_api.has_api_key = lambda: True
@@ -811,8 +814,8 @@ ergebnis["nochmal_rest"] = fenster._coll_rest_dlg.as_text() if fenster._coll_res
 """)
     assert ergebnis["fertig"] and ergebnis["nochmal_fertig"], ergebnis
     assert ergebnis["nochmal_kleid"] == "vanilla"
-    assert "Kleid" in ergebnis["nochmal_an"]
-    assert "Alpha" not in ergebnis["nochmal_an"]          # deine Wahl bleibt
+    assert "Kleid" not in ergebnis["nochmal_an"]          # neu geladen: bleibt aus
+    assert "Alpha" in ergebnis["nochmal_an"]              # von dir eingeschaltet: bleibt an
     assert ergebnis["nochmal_oben"][:3] == ["Meine Sammlung_separator", "Alpha", "Kleid"]
     # Die Hand-Mod bleibt in der neuen Liste
     assert "Woanders" in ergebnis["nochmal_rest"]
@@ -1081,3 +1084,40 @@ def test_abfrage_ergebnis_wartet_auf_offenen_dialog():
     assert w._coll_abruf is abruf                 # nicht verworfen, Anvil bleibt beschaeftigt
     abruf.wait.assert_not_called()
     assert uhr.singleShot.call_args[0][0] == 3000
+
+
+def test_version_kommt_aus_der_collection_nicht_vom_download(tmp_path):
+    """Der Download kennt nur die neueste Fassung der Seite (4.13), die
+    Collection legt aber eine aeltere Datei fest (4.7)."""
+    from types import SimpleNamespace
+    from anvil._mainwindow.collection_install import _CollectionInstallMixin
+    from anvil.core.mod_metadata import read_meta_ini
+
+    archiv = tmp_path / "Zenitex-10090-4-7.zip"
+    archiv.write_bytes(b"")
+    Path(str(archiv) + ".meta").write_text(
+        "[General]\nmodID=10090\nfileID=141023\nversion=4.13\n", encoding="utf-8")
+    ordner = tmp_path / "Zenitex"
+    ordner.mkdir()
+    w = SimpleNamespace(_updates_slug=lambda: "cyberpunk2077")
+    mod = SimpleNamespace(mod_id=10090, file_id=141023, version="4.7")
+    _CollectionInstallMixin._collection_write_meta(w, ordner, archiv, mod, "C")
+    meta = read_meta_ini(ordner)
+    assert meta["version"] == "4.7"
+    assert meta["newestVersion"] == "4.7"
+
+
+def test_version_ohne_angabe_der_collection_nimmt_den_download(tmp_path):
+    from types import SimpleNamespace
+    from anvil._mainwindow.collection_install import _CollectionInstallMixin
+    from anvil.core.mod_metadata import read_meta_ini
+
+    archiv = tmp_path / "x.zip"
+    archiv.write_bytes(b"")
+    Path(str(archiv) + ".meta").write_text("[General]\nversion=2.0\n", encoding="utf-8")
+    ordner = tmp_path / "X"
+    ordner.mkdir()
+    w = SimpleNamespace(_updates_slug=lambda: "")
+    mod = SimpleNamespace(mod_id=1, file_id=2, version="")
+    _CollectionInstallMixin._collection_write_meta(w, ordner, archiv, mod, "C")
+    assert read_meta_ini(ordner)["version"] == "2.0"
