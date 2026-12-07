@@ -318,6 +318,10 @@ class OverlayDeployer:
         self._separator_deploy_paths = dict(paths or {})
         self._stage.set_separator_deploy_paths(self._separator_deploy_paths)
 
+    def set_keep_file_name_mods(self, names) -> None:
+        """Wie die Trennerpfade: kommt erst nach dem Konstruktor."""
+        self._stage.set_keep_file_name_mods(names)
+
     def set_skipped_mods(self, names) -> None:
         self._skipped_mods = {str(n).lower() for n in names}
         self._stage._skipped = self._skipped_mods

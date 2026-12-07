@@ -492,3 +492,30 @@ def test_gewinner_inhalt_und_ladeliste(
     assert (ziel / "000_gleich.archive").read_text(encoding="utf-8") == "oben"
     ladeliste = (ziel / "modlist.txt").read_text(encoding="utf-8").splitlines()
     assert ladeliste == ["000_gleich.archive"]
+
+
+def test_ausnahme_kommt_auch_nachtraeglich_an(
+    tmp_path: Path, ohne_umgebungspruefung: None,
+) -> None:
+    """Die Oberflaeche setzt den Merker erst nach dem Konstruktor.
+
+    CET NPC Body Tweaks sucht sein Archiv beim Namen -- mit Zaehler davor
+    findet es sich nicht und schaltet sich ab.
+    """
+    instance, game, mods, profiles = _welt(tmp_path)
+    _schreibe(mods / "Loader", "archive/pc/mod/loader.archive")
+    _schreibe(mods / "Normal", "archive/pc/mod/normal.archive")
+    write_global_modlist(profiles, ["Loader", "Normal"])
+    write_active_mods(profiles / "Default", {"Loader", "Normal"})
+
+    overlay = OverlayDeployer(
+        instance, game,
+        pak_load_order_dirs=["archive/pc/mod"],
+        pak_load_order_extensions=[".archive"],
+        pak_load_order_first_wins=True,
+    )
+    overlay.set_keep_file_name_mods({"Loader"})
+    overlay.deploy()
+    namen = {Path(z).name for z in overlay_ziele(overlay)}
+    assert "loader.archive" in namen
+    assert "normal.archive" not in namen
