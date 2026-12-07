@@ -4,8 +4,8 @@ Release:        1%{?dist}
 Summary:        Native Linux Mod Manager
 
 License:        GPL-3.0-or-later
-URL:            https://gitlab.com/Marc13261/anvil-organizer
-Source0:        %{url}/-/archive/v%{version}/anvil-organizer-v%{version}.tar.gz#/%{name}-%{version}.tar.gz
+URL:            https://github.com/Marc1326/Anvil-Organizer
+Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 
 BuildArch:      noarch
 BuildRequires:  python3-devel
@@ -26,7 +26,7 @@ It features virtual file system deployment,
 profile management, Nexus Mods integration, and plugin load ordering.
 
 %prep
-%autosetup -n anvil-organizer-v%{version}
+%autosetup -n Anvil-Organizer-%{version}
 
 %build
 # Nothing to build — pure Python package

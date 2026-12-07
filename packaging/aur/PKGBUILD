@@ -5,7 +5,7 @@ pkgver=1.9.0
 pkgrel=1
 pkgdesc="Native Linux mod manager"
 arch=('x86_64')
-url="https://gitlab.com/Marc13261/anvil-organizer"
+url="https://github.com/Marc1326/Anvil-Organizer"
 license=('GPL-3.0-or-later')
 depends=(
     'python>=3.11'
@@ -27,21 +27,21 @@ makedepends=(
     'python-setuptools'
     'python-wheel'
 )
-source=("${pkgname}-${pkgver}.tar.gz::${url}/-/archive/v${pkgver}/anvil-organizer-v${pkgver}.tar.gz")
-sha256sums=('9d8185f547510df0234df13d1643af6d4e36ce7be905fc392332c91aa62b8bea')
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('3fcd1bc9978cf818533792ace9d64ff3b5f2ba3a1631b790344716108210673a')
 
 prepare() {
-    cd "anvil-organizer-v${pkgver}"
+    cd "Anvil-Organizer-${pkgver}"
     sed -i '/^\[project\.gui-scripts\]$/,/^$/d' pyproject.toml
 }
 
 build() {
-    cd "anvil-organizer-v${pkgver}"
+    cd "Anvil-Organizer-${pkgver}"
     python -m build --wheel --no-isolation
 }
 
 package() {
-    cd "anvil-organizer-v${pkgver}"
+    cd "Anvil-Organizer-${pkgver}"
     python -m installer --destdir="$pkgdir" dist/*.whl
 
     # Desktop entry

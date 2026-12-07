@@ -8,8 +8,9 @@ Most mod managers only target Windows — Anvil fills the gap on Linux.
 ![Qt](https://img.shields.io/badge/GUI-PySide6%20(Qt6)-green)
 ![License](https://img.shields.io/badge/License-GPL--3.0-orange)
 ![Platform](https://img.shields.io/badge/Platform-Linux-lightgrey)
-![GitLab stars](https://img.shields.io/gitlab/stars/Marc13261%2Fanvil-organizer)
-![Latest Release](https://img.shields.io/gitlab/v/release/Marc13261%2Fanvil-organizer)
+![GitHub stars](https://img.shields.io/github/stars/Marc1326/Anvil-Organizer)
+![GitHub Downloads](https://img.shields.io/github/downloads/Marc1326/Anvil-Organizer/total)
+![Latest Release](https://img.shields.io/github/v/release/Marc1326/Anvil-Organizer)
 
 > ✅ **Feature complete** — The general feature set is finished. Development continues with bug fixes, game plugins, and companion apps required by individual games. Feedback and bug reports are welcome!
 
@@ -17,10 +18,12 @@ Most mod managers only target Windows — Anvil fills the gap on Linux.
 
 ## Features
 
-- **Symlink or OverlayFS deployment** — symlinks by default, or an optional OverlayFS mount that keeps mods entirely outside the game directory
+- **Symlink or OverlayFS deployment** — symlinks by default, or an OverlayFS mount that keeps mods entirely outside the game directory (needs Linux 5.11+ and python3)
 - **Multi-instance support** — separate configurations per game
 - **Storage management** — move individual components, game instances, or the complete Anvil data directory with verification and rollback
-- **Profile system** — switch mod setups per game instance
+- **Profile system** — every profile has its own load order; optionally separate profiles, share mods from Default and couple Default with a profile
+- **Mod updates** — see newer versions on Nexus, update one mod with a click or all at once
+- **Nexus Collections** — install a collection into its own profile, reusing mods you already have (Cyberpunk 2077 and other games without a plugin load order; not yet Skyrim, Fallout, Starfield, BG3)
 - **Drag & drop mod ordering** — with collapsible separators and color coding
 - **Category system** — primary + secondary categories, filter panel
 - **Framework detection** — auto-detects and installs game frameworks
@@ -36,9 +39,9 @@ Most mod managers only target Windows — Anvil fills the gap on Linux.
 - **BG3 Auto-Deploy** — every change is immediately written to modsettings.lsx
 - **Ghost Recon Breakpoint** — native Linux Forge archive deployment with verified backups and restore
 - **Framework Reverse-Sync** — detects newer framework versions and preserves them
-- **Self-update** — checks for updates, one-click git pull + restart
+- **Self-update** — checks GitHub for updates, one-click git pull + restart
 - **7 languages** — DE, EN, FR, ES, IT, PT, RU
-- **Dark and light design** — accent color and row density adjustable
+- **Three designs** — Anvil Dunkel (Dark), Anvil Hell (Light) and Anvil Cyberpunk (own panel layout, eight color pairs)
 
 ## Supported Games (35)
 
@@ -54,7 +57,7 @@ Most mod managers only target Windows — Anvil fills the gap on Linux.
 | Fallout 4 | F4SE Proton Shim (auto-injection), BA2 packing, plugins.txt |
 | Starfield | SFSE Proton Shim, Address Library detection |
 
-### Beta (28) — [Feedback welcome!](https://gitlab.com/Marc13261/anvil-organizer/-/issues)
+### Beta (28) — [Feedback welcome!](https://github.com/Marc1326/Anvil-Organizer/issues)
 
 | Game | Steam | GOG | Game | Steam | GOG |
 |------|:-----:|:---:|------|:-----:|:---:|
@@ -95,7 +98,7 @@ Works with **Steam** and **Heroic Games Launcher** (GOG/Epic via Proton/Wine).
 | **Conflict detection** | **Yes** | Yes | Yes |
 | **Plugin System (add games via UI)** | **Yes** | No | No |
 | **LOOT integration** | Planned | Yes | Yes |
-| **Nexus Collections** | Planned | No | Yes |
+| **Nexus Collections** | **Yes** (no plugin load order yet) | No | Yes |
 | **BA2/BSA packing** | **Yes** | No | No |
 | **Framework auto-detection** | **Yes** | No | No |
 | **Languages** | 7 | 1 | 10+ |
@@ -147,14 +150,14 @@ Use **[GoodbyeWindows](https://github.com/Marc1326/GoodbyeWindows)** to transfer
 One command to install Anvil with desktop entry and NXM handler:
 
 ```bash
-curl -sSL https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/Anvil-Organizer-installer.sh | bash
+curl -sSL https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/Anvil-Organizer-installer.sh | bash
 ```
 
 This downloads the latest AppImage to `~/Applications/`, creates a desktop entry, and registers the NXM link handler.
 
 ### AppImage (manual)
 
-Download from [GitLab Releases](https://gitlab.com/Marc13261/anvil-organizer/-/releases), make executable, run:
+Download from [GitHub Releases](https://github.com/Marc1326/Anvil-Organizer/releases/latest), make executable, run:
 
 ```bash
 chmod +x Anvil_Organizer-*-x86_64.AppImage
@@ -164,7 +167,7 @@ chmod +x Anvil_Organizer-*-x86_64.AppImage
 ### .deb Package (Debian / Ubuntu)
 
 ```bash
-# Download from GitLab Releases, then:
+# Download from GitHub Releases, then:
 sudo apt install ./anvil-organizer_*_amd64.deb
 ```
 
@@ -183,8 +186,8 @@ paru -S anvil-organizer-git
 ### From Source
 
 ```bash
-git clone https://gitlab.com/Marc13261/anvil-organizer.git
-cd anvil-organizer
+git clone https://github.com/Marc1326/Anvil-Organizer.git
+cd Anvil-Organizer
 chmod +x install.sh
 ./install.sh
 ```
@@ -194,8 +197,8 @@ This creates a virtual environment, installs dependencies, and adds a desktop en
 ### Manual Install
 
 ```bash
-git clone https://gitlab.com/Marc13261/anvil-organizer.git
-cd anvil-organizer
+git clone https://github.com/Marc1326/Anvil-Organizer.git
+cd Anvil-Organizer
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python main.py
@@ -210,7 +213,7 @@ Anvil checks for updates on startup. When updates are available, a notification 
 Manual update:
 
 ```bash
-cd anvil-organizer
+cd Anvil-Organizer
 git pull
 .venv/bin/pip install -r requirements.txt  # only if dependencies changed
 ```
@@ -258,7 +261,7 @@ For most games, Anvil uses a **symlink-based virtual file system**:
 
 This approach works natively on Linux without the need for a virtual filesystem driver.
 
-Alternatively, deployment can use **OverlayFS** (Settings → Expert): a kernel overlay mount is placed directly over the game directory, so mod files stay entirely outside the game folder and the original files are never touched. Requires the game directory on ext4, btrfs or xfs; on first use Anvil can install a polkit rule so mounting works without a password prompt.
+Alternatively, deployment can use **OverlayFS** (Settings → Expert): a kernel overlay mount is placed directly over the game directory, so mod files stay entirely outside the game folder and the original files are never touched. Requires Linux 5.11 or newer, python3 and the game directory on ext4, btrfs or xfs; on first use Anvil can install a polkit rule so mounting works without a password prompt.
 
 Ghost Recon Breakpoint is the exception: its mods are deployed natively into Forge archives. Anvil creates verified pristine backups before the first change and rebuilds or restores the archives from those backups when the active mod set changes.
 
@@ -276,7 +279,7 @@ The plugin is saved to `~/.anvil-organizer/plugins/games/` and loaded automatica
 
 You can also edit existing plugins via **File → Game Plugin → Edit** to change paths, add frameworks, or update cover images.
 
-Full guide with examples: **[Wiki — Create Game Plugin](https://gitlab.com/Marc13261/anvil-organizer/-/wikis/Create-Game-Plugin)**
+Full guide with examples: **[Wiki — Create Game Plugin](https://github.com/Marc1326/Anvil-Organizer/wiki/Create-Game-Plugin)**
 
 ---
 

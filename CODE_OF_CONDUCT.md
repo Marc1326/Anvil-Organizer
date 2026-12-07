@@ -30,7 +30,7 @@ Examples of unacceptable behavior:
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the project maintainer at the [GitLab Issues](https://gitlab.com/Marc13261/anvil-organizer/-/issues) page.
+reported to the project maintainer at the [GitHub Issues](https://github.com/Marc1326/Anvil-Organizer/issues) page.
 
 All complaints will be reviewed and investigated and will result in a response
 that is deemed necessary and appropriate to the circumstances.

@@ -21,8 +21,8 @@
   <launchable type="desktop-id">net.anvil_organizer.AnvilOrganizer.desktop</launchable>
 
   <url type="homepage">https://anvil-organizer.net</url>
-  <url type="bugtracker">https://gitlab.com/Marc13261/anvil-organizer/-/issues</url>
-  <url type="vcs-browser">https://gitlab.com/Marc13261/anvil-organizer</url>
+  <url type="bugtracker">https://github.com/Marc1326/Anvil-Organizer/issues</url>
+  <url type="vcs-browser">https://github.com/Marc1326/Anvil-Organizer</url>
 
   <developer id="net.anvil_organizer">
     <name>Marc</name>
@@ -35,21 +35,31 @@
   <screenshots>
     <screenshot type="default">
       <caption>Baldur's Gate 3 mod list with categories and download manager</caption>
-      <image>https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/site/img/screenshots/bg3-modlist.png</image>
+      <image>https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/site/img/screenshots/bg3-modlist.png</image>
     </screenshot>
     <screenshot>
       <caption>Cyberpunk 2077 mod list with conflict detection and frameworks</caption>
-      <image>https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/site/img/screenshots/cyberpunk-modlist.png</image>
+      <image>https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/site/img/screenshots/cyberpunk-modlist.png</image>
     </screenshot>
     <screenshot>
       <caption>Starfield mod list with plugin management</caption>
-      <image>https://gitlab.com/Marc13261/anvil-organizer/-/raw/main/site/img/screenshots/starfield-modlist.png</image>
+      <image>https://raw.githubusercontent.com/Marc1326/Anvil-Organizer/main/site/img/screenshots/starfield-modlist.png</image>
     </screenshot>
   </screenshots>
 
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="2.0.0" date="2026-12-07">
+      <description>
+        <p>New design Anvil Cyberpunk with its own layout. Every profile has its own load order; profiles can be separated, shared from Default and coupled. Mod updates and Nexus collections install in a few clicks. OverlayFS is no longer experimental (please set up the overlay helper again). ReShade shaders, mod details with Nexus image and requirements (Cyberpunk layout), larger backups.</p>
+      </description>
+    </release>
+    <release version="1.9.1" date="2026-12-05">
+      <description>
+        <p>Fixes: frameworks and presets open properly again, the backup includes the load order again, AppImage modules for Cyberpunk 2077 and Ghost Recon Breakpoint.</p>
+      </description>
+    </release>
     <release version="1.9.0" date="2026-10-04">
       <description>
         <p>Each profile now keeps its own game settings (Skyrim SE, Fallout 4, Starfield, Baldur&apos;s Gate 3). Columns can be sorted by clicking their title. The Blood of Dawnwalker support. Fixes: Nexus link in the downloads tab, resizable sidebar in the modern theme.</p>

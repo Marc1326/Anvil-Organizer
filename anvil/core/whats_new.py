@@ -8,10 +8,10 @@ mit den Neuerungen vom letzten Mal.
 
 from __future__ import annotations
 
-NOTES_ID = "2026-11-29"
+NOTES_ID = "2.0.0"
 SETTINGS_KEY = "General/last_seen_version"
 NOTES_KEY = "General/last_seen_notes"
-CHANGELOG_URL = "https://gitlab.com/Marc13261/anvil-organizer/-/blob/main/CHANGELOG.md"
+CHANGELOG_URL = "https://github.com/Marc1326/Anvil-Organizer/blob/main/CHANGELOG.md"
 
 
 def _teile(version: str) -> tuple[int, ...]:

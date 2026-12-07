@@ -1791,3 +1791,37 @@ ergebnis["solo"] = zeilen()
     assert "V1" in ergebnis["solo_aktiv"]
     assert "V1" not in ergebnis["default_aktiv"]
     assert "V1" in ergebnis["solo"]
+
+
+# ── Marc 07.12.: nach Installation und Update ist „Profile trennen“ aus ──
+
+def test_profile_trennen_ist_nach_installation_und_update_aus(hauptfenster_prozess):
+    from anvil.core.mod_owners import separation_enabled
+
+    assert separation_enabled(None) is False
+    assert separation_enabled({}) is False  # frische Instanz / Instanz aus 1.9
+    assert separation_enabled({"game_name": "Cyberpunk 2077"}) is False
+    ergebnis = hauptfenster_prozess("""
+from pathlib import Path
+from anvil.core.mod_owners import separation_enabled
+from anvil.widgets.settings_dialog import SettingsDialog
+spiel = Path.home() / "spiel"
+(spiel / "bin" / "x64").mkdir(parents=True, exist_ok=True)
+(spiel / "bin" / "x64" / "Cyberpunk2077.exe").write_bytes(b"MZ")
+plugin = fenster.plugin_loader.get_game("cyberpunk2077")
+plugin.setGamePath(spiel)
+im = fenster.instance_manager
+im.create_instance(plugin, "Frisch")
+daten = im.load_instance("Frisch")
+ergebnis["frisch"] = separation_enabled(daten)
+ergebnis["schluessel"] = "separate_profiles" in daten
+im.current_instance = lambda: "CP"
+im.load_instance = lambda _n: {"game_short_name": "cyberpunk2077"}
+gespeichert = {}
+im.save_instance = lambda _n, d: gespeichert.update(d)
+dlg = SettingsDialog(fenster, fenster.plugin_loader, im)
+ergebnis["haken"] = dlg._cb_separate_profiles.isChecked()
+""")
+    assert ergebnis["frisch"] is False
+    assert ergebnis["schluessel"] is False
+    assert ergebnis["haken"] is False

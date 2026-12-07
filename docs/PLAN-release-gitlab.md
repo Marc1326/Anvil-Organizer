@@ -1,6 +1,7 @@
 # Plan: Neue Versionen auf GitLab veröffentlichen
 
-Stand: 05.12.2026 · **GO erteilt, gebaut – Probelauf wartet auf Kontobestätigung bei GitLab** · Zweig `beta`
+Stand: 05.12.2026 · **ÜBERHOLT (07.12.):** Marc lehnt die GitLab-Kontobestätigung ab. Anvil 2.0 erscheint auf
+GitHub, GitLab bleibt nur Sicherungskopie → `docs/PLAN-release-github-2.0.md`. · Zweig `beta`
 
 ## Antworten (Marc, 05.12.)
 
