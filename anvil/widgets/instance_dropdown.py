@@ -359,7 +359,7 @@ class InstanceDropdown(QWidget):
 
     # Cyberpunk: kuerzer -- unten nur das Profil, lange Namen mit „…“;
     # alles ausgeschrieben im Tooltip
-    CYBER_WIDTH = 200
+    CYBER_WIDTH = 260
 
     instance_selected = Signal(str)
     new_instance_requested = Signal()

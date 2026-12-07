@@ -145,13 +145,8 @@ def test_cyberpunk_auswahl_kuerzer(app, monkeypatch):
     _ohne_cover(monkeypatch)
     fenster, bar, auswahl, _r = _leiste(app, CYBER)
     assert auswahl.width() == auswahl.CYBER_WIDTH
-    # vorher: Mindestbreite 200, sonst so breit wie „Steam · Profil: Default“
-    lay = auswahl.layout()
-    m = lay.contentsMargins()
-    unten = auswahl._sub_lbl.fontMetrics().horizontalAdvance("Steam · Profil: Default")
-    breit = max(200, m.left() + m.right() + 32 + 2 * lay.spacing()
-                + auswahl._arrow.sizeHint().width() + unten)
-    assert auswahl.CYBER_WIDTH < breit
+    # fest, aber nicht zu schmal (200 war Marc zu knapp)
+    assert 200 < auswahl.CYBER_WIDTH < 290
     # Name und Profil passen ganz hinein, der Store steht im Tooltip
     assert auswahl._name_lbl.text() == "Cyberpunk 2077"
     assert not auswahl._sub_lbl.text().endswith("…")
