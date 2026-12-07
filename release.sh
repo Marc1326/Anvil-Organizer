@@ -187,6 +187,8 @@ FAILED_BUILDS=()
 
 while [ "$ALL_DONE" = false ]; do
     ALL_DONE=true
+    # jede Runde neu zählen, sonst steht ein Fehlschlag pro Abfrage einmal drin
+    FAILED_BUILDS=()
     for WF in "${WORKFLOWS[@]}"; do
         STATUS=$(gh run list --workflow="$WF" --limit 1 --json status,headBranch \
             --jq ".[0] | select(.headBranch==\"$TAG\") | .status" 2>/dev/null || echo "unknown")

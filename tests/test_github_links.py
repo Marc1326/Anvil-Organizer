@@ -93,3 +93,31 @@ def test_changelog_hat_den_abschnitt_2_0_0(tmp_path: Path) -> None:
     assert text.strip().startswith("A big one")
     assert "## [" not in text
 
+
+
+def test_fehlgeschlagener_build_zaehlt_einmal(tmp_path: Path) -> None:
+    """Snap braucht zwei Runden, Flatpak scheitert: am Ende genau ein Fehler."""
+    skript = (ROOT / "release.sh").read_text(encoding="utf-8")
+    schleife = re.search(r"^WORKFLOWS=\(.*?^done$", skript, re.S | re.M).group(0)
+    gh = tmp_path / "gh"
+    gh.write_text("""#!/bin/bash
+wf=""; feld=""
+for a in "$@"; do
+  case "$a" in --workflow=*) wf="${a#--workflow=}";; status,headBranch) feld=status;; conclusion,headBranch) feld=conclusion;; esac
+done
+if [ "$feld" = status ]; then
+  if [ "$wf" = "Build & Publish Snap" ]; then
+    n=$(cat "$ZAEHLER" 2>/dev/null || echo 0); echo $((n+1)) > "$ZAEHLER"
+    [ "$n" -lt 2 ] && { echo in_progress; exit 0; }
+  fi
+  echo completed
+else
+  [ "$wf" = "Build Flatpak" ] && echo failure || echo success
+fi
+""")
+    gh.chmod(0o755)
+    lauf = subprocess.run(
+        ["bash", "-c", f'sleep() {{ :; }}\nTAG=v9.9.9\n{schleife}\necho "ANZAHL=${{#FAILED_BUILDS[@]}}"'],
+        capture_output=True, text=True, check=True,
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin", "ZAEHLER": str(tmp_path / "n")})
+    assert "ANZAHL=1" in lauf.stdout, lauf.stdout
