@@ -1292,7 +1292,7 @@
     "component_whole_instance": "Alle verwalteten Daten je ausgewähltem Spiel",
     "component_mods": "Mods",
     "component_downloads": "Downloads",
-    "component_profiles": "Profiles",
+    "component_profiles": "Profile",
     "component_overwrite": "Overwrite",
     "component_backups": "Sicherungen",
     "component_cache": "Cache",
