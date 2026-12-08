@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- **“What's new” window is easier to read:** larger text, features grouped under headings with the name in bold and a short description below.
+- **Translations:** the storage assistant and base directory dialogs are now translated in all languages; Russian texts that were written in Latin letters are now in Cyrillic; missing accents and umlauts fixed in Spanish, French, Italian, Portuguese and German.
+- **Standard buttons (OK, Cancel, Yes, No …) no longer show system icons**, which didn't match the theme colors.
+- **The catch-all separator is always called “Unsorted”.** If you rename it, it becomes a normal separator and the next new mod gets a fresh “Unsorted” separator again.
+
 ## [2.0.1] — 2026-12-08
 
 Flatpak update, nothing changes in the other packages.

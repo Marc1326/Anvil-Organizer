@@ -23,6 +23,27 @@ from anvil._mainwindow.helpers import (
 )
 
 
+def _sammel_namen() -> set[str]:
+    """„Nicht einsortiert“ in allen Sprachen.
+
+    Der Auffang-Trenner heißt immer so. Ein umbenannter ist ein normaler
+    Trenner; nach einem Sprachwechsel gilt der alte Name aber weiter.
+    """
+    import json
+    from anvil.core.resource_path import get_anvil_base
+
+    namen = set()
+    for datei in (get_anvil_base() / "locales").glob("*.json"):
+        try:
+            wert = json.loads(datei.read_text(encoding="utf-8"))["separator"]["catch_all_default"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if isinstance(wert, str) and wert:
+            namen.add(wert)
+    namen.add(tr("separator.catch_all_default"))
+    return namen
+
+
 class _SeparatorsMixin:
     # ── Auffang-Trenner ──────────────────────────────────────────────
 
@@ -45,7 +66,7 @@ class _SeparatorsMixin:
             return ""
         data = self.instance_manager.load_instance(inst) or {}
         name = str(data.get(self._CATCH_ALL_KEY, ""))
-        if not name:
+        if not name or separator_label(name) not in _sammel_namen():
             return ""
         vorhanden = (_active_instance_paths(self).mods / name).is_dir()
         return name if vorhanden else ""
@@ -203,18 +224,24 @@ class _SeparatorsMixin:
         )
 
     def _follow_separator_rename(self, old_name: str, new_name: str) -> None:
-        """Merkt sich den neuen Namen eines besonderen Trenners.
+        """Merkt sich den neuen Namen des Preset-Trenners.
 
         Ohne das zeigt der Schluessel in der Instanz-Konfiguration nach
-        dem Umbenennen ins Leere, und Anvil legt beim naechsten Zugang
-        einen zweiten Trenner an.
+        dem Umbenennen ins Leere, und Anvil legt einen zweiten an. Der
+        Auffang-Trenner dagegen gibt seine Rolle ab.
         """
         inst = self.instance_manager.current_instance()
         if not inst:
             return
         data = self.instance_manager.load_instance(inst) or {}
         geaendert = False
-        for schluessel in (self._CATCH_ALL_KEY, self._PRESET_SEP_KEY):
+        # Der Auffang-Trenner folgt nicht: umbenannt ist er ein normaler
+        # Trenner, der nächste Zugang bekommt wieder „Nicht einsortiert“.
+        if str(data.get(self._CATCH_ALL_KEY, "")) == old_name:
+            # Leeren statt entfernen: save_instance() löscht keine Schlüssel
+            data[self._CATCH_ALL_KEY] = ""
+            geaendert = True
+        for schluessel in (self._PRESET_SEP_KEY,):
             if str(data.get(schluessel, "")) == old_name:
                 data[schluessel] = new_name
                 geaendert = True
