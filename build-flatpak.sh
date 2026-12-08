@@ -3,7 +3,7 @@
 #
 # Prerequisites:
 #   - Flatpak installed
-#   - KDE runtime: flatpak install flathub org.kde.Platform//6.7 org.kde.Sdk//6.7
+#   - KDE runtime: flatpak install flathub org.kde.Platform//6.11 org.kde.Sdk//6.11
 #
 # Usage:
 #   ./build-flatpak.sh           # Build and install locally

@@ -1,6 +1,6 @@
 app-id: com.github.Marc1326.AnvilOrganizer
 runtime: org.kde.Platform
-runtime-version: '6.7'
+runtime-version: '6.11'
 sdk: org.kde.Sdk
 command: anvil-organizer
 
@@ -39,6 +39,9 @@ finish-args:
 modules:
   - name: krb5
     subdir: src
+    # Der GCC der 6.11-Laufzeit nimmt C23; krb5 1.21 baut nur mit dem alten Standard
+    build-options:
+      cflags: -std=gnu17
     config-opts:
       - --disable-static
       - --disable-rpc
@@ -77,8 +80,8 @@ modules:
       - pip3 install --no-deps --prefix=/app cffi-*.whl
     sources:
       - type: file
-        url: https://files.pythonhosted.org/packages/d7/91/500d892b2bf36529a75b77958edfcd5ad8e2ce4064ce2ecfeab2125d72d1/cffi-2.0.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
-        sha256: 8941aaadaf67246224cee8c3803777eed332a19d909b47e29c9842ef1e79ac26
+        url: https://files.pythonhosted.org/packages/98/df/0a1755e750013a2081e863e7cd37e0cdd02664372c754e5560099eb7aa44/cffi-2.0.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+        sha256: c8d3b5532fc71b7a77c09192b4a5a200ea992702734a2e9279a37f2478236f26
 
   - name: python-cryptography
     buildsystem: simple
@@ -115,6 +118,15 @@ modules:
       - type: file
         url: https://files.pythonhosted.org/packages/7f/66/b15ce62552d84bbfcec9a4873ab79d993a1dd4edb922cbfccae192bd5b5f/jaraco.classes-3.4.0-py3-none-any.whl
         sha256: f662826b6bed8cace05e7ff873ce0f9283b5c924470fe664fff1c2f00f581790
+
+  - name: python-more-itertools
+    buildsystem: simple
+    build-commands:
+      - pip3 install --no-deps --prefix=/app more_itertools-*.whl
+    sources:
+      - type: file
+        url: https://files.pythonhosted.org/packages/5d/57/3c4b1c6f2e0cc29ba023802458ea3d2a996f87085559e4a5f2192d549532/more_itertools-11.2.1-py3-none-any.whl
+        sha256: 35a7377edd1dd6608dcb2cdf534ded55ea32d49448875ad042cd3f879fb1ded0
 
   - name: python-jaraco-functools
     buildsystem: simple

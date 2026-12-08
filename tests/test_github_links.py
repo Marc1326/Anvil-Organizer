@@ -66,6 +66,7 @@ def test_release_skript_baut_auf_github() -> None:
     assert "glab" not in text
     assert "git push -q gitlab" in text  # Sicherungskopie
     assert '--notes-file "$NOTES_FILE"' in text
+    assert 'git status --porcelain --untracked-files=no' in text  # Index + Arbeitskopie
 
 
 def _release_text(version: str, changelog: str, tmp_path: Path) -> str:
@@ -92,7 +93,6 @@ def test_changelog_hat_den_abschnitt_2_0_0(tmp_path: Path) -> None:
     text = _release_text("2.0.0", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), tmp_path)
     assert text.strip().startswith("A big one")
     assert "## [" not in text
-
 
 
 def test_fehlgeschlagener_build_zaehlt_einmal(tmp_path: Path) -> None:

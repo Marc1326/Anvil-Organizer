@@ -62,9 +62,10 @@ if git rev-parse "$TAG" >/dev/null 2>&1; then
     exit 1
 fi
 
-# Prüfen ob es uncommitted changes gibt
-if [ -n "$(git diff --cached --name-only)" ]; then
-    echo "Fehler: Es gibt staged changes. Bitte zuerst committen oder resetten."
+# Prüfen ob es uncommitted changes gibt -- auch nicht vorgemerkte: der Tag
+# enthielte sonst den alten Stand, gebaut würde nicht, was hier liegt
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo "Fehler: Es gibt nicht committete Änderungen. Bitte zuerst committen."
     exit 1
 fi
 

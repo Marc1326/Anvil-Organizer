@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [2.0.1] — 2026-12-08
+
+Flatpak update, nothing changes in the other packages.
+
+- **Flatpak now runs on KDE 6.11.** KDE 6.7 is end-of-life and gets no more security updates. Flatpak downloads the new KDE runtime once (about 400 MB) if you don't have it yet. Your settings and mods stay where they are.
+- **Flatpak: the Nexus API key is now stored in the system keyring.** A missing Python module made the keyring unusable, so Anvil quietly used its encrypted file instead. An existing key keeps working.
+
 ## [2.0.0] — 2026-12-07
 
 A big one: new look, profiles that really stand on their own, mod updates and Nexus collections in a few clicks, and OverlayFS out of the experimental corner. On the first start Anvil makes a backup before it converts anything.

@@ -35,6 +35,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="2.0.1" date="2026-12-08">
+      <description>
+        <p>Runs on KDE 6.11 (KDE 6.7 is end-of-life). The Nexus API key is now stored in the system keyring.</p>
+      </description>
+    </release>
     <release version="2.0.0" date="2026-12-07">
       <description>
         <p>New design Anvil Cyberpunk with its own layout. Every profile has its own load order; profiles can be separated, shared from Default and coupled. Mod updates and Nexus collections install in a few clicks. OverlayFS is no longer experimental (please set up the overlay helper again). ReShade shaders, mod details with Nexus image and requirements (Cyberpunk layout), larger backups.</p>
