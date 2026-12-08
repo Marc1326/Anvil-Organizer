@@ -139,7 +139,7 @@ class _ExecutablesMixin:
                     icon = redmod_icon
                 else:
                     icon = cover_icon
-                action = self._exe_menu.addAction(icon, name)
+                action = self._exe_menu.addAction(icon, name.replace("&", "&&"))
                 action.triggered.connect(lambda checked, i=idx: self._on_exe_selected(i))
                 self._executables.append({"name": name, "binary": binary})
 
@@ -157,7 +157,7 @@ class _ExecutablesMixin:
                 for tool in custom_tools:
                     name = tool.get("name") or "?"
                     idx = len(self._executables)
-                    action = self._exe_menu.addAction(tool_icon, name)
+                    action = self._exe_menu.addAction(tool_icon, name.replace("&", "&&"))
                     action.triggered.connect(
                         lambda checked, i=idx: self._on_exe_selected(i)
                     )

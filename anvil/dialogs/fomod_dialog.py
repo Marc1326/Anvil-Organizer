@@ -307,7 +307,7 @@ class FomodDialog(QDialog):
         first_plugin: FomodPlugin | None = None
 
         for grp_idx, group in enumerate(step.groups):
-            grp_box = QGroupBox(group.name)
+            grp_box = QGroupBox(group.name.replace("&", "&&"))
             grp_layout = QVBoxLayout(grp_box)
             grp_layout.setSpacing(2)
 
@@ -447,7 +447,8 @@ class FomodDialog(QDialog):
     @staticmethod
     def _plugin_label(plugin: FomodPlugin) -> str:
         """Build display label with type suffix."""
-        label = plugin.name
+        # „&“ verdoppeln, sonst wird es zum Tastenkürzel (Unterstrich)
+        label = plugin.name.replace("&", "&&")
         if plugin.type_name == "Required":
             label += f"  {tr('fomod.required')}"
         elif plugin.type_name == "Recommended":

@@ -30,7 +30,7 @@ def add_coupling_actions(menu: QMenu, target: str, choices: list[str]) -> dict:
     sub = menu.addMenu(tr("profile.couple_with"))
     sub.setEnabled(bool(choices))
     for name in choices:
-        act = sub.addAction(name)
+        act = sub.addAction(name.replace("&", "&&"))
         act.setCheckable(True)
         act.setChecked(name == target)
         aktionen[act] = name

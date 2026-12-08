@@ -195,7 +195,7 @@ class NexusCollectionDialog(QDialog):
         self._neu = QRadioButton(tr("collections.target_new"))
         self._name = QLineEdit(profile_name_for(coll.name, profiles))
         self._name.setMaxLength(64)
-        self._aktuell = QRadioButton(tr("collections.target_current", profile=current_profile))
+        self._aktuell = QRadioButton(tr("collections.target_current", profile=current_profile.replace("&", "&&")))
         gruppe = QButtonGroup(self)
         gruppe.addButton(self._neu)
         gruppe.addButton(self._aktuell)

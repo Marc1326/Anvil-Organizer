@@ -11,7 +11,9 @@ class FilterChip(QPushButton):
     """A small, checkable chip button representing one filter criterion."""
 
     def __init__(self, text: str, chip_id: int = 0, parent=None):
-        super().__init__(text, parent)
+        # „&“ verdoppeln, sonst wird es zum Tastenkürzel (Unterstrich)
+        super().__init__(text.replace("&", "&&"), parent)
+        self.name = text
         self.setObjectName("filterChip")
         self.setCheckable(True)
         self.chip_id = chip_id

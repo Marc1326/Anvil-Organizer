@@ -262,5 +262,5 @@ def test_kategorien_im_rechtsklick_menue_zeigen_und_zeichen():
     assert _menu_text("Rüstung & Kleidung") == "Rüstung && Kleidung"
     quelle = (Path(__file__).resolve().parent.parent / "anvil" / "_mainwindow"
               / "mod_context_menu.py").read_text(encoding="utf-8")
-    # alle sechs Stellen, an denen Kategorienamen ins Menü kommen
-    assert quelle.count("_menu_text(") == 7
+    # Kategorie-, Mod-, Gruppen-, Profil- und Trennernamen (11 Stellen + Funktion)
+    assert quelle.count("_menu_text(") == 12

@@ -36,6 +36,22 @@ from anvil.widgets._profile_bar.drag import _DragMixin
 from anvil.widgets.coupling_menu import add_coupling_actions, coupling_label
 
 
+class _ProfileTab(QPushButton):
+    """Reiter eines Profils. text() liefert den echten Namen, angezeigt wird
+    „&“ verdoppelt – sonst wird es zum Tastenkürzel (Unterstrich)."""
+
+    def __init__(self, name: str, parent=None):
+        super().__init__(parent)
+        self.setText(name)
+
+    def setText(self, name: str) -> None:  # noqa: N802
+        self._name = name
+        super().setText(name.replace("&", "&&"))
+
+    def text(self) -> str:
+        return self._name
+
+
 class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
     # Existing signals
     collapse_all_requested = Signal()
@@ -306,12 +322,13 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
 
         # Create new tabs
         for profile in profiles:
-            tab = QPushButton(profile)
+            tab = _ProfileTab(profile)
             tab.setObjectName("profileTab")
             tab.setCheckable(True)
             tab.setCursor(Qt.CursorShape.PointingHandCursor)
             tab.setStyleSheet(_tab_style_normal())
-            tab.clicked.connect(lambda checked, p=profile: self._on_tab_clicked(p))
+            # aktueller Name: nach dem Umbenennen nicht mehr der von früher
+            tab.clicked.connect(lambda checked, t=tab: self._on_tab_clicked(t.text()))
             tab.mouseDoubleClickEvent = lambda event, t=tab: self._start_inline_rename(t)
             tab.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             tab.customContextMenuRequested.connect(

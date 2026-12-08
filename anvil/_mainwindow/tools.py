@@ -89,7 +89,7 @@ class _ToolsMixin:
             tools = load_proton_tools(self._current_instance_path)
         for i, tool in enumerate(tools):
             name = tool.get("name", "?")
-            act = menu.addAction(name)
+            act = menu.addAction(name.replace("&", "&&"))
             act.triggered.connect(
                 lambda checked=False, idx=i: self._run_proton_tool(idx)
             )

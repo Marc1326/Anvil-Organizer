@@ -8,7 +8,8 @@
 - **Larger text in all dialogs and menus** (14 px instead of 12 px, right-click menus too), the main window stays compact. Several cramped dialogs are wider now (backup, share with profiles, collection import, framework detection, ReShade, Proton tools, game plugin creator …).
 - **Links are shown in the accent color** instead of dark blue, which was hard to read on dark backgrounds.
 - **Tools → Executables (Ctrl+E) opens the real editor** for your own programs. Before, it showed an old placeholder with a fixed example list.
-- **“&” in names is shown again** instead of an underscore: ReShade tab “Status & Installation”, categories like “Armor & Clothing” in the right-click menu and in the mod details.
+- **Profiles (Dark/Light layout): clicking a renamed tab still used its old name**, so Anvil could switch to an empty profile with that name. Fixed.
+- **“&” in names is shown again** instead of an underscore: ReShade tab “Status & Installation”, names like “Armor & Clothing” in the filter bar, the right-click menu, the mod details, profile tabs, the program menu and FOMOD installers.
 - Cyberpunk: the small headings in the style settings use the main color like the other headings.
 - **The catch-all separator is always called “Unsorted”.** If you rename it, it becomes a normal separator and the next new mod gets a fresh “Unsorted” separator again.
 

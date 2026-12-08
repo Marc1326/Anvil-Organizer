@@ -440,7 +440,7 @@ class FilterPanel(QWidget):
 
         from anvil.widgets.category_dialog import CategoryNameDialog
 
-        old_name = getattr(chip, "_internal_name", chip.text())
+        old_name = getattr(chip, "_internal_name", chip.name)
         display_name = get_display_name(old_name)
         existing = {c["name"].lower() for c in self._category_manager.all_categories()}
         dlg = CategoryNameDialog(
@@ -533,7 +533,7 @@ class FilterPanel(QWidget):
             return
         from anvil.widgets.category_dialog import CategoryNameDialog
 
-        old_name = self._property_manager.get_name(chip.chip_id) or chip.text()
+        old_name = self._property_manager.get_name(chip.chip_id) or chip.name
         existing = {p["name"].lower()
                     for p in self._property_manager.all_properties()}
         dlg = CategoryNameDialog(

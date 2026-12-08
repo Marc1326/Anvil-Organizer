@@ -12,7 +12,7 @@ from anvil._mainwindow.helpers import _active_instance_paths
 
 
 def _menu_text(name: str) -> str:
-    """„&“ in Kategorienamen verdoppeln, sonst wird es zum Tastenkürzel."""
+    """„&“ in Namen verdoppeln, sonst wird es zum Tastenkürzel."""
     return name.replace("&", "&&")
 
 
@@ -118,7 +118,7 @@ class _ModContextMenuMixin:
         if single:
             _hdr_name = self._mod_list_view.get_current_mod_name()
             if _hdr_name:
-                _hdr = menu.addAction(_hdr_name)
+                _hdr = menu.addAction(_menu_text(_hdr_name))
                 _hdr.setEnabled(False)
                 menu.addSeparator()
 
@@ -285,7 +285,7 @@ class _ModContextMenuMixin:
             if single and _ctx_entry:
                 _assigned_props = set(_ctx_entry.property_ids)
                 for prop in _all_props:
-                    act_p = props_menu.addAction(prop["name"])
+                    act_p = props_menu.addAction(_menu_text(prop["name"]))
                     act_p.setCheckable(True)
                     act_p.setChecked(prop["id"] in _assigned_props)
                     act_p.triggered.connect(
@@ -318,7 +318,7 @@ class _ModContextMenuMixin:
         if andere:
             move_menu = menu.addMenu(tr("context.move_to_profile"))
             for ziel in andere:
-                act_move[move_menu.addAction(ziel)] = ziel
+                act_move[move_menu.addAction(_menu_text(ziel))] = ziel
 
         menu.addSeparator()
 
@@ -359,7 +359,7 @@ class _ModContextMenuMixin:
                         if group_names:
                             add_group_menu = menu.addMenu(tr("context.add_to_group"))
                             for gn in group_names:
-                                act_g = add_group_menu.addAction(gn)
+                                act_g = add_group_menu.addAction(_menu_text(gn))
                                 act_g.setData(gn)
                             act_add_to_group = add_group_menu
             elif len(selected_rows) >= 2:
@@ -378,7 +378,7 @@ class _ModContextMenuMixin:
         sort_locked = not self._mod_list_view.is_priority_order()
         if separators and has_selection and not sort_locked:
             for sep_row, sep_folder, sep_name in separators:
-                act_sep = move_to_sep_menu.addAction(sep_name)
+                act_sep = move_to_sep_menu.addAction(_menu_text(sep_name))
                 act_sep.setData(sep_folder)
         else:
             move_to_sep_menu.setEnabled(False)
