@@ -36,6 +36,13 @@ _ICON_MAP = {
 class IconProxyStyle(QProxyStyle):
     """Ersetzt Standard-Icons durch Theme-Icons (breeze-dark kompatibel)."""
 
+    def styleHint(self, hint, option=None, widget=None, data=None):
+        # OK/Abbrechen/Ja/Nein ohne System-Symbole: die sind weiß und passen
+        # nicht zu den Akzentfarben der Designs
+        if hint == QStyle.StyleHint.SH_DialogButtonBox_ButtonsHaveIcons:
+            return 0
+        return super().styleHint(hint, option, widget, data)
+
     def standardIcon(self, standard_pixmap, option=None, widget=None):
         icon_name = _ICON_MAP.get(standard_pixmap)
         if icon_name:
