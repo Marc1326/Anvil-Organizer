@@ -14,7 +14,7 @@ def _path_edit_style(state: str = "dim") -> str:
 def _dim_info_style() -> str:
     """Kleiner grauer Hinweistext."""
     from anvil.styles.dark_theme import theme_color
-    return f"color: {theme_color('txt3')}; font-size: 11px;"
+    return f"color: {theme_color('txt3')}; font-size: 13px;"
 
 
 def _icon_path(name):

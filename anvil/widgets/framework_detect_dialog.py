@@ -31,7 +31,7 @@ class FrameworkDetectDialog(QDialog):
     ):
         super().__init__(parent)
         self.setWindowTitle(tr("fw_detect.title"))
-        self.setMinimumWidth(500)
+        self.setMinimumWidth(620)
 
         self._accepted_as_framework = False
         reasons = reasons or []

@@ -59,8 +59,8 @@ class PluginCreatorDialog(QDialog):
         else:
             self.setWindowTitle(tr("plugin_creator.title"))
 
-        self.setMinimumWidth(640)
-        self.setMinimumHeight(580)
+        self.setMinimumWidth(760)
+        self.setMinimumHeight(640)
         self._build_ui()
 
         if plugin:

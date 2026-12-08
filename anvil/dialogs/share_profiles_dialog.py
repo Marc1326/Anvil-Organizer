@@ -59,7 +59,7 @@ class ShareProfilesDialog(QDialog):
                  partly_key: str = "dialog.share_partly"):
         super().__init__(parent)
         self.setWindowTitle(window_title or tr("dialog.share_title"))
-        self.setMinimumWidth(420)
+        self.setMinimumWidth(540)
         gesperrt = gesperrt or set()
 
         layout = QVBoxLayout(self)

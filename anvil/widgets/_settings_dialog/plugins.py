@@ -182,7 +182,7 @@ class _PluginsTabMixin:
         nexus_id = getattr(plugin, "GameNexusName", "") or getattr(plugin, "GameShortName", "")
         if nexus_id:
             url = f"https://www.nexusmods.com/{nexus_id}"
-            self._pl_nexus.setText(f'<a href="{url}" style="color:#4FC3F7;">{url}</a>')
+            self._pl_nexus.setText(f'<a href="{url}">{url}</a>')
         else:
             self._pl_nexus.clear()
 

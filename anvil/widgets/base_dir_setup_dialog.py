@@ -36,7 +36,7 @@ class BaseDirSetupDialog(QDialog):
             tr("base_dir.recovery_title") if recovery else tr("base_dir.setup_title")
         )
         self.setModal(True)
-        self.resize(620, 330)
+        self.resize(720, 380)
 
         layout = QVBoxLayout(self)
         title = QLabel(

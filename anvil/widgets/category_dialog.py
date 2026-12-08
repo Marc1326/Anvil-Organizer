@@ -37,7 +37,7 @@ class CategoryNameDialog(QDialog):
         self._ok_btn.setDefault(True)
         self._ok_btn.clicked.connect(self.accept)
 
-        self.setFixedWidth(525)
+        self.setFixedWidth(600)
         self._ok_btn.setObjectName("setOkBtn")
         self._cancel_btn.setObjectName("setCancelBtn")
         layout = wrap_modal(self, title, [self._cancel_btn, self._ok_btn])

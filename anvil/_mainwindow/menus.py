@@ -341,11 +341,11 @@ class _MenusMixin:
         self._act_icons_text.setChecked(cur_style == Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
 
     def _on_menu_executables(self) -> None:
-        """Werkzeuge → Executables... (Strg+E)."""
-        from anvil.widgets.executables_dialog import ExecutablesDialog
-        dlg = ExecutablesDialog(self)
-        _center_on_parent(dlg)
-        dlg.exec()
+        """Werkzeuge → Executables... (Strg+E): eigene Programme der Instanz."""
+        if not self.instance_manager.current_instance():
+            self.statusBar().showMessage(tr("shortcut.no_game"), 4000)
+            return
+        self._game_panel._on_edit_executables()
 
     def _on_menu_settings(self) -> None:
         """Werkzeuge → Einstellungen... (Strg+S)."""

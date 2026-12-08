@@ -28,7 +28,7 @@ class QueryOverwriteDialog(QDialog):
     def __init__(self, mod_name: str, parent=None, more_follow: bool = False):
         super().__init__(parent)
         self.setWindowTitle(tr("dialog.mod_exists"))
-        self.setMinimumWidth(460)
+        self.setMinimumWidth(580)
         self._action = OverwriteAction.NONE
 
         layout = QVBoxLayout(self)

@@ -101,7 +101,7 @@ class BackupDialog(QDialog):
     def __init__(self, parent, backups: list[Path]):
         super().__init__(parent)
         self.setWindowTitle(tr("dialog.backup_title"))
-        self.setFixedWidth(420)
+        self.setFixedWidth(540)
         self.setMinimumHeight(200)
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowContextHelpButtonHint)
 

@@ -71,10 +71,12 @@ def test_zweitknoepfe_nie_pink(paar):
         assert erwartet.lower() in rumpf, (paar, selektor)
 
 
-def test_mini_ueberschrift_behaelt_zweitfarbe():
+def test_mini_ueberschrift_in_hauptfarbe():
+    """Wie die Gruppentitel („DESIGN“), nicht pink (Marc, 08.12.2026)."""
     qss = dark_theme.load_theme(CYBER, pair="night")
     rumpf = " ".join(_regeln(qss, "#sectionMiniHeader")).lower()
-    assert MODERN_CYBER_PAIRS["night"][1] in rumpf
+    haupt, zweit = MODERN_CYBER_PAIRS["night"]
+    assert haupt in rumpf and zweit not in rumpf
 
 
 @pytest.mark.parametrize("design", [MODERN_THEME_DARK, MODERN_THEME_LIGHT])

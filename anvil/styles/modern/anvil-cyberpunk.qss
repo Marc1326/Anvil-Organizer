@@ -107,7 +107,7 @@ QGroupBox::title {
   font-family: monospace; }
 
 #sectionMiniHeader {
-  color: {{accent2}};
+  color: {{accent}};
   font-family: monospace; }
 
 #sectionBar {

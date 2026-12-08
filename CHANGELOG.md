@@ -5,6 +5,11 @@
 - **“What's new” window is easier to read:** larger text, features grouped under headings with the name in bold and a short description below.
 - **Translations:** the storage assistant and base directory dialogs are now translated in all languages; Russian texts that were written in Latin letters are now in Cyrillic; missing accents and umlauts fixed in Spanish, French, Italian, Portuguese and German.
 - **Standard buttons (OK, Cancel, Yes, No …) no longer show system icons**, which didn't match the theme colors.
+- **Larger text in all dialogs** (14 px instead of 12 px), the main window stays compact. Several cramped dialogs are wider now (backup, share with profiles, collection import, framework detection, ReShade, Proton tools, game plugin creator …).
+- **Links are shown in the accent color** instead of dark blue, which was hard to read on dark backgrounds.
+- **Tools → Executables (Ctrl+E) opens the real editor** for your own programs. Before, it showed an old placeholder with a fixed example list.
+- ReShade assistant: the first tab is called “Status & Installation” again instead of “Status_Installation”.
+- Cyberpunk: the small headings in the style settings use the main color like the other headings.
 - **The catch-all separator is always called “Unsorted”.** If you rename it, it becomes a normal separator and the next new mod gets a fresh “Unsorted” separator again.
 
 ## [2.0.1] — 2026-12-08

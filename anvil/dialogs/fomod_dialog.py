@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 
+from anvil.core.ui_helpers import fixed_size_on_screen
 from anvil.core.translator import tr
 from anvil.core.fomod_parser import (
     FomodConfig,
@@ -68,7 +69,7 @@ class FomodDialog(QDialog):
         title = config.module_name or "FOMOD"
         self.setWindowTitle(f"{tr('fomod.title')} -- {title}")
         # Vorlage-Modal: rahmenlos, eigene Titelleiste + Fußleiste
-        self.setFixedSize(1060, 726)
+        fixed_size_on_screen(self, 1140, 780, parent)
         self.setWindowFlags(
             Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
         # M1 fix: use objectName for QSS styling instead of setStyleSheet

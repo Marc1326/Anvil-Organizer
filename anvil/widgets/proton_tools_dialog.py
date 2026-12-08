@@ -70,8 +70,8 @@ class ProtonToolsDialog(QDialog):
         super().__init__(parent)
         self._parent_win = parent
         self.setWindowTitle(tr("proton_tools.manage_title"))
-        self.setMinimumSize(780, 520)
-        self.resize(780, 520)
+        self.setMinimumSize(880, 580)
+        self.resize(900, 600)
         self._instance_path = instance_path
         self._mods_path = mods_path
         self._game_path = game_path
@@ -140,7 +140,7 @@ class ProtonToolsDialog(QDialog):
         self._exe_edit.textChanged.connect(self._on_field_changed)
         exe_row.addWidget(self._exe_edit)
         browse_btn = QPushButton("...")
-        browse_btn.setFixedWidth(32)
+        browse_btn.setFixedWidth(40)
         browse_btn.clicked.connect(self._on_browse_exe)
         exe_row.addWidget(browse_btn)
         fl.addRow(tr("proton_tools.exe_label") + ":", exe_row)
@@ -156,7 +156,7 @@ class ProtonToolsDialog(QDialog):
         self._dir_edit.textChanged.connect(self._on_field_changed)
         dir_row.addWidget(self._dir_edit)
         dir_browse = QPushButton("...")
-        dir_browse.setFixedWidth(32)
+        dir_browse.setFixedWidth(40)
         dir_browse.clicked.connect(self._on_browse_dir)
         dir_row.addWidget(dir_browse)
         fl.addRow(tr("proton_tools.dir_label") + ":", dir_row)

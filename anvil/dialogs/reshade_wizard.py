@@ -64,8 +64,8 @@ class ReshadeWizard(QDialog):
         self._manager = ReshadeManager(game_path, game_binary)
 
         self.setWindowTitle(tr("reshade.title"))
-        self.setMinimumSize(620, 480)
-        self.resize(620, 520)
+        self.setMinimumSize(740, 540)
+        self.resize(760, 580)
 
         self._build_ui()
         self._load_settings()
@@ -93,7 +93,7 @@ class ReshadeWizard(QDialog):
         hl.addStretch()
 
         # Navigation buttons in header
-        self._btn_status = QPushButton(tr("reshade.tab_status"))
+        self._btn_status = QPushButton(tr("reshade.tab_status").replace("&", "&&"))
         self._btn_presets = QPushButton(tr("reshade.tab_presets"))
         self._btn_shaders = QPushButton(tr("reshade.tab_shaders"))
         for knopf in (self._btn_status, self._btn_presets, self._btn_shaders):

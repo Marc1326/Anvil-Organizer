@@ -48,7 +48,7 @@ class _GeneralTabMixin:
         lang_layout.addWidget(self._lang_combo)
         # Hinweis: Neustart erforderlich
         lang_hint = QLabel(tr("settings.language_restart_hint"))
-        lang_hint.setStyleSheet("color: #808080; font-style: italic; font-size: 11px;")
+        lang_hint.setObjectName("langHint")
         lang_layout.addWidget(lang_hint)
         scroll_layout.addWidget(lang_grp)
 

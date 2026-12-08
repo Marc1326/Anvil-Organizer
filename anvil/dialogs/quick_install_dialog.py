@@ -78,7 +78,7 @@ class QuickInstallDialog(QDialog):
         fomod, categories,
     ) -> None:
         self.setObjectName("settingsDlg")
-        self.setFixedWidth(775)
+        self.setFixedWidth(860)
         self.setWindowFlags(
             Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
 

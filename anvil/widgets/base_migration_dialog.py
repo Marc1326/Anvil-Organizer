@@ -41,7 +41,7 @@ class BaseMigrationProgressDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(tr("base_dir.migration_title"))
         self.setModal(True)
-        self.setMinimumWidth(600)
+        self.setMinimumWidth(700)
         self._cancel_event = threading.Event()
         self._success = False
         self._failure_message = ""

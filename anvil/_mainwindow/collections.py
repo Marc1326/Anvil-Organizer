@@ -323,7 +323,7 @@ class _CollectionsMixin:
         fenster.setMinimumDuration(0)
         fenster.setAutoClose(False)
         fenster.setAutoReset(False)
-        fenster.setMinimumWidth(480)
+        fenster.setMinimumWidth(520)
         fenster.canceled.connect(self._collection_stop_clicked)
         lauf.fenster = fenster
         wache = QTimer(self)

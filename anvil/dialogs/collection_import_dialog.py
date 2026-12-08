@@ -66,7 +66,7 @@ class CollectionImportDialog(QDialog):
         manifest = result.manifest
 
         self.setWindowTitle(tr("collection.import_title"))
-        self.setFixedWidth(520)
+        self.setFixedWidth(640)
         self.setMinimumHeight(300)
         self.setWindowFlags(
             self.windowFlags()

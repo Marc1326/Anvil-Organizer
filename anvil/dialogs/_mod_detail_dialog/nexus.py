@@ -58,7 +58,7 @@ def _build_nexus_tab(mod_path: str):
         if is_link and value_text:
             val.setOpenExternalLinks(True)
             val.setTextFormat(Qt.TextFormat.RichText)
-            val.setText(f'<a href="{value_text}" style="color: #00AAAA;">{value_text}</a>')
+            val.setText(f'<a href="{value_text}">{value_text}</a>')
         row.addWidget(val, 1)
         grid.addLayout(row)
 

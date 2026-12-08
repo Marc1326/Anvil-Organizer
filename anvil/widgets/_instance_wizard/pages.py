@@ -27,7 +27,7 @@ class _PagesMixin:
 
         intro_text = QLabel(tr("wizard.intro_text"))
         intro_text.setWordWrap(True)
-        intro_text.setStyleSheet("font-size: 13px; line-height: 1.6;")
+        intro_text.setStyleSheet("font-size: 14px; line-height: 1.6;")
         layout.addWidget(intro_text)
 
         layout.addStretch()
@@ -155,7 +155,7 @@ class _PagesMixin:
         layout.addWidget(self._name_warning)
 
         self._name_path_label = QLabel()
-        self._name_path_label.setStyleSheet("color: #808080; font-size: 12px;")
+        self._name_path_label.setStyleSheet("color: #808080; font-size: 13px;")
         self._name_path_label.setWordWrap(True)
         layout.addWidget(self._name_path_label)
 
@@ -253,7 +253,7 @@ class _PagesMixin:
         layout.addWidget(self._paths_form)
 
         self._paths_hint = QLabel(tr("wizard.paths_hint"))
-        self._paths_hint.setStyleSheet("color: #808080; font-size: 12px;")
+        self._paths_hint.setStyleSheet("color: #808080; font-size: 13px;")
         self._paths_hint.setWordWrap(True)
         self._paths_hint.hide()
         layout.addWidget(self._paths_hint)
@@ -269,7 +269,7 @@ class _PagesMixin:
         layout.setSpacing(12)
 
         hint = QLabel(tr("wizard.confirm_hint"))
-        hint.setStyleSheet("font-size: 13px;")
+        hint.setStyleSheet("font-size: 14px;")
         layout.addWidget(hint)
 
         self._summary_form = QFormLayout()
@@ -298,7 +298,7 @@ class _PagesMixin:
         layout.addLayout(self._summary_form)
 
         dirs_label = QLabel(tr("wizard.dirs_created"))
-        dirs_label.setStyleSheet("color: #808080; font-size: 12px; margin-top: 16px;")
+        dirs_label.setStyleSheet("color: #808080; font-size: 13px; margin-top: 16px;")
         layout.addWidget(dirs_label)
 
         layout.addStretch()

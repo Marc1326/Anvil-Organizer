@@ -20,6 +20,11 @@ from anvil.widgets.flow_layout import FlowLayout
 
 
 # Chip-Stylesheet für Kategorien-Tab (wie FilterPanel)
+def _chip_text(name: str) -> str:
+    """„&“ verdoppeln, sonst wird es zum Tastenkürzel und verschwindet."""
+    return name.replace("&", "&&")
+
+
 def _category_chip_style() -> str:
     """Chip-Style des Kategorien-Tabs aus der Palette."""
     from anvil.styles.dark_theme import theme_color, theme_corners
@@ -36,7 +41,7 @@ QPushButton#catChip {{
     border: 1px solid {line};
     border-radius: 13px;
     padding: 4px 12px;
-    font-size: 12px;
+    font-size: 14px;
 }}
 QPushButton#catChip:hover {{
     color: {txt};
@@ -53,7 +58,7 @@ QPushButton#catChipPrimary {{
     border: 2px solid {txt};
     border-radius: 13px;
     padding: 4px 12px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: bold;
 }}
 """)
@@ -120,10 +125,10 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
         for cat_id, chip in chips.items():
             if cat_id == primary_id and chip.isChecked():
                 chip.setObjectName("catChipPrimary")
-                chip.setText(f"★ {category_manager.get_name(cat_id)}")
+                chip.setText(_chip_text(f"★ {category_manager.get_name(cat_id)}"))
             else:
                 chip.setObjectName("catChip")
-                chip.setText(category_manager.get_name(cat_id))
+                chip.setText(_chip_text(category_manager.get_name(cat_id)))
             # Force style refresh
             chip.style().unpolish(chip)
             chip.style().polish(chip)
@@ -195,7 +200,7 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
     for cat in category_manager.all_categories():
         cat_id = cat["id"]
         name = cat["name"]
-        chip = QPushButton(name)
+        chip = QPushButton(_chip_text(name))
         chip.setObjectName("catChip")
         chip.setCheckable(True)
         chip.setChecked(cat_id in assigned_ids)
@@ -236,7 +241,7 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
     primary_row = QHBoxLayout()
     primary_label = QLabel(tr("mod_detail.primary_category"))
     primary_label.setStyleSheet(
-        f"color: {theme_color('txt2')}; font-size: 12px;")
+        f"color: {theme_color('txt2')}; font-size: 14px;")
     primary_row.addWidget(primary_label)
 
     primary_combo = QComboBox()

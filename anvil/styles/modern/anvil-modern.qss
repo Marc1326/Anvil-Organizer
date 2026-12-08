@@ -13,6 +13,18 @@
 QDialog {
   background: {{panel}}; }
 
+/* Alle Fenster außer dem Hauptfenster: größere Schrift (14 statt 12 px) */
+QDialog QWidget {
+  font-size: 14px; }
+QDialog QHeaderView::section {
+  font-size: 12px; }
+#langHint {
+  color: {{txt3}};
+  font-style: italic;
+  font-size: 13px; }
+#nexusLog {
+  font-size: 13px; }
+
 QLabel {
   background: transparent;
   color: {{txt}}; }
@@ -562,7 +574,7 @@ QToolTip {
   border: 1px solid {{line}};
   border-radius: 6px;
   color: {{warn}};
-  font-size: 12px;
+  font-size: 13px;
   min-height: 19px;
   margin: 0;
   padding: 6px 14px; }
@@ -579,7 +591,7 @@ QToolTip {
   color: {{txt2}};
   min-height: 19px;
   margin: 0;
-  font-size: 12px; }
+  font-size: 13px; }
   #instActionBtn:hover {
     background: {{hov}}; }
   #instActionBtn:disabled {
@@ -590,7 +602,7 @@ QToolTip {
   background: transparent;
   border: none;
   color: {{txt3}};
-  font-size: 11px;
+  font-size: 13px;
   margin: 0;
   padding: 0; }
   #instResetBtn:hover {
@@ -599,7 +611,7 @@ QToolTip {
 #instRightPanel QLineEdit {
   padding: 6px 11px;
   min-height: 19px;
-  font-size: 12px; }
+  font-size: 14px; }
 
 #welcomeHint {
   color: {{accent}};
@@ -608,12 +620,12 @@ QToolTip {
 
 #detailsHeader {
   font-weight: 600;
-  font-size: 14px;
+  font-size: 16px;
   background: transparent; }
 
 #switchNote {
   color: {{txt3}};
-  font-size: 11px;
+  font-size: 13px;
   background: transparent; }
 
 /* Zeilen zeichnet der Delegate selbst (Chip + Kürzel + Marker) —
@@ -631,7 +643,7 @@ QToolTip {
 
 #instTitleLabel {
   font-weight: 600;
-  font-size: 13px;
+  font-size: 15px;
   background: transparent; }
 
 #instCloseBtn {
@@ -658,7 +670,7 @@ QToolTip {
   border: 1px solid {{line}};
   border-radius: 6px;
   color: {{txt}};
-  font-size: 11px;
+  font-size: 13px;
   min-height: 16px;
   padding: 6px 10px; }
 
@@ -668,7 +680,7 @@ QToolTip {
 /* Formular-Labels (Name:, Speicherort: …) — Header/Hinweis behalten
    ihren eigenen Stil. Qt-QSS kennt kein :not(#id), daher gezielte ID. */
 #instRightPanel QLabel#instFormLabel {
-  font-size: 12px;
+  font-size: 13px;
   color: {{txt2}};
   background: transparent; }
 
@@ -682,7 +694,7 @@ QToolTip {
   border-radius: 7px;
   color: {{txt}};
   font-weight: 600;
-  font-size: 12px;
+  font-size: 14px;
   min-height: 17px;
   margin: 0;
   padding: 8px 18px; }
@@ -693,7 +705,7 @@ QToolTip {
   background: {{accent}};
   color: #0d1113;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 14px;
   border: none;
   border-radius: 7px;
   min-height: 19px;
@@ -746,8 +758,12 @@ QMessageBox {
 
 QMessageBox QLabel {
   color: {{txt}};
-  font-size: 12px;
+  font-size: 14px;
   background: transparent; }
+
+/* Kleine Eingabefenster (Trenner erstellen, Umbenennen …): etwas größer */
+QInputDialog QLabel, QInputDialog QLineEdit, QInputDialog QComboBox {
+  font-size: 14px; }
 
 QMessageBox QPushButton {
   background: {{panel2}};
@@ -755,7 +771,7 @@ QMessageBox QPushButton {
   border: 1px solid {{line}};
   border-radius: 7px;
   padding: 6px 20px;
-  font-size: 12px;
+  font-size: 14px;
   min-width: 80px;
   qproperty-icon: none; }
   QMessageBox QPushButton:hover {
@@ -813,7 +829,7 @@ QMessageBox QPushButton {
 /* ── FOMOD Installer Dialog ────────────────────────────────── */
 
 #fomodStepLabel {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600; }
 
 #fomodPreviewImage {
@@ -898,7 +914,7 @@ QFileDialog QToolButton {
   background: {{accent}};
   color: #0d1113;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 14px;
   border: none;
   border-radius: 7px;
   min-height: 19px;
@@ -918,7 +934,7 @@ QFileDialog QToolButton {
   border-radius: 7px;
   color: {{txt}};
   font-weight: 600;
-  font-size: 12px;
+  font-size: 14px;
   min-height: 17px;
   margin: 0;
   padding: 8px 18px; }
@@ -999,7 +1015,7 @@ QFileDialog QToolButton {
 /* ── Einstellungen: Skalierung ×1,25 (größer als Handoff) ──── */
 
 #settingsDlg #instTitleLabel {
-  font-size: 15px; }
+  font-size: 17px; }
 
 #settingsDlg #instCloseBtn {
   font-size: 16px; }
@@ -1008,14 +1024,14 @@ QFileDialog QToolButton {
   padding: 9px 19px;
   border-radius: 8px;
   margin: 0 4px 8px 0;
-  font-size: 13px; }
+  font-size: 14px; }
 
 #settingsDlg QGroupBox {
   padding-top: 24px;
-  font-size: 12px; }
+  font-size: 13px; }
 
 #settingsDlg #settingRowLabel {
-  font-size: 13px; }
+  font-size: 14px; }
 
 #settingsDlg #settingRow QCheckBox::indicator {
   width: 42px;
@@ -1028,42 +1044,42 @@ QFileDialog QToolButton {
 #settingsDlg QComboBox {
   min-height: 21px;
   padding: 10px 14px;
-  font-size: 13px; }
+  font-size: 14px; }
 
 #settingsDlg QLineEdit {
   min-height: 23px;
   padding: 8px 14px;
-  font-size: 13px; }
+  font-size: 14px; }
 
 #settingsDlg #setOkBtn, #settingsDlg #setCancelBtn {
   padding: 10px 22px;
-  font-size: 13px; }
+  font-size: 14px; }
 
 #settingsDlg #designCard {
   min-width: 222px;
   min-height: 96px;
   padding: 13px;
-  font-size: 13px; }
+  font-size: 14px; }
 
 #settingsDlg #accentCard {
   padding: 9px 16px;
   min-height: 27px;
-  font-size: 13px; }
+  font-size: 14px; }
 
 #settingsDlg #densBtn {
   padding: 7px 20px;
   min-height: 20px;
-  font-size: 13px; }
+  font-size: 14px; }
 
 #settingsDlg #sectionMiniHeader {
-  font-size: 12px; }
+  font-size: 13px; }
 
 /* ── Mod installieren (Vorlage Screen 9, ×1,25) ────────────── */
 
 #fomodBadge {
   background: {{accent_soft}};
   color: {{accent}};
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   border-radius: 12px;
   padding: 3px 10px; }
@@ -1074,22 +1090,22 @@ QFileDialog QToolButton {
   border-radius: 10px; }
 
 #archiveLabel {
-  font-size: 12px;
+  font-size: 13px;
   color: {{txt2}};
   background: transparent; }
 
 #archiveName {
-  font-size: 13px;
+  font-size: 14px;
   font-family: monospace;
   background: transparent; }
 
 #archiveSize {
-  font-size: 12px;
+  font-size: 13px;
   color: {{txt3}};
   background: transparent; }
 
 #installHint {
-  font-size: 12px;
+  font-size: 13px;
   color: {{txt3}};
   background: transparent; }
 
@@ -1098,7 +1114,7 @@ QFileDialog QToolButton {
   border: none;
   border-radius: 7px;
   color: {{txt2}};
-  font-size: 13px;
+  font-size: 14px;
   min-height: 19px;
   margin: 0;
   padding: 8px 16px; }
@@ -1109,7 +1125,7 @@ QFileDialog QToolButton {
 #modVersionBadge {
   background: {{panel2}};
   color: {{txt3}};
-  font-size: 11px;
+  font-size: 12px;
   border-radius: 12px;
   padding: 3px 10px; }
 
@@ -1164,7 +1180,7 @@ QFileDialog QToolButton {
 /* Konflikte-Tab: Gewinner/Verlierer-Karten (Vorlage) */
 #conflictWinHeader {
   color: {{ok}};
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   padding: 9px 12px;
   border: 1px solid {{line}};
@@ -1173,7 +1189,7 @@ QFileDialog QToolButton {
 
 #conflictLossHeader {
   color: {{warn}};
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   padding: 9px 12px;
   border: 1px solid {{line}};

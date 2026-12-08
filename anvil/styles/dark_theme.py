@@ -366,7 +366,27 @@ def apply_theme(target, theme_name: str,
     """
     qss = load_theme(theme_name, accent=accent, density=density, pair=pair)
     target.setStyleSheet(qss)
+    _apply_link_color()
     return qss
+
+
+def _apply_link_color() -> None:
+    """Links in Texten in der Akzentfarbe.
+
+    QSS kennt keine Linkfarbe; ohne das bleibt das Qt-Blau, das auf
+    dunklem Grund kaum lesbar ist.
+    """
+    from PySide6.QtGui import QColor, QPalette
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance()
+    if app is None:
+        return
+    farbe = QColor(theme_color("accent", "#1a9aa6"))
+    pal = app.palette()
+    pal.setColor(QPalette.ColorRole.Link, farbe)
+    pal.setColor(QPalette.ColorRole.LinkVisited, farbe)
+    app.setPalette(pal)
 
 
 def default_theme() -> str:

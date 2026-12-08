@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QSettings
 
+from anvil.core.ui_helpers import fixed_size_on_screen
 from anvil.plugins.plugin_loader import PluginLoader
 from anvil.styles.dark_theme import apply_theme
 from anvil.core.translator import Translator, tr
@@ -78,7 +79,7 @@ class SettingsDialog(
         # Radius 12 + 1px-Rahmen (Fensterecken transparent)
         self._backdrop = None
         self.setObjectName("settingsDlg")
-        self.setFixedSize(1240, 760)
+        fixed_size_on_screen(self, 1320, 820, parent)
         self.setWindowFlags(
             Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
 

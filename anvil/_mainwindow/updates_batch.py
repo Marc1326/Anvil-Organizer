@@ -158,7 +158,7 @@ class _UpdatesBatchMixin:
         fenster.setMinimumDuration(0)
         fenster.setAutoClose(False)
         fenster.setAutoReset(False)
-        fenster.setMinimumWidth(460)
+        fenster.setMinimumWidth(520)
         fenster.canceled.connect(self._update_batch_stop_clicked)
         st.fenster = fenster
         wache = QTimer(self)

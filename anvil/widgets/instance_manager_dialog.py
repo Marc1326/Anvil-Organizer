@@ -17,7 +17,7 @@ from PySide6.QtGui import (
 from PySide6.QtCore import Qt, QSortFilterProxyModel, QModelIndex, QSize, QRect
 
 from anvil.core.instance_manager import InstanceManager
-from anvil.core.ui_helpers import get_text_input
+from anvil.core.ui_helpers import fixed_size_on_screen, get_text_input
 from anvil.core.icon_manager import IconManager
 from anvil.plugins.plugin_loader import PluginLoader
 from anvil.core.translator import tr
@@ -108,10 +108,10 @@ class _InstanceListDelegate(QStyledItemDelegate):
                 mark)
             mark_w = QFontMetrics(mf).horizontalAdvance(mark) + 8
 
-        # Name (12px, medium)
+        # Name (14px, medium)
         name = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
         nf = QFont()
-        nf.setPixelSize(12)
+        nf.setPixelSize(14)
         nf.setWeight(QFont.Weight.Medium)
         painter.setFont(nf)
         painter.setPen(_theme_qcolor("txt", "#e7e9ed"))
@@ -152,7 +152,7 @@ class InstanceManagerDialog(QDialog):
 
         self.setWindowTitle(tr("instance.manager_title"))
         # Vorlage-Maße ×1,25 wie der Einstellungs-Dialog
-        self.setFixedSize(1075, 700)
+        fixed_size_on_screen(self, 1160, 760, parent)
         self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
 
         self._setup_ui()

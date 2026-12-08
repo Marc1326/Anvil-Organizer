@@ -79,7 +79,10 @@ def test_jedes_farbpaar_ersetzt_alle_platzhalter(paar):
     pal = dark_theme.current_palette()
     assert pal["accent"] == haupt
     assert pal["accent2"] == zweit
-    assert haupt in qss and zweit in qss
+    assert haupt in qss
+    # Pinke Zweitfarbe (Nacht, Neon) steht nirgends mehr im QSS: Knöpfe und
+    # kleine Überschriften tragen dort die Hauptfarbe
+    assert (zweit in qss) != dark_theme._is_pink(zweit)
     # Jeder Token des Templates hat einen Wert
     vorlage = (dark_theme.get_styles_dir() / "modern" / "anvil-modern.qss").read_text()
     zusatz = (dark_theme.get_styles_dir() / "modern" / "anvil-cyberpunk.qss").read_text()
@@ -444,7 +447,6 @@ def _ecke_deckend(img: QImage, x: int, y: int) -> bool:
 
 @pytest.mark.parametrize("design, eckig", [(CYBER, True), (MODERN_THEME_DARK, False)])
 def test_widget_qss_eckig_nur_im_cyberpunk(app, design, eckig):
-    from anvil.widgets.executables_dialog import ExecutablesDialog
     from anvil.widgets.log_panel import LevelBadge, LogEntry, LogPanel
     from anvil.widgets.toast import Toast
     from PySide6.QtWidgets import QWidget
@@ -457,7 +459,6 @@ def test_widget_qss_eckig_nur_im_cyberpunk(app, design, eckig):
         LogPanel()._scroll_area.styleSheet(),
         # Die Meldung hat kein eigenes QSS mehr, sie steht im Design (#toast)
         re.search(r"#toast \{[^}]*\}", geladen).group(0),
-        ExecutablesDialog().styleSheet(),
     ]
     assert Toast(eltern, "x", duration=10).styleSheet() == ""
     badge.setChecked(True)

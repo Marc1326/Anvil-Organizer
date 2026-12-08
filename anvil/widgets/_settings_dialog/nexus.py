@@ -92,7 +92,7 @@ class _NexusTabMixin:
         log_col.addWidget(self._nx_status_label)
         self._nx_log = QListWidget()
         self._nx_log.setMaximumHeight(80)
-        self._nx_log.setStyleSheet("QListWidget { font-size: 11px; }")
+        self._nx_log.setObjectName("nexusLog")
         log_col.addWidget(self._nx_log)
         verb_layout.addLayout(log_col, 1)
 
