@@ -17,6 +17,10 @@ QLabel {
   background: transparent;
   color: {{txt}}; }
 
+/* Fenster „Was ist neu“: etwas größere Schrift */
+#whatsNewDialog QLabel {
+  font-size: 14px; }
+
 /* ── Listen / Bäume / Tabellen ─────────────────────────────── */
 
 QAbstractItemView {

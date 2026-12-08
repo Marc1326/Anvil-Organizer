@@ -4,6 +4,12 @@ Der Text steht in den Sprachdateien (``whats_new.items``). Wer ihn fuer ein
 Release neu schreibt, setzt auch ``NOTES_ID`` neu. Bleibt die Kennung gleich,
 geht das Fenster nach dem Update nicht auf -- lieber kein Fenster als eines
 mit den Neuerungen vom letzten Mal.
+
+Aufbau des Textes, eine Zeile je Eintrag::
+
+    # Gruppe
+    - Name | kurze Beschreibung
+    - Punkt ohne Namen
 """
 
 from __future__ import annotations
@@ -36,3 +42,61 @@ def is_due(last_seen: str, current: str, has_instances: bool,
     if not str(last_seen or "").strip():
         return has_instances
     return _teile(current) > _teile(last_seen)
+
+
+def parse_items(text: str) -> list[tuple[str, list[tuple[str, str]]]]:
+    """Text aus der Sprachdatei in Gruppen zerlegen.
+
+    ``# Gruppe`` beginnt eine Gruppe, ``- Name | Beschreibung`` ist ein Punkt,
+    ``- Text`` ein Punkt ohne Namen. Andere Zeilen (etwa ``• Text``) werden zu
+    Punkten ohne Namen, damit nichts verloren geht. Leere ``#``/``-`` zählen nicht.
+    """
+    gruppen: list[tuple[str, list[tuple[str, str]]]] = []
+    for zeile in str(text or "").splitlines():
+        zeile = zeile.strip()
+        if not zeile:
+            continue
+        if zeile.startswith("#"):
+            titel = zeile.lstrip("#").strip()
+            if titel:
+                gruppen.append((titel, []))
+            continue
+        if zeile.startswith("-"):
+            zeile = zeile[1:].strip()
+            name, trenner, beschreibung = zeile.partition("|")
+            punkt = (name.strip(), beschreibung.strip()) if trenner else ("", zeile)
+        else:
+            punkt = ("", zeile.lstrip("•*").strip())
+        if not any(punkt):
+            continue
+        if not gruppen:
+            gruppen.append(("", []))
+        gruppen[-1][1].append(punkt)
+    return gruppen
+
+
+def _text(wert: str) -> str:
+    # Satzzeichen mit Leerzeichen davor (… « » : ; —) nicht allein umbrechen
+    from html import escape
+
+    text = escape(wert).replace("« ", "«\u00a0")
+    for zeichen in ("…", "»", ":", ";", "—"):
+        text = text.replace(" " + zeichen, "\u00a0" + zeichen)
+    return text
+
+
+def items_html(text: str) -> str:
+    """Gruppen als Rich-Text: Gruppe groß und fett, Name fett, darunter die Beschreibung."""
+    teile = []
+    for titel, punkte in parse_items(text):
+        if titel:
+            teile.append(f"<p style='margin-top:10px; margin-bottom:2px'><big><b>{_text(titel)}</b></big></p>")
+        zeilen = []
+        for name, beschreibung in punkte:
+            if name:
+                zeilen.append(f"<li style='margin-bottom:6px'><b>{_text(name)}</b><br>{_text(beschreibung)}</li>")
+            else:
+                zeilen.append(f"<li style='margin-bottom:6px'>{_text(beschreibung)}</li>")
+        if zeilen:
+            teile.append("<ul style='margin-top:0px; margin-bottom:0px'>" + "".join(zeilen) + "</ul>")
+    return "".join(teile)
