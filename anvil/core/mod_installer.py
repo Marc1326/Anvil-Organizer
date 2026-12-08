@@ -95,10 +95,10 @@ class ModInstaller:
     _SIMPLE_RE = re.compile(r'^[^a-zA-Z]*([a-zA-Z_ ]+)')
 
     # Ordner die NICHT hochgezogen werden dürfen — sie sind selbst Game-Root-Ordner
+    # (scripts/tweaks/input/config: Cyberpunk-Pakete ohne r6/, auch Papyrus-Scripts)
     _GAME_FOLDERS = {
-        "archive", "bin", "r6", "red4ext", "mods",
-        "engine", "data", "pc", "dlc",
-        "tools", "lml", "content",
+        "archive", "bin", "r6", "red4ext", "mods", "engine", "data", "pc", "dlc",
+        "tools", "lml", "content", "scripts", "tweaks", "input", "config",
         "skse", "f4se", "sfse", "obse", "nvse",
     }
 
