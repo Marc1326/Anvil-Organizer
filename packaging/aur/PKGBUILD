@@ -28,7 +28,7 @@ makedepends=(
     'python-wheel'
 )
 source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
-sha256sums=('8ab4f5af5fbc030aa577b22d4b4d6fcb73e36b6a6abee4dfc96af6ed23d68450')
+sha256sums=('f443e6dabc9d4d4fe8d94a46bf6efd06f7feacbd40a0280a211c645dd9cc4797')
 
 prepare() {
     cd "Anvil-Organizer-${pkgver}"
