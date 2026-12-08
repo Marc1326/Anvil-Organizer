@@ -50,6 +50,36 @@ def test_hauptfenster_bleibt_12px(app, design):
 
 
 @pytest.mark.parametrize("design", DESIGNS)
+def test_rechtsklick_menues_haben_14px(app, design):
+    """Menüs im Hauptfenster (Rechtsklick, ☰, ?) wie die Fenster (Marc, 08.12.)."""
+    from PySide6.QtWidgets import QMenu
+    layout_mode.set_active_layout(layout_mode.layout_for_theme(design))
+    dark_theme.apply_theme(app, design, pair="night")
+    haupt = QMainWindow()
+    menue = QMenu(haupt)
+    unter = menue.addMenu("Alle Mods")
+    unter.addAction("Erstelle Trenner…")
+    # „Andere Kategorien“: Schalter als Knöpfe in einer QWidgetAction
+    from PySide6.QtWidgets import QWidgetAction
+    kat = menue.addMenu("Andere Kategorien")
+    aktion = QWidgetAction(kat)
+    knopf = QPushButton("Waffen")
+    aktion.setDefaultWidget(knopf)
+    kat.addAction(aktion)
+    menue.popup(haupt.pos())
+    kat.popup(haupt.pos())
+    app.processEvents()
+    try:
+        assert menue.font().pixelSize() == 14
+        assert unter.font().pixelSize() == 14
+        assert knopf.font().pixelSize() == 14
+        kat.close()
+    finally:
+        menue.close()
+        haupt.close()
+
+
+@pytest.mark.parametrize("design", DESIGNS)
 def test_links_in_akzentfarbe(app, design):
     layout_mode.set_active_layout(layout_mode.layout_for_theme(design))
     dark_theme.apply_theme(app, design, pair="night")
@@ -224,3 +254,13 @@ def test_eingabefenster_ist_560_breit(app, tmp_path, monkeypatch, zentrieren):
     eltern.close()
     assert not ok
     assert breiten and breiten[0] >= 560
+
+
+def test_kategorien_im_rechtsklick_menue_zeigen_und_zeichen():
+    from pathlib import Path
+    from anvil._mainwindow.mod_context_menu import _menu_text
+    assert _menu_text("Rüstung & Kleidung") == "Rüstung && Kleidung"
+    quelle = (Path(__file__).resolve().parent.parent / "anvil" / "_mainwindow"
+              / "mod_context_menu.py").read_text(encoding="utf-8")
+    # alle sechs Stellen, an denen Kategorienamen ins Menü kommen
+    assert quelle.count("_menu_text(") == 7

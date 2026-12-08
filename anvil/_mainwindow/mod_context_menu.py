@@ -11,6 +11,11 @@ from anvil.core.shared_mods import DEFAULT_PROFILE
 from anvil._mainwindow.helpers import _active_instance_paths
 
 
+def _menu_text(name: str) -> str:
+    """„&“ in Kategorienamen verdoppeln, sonst wird es zum Tastenkürzel."""
+    return name.replace("&", "&&")
+
+
 class _ModContextMenuMixin:
     # ── Other slots ───────────────────────────────────────────────────
 
@@ -169,7 +174,7 @@ class _ModContextMenuMixin:
                 is_assigned = cat_id in assigned_ids
                 prefix = "●  " if is_assigned else "    "
 
-                btn = QPushButton(f"{prefix}{cat['name']}")
+                btn = QPushButton(_menu_text(f"{prefix}{cat['name']}"))
                 btn.setFlat(True)
                 btn.setCursor(Qt.CursorShape.PointingHandCursor)
                 # Styling: türkis wenn zugewiesen
@@ -184,7 +189,7 @@ class _ModContextMenuMixin:
                         new_assigned = cid in entry.category_ids
                         new_prefix = "●  " if new_assigned else "    "
                         cat_name = self._category_manager.get_name(cid)
-                        button.setText(f"{new_prefix}{cat_name}")
+                        button.setText(_menu_text(f"{new_prefix}{cat_name}"))
                         button.setStyleSheet(_cat_btn_style(new_assigned))
                         if new_assigned:
                             # Erste Kategorie zugewiesen → automatisch als Primary
@@ -222,9 +227,9 @@ class _ModContextMenuMixin:
                                     continue
                                 is_prim = cat_id_p == entry.primary_category
                                 if is_prim:
-                                    act_p = prim_menu.addAction(s_icon, name_p)
+                                    act_p = prim_menu.addAction(s_icon, _menu_text(name_p))
                                 else:
-                                    act_p = prim_menu.addAction(f"    {name_p}")
+                                    act_p = prim_menu.addAction(_menu_text(f"    {name_p}"))
                                 act_p.setData(cat_id_p)
                         else:
                             prim_menu.setEnabled(False)
@@ -263,9 +268,9 @@ class _ModContextMenuMixin:
                         continue
                     is_primary = cat_id == entry.primary_category
                     if is_primary:
-                        act = primaere_kat_menu.addAction(star_icon, name)
+                        act = primaere_kat_menu.addAction(star_icon, _menu_text(name))
                     else:
-                        act = primaere_kat_menu.addAction(f"    {name}")
+                        act = primaere_kat_menu.addAction(_menu_text(f"    {name}"))
                     act.setData(cat_id)
             else:
                 primaere_kat_menu.setEnabled(False)

@@ -150,7 +150,10 @@ QMenu {
   border: 1px solid {{line}};
   border-radius: 9px;
   min-width: 180px;
-  font-size: 12px; }
+  font-size: 14px; }
+  /* Knöpfe in Menüs (Kategorie-Schalter in „Andere Kategorien“) */
+  QMenu QPushButton {
+    font-size: 14px; }
   QMenu::separator {
     height: 1px;
     background: {{line}};
