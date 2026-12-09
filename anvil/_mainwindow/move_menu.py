@@ -37,13 +37,24 @@ class ClickableSubmenus(QObject):
         return key == Qt.Key.Key_Space and bool(menu.style().styleHint(
             QStyle.StyleHint.SH_Menu_SpaceActivatesItem, None, menu))
 
+    @staticmethod
+    def _action_under(menu: QMenu, pos):
+        # Ist die Trennerliste offen, bekommt sie das Loslassen, auch wenn die
+        # Maus ueber dem Profilnamen im Menue darunter steht
+        while isinstance(menu, QMenu):
+            lokal = menu.mapFromGlobal(pos)
+            if menu.rect().contains(lokal):
+                return menu.actionAt(lokal)
+            menu = menu.parent()
+        return None
+
     def eventFilter(self, obj, event):
         if not isinstance(obj, QMenu):
             return False
         act = None
         if event.type() == QEvent.Type.MouseButtonRelease:
             # Wie bei normalen Eintraegen: auch die rechte Taste loest aus
-            act = obj.actionAt(event.position().toPoint())
+            act = self._action_under(obj, event.globalPosition().toPoint())
         elif event.type() == QEvent.Type.KeyPress and self._activates(obj, event.key()):
             act = obj.activeAction()
         if act is None or act.menu() is None or not act.property(NO_ARROW):
@@ -90,6 +101,7 @@ def add_move_entries(window, menu: QMenu, entries: list, targets: list[str]):
         titel.setProperty(NO_ARROW, True)
         act_move[titel] = (ziel, None)
         klick.watch(eltern)
+        klick.watch(unter)
         for i, (ordner, anzeige) in enumerate(trenner):
             if i:
                 unter.addSeparator()

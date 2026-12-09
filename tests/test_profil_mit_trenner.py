@@ -338,3 +338,68 @@ ergebnis["solo_aktiv"] = sorted(read_active_mods(profiles / "Solo"))
     assert ergebnis["menue_profil"] == [["Solo", None]]
     assert ergebnis["menue_default"] is None
     assert "V3" in ergebnis["solo_aktiv"]
+
+
+def test_loslassen_ueber_profil_bei_offener_trennerliste(hauptfenster_prozess):
+    """Rechte Taste gedrückt halten, auf das Profil ziehen, warten, loslassen."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + _ECHTES_MENUE + """
+menu.popup(QPoint(50, 50))
+for _ in range(5):
+    app.processEvents()
+menu.setActiveAction(profile.menuAction())
+profile.popup(QPoint(250, 50))
+solo.menu().popup(QPoint(450, 50))
+for _ in range(5):
+    app.processEvents()
+# Nur Loslassen -- das Druecken war im Hauptfenster. Die offene Trennerliste
+# bekommt es, die Maus steht aber ueber „Solo“
+mitte = profile.mapToGlobal(profile.actionGeometry(solo).center())
+lokal = QPointF(solo.menu().mapFromGlobal(mitte))
+knopf = Qt.MouseButton.RightButton
+QApplication.sendEvent(solo.menu(), QMouseEvent(
+    QEvent.Type.MouseButtonRelease, lokal, QPointF(mitte), knopf,
+    Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
+for _ in range(5):
+    app.processEvents()
+ergebnis["gewaehlt"] = klick.chosen is solo
+ergebnis["offen"] = [menu.isVisible(), profile.isVisible(), solo.menu().isVisible()]
+""")
+    assert ergebnis["gewaehlt"]
+    assert ergebnis["offen"] == [False, False, False]
+
+
+def test_leertaste_nur_wenn_der_stil_es_will(app):
+    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtGui import QKeyEvent
+    from PySide6.QtWidgets import QMenu, QProxyStyle, QStyle
+    from anvil._mainwindow.move_menu import ClickableSubmenus, NO_ARROW
+
+    class _Stil(QProxyStyle):
+        leertaste = False
+
+        def styleHint(self, hint, opt=None, widget=None, ret=None):
+            if hint == QStyle.StyleHint.SH_Menu_SpaceActivatesItem:
+                return int(self.leertaste)
+            return super().styleHint(hint, opt, widget, ret)
+
+    stil = _Stil("fusion")
+    menu = QMenu()
+    menu.setStyle(stil)
+    unter = QMenu("Solo", menu)
+    menu.addMenu(unter)
+    unter.addAction("Trenner")
+    titel = unter.menuAction()
+    titel.setProperty(NO_ARROW, True)
+    klick = ClickableSubmenus(menu)
+    klick.watch(menu)
+    menu.setActiveAction(titel)
+
+    def leertaste():
+        return klick.eventFilter(menu, QKeyEvent(
+            QEvent.Type.KeyPress, Qt.Key.Key_Space, Qt.KeyboardModifier.NoModifier))
+
+    assert not leertaste()
+    assert klick.chosen is None
+    _Stil.leertaste = True
+    assert leertaste()
+    assert klick.chosen is titel
