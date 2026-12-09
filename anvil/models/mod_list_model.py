@@ -3,6 +3,7 @@
 from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt, QSize, Signal
 from PySide6.QtGui import QColor, QBrush, QFont, QIcon
 
+from anvil.core.mod_markers import MARKERS, label_key as marker_label_key
 from anvil.core.translator import tr
 from anvil.styles.dark_theme import theme_color
 from anvil.models._mod_list_model.constants import (  # noqa: F401
@@ -39,6 +40,7 @@ from anvil.models._mod_list_model.rows import (  # noqa: F401
     _format_size,
     _format_timestamp,
     _get_conflict_icon,
+    _get_marker_icon,
     _ICON_DIR,
     mod_entry_to_row,
     update_info,
@@ -191,8 +193,12 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             rang = _CONFLICT_RANK.get(ctype)
             return rang is not None, rang
         if col == COL_MARKERS:
+            # Eigene Markierungen in Menue-Reihenfolge, „≡“ allein dahinter
+            eigen = getattr(r, "marker", "")
+            if eigen:
+                return True, MARKERS.index(eigen)
             if r.markers and self._keep_names_wirkt():
-                return True, 0
+                return True, len(MARKERS)
             return False, None
         if col == COL_CATEGORY:
             name = self._resolve_category_name(r.category)
@@ -257,7 +263,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
         """Check if any child of separator has markers/flags."""
         for child_row in self._get_separator_children(sep_row):
             r = self._rows[child_row]
-            if r.markers:
+            if getattr(r, "marker", "") or (r.markers and self._keep_names_wirkt()):
                 return True
         return False
 
@@ -358,6 +364,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
         if role == Qt.ItemDataRole.DecorationRole:
             if c == COL_VERSION and getattr(r, "update_info", ()):
                 return _update_icon()
+            if c == COL_MARKERS and getattr(r, "marker", ""):
+                return _get_marker_icon(r.marker)
             # Normal mod conflict icons
             if c == COL_CONFLICTS and not r.is_separator:
                 if isinstance(r.conflicts, dict):
@@ -449,6 +457,11 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                           if r.is_separator else "tooltip.shared_from_default")
             if getattr(r, "has_stray_preset", False) and c == COL_NAME:
                 return tr("tooltip.stray_preset")
+            if c == COL_MARKERS and getattr(r, "marker", ""):
+                zeilen = [tr(marker_label_key(r.marker))]
+                if getattr(r, "keep_file_names", False) and self._keep_names_wirkt():
+                    zeilen.append(tr("tooltip.keep_file_names"))
+                return "\n".join(zeilen)
             if (getattr(r, "keep_file_names", False)
                     and c in (COL_NAME, COL_MARKERS)
                     and self._keep_names_wirkt()):

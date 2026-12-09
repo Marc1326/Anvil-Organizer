@@ -22,6 +22,21 @@ _ICON_DIR = str(get_anvil_base() / "styles" / "icons" / "conflicts")
 _CONFLICT_ICONS: dict[str, QIcon] = {}
 
 
+_MARKER_ICONS: dict[str, QIcon] = {}
+
+
+def _get_marker_icon(marker: str) -> QIcon | None:
+    """Symbol einer eigenen Markierung (zwischengespeichert)."""
+    if not marker:
+        return None
+    if marker not in _MARKER_ICONS:
+        path = os.path.join(os.path.dirname(_ICON_DIR), "markers", f"{marker}.svg")
+        if not os.path.isfile(path):
+            return None
+        _MARKER_ICONS[marker] = QIcon(path)
+    return _MARKER_ICONS[marker]
+
+
 def _get_conflict_icon(conflict_type: str) -> QIcon | None:
     """Return cached QIcon for conflict type ('win', 'lose', 'both')."""
     if conflict_type not in ("win", "lose", "both"):
@@ -105,9 +120,9 @@ def _version_newer(neu: str, eigen: str) -> bool:
 
 
 class ModRow:
-    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key", "is_shared", "update_info", "also_in")
+    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key", "is_shared", "update_info", "also_in", "marker")
 
-    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key="", is_shared=False, update_info=(), also_in=()):
+    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key="", is_shared=False, update_info=(), also_in=(), marker=""):
         self.enabled = enabled
         self.name = name
         self.conflicts = conflicts
@@ -128,6 +143,7 @@ class ModRow:
         self.deploy_path = deploy_path
         self.is_foreign = is_foreign
         self.has_stray_preset = has_stray_preset
+        self.marker = marker
         self.keep_file_names = keep_file_names
         self.install_ts = install_ts
         self.total_size = total_size
@@ -236,6 +252,7 @@ def mod_entry_to_row(entry: ModEntry, conflict_data: dict | None = None, group_m
         # Kein uebersetzter Text -- ein Zeichen, das in jeder Sprache
         # gleich aussieht.
         markers="≡" if keep_names else "",
+        marker="" if entry.is_separator else getattr(entry, "marker", ""),
         category=entry.category,
         version=entry.version,
         priority=entry.priority,

@@ -13,6 +13,7 @@
 - Cyberpunk: the small headings in the style settings use the main color like the other headings.
 - **Archives that only contain a `scripts`, `tweaks`, `input` or `config` folder are installed correctly.** Before, Anvil removed that folder like a wrapper, so the files ended up in the wrong place and the mod did nothing (Cyberpunk redscript/TweakXL packages, Papyrus script packages). Already installed mods of that kind need to be reinstalled.
 - **Separate profiles: pick a separator when moving mods to another profile.** Right-click → Move to profile: clicking a profile moves the mods like before, hovering it shows its separators on the right; picking one puts the mods at the end of that group. When a separator is part of the selection it keeps its place, so there is no separator list.
+- **Your own markers:** right-click one or more mods → Marker to show a symbol (translation, flag, star, attention) in the Markers column. The column can be sorted by it, and the marker is saved in the mod's meta.ini, so it applies in every profile.
 - **The catch-all separator is always called “Unsorted”.** If you rename it, it becomes a normal separator and the next new mod gets a fresh “Unsorted” separator again.
 
 ## [2.0.1] — 2026-12-08

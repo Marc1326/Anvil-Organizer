@@ -8,6 +8,7 @@ from anvil.core.ui_helpers import _center_on_parent
 from anvil.dialogs import ModDetailDialog
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.marker_menu import add_marker_menu
 from anvil._mainwindow.move_menu import _menu_text, add_move_entries
 
 
@@ -288,6 +289,9 @@ class _ModContextMenuMixin:
                         self._toggle_property(r, pid))
             else:
                 props_menu.setEnabled(False)
+        # Eigene Markierung (Symbol in der Spalte „Markierungen“)
+        if has_selection:
+            add_marker_menu(self, menu, selected_rows)
         menu.addSeparator()
 
         # ── Aktivieren ────────────────────────────────────────────

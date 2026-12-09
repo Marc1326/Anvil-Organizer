@@ -22,6 +22,7 @@ from anvil.core.mod_list_io import (
     read_active_mods,
     read_profile_modlist,
 )
+from anvil.core.mod_markers import META_KEY, parse_marker
 from anvil.core.mod_metadata import read_meta_ini
 
 if TYPE_CHECKING:
@@ -83,6 +84,9 @@ class ModEntry:
     # Von der Durchnummerierung der Archive ausgenommen (aus meta.ini).
     # Fuer Mods, deren Loader ihre Dateien am exakten Namen sucht.
     keep_file_names: bool = False
+
+    # Eigene Markierung (Symbol in der Spalte „Markierungen“, aus meta.ini)
+    marker: str = ""
 
     # Group membership (set by GroupManager, NOT from meta.ini)
     group: str = ""                        # Group name this mod belongs to
@@ -195,6 +199,8 @@ def _build_entry(
             meta.get("keep_file_names", "")
         ).strip().lower() in ("1", "true", "yes")
 
+    marker = "" if is_sep else parse_marker(meta.get(META_KEY, ""))
+
     # Parse Nexus category ID
     nexus_cat = 0
     raw_ncat = meta.get("nexuscategory", meta.get("nexusCategory", "0"))
@@ -232,6 +238,7 @@ def _build_entry(
         color=sep_color,
         deploy_path=sep_deploy_path,
         keep_file_names=keep_names,
+        marker=marker,
         nexus_category=nexus_cat,
         file_count=file_count,
         total_size=total_size,
