@@ -12,6 +12,7 @@
 - **“&” in names is shown again** instead of an underscore: ReShade tab “Status & Installation”, names like “Armor & Clothing” in the filter bar, the right-click menu, the mod details, profile tabs, the program menu and FOMOD installers.
 - Cyberpunk: the small headings in the style settings use the main color like the other headings.
 - **Archives that only contain a `scripts`, `tweaks`, `input` or `config` folder are installed correctly.** Before, Anvil removed that folder like a wrapper, so the files ended up in the wrong place and the mod did nothing (Cyberpunk redscript/TweakXL packages, Papyrus script packages). Already installed mods of that kind need to be reinstalled.
+- **Separate profiles: pick a separator when moving mods to another profile.** Right-click → Move to profile → hover a profile to see its separators; the mods go to the end of that group. “Directly (same position)” keeps the old behavior. When a separator is part of the selection it keeps its place, so the profiles are plain entries.
 - **The catch-all separator is always called “Unsorted”.** If you rename it, it becomes a normal separator and the next new mod gets a fresh “Unsorted” separator again.
 
 ## [2.0.1] — 2026-12-08

@@ -310,15 +310,37 @@ class _ModContextMenuMixin:
             act_also = menu.addAction(tr("context.also_in_profiles"))
         # Profile getrennt: Mods in ein anderes Profil geben
         act_move: dict = {}
-        ziele = (self._move_targets()
-                 if has_selection and self._move_entries(selected_rows) else [])
+        wandert = self._move_entries(selected_rows) if has_selection else []
+        ziele = self._move_targets() if wandert else []
+        # Ein Trenner nimmt seinen Platz mit -- dann keine Trennerwahl
+        mit_trenner = not any(e.is_separator for e in wandert)
+        offen = self._open_frameworks() if ziele and mit_trenner else set()
+        def untermenue(eltern, text):
+            # Mit festem Elternteil -- ein per addMenu(str) angelegtes Menue
+            # raeumt PySide weg, sobald jemand action.menu() abfragt
+            unter = QMenu(text, eltern)
+            eltern.addMenu(unter)
+            return unter
+
+        def ziel_eintrag(eltern, text, ziel):
+            trenner = (self._move_separator_targets(ziel, offen)
+                       if mit_trenner else [])
+            if not trenner:
+                act_move[eltern.addAction(text)] = (ziel, None)
+                return
+            unter = untermenue(eltern, text)
+            act_move[unter.addAction(tr("context.move_direct"))] = (ziel, None)
+            unter.addSeparator()
+            for ordner, anzeige in trenner:
+                act_move[unter.addAction(_menu_text(anzeige))] = (ziel, ordner)
+
         if DEFAULT_PROFILE in ziele:
-            act_move[menu.addAction(tr("context.move_to_default"))] = DEFAULT_PROFILE
+            ziel_eintrag(menu, tr("context.move_to_default"), DEFAULT_PROFILE)
         andere = [z for z in ziele if z != DEFAULT_PROFILE]
         if andere:
-            move_menu = menu.addMenu(tr("context.move_to_profile"))
+            move_menu = untermenue(menu, tr("context.move_to_profile"))
             for ziel in andere:
-                act_move[move_menu.addAction(_menu_text(ziel))] = ziel
+                ziel_eintrag(move_menu, _menu_text(ziel), ziel)
 
         menu.addSeparator()
 
@@ -498,7 +520,7 @@ class _ModContextMenuMixin:
             self._ctx_also_in_profiles(selected_rows)
             return
         if chosen in act_move:
-            self._ctx_move_to_profile(selected_rows, act_move[chosen])
+            self._ctx_move_to_profile(selected_rows, *act_move[chosen])
             return
 
         # Handle "Primäre Kategorie" actions

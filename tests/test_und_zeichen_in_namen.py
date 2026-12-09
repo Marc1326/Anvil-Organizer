@@ -64,7 +64,8 @@ def test_rechtsklick_menue_alle_namen():
               / "mod_context_menu.py").read_text(encoding="utf-8")
     for stelle in ("menu.addAction(_menu_text(_hdr_name))",
                    'props_menu.addAction(_menu_text(prop["name"]))',
-                   "move_menu.addAction(_menu_text(ziel))",
+                   "ziel_eintrag(move_menu, _menu_text(ziel), ziel)",
+                   "unter.addAction(_menu_text(anzeige))",
                    "add_group_menu.addAction(_menu_text(gn))",
                    "move_to_sep_menu.addAction(_menu_text(sep_name))"):
         assert stelle in quelle, stelle

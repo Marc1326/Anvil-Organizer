@@ -160,6 +160,7 @@
     "also_in_profiles": "Auch in Profil nutzen …",
     "move_to_default": "Nach Default verschieben",
     "move_to_profile": "In Profil verschieben",
+    "move_direct": "Direkt (gleiche Stelle)",
     "update_get": "Update holen",
     "update_skip": "Version {version} überspringen",
     "update_unskip": "Version {version} wieder melden"

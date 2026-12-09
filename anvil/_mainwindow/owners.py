@@ -126,6 +126,33 @@ class _ModOwnersMixin:
             return andere
         return [mod_owners.DEFAULT_PROFILE] + andere
 
+    def _open_frameworks(self) -> set[str]:
+        """Offene Frameworks -- nur die stehen in der Liste (samt Trenner)."""
+        return self._unlocked_framework_mods() & self._owner_keep()
+
+    def _move_separator_targets(self, ziel: str,
+                                offen: set[str] | None = None) -> list[tuple[str, str]]:
+        """Trenner, die im Zielprofil zu sehen sind: (Ordnername, Anzeige).
+
+        *offen*: offene Frameworks, falls schon bekannt (fragt Dateien ab).
+        """
+        from anvil.core import shared_mods
+        from anvil.core.mod_list_io import read_profile_modlist, separator_label
+        from anvil.core.profile_move import visible_separators
+        profiles_dir = _active_instance_paths(self).profiles
+        liste = read_profile_modlist(profiles_dir / ziel, profiles_dir)
+        owners = mod_owners.load_owners(profiles_dir)
+        geteilt: set[str] = set()
+        if ziel != mod_owners.DEFAULT_PROFILE:
+            geteilt = set(shared_mods.shared_names(
+                shared_mods.load_shared(profiles_dir), ziel,
+                self._shared_order(), self._shared_exclude()))
+        namen = visible_separators(
+            owners, ziel, liste, mod_owners.load_also(profiles_dir, owners),
+            open_names=self._open_frameworks() if offen is None else offen,
+            shared=geteilt)
+        return [(n, separator_label(n)) for n in namen]
+
     def _keep_group_after_new_separator(self, order: list[str], name: str) -> list[str]:
         """Neuer Trenner mitten in einer Gruppe: Unsichtbares bleibt in ihr."""
         if not self._separation_on() or name not in order:
@@ -161,18 +188,24 @@ class _ModOwnersMixin:
                 if eigen(e.name) or (e.is_separator and any(
                     eigen(k) for k in kinder.get(e.name, ())))]
 
-    def _ctx_move_to_profile(self, rows: list[int], ziel: str) -> None:
+    def _ctx_move_to_profile(self, rows: list[int], ziel: str,
+                             trenner: str | None = None) -> None:
+        """*trenner*: im Ziel ans Ende seiner Gruppe statt an dieselbe
+        Stelle wie hier. Ein mitwandernder Trenner nimmt immer seinen Platz mit."""
         if ziel not in self._move_targets():
             return
         eintraege = self._move_entries(rows)
         if not eintraege:
             return
+        if any(e.is_separator for e in eintraege):
+            trenner = None
         profiles_dir = _active_instance_paths(self).profiles
         # Der aktuelle Stand muss auf der Platte sein, bevor er umzieht
         self._write_current_modlist()
         from anvil.core.mod_list_io import (
             place_like, read_active_mods, read_profile_modlist,
             write_profile_modlist)
+        from anvil.core.profile_move import place_in_group
         ziel_pfad = profiles_dir / ziel
         # Was im Ziel schon an ist (z. B. aus Default geteilt), behaelt dort
         # seinen Platz -- sonst aenderte sich die Ladereihenfolge im Ziel
@@ -212,14 +245,15 @@ class _ModOwnersMixin:
         # Im Zielprofil an derselben Stelle wie hier -- sonst stuende es dort
         # oben (neu) bzw. unten (Trenner), mit anderer Ladereihenfolge und
         # ohne den Zielpfad seines Trenners
-        write_profile_modlist(
-            ziel_pfad,
-            place_like(read_profile_modlist(ziel_pfad, profiles_dir),
-                       self._owner_order(),
-                       [n for n in verschoben
-                        if n not in an_vorher and n not in schon_da],
-                       an_vorher),
-            profiles_dir, propagate=False)
+        liste = read_profile_modlist(ziel_pfad, profiles_dir)
+        neu = [n for n in verschoben if n not in an_vorher and n not in schon_da]
+        if trenner and trenner in liste:
+            menge = set(neu)
+            liste = place_in_group(
+                liste, [n for n in self._owner_order() if n in menge], trenner)
+        else:
+            liste = place_like(liste, self._owner_order(), neu, an_vorher)
+        write_profile_modlist(ziel_pfad, liste, profiles_dir, propagate=False)
         anzeige = {e.name: e.display_name or e.name
                    for e in self._current_mod_entries}
         namen = ", ".join(anzeige.get(n, n) for n in verschoben[:3])

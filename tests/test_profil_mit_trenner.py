@@ -1,0 +1,202 @@
+"""In Profil verschieben: im Zielprofil gleich einen Trenner wählen."""
+
+from anvil.core.profile_move import place_in_group, visible_separators
+
+from tests.test_profile_trennen import _AUFBAU
+
+
+# ── Ohne Fenster ─────────────────────────────────────────────────────
+
+LISTE = ["Oben", "A_separator", "a1", "fremd", "B_separator", "b1",
+         "Fremd_separator", "f1", "C_separator"]
+
+
+def test_ans_ende_der_gruppe():
+    neu = place_in_group(LISTE, ["x", "y"], "A_separator")
+    # Hinter alles in der Gruppe -- auch hinter Unsichtbares, vor den nächsten Trenner
+    assert neu == ["Oben", "A_separator", "a1", "fremd", "x", "y", "B_separator",
+                   "b1", "Fremd_separator", "f1", "C_separator"]
+
+
+def test_steht_schon_in_der_liste_und_zieht_um():
+    neu = place_in_group(LISTE, ["b1"], "A_separator")
+    assert neu.index("b1") == neu.index("B_separator") - 1
+    assert neu.count("b1") == 1
+
+
+def test_leerer_trenner_ganz_unten():
+    assert place_in_group(LISTE, ["x"], "C_separator")[-2:] == ["C_separator", "x"]
+
+
+def test_unbekannter_trenner_aendert_nichts():
+    assert place_in_group(LISTE, ["x"], "Weg_separator") == LISTE
+
+
+def test_sichtbare_trenner():
+    owners = {"B_separator": "Solo", "b1": "Solo", "Fremd_separator": "Andere",
+              "f1": "Andere", "a1": "Solo"}
+    order = ["A_separator", "a1", "B_separator", "b1", "Fremd_separator", "f1",
+             "C_separator", "Geteilt_separator", "g1", "Rahmen_separator", "fw"]
+    # Eigener Trenner, Trenner über eigener Mod, aus Default geteilter Trenner
+    # und ein Trenner über einem Framework -- der fremde und der leere nicht
+    assert visible_separators(
+        owners, "Solo", order, open_names={"fw"},
+        shared={"Geteilt_separator", "g1"}) == [
+        "A_separator", "B_separator", "Geteilt_separator", "Rahmen_separator"]
+
+
+def test_geteilte_mod_unter_fremdem_trenner_zeigt_ihn_nicht():
+    owners = {"Fremd_separator": "Andere"}
+    order = ["Fremd_separator", "g1"]
+    assert visible_separators(owners, "Solo", order, shared={"g1"}) == []
+
+
+# ── Echtes Hauptfenster ──────────────────────────────────────────────
+
+def test_trenner_im_ziel(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+ergebnis["solo"] = fenster._move_separator_targets("Solo")
+ergebnis["default"] = fenster._move_separator_targets("Default")
+""")
+    assert ergebnis["solo"] == [["Allgemein_separator", "Allgemein"],
+                                ["Solo_separator", "Solo"]]
+    assert ergebnis["default"] == [["Allgemein_separator", "Allgemein"]]
+
+
+def test_trenner_ueber_gesperrtem_framework_fehlt(hauptfenster_prozess):
+    """Gesperrte Frameworks stehen nicht in der Liste -- ihr Trenner auch nicht."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+fenster._owner_keep = lambda: {"V3"}
+fenster._unlocked_framework_mods = lambda: set()
+ergebnis["gesperrt"] = fenster._move_separator_targets("Solo")
+fenster._unlocked_framework_mods = lambda: {"V3"}
+ergebnis["offen"] = fenster._move_separator_targets("Solo")
+""")
+    assert ["Vanilla2_separator", "Vanilla2"] not in ergebnis["gesperrt"]
+    assert ["Vanilla2_separator", "Vanilla2"] in ergebnis["offen"]
+
+
+def test_verschieben_in_trenner(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+zeile = zeilen().index("V1")
+fenster._ctx_move_to_profile([zeile], "Solo", "Allgemein_separator")
+ergebnis["vanilla"] = zeilen()
+ergebnis["solo_aktiv"] = sorted(read_active_mods(profiles / "Solo"))
+ergebnis["solo_liste"] = read_profile_modlist(profiles / "Solo")
+fenster._on_profile_changed("Solo")
+ergebnis["solo"] = zeilen()
+""")
+    assert "V1" not in ergebnis["vanilla"]
+    assert "V1" in ergebnis["solo_aktiv"]
+    liste = ergebnis["solo_liste"]
+    # Ende der Gruppe: hinter dem unsichtbaren „Nirgends“, vor dem nächsten Trenner
+    assert liste.index("V1") == liste.index("Vanilla_separator") - 1
+    assert ergebnis["solo"] == ["Allgemein_separator", "Gemeinsam", "V1",
+                                "Solo_separator", "S1"]
+
+
+def test_mehrere_mods_behalten_ihre_folge(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+fenster._ctx_move_to_profile([zeilen().index("V2"), zeilen().index("V1")],
+                             "Solo", "Solo_separator")
+fenster._on_profile_changed("Solo")
+ergebnis["solo"] = zeilen()
+""")
+    assert ergebnis["solo"][-4:] == ["Solo_separator", "S1", "V1", "V2"]
+
+
+def test_trenner_wandert_ohne_trennerwahl(hauptfenster_prozess):
+    """Ist ein Trenner dabei, gilt die Wahl nicht: er nimmt seinen Platz mit."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + """
+fenster._ctx_move_to_profile([zeilen().index("Vanilla2_separator")],
+                             "Solo", "Allgemein_separator")
+ergebnis["solo_liste"] = read_profile_modlist(profiles / "Solo")
+""")
+    liste = ergebnis["solo_liste"]
+    assert liste.index("V3") == liste.index("Vanilla2_separator") + 1
+    assert liste.index("Vanilla2_separator") > liste.index("Solo_separator")
+
+
+_RECHTSKLICK = """
+from PySide6.QtCore import QPoint, QItemSelectionModel
+from PySide6.QtWidgets import QMenu
+import anvil._mainwindow.owners as om
+import anvil._mainwindow.mod_context_menu as mcm
+om.Toast = lambda *a, **k: None
+view = fenster._mod_list_view
+
+def waehlen(name):
+    idx = view._proxy_model.mapFromSource(model.index(zeilen().index(name), 0))
+    view._tree.selectionModel().select(
+        idx, QItemSelectionModel.SelectionFlag.ClearAndSelect
+        | QItemSelectionModel.SelectionFlag.Rows)
+
+def suchen(menue, pfad):
+    for act in menue.actions():
+        if act.text() != pfad[0]:
+            continue
+        if len(pfad) == 1:
+            return act
+        return suchen(act.menu(), pfad[1:]) if act.menu() else None
+    return None
+
+def aufbau(menue, ebene=0):
+    return [(a.text(), aufbau(a.menu()) if a.menu() else None)
+            for a in menue.actions() if a.text()]
+
+class _Menu(QMenu):
+    pfad = []
+    gesehen = {}
+    def exec(self, *a):
+        _Menu.gesehen = dict(aufbau(self))
+        return suchen(self, _Menu.pfad)
+mcm.QMenu = _Menu
+"""
+
+
+def test_rechtsklick_mit_trenner(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + _RECHTSKLICK + """
+waehlen("V1")
+_Menu.pfad = [tr("context.move_to_profile"), "Solo", "Solo"]
+fenster._on_mod_context_menu(QPoint(0, 0))
+ergebnis["menue_profil"] = _Menu.gesehen[tr("context.move_to_profile")]
+ergebnis["menue_default"] = _Menu.gesehen[tr("context.move_to_default")]
+ergebnis["direkt"] = tr("context.move_direct")
+fenster._on_profile_changed("Solo")
+ergebnis["solo"] = zeilen()
+""")
+    direkt = ergebnis["direkt"]
+    assert direkt == "Direkt (gleiche Stelle)"
+    assert ergebnis["menue_profil"] == [["Solo", [[direkt, None], ["Allgemein", None],
+                                                  ["Solo", None]]]]
+    assert ergebnis["menue_default"] == [[direkt, None], ["Allgemein", None]]
+    assert ergebnis["solo"][-3:] == ["Solo_separator", "S1", "V1"]
+
+
+def test_rechtsklick_direkt_wie_bisher(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + _RECHTSKLICK + """
+waehlen("V1")
+_Menu.pfad = [tr("context.move_to_profile"), "Solo", tr("context.move_direct")]
+fenster._on_mod_context_menu(QPoint(0, 0))
+ergebnis["solo_liste"] = read_profile_modlist(profiles / "Solo")
+ergebnis["solo_aktiv"] = sorted(read_active_mods(profiles / "Solo"))
+""")
+    assert "V1" in ergebnis["solo_aktiv"]
+    liste = ergebnis["solo_liste"]
+    # Gleiche Stelle wie in Vanilla: unter ihrem Trenner, nicht unter einem gewählten
+    assert liste.index("V1") == liste.index("Vanilla_separator") + 1
+
+
+def test_rechtsklick_trenner_nur_profile(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + _RECHTSKLICK + """
+waehlen("Vanilla2_separator")
+_Menu.pfad = [tr("context.move_to_profile"), "Solo"]
+fenster._on_mod_context_menu(QPoint(0, 0))
+ergebnis["menue_profil"] = _Menu.gesehen[tr("context.move_to_profile")]
+ergebnis["menue_default"] = _Menu.gesehen[tr("context.move_to_default")]
+ergebnis["solo_aktiv"] = sorted(read_active_mods(profiles / "Solo"))
+""")
+    # Kein zweites Fenster: die Profile sind direkt anklickbar
+    assert ergebnis["menue_profil"] == [["Solo", None]]
+    assert ergebnis["menue_default"] is None
+    assert "V3" in ergebnis["solo_aktiv"]
