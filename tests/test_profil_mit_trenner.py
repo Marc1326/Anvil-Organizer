@@ -403,3 +403,46 @@ def test_leertaste_nur_wenn_der_stil_es_will(app):
     _Stil.leertaste = True
     assert leertaste()
     assert klick.chosen is titel
+
+
+def test_trennerliste_waehlt_weiter_trenner(hauptfenster_prozess):
+    """Der Filter hängt auch an der Trennerliste: Hover und Trenner-Klick bleiben normal."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + _ECHTES_MENUE + """
+menu.popup(QPoint(50, 50))
+for _ in range(5):
+    app.processEvents()
+menu.setActiveAction(profile.menuAction())
+profile.popup(QPoint(250, 50))
+liste = solo.menu()
+liste.popup(QPoint(450, 50))
+for _ in range(5):
+    app.processEvents()
+# Maus ueber „Solo“ bewegen, waehrend die Liste offen ist
+mitte = profile.mapToGlobal(profile.actionGeometry(solo).center())
+QApplication.sendEvent(liste, QMouseEvent(
+    QEvent.Type.MouseMove, QPointF(liste.mapFromGlobal(mitte)), QPointF(mitte),
+    Qt.MouseButton.NoButton, Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
+for _ in range(5):
+    app.processEvents()
+ergebnis["hover"] = klick.chosen
+ergebnis["liste_offen"] = liste.isVisible()
+# Klick auf den zweiten Trenner
+trenner = [a for a in liste.actions() if not a.isSeparator()][1]
+gewaehlt = []
+trenner.triggered.connect(lambda checked=False: gewaehlt.append(trenner.text()))
+punkt = QPointF(liste.actionGeometry(trenner).center())
+for art in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease):
+    QApplication.sendEvent(liste, QMouseEvent(
+        art, punkt, QPointF(liste.mapToGlobal(punkt.toPoint())), Qt.MouseButton.LeftButton,
+        Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
+for _ in range(5):
+    app.processEvents()
+ergebnis["klick"] = klick.chosen
+ergebnis["gewaehlt"] = gewaehlt
+ergebnis["ziel"] = list(act[trenner])
+""")
+    assert ergebnis["hover"] is None
+    assert ergebnis["liste_offen"]
+    assert ergebnis["klick"] is None
+    assert ergebnis["gewaehlt"] == ["Solo"]
+    assert ergebnis["ziel"] == ["Solo", "Solo_separator"]
