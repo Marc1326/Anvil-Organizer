@@ -7,13 +7,8 @@ from PySide6.QtCore import Qt
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.dialogs import ModDetailDialog
 from anvil.core.translator import tr
-from anvil.core.shared_mods import DEFAULT_PROFILE
 from anvil._mainwindow.helpers import _active_instance_paths
-
-
-def _menu_text(name: str) -> str:
-    """„&“ in Namen verdoppeln, sonst wird es zum Tastenkürzel."""
-    return name.replace("&", "&&")
+from anvil._mainwindow.move_menu import _menu_text, add_move_entries
 
 
 class _ModContextMenuMixin:
@@ -309,38 +304,9 @@ class _ModContextMenuMixin:
         if has_selection and self._multi_profile_entries(selected_rows):
             act_also = menu.addAction(tr("context.also_in_profiles"))
         # Profile getrennt: Mods in ein anderes Profil geben
-        act_move: dict = {}
         wandert = self._move_entries(selected_rows) if has_selection else []
-        ziele = self._move_targets() if wandert else []
-        # Ein Trenner nimmt seinen Platz mit -- dann keine Trennerwahl
-        mit_trenner = not any(e.is_separator for e in wandert)
-        offen = self._open_frameworks() if ziele and mit_trenner else set()
-        def untermenue(eltern, text):
-            # Mit festem Elternteil -- ein per addMenu(str) angelegtes Menue
-            # raeumt PySide weg, sobald jemand action.menu() abfragt
-            unter = QMenu(text, eltern)
-            eltern.addMenu(unter)
-            return unter
-
-        def ziel_eintrag(eltern, text, ziel):
-            trenner = (self._move_separator_targets(ziel, offen)
-                       if mit_trenner else [])
-            if not trenner:
-                act_move[eltern.addAction(text)] = (ziel, None)
-                return
-            unter = untermenue(eltern, text)
-            act_move[unter.addAction(tr("context.move_direct"))] = (ziel, None)
-            unter.addSeparator()
-            for ordner, anzeige in trenner:
-                act_move[unter.addAction(_menu_text(anzeige))] = (ziel, ordner)
-
-        if DEFAULT_PROFILE in ziele:
-            ziel_eintrag(menu, tr("context.move_to_default"), DEFAULT_PROFILE)
-        andere = [z for z in ziele if z != DEFAULT_PROFILE]
-        if andere:
-            move_menu = untermenue(menu, tr("context.move_to_profile"))
-            for ziel in andere:
-                ziel_eintrag(move_menu, _menu_text(ziel), ziel)
+        act_move, move_klick = add_move_entries(
+            self, menu, wandert, self._move_targets() if wandert else [])
 
         menu.addSeparator()
 
@@ -509,6 +475,9 @@ class _ModContextMenuMixin:
 
         # ── Execute ───────────────────────────────────────────────
         chosen = menu.exec(global_pos)
+        if chosen is None:
+            # Profilname angeklickt (Untermenue-Titel) -- exec() kennt den nicht
+            chosen = move_klick.chosen
 
         if act_relock is not None and chosen == act_relock:
             self._relock_game()

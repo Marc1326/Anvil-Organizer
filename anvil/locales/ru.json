@@ -160,7 +160,6 @@
     "also_in_profiles": "Использовать также в профиле …",
     "move_to_default": "Переместить в Default",
     "move_to_profile": "Переместить в профиль",
-    "move_direct": "Напрямую (то же место)",
     "update_get": "Получить обновление",
     "update_skip": "Пропустить версию {version}",
     "update_unskip": "Снова сообщать о версии {version}"

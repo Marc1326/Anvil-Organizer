@@ -685,11 +685,10 @@ import anvil._mainwindow.mod_context_menu as mcm
 gesucht = tr("context.move_to_default")
 class _Menu(QMenu):
     def exec(self, *a):
-        # Default hat Trenner: erst das Untermenue, dann „Direkt“
+        # Default hat Trenner: ein Untermenue, dessen Titel selbst verschiebt
         for act in self.actions():
             if act.text() == gesucht:
-                return next(a for a in act.menu().actions()
-                            if a.text() == tr("context.move_direct"))
+                return act
         return None
 mcm.QMenu = _Menu
 fenster._on_mod_context_menu(QPoint(0, 0))

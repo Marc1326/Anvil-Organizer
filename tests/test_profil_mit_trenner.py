@@ -1,5 +1,8 @@
 """In Profil verschieben: im Zielprofil gleich einen Trenner wählen."""
 
+import pytest
+from PySide6.QtWidgets import QApplication
+
 from anvil.core.profile_move import place_in_group, visible_separators
 
 from tests.test_profile_trennen import _AUFBAU
@@ -161,22 +164,19 @@ _Menu.pfad = [tr("context.move_to_profile"), "Solo", "Solo"]
 fenster._on_mod_context_menu(QPoint(0, 0))
 ergebnis["menue_profil"] = _Menu.gesehen[tr("context.move_to_profile")]
 ergebnis["menue_default"] = _Menu.gesehen[tr("context.move_to_default")]
-ergebnis["direkt"] = tr("context.move_direct")
 fenster._on_profile_changed("Solo")
 ergebnis["solo"] = zeilen()
 """)
-    direkt = ergebnis["direkt"]
-    assert direkt == "Direkt (gleiche Stelle)"
-    assert ergebnis["menue_profil"] == [["Solo", [[direkt, None], ["Allgemein", None],
-                                                  ["Solo", None]]]]
-    assert ergebnis["menue_default"] == [[direkt, None], ["Allgemein", None]]
+    # Kein „Direkt“-Eintrag mehr: das Profil selbst ist die Aktion
+    assert ergebnis["menue_profil"] == [["Solo", [["Allgemein", None], ["Solo", None]]]]
+    assert ergebnis["menue_default"] == [["Allgemein", None]]
     assert ergebnis["solo"][-3:] == ["Solo_separator", "S1", "V1"]
 
 
-def test_rechtsklick_direkt_wie_bisher(hauptfenster_prozess):
+def test_rechtsklick_profil_selbst_verschiebt(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_AUFBAU + _RECHTSKLICK + """
 waehlen("V1")
-_Menu.pfad = [tr("context.move_to_profile"), "Solo", tr("context.move_direct")]
+_Menu.pfad = [tr("context.move_to_profile"), "Solo"]
 fenster._on_mod_context_menu(QPoint(0, 0))
 ergebnis["solo_liste"] = read_profile_modlist(profiles / "Solo")
 ergebnis["solo_aktiv"] = sorted(read_active_mods(profiles / "Solo"))
@@ -185,6 +185,98 @@ ergebnis["solo_aktiv"] = sorted(read_active_mods(profiles / "Solo"))
     liste = ergebnis["solo_liste"]
     # Gleiche Stelle wie in Vanilla: unter ihrem Trenner, nicht unter einem gewählten
     assert liste.index("V1") == liste.index("Vanilla_separator") + 1
+
+
+_ECHTES_MENUE = """
+from PySide6.QtWidgets import QMenu, QApplication
+from PySide6.QtCore import QPoint, QPointF, QEvent, Qt
+from PySide6.QtGui import QMouseEvent, QKeyEvent
+from anvil._mainwindow.move_menu import add_move_entries
+menu = QMenu(fenster)
+wandert = fenster._move_entries([zeilen().index("V1")])
+act, klick = add_move_entries(fenster, menu, wandert, fenster._move_targets())
+profile = next(a.menu() for a in menu.actions()
+               if a.menu() and a.text() == tr("context.move_to_profile"))
+solo = next(a for a in profile.actions() if a.text() == "Solo")
+default = next(a for a in menu.actions() if a.text() == tr("context.move_to_default"))
+ergebnis["solo_ziel"] = list(act[solo])
+ergebnis["default_ziel"] = list(act[default])
+ergebnis["trennlinien"] = sum(a.isSeparator() for a in solo.menu().actions())
+ergebnis["trenner"] = sum(not a.isSeparator() for a in solo.menu().actions())
+"""
+
+
+def test_klick_auf_profilnamen(hauptfenster_prozess):
+    """Echter Mausklick auf den Titel des Untermenüs wählt das Profil."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + _ECHTES_MENUE + """
+profile.popup(QPoint(100, 100))
+for _ in range(5):
+    app.processEvents()
+mitte = QPointF(profile.actionGeometry(solo).center())
+for art in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease):
+    QApplication.sendEvent(profile, QMouseEvent(
+        art, mitte, profile.mapToGlobal(mitte), Qt.MouseButton.LeftButton,
+        Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
+for _ in range(5):
+    app.processEvents()
+ergebnis["gewaehlt"] = klick.chosen is solo
+ergebnis["offen"] = profile.isVisible()
+""")
+    assert ergebnis["solo_ziel"] == ["Solo", None]
+    assert ergebnis["default_ziel"] == ["Default", None]
+    assert ergebnis["gewaehlt"]
+    assert not ergebnis["offen"]
+    # Linie zwischen den Trennern, keine davor oder danach
+    assert ergebnis["trenner"] == 2
+    assert ergebnis["trennlinien"] == 1
+
+
+def test_enter_auf_profilnamen(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + _ECHTES_MENUE + """
+profile.popup(QPoint(100, 100))
+for _ in range(5):
+    app.processEvents()
+profile.setActiveAction(solo)
+QApplication.sendEvent(profile, QKeyEvent(
+    QEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier))
+ergebnis["gewaehlt"] = klick.chosen is solo
+""")
+    assert ergebnis["gewaehlt"]
+
+
+@pytest.fixture(scope="module")
+def app():
+    return QApplication.instance() or QApplication([])
+
+
+def test_profil_ohne_pfeil(app):
+    """Der Stil zeichnet bei anklickbaren Profil-Titeln keinen Pfeil."""
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtWidgets import QMenu, QStyle, QStyleOption
+    from anvil.styles.icon_proxy_style import NO_SUBMENU_ARROW, IconProxyStyle
+    # Eigener Grundstil -- der Proxy uebernimmt ihn und raeumt ihn mit auf
+    stil = IconProxyStyle("fusion")
+    menu = QMenu()
+    unter = QMenu("Solo", menu)
+    menu.addMenu(unter)
+    menu.resize(menu.sizeHint())
+    feld = menu.actionGeometry(unter.menuAction())
+
+    def gezeichnet():
+        bild = QImage(feld.width() + 10, feld.height() + 10, QImage.Format.Format_ARGB32)
+        bild.fill(0)
+        maler = QPainter(bild)
+        opt = QStyleOption()
+        opt.rect = QRect(feld.right() - 20, feld.top(), 16, feld.height())
+        maler.translate(-feld.left(), -feld.top())
+        stil.drawPrimitive(QStyle.PrimitiveElement.PE_IndicatorArrowRight, opt, maler, menu)
+        maler.end()
+        return any(bild.pixel(x, y) for x in range(bild.width()) for y in range(bild.height()))
+
+    assert gezeichnet()
+    unter.menuAction().setProperty(NO_SUBMENU_ARROW, True)
+    assert not gezeichnet()
 
 
 def test_rechtsklick_trenner_nur_profile(hauptfenster_prozess):

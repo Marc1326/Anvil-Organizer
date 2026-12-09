@@ -160,7 +160,6 @@
     "also_in_profiles": "Usa anche nel profilo …",
     "move_to_default": "Sposta in Default",
     "move_to_profile": "Sposta nel profilo",
-    "move_direct": "Direttamente (stessa posizione)",
     "update_get": "Scarica aggiornamento",
     "update_skip": "Salta la versione {version}",
     "update_unskip": "Segnala di nuovo la versione {version}"

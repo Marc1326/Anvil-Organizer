@@ -260,7 +260,10 @@ def test_kategorien_im_rechtsklick_menue_zeigen_und_zeichen():
     from pathlib import Path
     from anvil._mainwindow.mod_context_menu import _menu_text
     assert _menu_text("Rüstung & Kleidung") == "Rüstung && Kleidung"
-    quelle = (Path(__file__).resolve().parent.parent / "anvil" / "_mainwindow"
-              / "mod_context_menu.py").read_text(encoding="utf-8")
-    # Kategorie-, Mod-, Gruppen-, Profil- und Trennernamen (12 Stellen + Funktion)
-    assert quelle.count("_menu_text(") == 13
+    ordner = Path(__file__).resolve().parent.parent / "anvil" / "_mainwindow"
+    quelle = (ordner / "mod_context_menu.py").read_text(encoding="utf-8")
+    verschieben = (ordner / "move_menu.py").read_text(encoding="utf-8")
+    # Kategorie-, Mod-, Gruppen- und Trennernamen (10 Stellen), Profil- und
+    # Trennernamen beim Verschieben (2 Stellen + Funktion)
+    assert quelle.count("_menu_text(") == 10
+    assert verschieben.count("_menu_text(") == 3

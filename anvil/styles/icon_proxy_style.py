@@ -5,8 +5,11 @@ QSS-Themes unsichtbar werden, weil Qt die Standard-Pixmaps
 durch leere ersetzt wenn ein Stylesheet aktiv ist.
 """
 
-from PySide6.QtWidgets import QProxyStyle, QStyle
+from PySide6.QtWidgets import QMenu, QProxyStyle, QStyle
 from PySide6.QtGui import QIcon
+
+# Eigenschaft einer Menue-Aktion: Untermenue-Titel ohne Pfeil zeichnen
+NO_SUBMENU_ARROW = "anvil_no_submenu_arrow"
 
 
 # Mapping: Qt StandardPixmap → freedesktop Icon-Name
@@ -42,6 +45,16 @@ class IconProxyStyle(QProxyStyle):
         if hint == QStyle.StyleHint.SH_DialogButtonBox_ButtonsHaveIcons:
             return 0
         return super().styleHint(hint, option, widget, data)
+
+    def drawPrimitive(self, element, option, painter, widget=None):
+        # Untermenue-Titel, der selbst anklickbar ist (Profil beim
+        # Verschieben): ohne Pfeil, sonst sieht er aus wie ein reines Menue
+        if (element == QStyle.PrimitiveElement.PE_IndicatorArrowRight
+                and isinstance(widget, QMenu)):
+            act = widget.actionAt(option.rect.center())
+            if act is not None and act.property(NO_SUBMENU_ARROW):
+                return
+        super().drawPrimitive(element, option, painter, widget)
 
     def standardIcon(self, standard_pixmap, option=None, widget=None):
         icon_name = _ICON_MAP.get(standard_pixmap)

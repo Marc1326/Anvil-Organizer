@@ -60,8 +60,9 @@ def test_fomod_optionen_und_gruppen(app, tmp_path):
 def test_rechtsklick_menue_alle_namen():
     """Mod-, Gruppen-, Profil-, Trenner- und Kategorienamen im Menü."""
     from pathlib import Path
-    quelle = (Path(__file__).resolve().parent.parent / "anvil" / "_mainwindow"
-              / "mod_context_menu.py").read_text(encoding="utf-8")
+    ordner = Path(__file__).resolve().parent.parent / "anvil" / "_mainwindow"
+    quelle = ((ordner / "mod_context_menu.py").read_text(encoding="utf-8")
+              + (ordner / "move_menu.py").read_text(encoding="utf-8"))
     for stelle in ("menu.addAction(_menu_text(_hdr_name))",
                    'props_menu.addAction(_menu_text(prop["name"]))',
                    "ziel_eintrag(move_menu, _menu_text(ziel), ziel)",
