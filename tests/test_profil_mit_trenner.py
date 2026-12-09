@@ -152,8 +152,16 @@ class _Menu(QMenu):
     gesehen = {}
     def exec(self, *a):
         _Menu.gesehen = dict(aufbau(self))
-        return suchen(self, _Menu.pfad)
+        act = suchen(self, _Menu.pfad)
+        if act is not None and act.menu() is not None:
+            # Ein echtes exec() liefert fuer Untermenue-Titel nie die Aktion --
+            # den Klick merkt sich der Ereignisfilter
+            klick = next(k for k in self.children() if isinstance(k, ClickableSubmenus))
+            klick.chosen = act
+            return None
+        return act
 mcm.QMenu = _Menu
+from anvil._mainwindow.move_menu import ClickableSubmenus
 """
 
 
@@ -242,6 +250,44 @@ QApplication.sendEvent(profile, QKeyEvent(
 ergebnis["gewaehlt"] = klick.chosen is solo
 """)
     assert ergebnis["gewaehlt"]
+
+
+def test_klick_schliesst_ganze_kette(hauptfenster_prozess):
+    """Hauptmenue, „In Profil verschieben“ und die Trennerliste offen: alles zu."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + _ECHTES_MENUE + """
+fremd = QMenu("Fremd", menu)
+menu.addMenu(fremd)
+fremd.addAction("x")
+menu.popup(QPoint(50, 50))
+for _ in range(5):
+    app.processEvents()
+
+def klicken(m, a, knopf=Qt.MouseButton.LeftButton):
+    mitte = QPointF(m.actionGeometry(a).center())
+    for art in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease):
+        QApplication.sendEvent(m, QMouseEvent(
+            art, mitte, m.mapToGlobal(mitte), knopf, knopf,
+            Qt.KeyboardModifier.NoModifier))
+    for _ in range(5):
+        app.processEvents()
+
+# Fremder Untermenue-Titel ohne Eigenschaft: kein Treffer
+klicken(menu, fremd.menuAction())
+ergebnis["fremd"] = klick.chosen
+menu.setActiveAction(profile.menuAction())
+profile.popup(QPoint(250, 50))
+solo.menu().popup(QPoint(450, 50))
+for _ in range(5):
+    app.processEvents()
+ergebnis["vorher"] = [menu.isVisible(), profile.isVisible(), solo.menu().isVisible()]
+klicken(profile, solo, Qt.MouseButton.RightButton)
+ergebnis["gewaehlt"] = klick.chosen is solo
+ergebnis["nachher"] = [menu.isVisible(), profile.isVisible(), solo.menu().isVisible()]
+""")
+    assert ergebnis["fremd"] is None
+    assert ergebnis["vorher"] == [True, True, True]
+    assert ergebnis["gewaehlt"]
+    assert ergebnis["nachher"] == [False, False, False]
 
 
 @pytest.fixture(scope="module")

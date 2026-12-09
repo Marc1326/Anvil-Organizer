@@ -686,9 +686,12 @@ gesucht = tr("context.move_to_default")
 class _Menu(QMenu):
     def exec(self, *a):
         # Default hat Trenner: ein Untermenue, dessen Titel selbst verschiebt
+        from anvil._mainwindow.move_menu import ClickableSubmenus
         for act in self.actions():
             if act.text() == gesucht:
-                return act
+                klick = next(k for k in self.children()
+                             if isinstance(k, ClickableSubmenus))
+                klick.chosen = act
         return None
 mcm.QMenu = _Menu
 fenster._on_mod_context_menu(QPoint(0, 0))

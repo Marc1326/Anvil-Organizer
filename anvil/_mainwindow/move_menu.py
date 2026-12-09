@@ -4,7 +4,7 @@ fahren zeigt rechts die Trenner dieses Profils."""
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtWidgets import QApplication, QMenu
+from PySide6.QtWidgets import QApplication, QMenu, QStyle
 
 from anvil.core.shared_mods import DEFAULT_PROFILE
 from anvil.core.translator import tr
@@ -30,15 +30,21 @@ class ClickableSubmenus(QObject):
     def watch(self, menu: QMenu) -> None:
         menu.installEventFilter(self)
 
+    @staticmethod
+    def _activates(menu: QMenu, key) -> bool:
+        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            return True
+        return key == Qt.Key.Key_Space and bool(menu.style().styleHint(
+            QStyle.StyleHint.SH_Menu_SpaceActivatesItem, None, menu))
+
     def eventFilter(self, obj, event):
         if not isinstance(obj, QMenu):
             return False
         act = None
-        if (event.type() == QEvent.Type.MouseButtonRelease
-                and event.button() == Qt.MouseButton.LeftButton):
+        if event.type() == QEvent.Type.MouseButtonRelease:
+            # Wie bei normalen Eintraegen: auch die rechte Taste loest aus
             act = obj.actionAt(event.position().toPoint())
-        elif (event.type() == QEvent.Type.KeyPress
-              and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)):
+        elif event.type() == QEvent.Type.KeyPress and self._activates(obj, event.key()):
             act = obj.activeAction()
         if act is None or act.menu() is None or not act.property(NO_ARROW):
             return False
