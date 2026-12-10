@@ -446,7 +446,9 @@ class _InstallMixin:
                 for c in self._category_manager.all_categories()
             ]
             alte_meta: dict[str, str] = {}
-            still_ersetzt = alle_ersetzen and dest.exists()
+            nur_eintragen = auch_hier = False  # Mod liegt schon woanders (Fenster)
+            still_ersetzt = (alle_ersetzen and dest.exists()   # liegt sie woanders: fragen
+                             and not self._other_profiles_of(mod_name))
             if update_ordner:
                 # Alte Fassung kommt in die Sicherung, Name und Platz bleiben
                 mod_name = update_ordner
@@ -479,6 +481,19 @@ class _InstallMixin:
                 dest = installer.mods_path / mod_name
                 if not dest.exists():
                     break  # neuer Name, kein Konflikt mehr
+                wahl = self._ask_other_profile(mod_name, archive)
+                if wahl == "rename":
+                    continue
+                if wahl:
+                    if wahl == "cancel":
+                        mod_name = None
+                    elif wahl in ("replace", "replace_use"):
+                        from anvil.core.mod_metadata import read_meta_ini
+                        alte_meta = read_meta_ini(dest)  # Kategorie, Notizen, Farbe bleiben
+                        shutil.rmtree(dest)
+                    auch_hier = wahl in ("use", "replace_use", "merge_use")
+                    nur_eintragen = wahl == "use"
+                    break
                 # Immer noch Duplikat → QueryOverwriteDialog
                 ovr = QueryOverwriteDialog(mod_name, self, more_follow=weitere_folgen)
                 _center_on_parent(ovr)
@@ -501,7 +516,8 @@ class _InstallMixin:
                 continue  # user cancelled
 
             # Install from extracted temp dir
-            zusammen = not update_ordner and (installer.mods_path / mod_name).is_dir()
+            zusammen = (not update_ordner and not nur_eintragen
+                        and (installer.mods_path / mod_name).is_dir())
             bisher = {}
             if zusammen:
                 # Eingemischt wird oft nur eine Option: die Mod bleibt bei
@@ -516,7 +532,11 @@ class _InstallMixin:
                               "newestVersion": vorher_meta.get("newestVersion", "")}
                     if vorher_meta.get("installationFile"):
                         bisher["installationFile"] = vorher_meta["installationFile"]
-            mod_path = installer.install_from_extracted(temp_dir, mod_name)
+            if nur_eintragen:
+                shutil.rmtree(temp_dir, ignore_errors=True)
+                mod_path = installer.mods_path / mod_name
+            else:
+                mod_path = installer.install_from_extracted(temp_dir, mod_name)
             if update_ordner and not mod_path:
                 self._update_restore_old()
             if mod_path and alte_meta:
@@ -531,87 +551,90 @@ class _InstallMixin:
             if update_ordner and mod_path:
                 self._update_after_success(mod_path, Path(archive))
             if mod_path:
-                # Kategorie aus dem Install-Dialog übernehmen
-                if install_category_id:
-                    from anvil.core.mod_metadata import write_meta_ini
-                    write_meta_ini(
-                        mod_path, {"category": str(install_category_id)})
+                if not nur_eintragen:  # Dateien und Angaben bleiben, wie sie sind
+                    # Kategorie aus dem Install-Dialog übernehmen
+                    if install_category_id:
+                        from anvil.core.mod_metadata import write_meta_ini
+                        write_meta_ini(
+                            mod_path, {"category": str(install_category_id)})
 
-                # FOMOD Selection Memory: save choices after installation
-                if fomod_config_for_save and fomod_selections_for_save is not None:
-                    save_fomod_choices(
-                        mod_path, fomod_config_for_save,
-                        fomod_selections_for_save, fomod_flags_for_save or {},
-                    )
+                    # FOMOD Selection Memory: save choices after installation
+                    if fomod_config_for_save and fomod_selections_for_save is not None:
+                        save_fomod_choices(
+                            mod_path, fomod_config_for_save,
+                            fomod_selections_for_save, fomod_flags_for_save or {},
+                        )
 
-                # Transfer Nexus info from download .meta to mod meta.ini
-                meta_file = Path(str(archive) + ".meta")
-                nexus_bekannt = False
-                dl_file_id = "0"
-                if meta_file.is_file():
-                    cp_meta = configparser.ConfigParser(interpolation=None)
-                    try:
-                        cp_meta.read(str(meta_file), encoding="utf-8")
-                        if cp_meta.has_section("General"):
-                            dl_mod_id = cp_meta.get("General", "modID", fallback="0")
-                            dl_file_id = cp_meta.get("General", "fileID", fallback="0")
-                            dl_name = cp_meta.get("General", "name", fallback="")
-                            dl_version = cp_meta.get("General", "version", fallback="")
-                            dl_game = cp_meta.get("General", "gameName", fallback="")
-                            dl_picture = cp_meta.get("General", "nexusPicture", fallback="")
-                            if dl_mod_id and dl_mod_id != "0":
-                                from anvil.core.mod_metadata import write_meta_ini
-                                nexus_data = {
-                                    "modid": dl_mod_id,
-                                    "installationFile": Path(archive).name,
-                                    "version": dl_version,
-                                    "newestVersion": dl_version,
-                                    "gameName": dl_game,
-                                    "repository": "Nexus",
-                                }
-                                if dl_file_id and dl_file_id != "0":
-                                    nexus_data["fileid"] = dl_file_id
-                                    nexus_data["newestFileId"] = dl_file_id
-                                if dl_name:
-                                    nexus_data["nexusName"] = dl_name
-                                if dl_picture:
-                                    nexus_data["nexusPicture"] = dl_picture
-                                if dl_game:
-                                    nexus_data["nexusURL"] = f"https://www.nexusmods.com/{dl_game}/mods/{dl_mod_id}"
-                                write_meta_ini(mod_path, nexus_data)
-                                nexus_bekannt = True
-                    except (configparser.Error, OSError):
-                        pass
-                # Eine .meta ohne modID legt Anvil selbst an (Ausblenden,
-                # Installiert-Vermerk) -- dann zaehlt der Dateiname
-                if not nexus_bekannt:
-                    # Fallback: parse modID from Nexus filename (manual download)
-                    from anvil.core.nexus_filename_parser import extract_nexus_mod_id
-                    parsed_id = extract_nexus_mod_id(Path(archive).name)
-                    from anvil.core.mod_metadata import write_meta_ini
-                    # Der Archivname reicht der Pruefung, um Nexus per
-                    # Pruefsumme zu fragen
-                    daten = {"installationFile": Path(archive).name}
-                    if parsed_id:
-                        daten.update(modid=str(parsed_id), repository="Nexus")
-                    write_meta_ini(mod_path, daten)
-                if zusammen:
-                    from anvil.core.mod_metadata import read_meta_ini, write_meta_ini
-                    # Von einer anderen Mod-Seite: dann gilt die neue ganz
-                    jetzt = read_meta_ini(mod_path).get("modid", "")
-                    neue_datei = dl_file_id if dl_file_id not in ("", "0") else ""
-                    auftrag = (int(jetzt) if jetzt.isdigit() else 0,
-                               int(neue_datei) if neue_datei.isdigit() else 0)
-                    if jetzt != bisher.get("modid"):
-                        bisher = {"fileid": neue_datei}
-                    elif neue_datei and (neue_datei == vorher_neueste
-                                         or self._update_requests.get(auftrag) == mod_name):
-                        # Die gemeldete neue Datei selbst eingemischt: aktuell
-                        bisher = {}
-                        self._update_requests.pop(auftrag, None)
-                    write_meta_ini(mod_path, {**dict.fromkeys(_NACH_ZUSAMMENFUEHREN, ""),
-                                              **bisher, "merged": "true"})
+                    # Transfer Nexus info from download .meta to mod meta.ini
+                    meta_file = Path(str(archive) + ".meta")
+                    nexus_bekannt = False
+                    dl_file_id = "0"
+                    if meta_file.is_file():
+                        cp_meta = configparser.ConfigParser(interpolation=None)
+                        try:
+                            cp_meta.read(str(meta_file), encoding="utf-8")
+                            if cp_meta.has_section("General"):
+                                dl_mod_id = cp_meta.get("General", "modID", fallback="0")
+                                dl_file_id = cp_meta.get("General", "fileID", fallback="0")
+                                dl_name = cp_meta.get("General", "name", fallback="")
+                                dl_version = cp_meta.get("General", "version", fallback="")
+                                dl_game = cp_meta.get("General", "gameName", fallback="")
+                                dl_picture = cp_meta.get("General", "nexusPicture", fallback="")
+                                if dl_mod_id and dl_mod_id != "0":
+                                    from anvil.core.mod_metadata import write_meta_ini
+                                    nexus_data = {
+                                        "modid": dl_mod_id,
+                                        "installationFile": Path(archive).name,
+                                        "version": dl_version,
+                                        "newestVersion": dl_version,
+                                        "gameName": dl_game,
+                                        "repository": "Nexus",
+                                    }
+                                    if dl_file_id and dl_file_id != "0":
+                                        nexus_data["fileid"] = dl_file_id
+                                        nexus_data["newestFileId"] = dl_file_id
+                                    if dl_name:
+                                        nexus_data["nexusName"] = dl_name
+                                    if dl_picture:
+                                        nexus_data["nexusPicture"] = dl_picture
+                                    if dl_game:
+                                        nexus_data["nexusURL"] = f"https://www.nexusmods.com/{dl_game}/mods/{dl_mod_id}"
+                                    write_meta_ini(mod_path, nexus_data)
+                                    nexus_bekannt = True
+                        except (configparser.Error, OSError):
+                            pass
+                    # Eine .meta ohne modID legt Anvil selbst an (Ausblenden,
+                    # Installiert-Vermerk) -- dann zaehlt der Dateiname
+                    if not nexus_bekannt:
+                        # Fallback: parse modID from Nexus filename (manual download)
+                        from anvil.core.nexus_filename_parser import extract_nexus_mod_id
+                        parsed_id = extract_nexus_mod_id(Path(archive).name)
+                        from anvil.core.mod_metadata import write_meta_ini
+                        # Der Archivname reicht der Pruefung, um Nexus per
+                        # Pruefsumme zu fragen
+                        daten = {"installationFile": Path(archive).name}
+                        if parsed_id:
+                            daten.update(modid=str(parsed_id), repository="Nexus")
+                        write_meta_ini(mod_path, daten)
+                    if zusammen:
+                        from anvil.core.mod_metadata import read_meta_ini, write_meta_ini
+                        # Von einer anderen Mod-Seite: dann gilt die neue ganz
+                        jetzt = read_meta_ini(mod_path).get("modid", "")
+                        neue_datei = dl_file_id if dl_file_id not in ("", "0") else ""
+                        auftrag = (int(jetzt) if jetzt.isdigit() else 0,
+                                   int(neue_datei) if neue_datei.isdigit() else 0)
+                        if jetzt != bisher.get("modid"):
+                            bisher = {"fileid": neue_datei}
+                        elif neue_datei and (neue_datei == vorher_neueste
+                                             or self._update_requests.get(auftrag) == mod_name):
+                            # Die gemeldete neue Datei selbst eingemischt: aktuell
+                            bisher = {}
+                            self._update_requests.pop(auftrag, None)
+                        write_meta_ini(mod_path, {**dict.fromkeys(_NACH_ZUSAMMENFUEHREN, ""),
+                                                  **bisher, "merged": "true"})
 
+                if auch_hier:  # erst nach gelungener Installation
+                    self._also_here(mod_path.name)
                 # Ohne Zielzeile faengt der Auffang-Trenner den Zugang
                 # auf. Erst anlegen, dann lesen -- das Anlegen schreibt
                 # die Liste selbst.
@@ -647,6 +670,7 @@ class _InstallMixin:
                             mod_path.name,
                         )
                     _write_order(self, mod_names)
+                self._also_place_others(mod_path.name)
                 # enabled=False → do NOT add to active_mods.json (default = disabled)
                 installed.append(mod_path.name)
                 self._updates_mark_touched([mod_path.name])

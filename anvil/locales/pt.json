@@ -1694,5 +1694,25 @@
     "after_game": "{name} será instalado assim que o jogo for fechado.",
     "not_framework": "Não foi possível instalar {name}: o ficheiro transferido não foi reconhecido como {name} ou a instalação falhou. Está no separador Transferências.",
     "some_failed": "Não foi possível verificar {count} framework(s) (ver registo)."
+  },
+  "otherprof": {
+    "title": "Mod já está noutro perfil",
+    "header": "«{name}» já está instalado.",
+    "profiles": "Está em:",
+    "installed": "Versão instalada:",
+    "new": "Este ficheiro:",
+    "same": "Mesma versão – não é preciso substituir.",
+    "newer": "Este ficheiro é mais recente.",
+    "warning": "Substituir e juntar valem para todos os perfis que usam o mod ({profiles}) – é a mesma pasta. Se aqui precisar de outra versão, escolha «Como mod separado com um novo nome».",
+    "use": "Usar nos perfis escolhidos (os ficheiros ficam)",
+    "replace_use": "Substituir e usar nos perfis escolhidos",
+    "replace": "Substituir",
+    "rename": "Como mod separado com um novo nome …",
+    "log_also": "«{name}» agora também está em: {profile}.",
+    "switches": "Em que perfis deve estar o mod?",
+    "already_there": "{name} (já está lá)",
+    "this_profile": "{name} (este perfil)",
+    "merge_use": "Juntar e usar nos perfis escolhidos",
+    "merge": "Juntar (adicionar os ficheiros ao mod existente)"
   }
 }

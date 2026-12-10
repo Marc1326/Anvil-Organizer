@@ -8,13 +8,15 @@ weder den Rechtsklick noch die Spalte.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt
 
 from anvil.core import mod_owners
 from anvil.core.translator import tr
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _order_profile, _read_order
 
 
 class _MultiProfileMixin:
@@ -132,7 +134,7 @@ class _MultiProfileMixin:
         self._schedule_redeploy()
 
     def _place_in_profile(self, profil: str, namen: list[str],
-                          an: set[str]) -> None:
+                          an: set[str], source: list[str] | None = None) -> None:
         """*namen* im Profil *profil* einreihen wie hier; *an* dort einschalten.
 
         Es zaehlt nur, was das Zielprofil selbst hat: seine Mods als Nachbarn,
@@ -152,13 +154,103 @@ class _MultiProfileMixin:
                 return mod_owners.owner_of(n, owners) in (profil, mod_owners.DEFAULT_PROFILE)
             return n in menge or mod_owners.owns(n, profil, owners, also)
 
-        quelle = [n for n in self._owner_order() if zaehlt(n)]
+        quelle = [n for n in (self._owner_order() if source is None else source) if zaehlt(n)]
         vorher = read_profile_modlist(pfad, profiles_dir)
         write_profile_modlist(
             pfad, place_like(vorher, quelle, namen, read_active_mods(pfad)),
             profiles_dir, propagate=False)
         if an:
             write_active_mods(pfad, read_active_mods(pfad) | an)
+
+    # ── Installieren: die Mod liegt schon in einem anderen Profil ──
+
+    def _other_profiles_of(self, name: str) -> list[str]:
+        """Profile, in denen *name* liegt -- leer, wenn sie hier ohnehin zu sehen ist."""
+        if not self._separation_on():
+            return []
+        profiles_dir = _active_instance_paths(self).profiles
+        owners = mod_owners.load_owners(profiles_dir)
+        if name not in owners:
+            return []
+        profile = mod_owners.profiles_of(name, owners, mod_owners.load_also(profiles_dir, owners))
+        if self._current_profile_path.name in profile or mod_owners.DEFAULT_PROFILE in profile:
+            return []
+        return sorted(profile)
+
+    def _ask_other_profile(self, name: str, archive: Path) -> str:
+        """Fenster statt „Mod existiert schon“, wenn sie in einem anderen Profil liegt.
+
+        "" = betrifft nicht, "cancel" = abgebrochen, sonst die Wahl aus dem Fenster.
+        Die gewaehlten Profile merkt sich ``_also_chosen`` fuer ``_also_here``.
+        """
+        profile = self._other_profiles_of(name)
+        if not profile:
+            return ""
+        from anvil.core.framework_state import read_meta_version
+        from anvil.core.mod_metadata import read_meta_ini
+        from anvil.core.nexus_filename_parser import extract_nexus_version
+        from anvil.core.nexus_updates import version_key
+        from anvil.dialogs.other_profile_mod_dialog import OtherProfileModDialog
+        try:
+            meta = read_meta_ini(_active_instance_paths(self).mods / name)
+        except OSError:
+            meta = {}
+        # Der Dateiname traegt die Version der Datei, die .meta die der Mod-Seite
+        alt = extract_nexus_version(meta.get("installationFile", "")) or meta.get("version", "")
+        neu = extract_nexus_version(Path(archive).name) or read_meta_version(Path(archive)) or ""
+        dlg = OtherProfileModDialog(
+            self, name=name, profiles=profile, installed=alt, new=neu,
+            newer=bool(alt and neu) and version_key(neu) > version_key(alt),
+            can_use_here=self._multi_profile_on(),
+            all_profiles=[p for p in self._get_profile_list() if p != mod_owners.DEFAULT_PROFILE],
+            current=self._current_profile_path.name)
+        _center_on_parent(dlg)
+        wahl = dlg.choice() if dlg.exec() else ""
+        self._also_chosen = dlg.chosen()
+        dlg.deleteLater()
+        return wahl or "cancel"
+
+    def _also_here(self, name: str) -> None:
+        """Die Mod liegt ab jetzt auch in den gewaehlten Profilen.
+
+        Hier kommt ihr Platz aus der Installation (Zielzeile oder Auffang-
+        Trenner) wie bei einer neuen; in den anderen danach dieselbe Stelle
+        (``_also_place_others``), aus wie jede neue Mod.
+        """
+        dazu = set(getattr(self, "_also_chosen", set()))
+        self._also_pending = {}
+        if not dazu:
+            return
+        profiles_dir = _active_instance_paths(self).profiles
+        owners = mod_owners.load_owners(profiles_dir)
+        jetzt = mod_owners.profiles_of(name, owners, mod_owners.load_also(profiles_dir, owners))
+        if not mod_owners.set_profiles(profiles_dir, name, jetzt | dazu):
+            return
+        aktuell = self._current_profile_path.name
+        if aktuell in dazu:
+            reihe = _read_order(self)
+            if name in reihe:
+                reihe.remove(name)
+                from anvil.core.mod_list_io import write_profile_modlist
+                write_profile_modlist(_order_profile(self), reihe, profiles_dir, propagate=False)
+        # Quelle fuer die Stelle dort: dieses Profil -- oder, ist es nicht dabei, der Besitzer
+        quelle = aktuell if aktuell in dazu else mod_owners.owner_of(name, owners)
+        self._also_pending = {name: (sorted(dazu - {aktuell} - jetzt), quelle)}
+        self._log_panel.add_log("info", tr("otherprof.log_also", name=name,
+                                           profile=", ".join(sorted(dazu))))
+
+    def _also_place_others(self, name: str) -> None:
+        """Nach dem Einreihen hier: in den anderen gewaehlten Profilen an dieselbe
+        Stelle wie hier -- ist dieses Profil nicht gewaehlt, wie beim Besitzer.
+        Fremde Trenner zaehlen dort nicht (``_place_in_profile``)."""
+        andere, quelle = getattr(self, "_also_pending", {}).pop(name, ([], ""))
+        if not andere:
+            return
+        from anvil.core.mod_list_io import read_profile_modlist
+        profiles_dir = _active_instance_paths(self).profiles
+        reihe = read_profile_modlist(profiles_dir / quelle, profiles_dir)
+        for profil in andere:
+            self._place_in_profile(profil, [name], set(), source=reihe)
 
     # ── Löschen: nur aus diesem Profil, wenn sie noch woanders liegt ──
 

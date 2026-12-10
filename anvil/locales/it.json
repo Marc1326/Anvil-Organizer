@@ -1694,5 +1694,25 @@
     "after_game": "{name} verrà installato non appena il gioco sarà chiuso.",
     "not_framework": "Impossibile installare {name}: il file scaricato non è stato riconosciuto come {name} oppure l’installazione non è riuscita. Si trova nella scheda Download.",
     "some_failed": "Non è stato possibile controllare {count} framework (vedi log)."
+  },
+  "otherprof": {
+    "title": "Mod già presente in un altro profilo",
+    "header": "«{name}» è già installata.",
+    "profiles": "Si trova in:",
+    "installed": "Versione installata:",
+    "new": "Questo file:",
+    "same": "Stessa versione: non serve sostituire.",
+    "newer": "Questo file è più recente.",
+    "warning": "Sostituire e unire valgono per tutti i profili che usano la mod ({profiles}): è la stessa cartella. Se qui ti serve un’altra versione, scegli «Come mod separata con un nuovo nome».",
+    "use": "Usa nei profili scelti (i file restano)",
+    "replace_use": "Sostituisci e usa nei profili scelti",
+    "replace": "Sostituisci",
+    "rename": "Come mod separata con un nuovo nome …",
+    "log_also": "«{name}» ora è anche in: {profile}.",
+    "switches": "In quali profili deve trovarsi la mod?",
+    "already_there": "{name} (già presente)",
+    "this_profile": "{name} (questo profilo)",
+    "merge_use": "Unisci e usa nei profili scelti",
+    "merge": "Unisci (aggiungi i file alla mod esistente)"
   }
 }

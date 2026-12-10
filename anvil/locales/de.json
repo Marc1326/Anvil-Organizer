@@ -1694,5 +1694,25 @@
     "after_game": "{name} wird installiert, sobald das Spiel beendet ist.",
     "not_framework": "{name} konnte nicht installiert werden: Die geladene Datei wurde nicht als {name} erkannt oder die Installation ist gescheitert. Sie liegt im Download-Reiter.",
     "some_failed": "{count} Framework(s) konnten nicht geprüft werden (siehe Protokoll)."
+  },
+  "otherprof": {
+    "title": "Mod liegt schon in einem anderen Profil",
+    "header": "„{name}“ ist schon installiert.",
+    "profiles": "Liegt in:",
+    "installed": "Installierte Version:",
+    "new": "Diese Datei:",
+    "same": "Gleiche Version – Ersetzen ist nicht nötig.",
+    "newer": "Diese Datei ist neuer.",
+    "warning": "Ersetzen und Zusammenführen gelten für alle Profile, in denen die Mod liegt ({profiles}) – es ist derselbe Mod-Ordner. Brauchst du hier eine andere Fassung, nimm „Als eigene Mod mit neuem Namen“.",
+    "use": "In den gewählten Profilen nutzen (Dateien bleiben)",
+    "replace_use": "Ersetzen und in den gewählten Profilen nutzen",
+    "replace": "Ersetzen",
+    "rename": "Als eigene Mod mit neuem Namen …",
+    "log_also": "„{name}“ liegt jetzt auch in: {profile}.",
+    "switches": "In welchen Profilen soll die Mod liegen?",
+    "already_there": "{name} (liegt schon dort)",
+    "this_profile": "{name} (dieses Profil)",
+    "merge_use": "Zusammenführen und in den gewählten Profilen nutzen",
+    "merge": "Zusammenführen (Dateien in die vorhandene Mod mischen)"
   }
 }

@@ -1694,5 +1694,25 @@
     "after_game": "{name} will be installed as soon as the game has closed.",
     "not_framework": "{name} could not be installed: the downloaded file was not recognised as {name} or the installation failed. It is in the Downloads tab.",
     "some_failed": "{count} framework(s) could not be checked (see log)."
+  },
+  "otherprof": {
+    "title": "Mod already in another profile",
+    "header": "“{name}” is already installed.",
+    "profiles": "Located in:",
+    "installed": "Installed version:",
+    "new": "This file:",
+    "same": "Same version – no need to replace.",
+    "newer": "This file is newer.",
+    "warning": "Replacing and merging apply to every profile that uses the mod ({profiles}) – it is the same mod folder. If you need a different version here, choose “As a separate mod with a new name”.",
+    "use": "Use in the selected profiles (files stay)",
+    "replace_use": "Replace and use in the selected profiles",
+    "replace": "Replace",
+    "rename": "As a separate mod with a new name …",
+    "log_also": "“{name}” is now also in: {profile}.",
+    "switches": "Which profiles should the mod be in?",
+    "already_there": "{name} (already there)",
+    "this_profile": "{name} (this profile)",
+    "merge_use": "Merge and use in the selected profiles",
+    "merge": "Merge (add the files to the existing mod)"
   }
 }
