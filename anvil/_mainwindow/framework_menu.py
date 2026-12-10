@@ -42,6 +42,12 @@ class _FrameworkMenuMixin:
             active = bool(entry.get("active", True))
             version = str(entry.get("version", ""))
         critical = bool(getattr(fw, "essential", False))
+        update = ""
+        if installed:
+            # Erkannt aus Log/Installation/meta.ini -- der Zustand allein kennt oft nichts
+            version = self._fw_installed_versions().get(fw.name, version)
+            res = self._fw_update_for(fw.name, version)
+            update = res.newest if res is not None else ""
         return {
             "name": fw.name,
             "description": fw.description,
@@ -49,6 +55,7 @@ class _FrameworkMenuMixin:
             "locked": locked,
             "active": active,
             "version": version,
+            "update": update,
             "is_critical": critical,
             "nexus_id": int(getattr(fw, "nexus_id", 0) or 0),
         }
@@ -62,7 +69,6 @@ class _FrameworkMenuMixin:
         name = fw_data.get("name", "")
         installed = fw_data.get("installed", False)
         critical = bool(fw_data.get("is_critical", False))
-        nexus_id = int(fw_data.get("nexus_id", 0) or 0)
 
         locked = bool(fw_data.get("locked", False))
         # Gesperrt/frei gilt für alle zusammen (Glas über der Liste)
@@ -83,9 +89,13 @@ class _FrameworkMenuMixin:
         act_nexus_query_fw.setEnabled(self._nexus_api.has_api_key() and _has_fw)
 
         act_check_update = menu.addAction(tr("context.fw_check_update"))
-        act_check_update.setEnabled(
-            installed and nexus_id > 0 and self._nexus_api.has_api_key(),
-        )
+        # Prueft alle Frameworks -- deshalb auch auf jeder anderen Zeile
+        act_check_update.setEnabled(self._nexus_api.has_api_key() and _has_fw
+                                    and getattr(self, "_bg3_installer", None) is None)
+        act_get_update = None
+        if fw_data.get("update"):
+            act_get_update = menu.addAction(
+                tr("fwupd.get", version=fw_data["update"]))
 
         menu.addSeparator()
         act_explorer = menu.addAction(tr("context.open_file_manager"))
@@ -104,7 +114,10 @@ class _FrameworkMenuMixin:
         elif chosen == act_nexus_query_fw:
             self._query_framework_nexus()
         elif chosen == act_check_update:
-            self._fw_check_update(fw_data)
+            # Eigene Framework-Pruefung: Ergebnis bleibt im Bereich sichtbar
+            self._fw_updates_check(quiet=False)
+        elif act_get_update is not None and chosen == act_get_update:
+            self._fw_update_get(fw_data)
         elif chosen == act_reinstall:
             self._fw_reinstall(name)
         elif chosen == act_uninstall:

@@ -158,3 +158,27 @@ def _write_order(window, names: list[str]) -> None:
     from anvil.core.mod_list_io import write_profile_modlist
     write_profile_modlist(_order_profile(window), names,
                           _active_instance_paths(window).profiles)
+
+
+def _stop_workers(worker, gestoppt: list, wait: bool) -> list:
+    """Pruef-Thread anhalten; beim Beenden auch die frueher angehaltenen abwarten.
+
+    Gibt zurueck, was noch laeuft (nur bei ``wait=False``).
+    """
+    alle = list(gestoppt)
+    if worker is not None:
+        worker.stop()
+        alle.append(worker)
+    noch = []
+    for alt in alle:
+        try:
+            if not alt.isRunning():
+                continue
+            if wait and not alt.wait(25000):
+                alt.terminate()
+                alt.wait(2000)
+            elif not wait:
+                noch.append(alt)
+        except RuntimeError:
+            continue  # schon aufgeraeumt
+    return noch

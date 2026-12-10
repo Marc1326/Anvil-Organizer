@@ -14,7 +14,7 @@ from pathlib import Path
 from PySide6.QtCore import QEventLoop, Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox, QProgressDialog
 
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _stop_workers
 from anvil.core.nexus_updates import (
     DATUMS_VERSION, CheckStats, ModRef, NexusClient, Stopped, file_md5,
     ohne_kopie, run_check,
@@ -340,22 +340,7 @@ class _UpdatesMixin:
         worker = getattr(self, "_updates_worker", None)
         self._updates_worker = None
         self._updates_queued = set()
-        if worker is not None:
-            worker.stop()
-            self._updates_stopped.append(worker)
-        noch = []
-        for alt in self._updates_stopped:
-            try:
-                if not alt.isRunning():
-                    continue
-                if wait and not alt.wait(25000):
-                    alt.terminate()
-                    alt.wait(2000)
-                elif not wait:
-                    noch.append(alt)
-            except RuntimeError:
-                continue  # schon aufgeraeumt
-        self._updates_stopped = noch
+        self._updates_stopped = _stop_workers(worker, self._updates_stopped, wait)
 
     # ── Holen ────────────────────────────────────────────────────────
 

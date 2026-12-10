@@ -301,6 +301,7 @@ class _ViewStateMixin:
         self._redeploy_timer.stop()
         self._collection_abort()
         self._updates_stop()
+        self._fw_updates_stop()
         self._purge_on_close()
         self._save_ui_state()
         super().closeEvent(event)

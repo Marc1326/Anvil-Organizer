@@ -173,6 +173,7 @@ def _fenster(entries):
         _game_running=False, _game_panel=mock.Mock(), _handle_nxm_link=mock.Mock(),
         _updates_slug=lambda: "cyberpunk2077", _install_archives=mock.Mock(),
         _current_plugin=None, _collection_link_failed=lambda _tag, _msg: False,
+        _fw_update_download_failed=lambda _tag, _msg: False,
         _collection_active=lambda: False,
     )
     w._game_panel.is_game_running.return_value = False

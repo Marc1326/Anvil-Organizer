@@ -196,6 +196,9 @@ class _InstancesMixin:
         self._collection_abort()
         self._update_requests.clear()
         self._update_mod_requests.clear()
+        self._fw_updates_stop(wait=False)
+        self._fw_update_requests.clear()
+        self._fw_update_mod_requests.clear()
         # REDmod-Prozess abbrechen falls aktiv
         self._game_panel.cancel_redmod_if_running()
 
@@ -686,6 +689,7 @@ class _InstancesMixin:
 
         # Einmal am Tag nach Mod-Updates sehen
         QTimer.singleShot(3000, self._updates_daily)
+        QTimer.singleShot(6000, self._fw_updates_daily)
         return True
 
     def _switch_to_profile_orders(self, instance_path: Path, paths) -> None:

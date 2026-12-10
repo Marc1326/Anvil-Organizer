@@ -9,7 +9,6 @@ import json
 from PySide6.QtWidgets import QMessageBox
 from PySide6.QtCore import QTimer
 from anvil.core.nxm_handler import parse_nxm_url, is_collection_nxm
-from anvil.core import framework_state
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import _server_id
 
@@ -219,34 +218,6 @@ class _NexusMixin:
             except (ValueError, IndexError):
                 pass
 
-        elif tag.startswith("fw_update:") and isinstance(data, dict):
-            name = tag.split(":", 1)[1]
-            current = getattr(self, "_fw_update_check_current", "") or ""
-            newest = str(data.get("version", "") or "")
-            if newest and self._current_instance_path:
-                if not current:
-                    framework_state.set_entry(
-                        self._current_instance_path, name, version=newest,
-                    )
-                    current = newest
-            if newest and current and newest != current:
-                txt = tr("status.fw_update_available",
-                         name=name, current=current, newest=newest)
-                self._log_panel.add_log("info", txt)
-                QMessageBox.information(
-                    self, tr("dialog.fw_update_title"), txt,
-                )
-            else:
-                txt = tr("status.fw_no_update",
-                         name=name, version=newest or current or "?")
-                self._log_panel.add_log("info", txt)
-                QMessageBox.information(
-                    self, tr("dialog.fw_update_title"), txt,
-                )
-            self._fw_update_check_name = ""
-            self._fw_update_check_current = ""
-            self._reload_mod_list()
-
         elif tag.startswith("game_categories:") and isinstance(data, dict):
             # Category cache update
             categories = data.get("categories", [])
@@ -370,18 +341,12 @@ class _NexusMixin:
         if tag.startswith("game_categories:"):
             self._log_panel.add_log("error", f"Nexus categories: {message}")
             return
-        if tag.startswith("fw_update:"):
-            name = tag.split(":", 1)[1]
-            txt = tr("status.fw_update_error", name=name, reason=message)
-            self._log_panel.add_log("error", txt)
-            QMessageBox.warning(self, tr("dialog.fw_update_title"), txt)
-            self._fw_update_check_name = ""
-            self._fw_update_check_current = ""
-            return
         if tag.startswith("download_link:"):
             if self._collection_link_failed(tag, message):
                 return
             if self._update_download_failed(tag, message):
+                return
+            if self._fw_update_download_failed(tag, message):
                 return
             self._drop_pending_link(tag)
         if tag.startswith("query_mod_info:"):

@@ -100,6 +100,44 @@ class CheckStats:
 
 # ── Reine Logik ──────────────────────────────────────────────────────
 
+_VORAB = {"alpha", "beta", "rc", "pre", "preview", "dev", "wip", "test"}
+
+
+def version_key(version: str) -> tuple:
+    """Vergleichsschluessel fuer Updates.
+
+    Die Version zerfaellt in Abschnitte (an ``-``, ``_``, ``+``, Leerzeichen
+    und wo nach einer Zahl Buchstaben folgen); Nullen am Ende eines
+    Abschnitts zaehlen nicht: ``1`` = ``1.0``, ``2.1.1-0.16`` = ``2.1.1.0-0.16``.
+    Eine Vorabversion (``1.2-beta``) liegt vor der fertigen (``1.2``).
+    """
+    text = re.sub(r"^v(?=\d)", "", version.strip().casefold())
+    abschnitte: list[list] = [[]]
+    vorab: list = []
+    for teil in re.findall(r"\d+|[a-z]+|[-_+ ]", text):
+        if vorab:
+            vorab.append((0, int(teil)) if teil.isdigit() else (1, teil))
+            continue
+        if teil in _VORAB:
+            vorab = [(1, teil)]
+            continue
+        aktuell = abschnitte[-1]
+        if teil in "-_+ ":
+            abschnitte.append([])
+        elif teil.isdigit():
+            aktuell.append((0, int(teil)))
+        else:
+            if aktuell and aktuell[-1][0] == 0:
+                abschnitte.append([])
+            abschnitte[-1].append((1, teil))
+    for abschnitt in abschnitte:
+        while abschnitt and abschnitt[-1] == (0, 0):
+            abschnitt.pop()
+    basis = tuple(tuple(a) for a in abschnitte if a)
+    # Fertige Fassung (1) vor jeder Vorabversion (0) derselben Basis
+    return (basis, 0 if vorab else 1, tuple(vorab))
+
+
 def file_md5(path: Path, stop=lambda: False) -> str:
     h = hashlib.md5()
     with open(path, "rb") as f:

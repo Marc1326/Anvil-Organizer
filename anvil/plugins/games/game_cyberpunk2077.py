@@ -446,6 +446,27 @@ class Cyberpunk2077Game(BaseGame):
             ),
         ]
 
+    def read_framework_versions(self, roots: list[Path]) -> dict[str, str]:
+        from anvil.core.framework_logs import cet_version, red4ext_versions
+        versionen = red4ext_versions(roots)
+        cet = cet_version(roots)
+        if cet:
+            versionen["cyber engine tweaks"] = cet
+        return versionen
+
+    def read_framework_log_times(self, roots: list[Path]) -> dict[str, float]:
+        from anvil.core.framework_logs import (
+            cet_log, log_time, red4ext_log, red4ext_versions,
+        )
+        zeit = log_time(red4ext_log(roots))
+        zeiten = {name: zeit for name in red4ext_versions(roots)}
+        zeiten["cyber engine tweaks"] = log_time(cet_log(roots))
+        return zeiten
+
+    def read_game_version(self, roots: list[Path]) -> str:
+        from anvil.core.framework_logs import red4ext_game_version
+        return red4ext_game_version(roots)
+
     def get_default_categories(self) -> list[dict] | None:
         """Return Cyberpunk 2077 specific default categories."""
         return [

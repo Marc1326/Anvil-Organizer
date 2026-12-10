@@ -172,6 +172,7 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
             tr("label.name"),
             tr("label.header_description"),
             tr("label.header_version"),
+            tr("fwupd.column"),
         ])
         self._fw_check_delegate = CheckboxDelegate(self._fw_tree, show_grip=False)
         self._fw_tree.setItemDelegateForColumn(0, self._fw_check_delegate)
@@ -196,6 +197,7 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         self._fw_tree.setColumnWidth(1, 220)
         self._fw_tree.setColumnWidth(2, 300)
         self._fw_tree.setColumnWidth(3, 90)
+        self._fw_tree.setColumnWidth(4, 110)
         self._ph_frameworks = PersistentHeader(fw_hdr, "frameworks")
         fw_layout.addWidget(self._fw_tree)
 

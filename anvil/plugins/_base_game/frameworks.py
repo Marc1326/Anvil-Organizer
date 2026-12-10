@@ -233,6 +233,22 @@ class _FrameworkMixin:
             encoding="utf-8",
         )
 
+    def read_framework_versions(self, roots: list[Path]) -> dict[str, str]:
+        """Versionen, die das Spiel beim letzten Start geladen hat.
+
+        ``roots`` sind die Ordner, in denen Logs landen (Spielordner,
+        Schreibschicht). Schluessel: Framework-Name klein. Standard: nichts.
+        """
+        return {}
+
+    def read_framework_log_times(self, roots: list[Path]) -> dict[str, float]:
+        """Wann das Log zu jeder Version aus ``read_framework_versions`` entstand."""
+        return {}
+
+    def read_game_version(self, roots: list[Path]) -> str:
+        """Spielversion, soweit ein Log sie verraet. Standard: unbekannt."""
+        return ""
+
     def get_installed_frameworks(self) -> list[tuple[FrameworkMod, bool]]:
         """Check which framework mods are present.
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import shutil
+import time
 
 from PySide6.QtWidgets import QMessageBox
 from PySide6.QtCore import QTimer
@@ -82,6 +83,11 @@ class _FrameworksMixin:
     def _after_framework_install(self, fw, result: dict, updated: bool) -> str:
         """Mod-Ordner nachziehen, ins Protokoll schreiben; Text fuer die Meldung."""
         version = result.get("version") or ""
+        self._fw_versions_memo = None  # sonst zeigt der Bereich kurz noch die alte Version
+        if self._current_instance_path is not None:
+            # Ab jetzt ist das Log vom letzten Spielstart veraltet (siehe _fw_installed_versions)
+            framework_state.set_entry(self._current_instance_path, fw.name,
+                                      installed_at=int(time.time()))
         ordner = self._sync_framework_mod_folders(fw, result.get("files") or [], version)
         text = tr("toast.framework_updated" if updated else "toast.framework_installed",
                   name=result["name"])
@@ -261,11 +267,13 @@ class _FrameworksMixin:
 
     # Laeuft vor _install_archives und ist von dessen Aufraeumen nicht erfasst
     @cleans_up_on_error
-    def _try_install_as_framework(self, archive: Path) -> bool:
+    def _try_install_as_framework(self, archive: Path, expect: str = "") -> bool:
         """Check if an archive is a framework mod and install it if confirmed.
 
         Returns True if the archive was handled as a framework, False otherwise.
         Used as a pre-filter before the BG3/normal install paths.
+        ``expect``: name of the framework an update was confirmed for (update
+        window) -- no second question; anything else or a failed install -> False.
         """
         if self._current_plugin is None or not self._current_game_path:
             return False
@@ -288,12 +296,15 @@ class _FrameworksMixin:
 
         # 1. Known framework?
         fw = self._current_plugin.is_framework_mod(file_list)
+        if expect and (fw is None or fw.name != expect):
+            shutil.rmtree(temp_dir, ignore_errors=True)
+            return False
         if fw is not None:
             game_path = self._current_game_path
             already_installed = any(
                 _path_matches(game_path, dp) for dp in fw.detect_installed
             )
-            if already_installed:
+            if already_installed and not expect:
                 answer = QMessageBox.question(
                     self,
                     tr("status.framework_update_title"),
@@ -312,7 +323,7 @@ class _FrameworksMixin:
                 self.statusBar().showMessage(text, 5000)
                 Toast(self, text)
                 self._reload_mod_list()
-            return True
+            return bool(result) if expect else True
 
         # Not a framework
         shutil.rmtree(temp_dir, ignore_errors=True)
@@ -397,32 +408,6 @@ class _FrameworksMixin:
         if fw_data.get("locked"):
             return
         self._fw_toggle_active(name)
-
-    def _fw_check_update(self, fw_data: dict) -> None:
-        """Check Nexus for a newer version of this framework."""
-        name = fw_data.get("name", "")
-        nexus_id = int(fw_data.get("nexus_id", 0) or 0)
-        if nexus_id <= 0 or not self._current_plugin:
-            QMessageBox.information(
-                self, tr("dialog.fw_update_title"),
-                tr("status.fw_no_nexus_id", name=name),
-            )
-            return
-        slug = getattr(self._current_plugin, "NexusSlug", "")
-        if not slug:
-            return
-        if not self._nexus_api.has_api_key():
-            QMessageBox.warning(
-                self, tr("dialog.fw_update_title"),
-                tr("status.nexus_api_key_missing"),
-            )
-            return
-        self._fw_update_check_name = name
-        self._fw_update_check_current = str(fw_data.get("version", ""))
-        msg = tr("status.fw_checking", name=name)
-        self._log_panel.add_log("info", msg)
-        self.statusBar().showMessage(msg, 3000)
-        self._nexus_api.update_check_framework(slug, nexus_id, name)
 
     @cleans_up_on_error
     def _on_fw_archives_dropped(self, paths: list) -> None:

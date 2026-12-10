@@ -7,6 +7,7 @@ from PySide6.QtGui import QColor, QBrush
 from anvil.core.translator import tr
 from anvil.styles.dark_theme import theme_color
 from anvil.widgets._mod_list.common import _check_col_width
+from anvil.models.mod_list_model import _update_icon
 
 
 class _ExtrasMixin:
@@ -56,6 +57,9 @@ class _ExtrasMixin:
             status = tr("label.fw_all_installed")
         else:
             status = tr("label.fw_installed_count", x=installed, n=len(frameworks))
+        updates = sum(1 for fw in frameworks if fw.get("update"))
+        if updates:
+            status += " · " + tr("fwupd.status_count", count=updates)
         self._fw_label.set_status(status)
         self.frameworks_changed.emit(len(frameworks), status)
 
@@ -72,6 +76,12 @@ class _ExtrasMixin:
                 item.setText(2, fw.get("description", ""))
                 item.setText(3, fw.get("version", ""))
                 item.setForeground(3, QBrush(QColor(theme_color("txt3", "#BDBDBD"))))
+                neu = fw.get("update", "")
+                if neu:
+                    item.setText(4, f"→ {neu}")
+                    item.setIcon(4, _update_icon())
+                    item.setForeground(4, QBrush(QColor(theme_color("warn", "#b8923f"))))
+                    item.setToolTip(4, tr("fwupd.tooltip", version=neu))
 
                 flags = item.flags() | Qt.ItemFlag.ItemIsUserCheckable
                 if not installed:

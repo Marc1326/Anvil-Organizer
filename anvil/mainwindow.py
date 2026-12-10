@@ -81,6 +81,7 @@ from anvil._mainwindow.nexus_query import _NexusQueryMixin
 from anvil._mainwindow.nexus import _NexusMixin
 from anvil._mainwindow.updates import _UpdatesMixin
 from anvil._mainwindow.updates_batch import _UpdatesBatchMixin
+from anvil._mainwindow.fw_updates import _FwUpdatesMixin
 from anvil._mainwindow.collections import _CollectionsMixin
 from anvil._mainwindow.collection_install import _CollectionInstallMixin
 from anvil._mainwindow.notifications import _NotificationsMixin
@@ -123,6 +124,7 @@ class MainWindow(
     _NexusMixin,
     _UpdatesMixin,
     _UpdatesBatchMixin,
+    _FwUpdatesMixin,
     _CollectionsMixin,
     _CollectionInstallMixin,
     _NotificationsMixin,
@@ -225,6 +227,12 @@ class MainWindow(
         self._updates_touched: set[str] = set()
         self._updates_queued: set[str] = set()
         self._update_requests: dict[tuple[int, int], str] = {}
+        # Framework-Updates: (Mod, Datei) -> Name; ohne Premium nur die Mod
+        self._fw_update_requests: dict[tuple[int, int], str] = {}
+        self._fw_update_mod_requests: dict[int, tuple[str, float]] = {}
+        self._fw_updates_worker = None
+        self._fw_updates_stopped: list = []
+        self._fw_updates_notified: set = set()  # (Instanz, Name, Version) in der Glocke
         self._update_mod_requests: dict[int, dict[str, float]] = {}
         self._update_found_ids = (0, 0)
         self._update_pending = None
@@ -333,6 +341,7 @@ class MainWindow(
         dm = self._game_panel.download_manager()
         dm.download_finished.connect(self._on_notify_download_finished)
         dm.download_finished.connect(self._on_update_download_finished)
+        dm.download_finished.connect(self._on_fw_update_download_finished)
         dm.download_error.connect(self._on_notify_download_error)
 
         # ── Update-Check (im Hintergrund, 3s nach Start) ────────────

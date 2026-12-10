@@ -25,6 +25,7 @@ a = Analysis(
         'anvil.core.lspk_parser',
         'anvil.core.grb_deployer',
         'anvil.core.redengine_archive',
+        'anvil.core.framework_logs',
         'anvil.plugins.framework_mod',
         'keyring',
         'keyring.backends',
