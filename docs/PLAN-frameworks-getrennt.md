@@ -190,3 +190,9 @@ Läuft beim ersten Start der neuen Version, pro Instanz, nur bei geschlossenem S
 - 11.12. Prüfrunde 9: Code 0, Architektur 1 (LOW, Altbestand: halbe Mod-Kopie überschrieb per
   Reverse-Sync die schwächere Mod) → eingebaut (`written_targets` statt `fw_ziele`). Tests: 41 grün,
   Gegenprobe rot. Prüfrunde 10 läuft.
+- 11.12. Prüfrunde 10: Code 0 + Architektur 0. Ganze Suite: 2801 grün (zwei frühere Läufe hatten
+  einen Fenster-Test, der unter Last nach 120 s abbrach; allein und im ruhigen Lauf grün).
+  Committet: 561034e (Hauptrepo, ohne die fremden „Was ist neu 2.0.2“-Änderungen), Wiki 3feba35.
+  Offen: Flatpak bauen + Praxistest (Umzug beim ersten Start, Cyberpunk starten, Spielordner danach
+  sauber?), JB-TPP-Ordner löschen, neue Cyberpunk-Frameworks (Marc), EBB-Frage (später),
+  Absturz beim manuellen Neuladen im Flatpak (11.12., Ursache noch nicht gesucht).

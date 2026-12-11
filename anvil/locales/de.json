@@ -286,8 +286,8 @@
     "also_this_profile": "{name} (dieses Profil)",
     "also_partly": "{name} (manche der gewählten liegen dort)",
     "share_partly": "{name} (bei manchen der gewählten an)",
-    "create_subseparator_prompt": "Name des Unter-Trenners:",
     "create_subseparator_title": "Unter-Trenner erstellen",
+    "create_subseparator_prompt": "Name des Unter-Trenners:",
     "separator_bad_name": "Der Name darf kein / oder \\ enthalten."
   },
   "button": {
@@ -1480,7 +1480,9 @@
   "whats_new": {
     "title": "Neu in Anvil {version}",
     "intro": "Seit dem letzten Update hat sich einiges geändert:",
-    "items": "# Aussehen\n- Designs | Nur noch Anvil Dunkel, Anvil Hell und neu Anvil Cyberpunk mit eigenem Aufbau. Andere Designs werden zu Anvil Dunkel.\n# Profile\n- In Profilen aktivieren | Rechtsklick in Default schaltet Mods für andere Profile ein.\n- Profile trennen | Jedes Profil zeigt nur seine eigenen Mods. In den Einstellungen, anfangs aus.\n- Eigene Reihenfolge | Jedes Profil hat seine eigene Ladereihenfolge und eigene Trenner. Beim ersten Start übernimmt jedes Profil die bisherige Reihenfolge, Anvil legt vorher eine Sicherung an.\n- Default koppeln | Bei getrennten Profilen: Rechtsklick auf Default → „Koppeln mit …“. „Check-in“ in Default startet dann das gekoppelte Profil.\n- Mod in mehreren Profilen | Cyberpunk 2077 mit getrennten Profilen: Rechtsklick → „Auch in Profil nutzen …“, jeweils mit eigener Priorität.\n# Mods und Nexus\n- Mod-Updates | Die Spalte Version zeigt neue Versionen. Ein Klick auf das Symbol holt das Update, „Alle Updates holen …“ holt alle.\n- Collections | Nexus-Collections direkt installieren: Menü „Datei“ (Cyberpunk: ☰) → „Collection von Nexus installieren …“. Neue Mods bleiben erst aus.\n- Mod-Details | Rechts im Cyberpunk-Aufbau: Nexus-Bild, CET-Codes, Dateien, Voraussetzungen, Konflikte. ReShade: neuer Reiter „Shader“.\n# Sicherheit\n- Glas | Läuft das Spiel, sind Mod-Liste und Frameworks gesperrt. Rechtsklick entsperrt.\n- Sicherung | Nimmt jetzt Reihenfolge, Plugins, Gruppen und Spiel-Einstellungen aller Profile mit.\n- Overlay | Nicht mehr experimentell. Braucht Linux 5.11+ und python3. Wer „Mount ohne Passwort“ eingerichtet hatte, richtet es einmal neu ein (Einstellungen → Experte).\n# Cyberpunk 2077\n- Frameworks | AudioXL und REDGraph werden erkannt.\n# Fehler behoben\n- Kein Absturz mehr bei „Gruppenfarbe ändern“.\n- Ein umbenannter Trenner bleibt ein Trenner.",
+    "items": "# Bedienung\n- Größere Schrift | Alle Fenster und Menüs zeigen 14 statt 12 px, enge Fenster sind breiter. Die Mod-Liste bleibt kompakt.\n- Knöpfe und Links | OK, Abbrechen, Ja und Nein ohne weiße System-Symbole. Links erscheinen in der Akzentfarbe.\n- Eigene Programme | „Executables …“ (Strg+E) öffnet jetzt den echten Editor für eigene Programme.\n# Mod-Liste\n- Nicht einsortiert | Neue Mods ohne gewählte Zeile landen im Trenner „Nicht einsortiert“. Umbenannt wird er ein normaler Trenner, die nächste neue Mod bekommt wieder einen „Nicht einsortiert“.\n# Sprachen\n- Übersetzungen | Speicher-Assistent in allen Sprachen, Russisch in kyrillischer Schrift, fehlende Akzente und Umlaute ergänzt.\n# Fehler behoben\n- „&“ in Namen erscheint wieder statt eines Unterstrichs: Filter-Leiste, Menüs, Profil-Reiter, FOMOD.\n- Ein umbenannter Profil-Reiter (Dunkel/Hell) wechselt beim Klick zum neuen Namen.\n- Cyberpunk: Die kleinen Überschriften in den Einstellungen tragen die Hauptfarbe.",
+    "title_2_0": "Neu in Anvil 2.0",
+    "items_2_0": "# Aussehen\n- Designs | Nur noch Anvil Dunkel, Anvil Hell und neu Anvil Cyberpunk mit eigenem Aufbau. Andere Designs werden zu Anvil Dunkel.\n# Profile\n- In Profilen aktivieren | Rechtsklick in Default schaltet Mods für andere Profile ein.\n- Profile trennen | Jedes Profil zeigt nur seine eigenen Mods. In den Einstellungen, anfangs aus.\n- Eigene Reihenfolge | Jedes Profil hat seine eigene Ladereihenfolge und eigene Trenner. Beim ersten Start übernimmt jedes Profil die bisherige Reihenfolge, Anvil legt vorher eine Sicherung an.\n- Default koppeln | Bei getrennten Profilen: Rechtsklick auf Default → „Koppeln mit …“. „Check-in“ in Default startet dann das gekoppelte Profil.\n- Mod in mehreren Profilen | Cyberpunk 2077 mit getrennten Profilen: Rechtsklick → „Auch in Profil nutzen …“, jeweils mit eigener Priorität.\n# Mods und Nexus\n- Mod-Updates | Die Spalte Version zeigt neue Versionen. Ein Klick auf das Symbol holt das Update, „Alle Updates holen …“ holt alle.\n- Collections | Nexus-Collections direkt installieren: Menü „Datei“ (Cyberpunk: ☰) → „Collection von Nexus installieren …“. Neue Mods bleiben erst aus.\n- Mod-Details | Rechts im Cyberpunk-Aufbau: Nexus-Bild, CET-Codes, Dateien, Voraussetzungen, Konflikte. ReShade: neuer Reiter „Shader“.\n# Sicherheit\n- Glas | Läuft das Spiel, sind Mod-Liste und Frameworks gesperrt. Rechtsklick entsperrt.\n- Sicherung | Nimmt jetzt Reihenfolge, Plugins, Gruppen und Spiel-Einstellungen aller Profile mit.\n- Overlay | Nicht mehr experimentell. Braucht Linux 5.11+ und python3. Wer „Mount ohne Passwort“ eingerichtet hatte, richtet es einmal neu ein (Einstellungen → Experte).\n# Cyberpunk 2077\n- Frameworks | AudioXL und REDGraph werden erkannt.\n# Fehler behoben\n- Kein Absturz mehr bei „Gruppenfarbe ändern“.\n- Ein umbenannter Trenner bleibt ein Trenner.",
     "more": "Alle Änderungen im Einzelnen stehen im Changelog.",
     "open_changelog": "Changelog öffnen"
   },
@@ -2155,13 +2157,13 @@
     }
   },
   "default_intro": {
-    "apply": "Übernehmen",
-    "backup_failed": "Sicherung fehlgeschlagen – nicht gekoppelt, nichts geändert.",
-    "current": "So wie jetzt",
+    "title": "Default für neues Profil",
     "header": "„{profile}“ ist jetzt mit Default gekoppelt. Welche Mods aus Default soll es bekommen?",
+    "template": "Übernehmen von:",
     "hint": "Haken = das Profil bekommt diese Mod aus Default. Ein Haken am Trenner gilt für alles darunter. Du kannst das später jederzeit per Rechtsklick in Default ändern.",
     "nothing": "Nichts (leer starten)",
-    "template": "Übernehmen von:",
-    "title": "Default für neues Profil"
+    "current": "So wie jetzt",
+    "apply": "Übernehmen",
+    "backup_failed": "Sicherung fehlgeschlagen – nicht gekoppelt, nichts geändert."
   }
 }

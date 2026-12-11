@@ -14,7 +14,10 @@ Aufbau des Textes, eine Zeile je Eintrag::
 
 from __future__ import annotations
 
-NOTES_ID = "2.0.0"
+NOTES_ID = "2.0.2"
+# Wer von vor 2.0 kommt, sieht darunter auch die Neuerungen von 2.0
+# (``whats_new.items_2_0``) -- sonst gingen die großen Änderungen verloren.
+NOTES_ID_2_0 = "2.0.0"
 SETTINGS_KEY = "General/last_seen_version"
 NOTES_KEY = "General/last_seen_notes"
 CHANGELOG_URL = "https://github.com/Marc1326/Anvil-Organizer/blob/main/CHANGELOG.md"
@@ -42,6 +45,15 @@ def is_due(last_seen: str, current: str, has_instances: bool,
     if not str(last_seen or "").strip():
         return has_instances
     return _teile(current) > _teile(last_seen)
+
+
+def notes_2_0_due(last_seen: str, notes_seen: str = "") -> bool:
+    """Auch die 2.0-Neuerungen zeigen? Nur wer sie noch nicht gesehen hat
+    und von einer Version vor 2.0 kommt (oder von einer, die sich nichts merkte)."""
+    if str(notes_seen or "") == NOTES_ID_2_0:
+        return False
+    zuletzt = str(last_seen or "").strip()
+    return not zuletzt or _teile(zuletzt) < (2, 0, 0)
 
 
 def parse_items(text: str) -> list[tuple[str, list[tuple[str, str]]]]:
@@ -100,3 +112,9 @@ def items_html(text: str) -> str:
         if zeilen:
             teile.append("<ul style='margin-top:0px; margin-bottom:0px'>" + "".join(zeilen) + "</ul>")
     return "".join(teile)
+
+
+def title_html(titel: str) -> str:
+    """Trennlinie und große Überschrift vor einem älteren Block."""
+    return ("<hr><p style='margin-top:14px; margin-bottom:2px; font-size:23px'>"
+            f"<b>{_text(titel)}</b></p>")

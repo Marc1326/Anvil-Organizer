@@ -178,7 +178,8 @@ class _NotificationsMixin:
 
     def _maybe_show_whats_new(self) -> None:
         """Nach einem Update einmal zeigen, was neu ist."""
-        from anvil.core.whats_new import NOTES_ID, NOTES_KEY, SETTINGS_KEY, is_due
+        from anvil.core.whats_new import (
+            NOTES_ID, NOTES_KEY, SETTINGS_KEY, is_due, notes_2_0_due)
         from anvil.version import APP_VERSION
 
         einstellungen = self._settings()
@@ -191,12 +192,13 @@ class _NotificationsMixin:
                 # Frisch installiert: diesen Text braucht niemand mehr
                 einstellungen.setValue(NOTES_KEY, NOTES_ID)
             return
+        mit_2_0 = notes_2_0_due(zuletzt, gesehen)
         einstellungen.setValue(NOTES_KEY, NOTES_ID)
         from anvil.dialogs.whats_new_dialog import WhatsNewDialog
         from anvil.core.ui_helpers import _center_on_parent
 
         # open() statt exec(): blockiert den Start nicht
-        self._whats_new_dialog = WhatsNewDialog(self, APP_VERSION)
+        self._whats_new_dialog = WhatsNewDialog(self, APP_VERSION, mit_2_0)
         _center_on_parent(self._whats_new_dialog)
         self._whats_new_dialog.open()
 

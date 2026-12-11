@@ -286,8 +286,8 @@
     "also_this_profile": "{name} (this profile)",
     "also_partly": "{name} (some of the selected are there)",
     "share_partly": "{name} (enabled for some of the selected)",
-    "create_subseparator_prompt": "Subseparator name:",
     "create_subseparator_title": "Create Subseparator",
+    "create_subseparator_prompt": "Subseparator name:",
     "separator_bad_name": "The name must not contain / or \\."
   },
   "button": {
@@ -1480,7 +1480,9 @@
   "whats_new": {
     "title": "New in Anvil {version}",
     "intro": "A few things have changed since the last update:",
-    "items": "# Appearance\n- Designs | Only Anvil Dunkel (Dark), Anvil Hell (Light) and the new Anvil Cyberpunk with its own layout remain. Other designs become Anvil Dunkel.\n# Profiles\n- Enable in profiles | Right-click in Default turns mods on for other profiles.\n- Separate profiles | Every profile shows only its own mods. In the settings, off at first.\n- Own load order | Every profile has its own load order and separators. On first start every profile takes over the previous order; Anvil makes a backup first.\n- Couple Default | With separated profiles: right-click Default → “Couple with …”. “Check in” in Default then launches the coupled profile.\n- Mod in several profiles | Cyberpunk 2077 with separate profiles: right-click → “Also use in profile …”, each with its own priority.\n# Mods and Nexus\n- Mod updates | The Version column shows new versions. Clicking the symbol gets the update, “Get all updates …” gets them all.\n- Collections | Install Nexus collections directly: “File” menu (Cyberpunk: ☰) → “Install collection from Nexus …”. New mods stay off at first.\n- Mod details | Right panel in the Cyberpunk layout: Nexus image, CET codes, files, requirements, conflicts. ReShade: new “Shaders” tab.\n# Safety\n- Glass | While the game runs, the mod list and frameworks are locked. Right-click unlocks them.\n- Backup | Now includes load order, plugins, groups and game settings of all profiles.\n- Overlay | No longer experimental. Needs Linux 5.11+ and python3. If you had set up password-free mounting, set it up once more (Settings → Expert).\n# Cyberpunk 2077\n- Frameworks | AudioXL and REDGraph are recognized.\n# Bug fixes\n- No more crash on “Change Group Color...”.\n- A renamed separator stays a separator.",
+    "items": "# Usability\n- Larger text | All dialogs and menus use 14 instead of 12 px, cramped dialogs are wider. The mod list stays compact.\n- Buttons and links | OK, Cancel, Yes and No without white system icons. Links use the accent color.\n- Own programs | “Executables …” (Ctrl+E) now opens the real editor for your own programs.\n# Mod list\n- Unsorted | New mods without a selected row go into the separator “Unsorted”. Once renamed it is a normal separator, and the next new mod gets a new “Unsorted” again.\n# Languages\n- Translations | Storage assistant in all languages, Russian in Cyrillic script, missing accents and umlauts added.\n# Bug fixes\n- “&” in names shows again instead of an underscore: filter bar, menus, profile tabs, FOMOD.\n- A renamed profile tab (Dark/Light) switches to the new name when clicked.\n- Cyberpunk: the small headings in the settings use the main color.",
+    "title_2_0": "New in Anvil 2.0",
+    "items_2_0": "# Appearance\n- Designs | Only Anvil Dunkel (Dark), Anvil Hell (Light) and the new Anvil Cyberpunk with its own layout remain. Other designs become Anvil Dunkel.\n# Profiles\n- Enable in profiles | Right-click in Default turns mods on for other profiles.\n- Separate profiles | Every profile shows only its own mods. In the settings, off at first.\n- Own load order | Every profile has its own load order and separators. On first start every profile takes over the previous order; Anvil makes a backup first.\n- Couple Default | With separated profiles: right-click Default → “Couple with …”. “Check in” in Default then launches the coupled profile.\n- Mod in several profiles | Cyberpunk 2077 with separate profiles: right-click → “Also use in profile …”, each with its own priority.\n# Mods and Nexus\n- Mod updates | The Version column shows new versions. Clicking the symbol gets the update, “Get all updates …” gets them all.\n- Collections | Install Nexus collections directly: “File” menu (Cyberpunk: ☰) → “Install collection from Nexus …”. New mods stay off at first.\n- Mod details | Right panel in the Cyberpunk layout: Nexus image, CET codes, files, requirements, conflicts. ReShade: new “Shaders” tab.\n# Safety\n- Glass | While the game runs, the mod list and frameworks are locked. Right-click unlocks them.\n- Backup | Now includes load order, plugins, groups and game settings of all profiles.\n- Overlay | No longer experimental. Needs Linux 5.11+ and python3. If you had set up password-free mounting, set it up once more (Settings → Expert).\n# Cyberpunk 2077\n- Frameworks | AudioXL and REDGraph are recognized.\n# Bug fixes\n- No more crash on “Change Group Color...”.\n- A renamed separator stays a separator.",
     "more": "All changes in detail are listed in the changelog.",
     "open_changelog": "Open changelog"
   },
@@ -2155,13 +2157,13 @@
     }
   },
   "default_intro": {
-    "apply": "Apply",
-    "backup_failed": "Backup failed – not linked, nothing was changed.",
-    "current": "As it is now",
+    "title": "Default for new profile",
     "header": "“{profile}” is now linked to Default. Which Default mods should it get?",
+    "template": "Copy from:",
     "hint": "Checked = the profile gets this mod from Default. A check on a separator covers everything below it. You can change this any time with a right-click in Default.",
     "nothing": "Nothing (start empty)",
-    "template": "Copy from:",
-    "title": "Default for new profile"
+    "current": "As it is now",
+    "apply": "Apply",
+    "backup_failed": "Backup failed – not linked, nothing was changed."
   }
 }

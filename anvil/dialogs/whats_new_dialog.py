@@ -15,11 +15,11 @@ from PySide6.QtWidgets import (
 
 from anvil.core.subprocess_env import host_open_url
 from anvil.core.translator import tr
-from anvil.core.whats_new import CHANGELOG_URL, items_html
+from anvil.core.whats_new import CHANGELOG_URL, items_html, title_html
 
 
 class WhatsNewDialog(QDialog):
-    def __init__(self, parent, version: str):
+    def __init__(self, parent, version: str, mit_2_0: bool = False):
         super().__init__(parent)
         # Schriftgröße kommt aus dem Theme (#whatsNewDialog)
         self.setObjectName("whatsNewDialog")
@@ -32,7 +32,10 @@ class WhatsNewDialog(QDialog):
         intro.setWordWrap(True)
         layout.addWidget(intro)
 
-        self._punkte = QLabel(items_html(tr("whats_new.items")))
+        inhalt = items_html(tr("whats_new.items"))
+        if mit_2_0:
+            inhalt += title_html(tr("whats_new.title_2_0")) + items_html(tr("whats_new.items_2_0"))
+        self._punkte = QLabel(inhalt)
         self._punkte.setObjectName("whatsNewItems")
         self._punkte.setTextFormat(Qt.TextFormat.RichText)
         self._punkte.setWordWrap(True)
