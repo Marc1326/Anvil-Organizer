@@ -332,6 +332,38 @@ app.processEvents()
 """
 
 
+def test_hauptfenster_sieht_kein_echtes_spiel(hauptfenster_prozess):
+    """Ein echtes Spiel auf dem Rechner darf die Fenster-Tests nicht
+    beeinflussen: sonst öffnet sich „Spiel läuft noch“ und der Test hängt.
+    Die Attrappe trägt einen eigenen Namen, damit ein echtes Anvil sie nie
+    für Cyberpunk hält."""
+    import shutil
+    import subprocess
+    import time
+    from anvil.core.game_process import scan_proc_for_game
+
+    sleep = shutil.which("sleep")
+    if not sleep:
+        pytest.skip("kein sleep")
+    falsch = subprocess.Popen(["anviltestspiel.exe", "infinity"], executable=sleep)
+    try:
+        for _ in range(50):
+            if scan_proc_for_game(None, "anviltestspiel.exe") is not None:
+                break
+            time.sleep(0.1)
+        else:
+            pytest.skip("Attrappe des Spiels wird nicht erkannt")
+        ergebnis = hauptfenster_prozess(_INSTANZ + """
+plugin.GameBinary = "bin/x64/anviltestspiel.exe"
+plugin.GameSteamId = None
+ergebnis["laeuft"] = fenster._game_panel.is_game_running()
+""")
+    finally:
+        falsch.kill()
+        falsch.wait()
+    assert ergebnis["laeuft"] is False
+
+
 @pytest.mark.parametrize("design", ["Anvil Dunkel", "Anvil Cyberpunk"])
 def test_im_hauptfenster(hauptfenster_prozess, design):
     ergebnis = hauptfenster_prozess(_INSTANZ + """

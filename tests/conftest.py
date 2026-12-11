@@ -102,6 +102,9 @@ if DESIGN:
 from anvil.core.translator import tr
 from anvil.mainwindow import MainWindow
 MainWindow._check_first_start = lambda self: None  # Assistent wartet auf Eingaben
+# Ein echtes Spiel auf dem Rechner zählt nicht (sonst wartet „Spiel läuft noch“ auf einen Klick)
+import anvil.core.game_process as _gp, anvil.widgets._game_panel.watcher as _gw
+_gp.find_game_process = _gw.find_game_process = lambda app_id, binary: (None, True)
 exec(VORHER)
 fenster = MainWindow()
 ergebnis = {}
