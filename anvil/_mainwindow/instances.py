@@ -217,8 +217,6 @@ class _InstancesMixin:
                 self._bg3_save_separators()
             # Collapsed Separators + Splitter + Filter-State sichern
             self._save_ui_state()
-            # Frameworks der verlassenen Instanz locken (Game-Switch)
-            framework_state.lock_all(self._current_instance_path)
 
         # ── Schritt 4: Deploy purgen ──
         # silent_purge() braucht _deployer und _current_plugin (noch nicht None!)
@@ -440,10 +438,8 @@ class _InstancesMixin:
             self._log_panel.add_log("error", message)
             self._status_bar.update_instance(game_name, short_name, store)
             return False
-        # Falls in dieser Instanz noch Frameworks unlocked sind, locken.
-        if (framework_state.has_unlocked(instance_path)
-                or framework_state.get_box_expiry(instance_path) is not None):
-            framework_state.lock_all(instance_path)
+        # Frameworks sind nur gesperrt, solange das Spiel läuft (Glas über der Liste)
+        framework_state.unlock_all(instance_path)
 
         self._crash_help_update_action()
         # 4. Downloads tab — zentral aufgelöste Pfade verwenden

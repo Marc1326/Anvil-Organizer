@@ -34,7 +34,6 @@ def _fenster(profil: str = "Default", getrennt: bool = True, keep: bool = False)
         _bg3_installer=None,
         _separation_on=lambda: getrennt,
         keeps_mods_deployed=lambda: keep,
-        _auto_relock_instance=lambda *_a: None,
         _log_game_dir_state=lambda *_a: None,
     )
     w._default_is_collection = lambda: MainWindow._default_is_collection(w)

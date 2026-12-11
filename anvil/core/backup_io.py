@@ -363,8 +363,7 @@ def _merge_fw_liste(gesichert_an: dict[str, bool], datei: Path,
 def _merge_frameworks(gesichert: dict, datei: Path,
                       frameworks: set[str]) -> dict | None:
     """Jetziger Zustand mit dem gesicherten An/Aus der installierten
-    Frameworks. Sperre und Version beschreiben die jetzigen Dateien und
-    bleiben. None: es aendert sich nichts."""
+    Frameworks. Die Version beschreibt die jetzigen Dateien und bleibt. None: es aendert sich nichts."""
     # Unlesbar gilt wie in framework_state.load() als leer
     try:
         jetzt = json.loads(datei.read_text(encoding="utf-8"))
@@ -378,8 +377,7 @@ def _merge_frameworks(gesichert: dict, datei: Path,
                 or "active" not in eintrag:
             continue
         bisher = jetzt.get(name)
-        # Wie frisch installiert: gesperrt
-        neu = dict(bisher) if isinstance(bisher, dict) else {"locked": True}
+        neu = dict(bisher) if isinstance(bisher, dict) else {"locked": False}
         neu["active"] = bool(eintrag["active"])
         ergebnis[name] = neu
     return None if ergebnis == jetzt else ergebnis

@@ -511,7 +511,7 @@ def test_umzug_wartet_bei_laufendem_spiel_manifest_oder_mount(tmp_path: Path, mo
     assert framework_store.is_stored(inst, "RED4ext")
 
 
-def test_glas_rechtsklick_fragt_nach_dem_menue() -> None:
+def test_glas_rechtsklick_entsperrt() -> None:
     from PySide6.QtCore import QPointF, Qt
     from PySide6.QtGui import QMouseEvent
     from PySide6.QtWidgets import QApplication, QWidget
@@ -519,9 +519,8 @@ def test_glas_rechtsklick_fragt_nach_dem_menue() -> None:
     _app = QApplication.instance() or QApplication([])
     eltern = QWidget()
     glas = GlassLock(QWidget(eltern), eltern)
-    frei, menue = [], []
+    frei = []
     glas.unlock_requested.connect(lambda: frei.append(1))
-    glas.menu_requested.connect(menue.append)
 
     def rechtsklick():
         glas.mousePressEvent(QMouseEvent(
@@ -529,11 +528,8 @@ def test_glas_rechtsklick_fragt_nach_dem_menue() -> None:
             Qt.MouseButton.RightButton, Qt.MouseButton.RightButton,
             Qt.KeyboardModifier.NoModifier))
 
-    rechtsklick()                       # Spielsperre: entsperrt direkt
-    assert frei == [1] and menue == []
-    glas.use_menu()
-    rechtsklick()                       # Framework-Glas: erst das Menü
-    assert frei == [1] and len(menue) == 1
+    rechtsklick()
+    assert frei == [1]
 
 
 def test_nexus_adresse_des_frameworks() -> None:

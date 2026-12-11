@@ -149,7 +149,6 @@
     "fw_info": "Info",
     "fw_check_update": "Auf Updates prüfen",
     "fw_activate": "Aktivieren",
-    "fw_lock": "Framework sperren",
     "relock": "Wieder sperren",
     "properties": "Eigenschaften",
     "marker": "Markierung",
@@ -169,7 +168,6 @@
     "update_get": "Update holen",
     "update_skip": "Version {version} überspringen",
     "update_unskip": "Version {version} wieder melden",
-    "fw_unlock": "Entsperren ({minutes} Minuten)",
     "fw_open_nexus": "Auf Nexus öffnen"
   },
   "toolbar": {
@@ -464,15 +462,6 @@
     "no_nexus_category": "Keine Nexus-Kategorie bekannt. Zuerst 'Nexus-Info abrufen'.",
     "nexus_categories_loaded": "Nexus-Kategorien geladen: {count} Kategorien",
     "nexus_categories_loading": "Nexus-Kategorien werden geladen...",
-    "fw_locked_cant_uninstall": "{name} ist gesperrt. Bitte zuerst entsperren.",
-    "fw_all_locked": "Frameworks gesperrt",
-    "fw_all_unlocked": "Frameworks entsperrt – nach {minutes} Minuten sperrt Anvil wieder",
-    "fw_glass_hint": "Frameworks gesperrt · Rechtsklick: entsperren oder Updates prüfen",
-    "fw_auto_relocked": "{count} Frameworks automatisch gesperrt ({reason})",
-    "fw_auto_reason_timeout": "Zeitlimit erreicht",
-    "fw_auto_reason_game_start": "Spielstart",
-    "fw_auto_reason_game_switch": "Spielwechsel",
-    "fw_auto_reason_anvil_start": "Anvil-Start",
     "fw_activated": "{name} aktiviert",
     "fw_deactivated": "{name} deaktiviert",
     "catch_all_created": "Trenner „{name}“ angelegt — neue Mods landen dort",
@@ -1477,7 +1466,7 @@
   "whats_new": {
     "title": "Neu in Anvil {version}",
     "intro": "Seit dem letzten Update hat sich einiges geändert:",
-    "items": "# Aussehen\n- Designs | Nur noch Anvil Dunkel, Anvil Hell und neu Anvil Cyberpunk mit eigenem Aufbau. Andere Designs werden zu Anvil Dunkel.\n# Profile\n- In Profilen aktivieren | Rechtsklick in Default schaltet Mods für andere Profile ein.\n- Profile trennen | Jedes Profil zeigt nur seine eigenen Mods. In den Einstellungen, anfangs aus.\n- Eigene Reihenfolge | Jedes Profil hat seine eigene Ladereihenfolge und eigene Trenner. Beim ersten Start übernimmt jedes Profil die bisherige Reihenfolge, Anvil legt vorher eine Sicherung an.\n- Default koppeln | Bei getrennten Profilen: Rechtsklick auf Default → „Koppeln mit …“. „Check-in“ in Default startet dann das gekoppelte Profil.\n- Mod in mehreren Profilen | Cyberpunk 2077 mit getrennten Profilen: Rechtsklick → „Auch in Profil nutzen …“, jeweils mit eigener Priorität.\n# Mods und Nexus\n- Mod-Updates | Die Spalte Version zeigt neue Versionen. Ein Klick auf das Symbol holt das Update, „Alle Updates holen …“ holt alle.\n- Collections | Nexus-Collections direkt installieren: Menü „Datei“ (Cyberpunk: ☰) → „Collection von Nexus installieren …“. Neue Mods bleiben erst aus.\n- Mod-Details | Rechts im Cyberpunk-Aufbau: Nexus-Bild, CET-Codes, Dateien, Voraussetzungen, Konflikte. ReShade: neuer Reiter „Shader“.\n# Sicherheit\n- Glas | Läuft das Spiel, ist die Mod-Liste gesperrt. Rechtsklick entsperrt. Frameworks sind immer gesperrt, freigegeben sperrt Anvil sie nach 5 Minuten wieder.\n- Sicherung | Nimmt jetzt Reihenfolge, Plugins, Gruppen und Spiel-Einstellungen aller Profile mit.\n- Overlay | Nicht mehr experimentell. Braucht Linux 5.11+ und python3. Wer „Mount ohne Passwort“ eingerichtet hatte, richtet es einmal neu ein (Einstellungen → Experte).\n# Cyberpunk 2077\n- Frameworks | AudioXL und REDGraph werden erkannt.\n# Fehler behoben\n- Kein Absturz mehr bei „Gruppenfarbe ändern“.\n- Ein umbenannter Trenner bleibt ein Trenner.",
+    "items": "# Aussehen\n- Designs | Nur noch Anvil Dunkel, Anvil Hell und neu Anvil Cyberpunk mit eigenem Aufbau. Andere Designs werden zu Anvil Dunkel.\n# Profile\n- In Profilen aktivieren | Rechtsklick in Default schaltet Mods für andere Profile ein.\n- Profile trennen | Jedes Profil zeigt nur seine eigenen Mods. In den Einstellungen, anfangs aus.\n- Eigene Reihenfolge | Jedes Profil hat seine eigene Ladereihenfolge und eigene Trenner. Beim ersten Start übernimmt jedes Profil die bisherige Reihenfolge, Anvil legt vorher eine Sicherung an.\n- Default koppeln | Bei getrennten Profilen: Rechtsklick auf Default → „Koppeln mit …“. „Check-in“ in Default startet dann das gekoppelte Profil.\n- Mod in mehreren Profilen | Cyberpunk 2077 mit getrennten Profilen: Rechtsklick → „Auch in Profil nutzen …“, jeweils mit eigener Priorität.\n# Mods und Nexus\n- Mod-Updates | Die Spalte Version zeigt neue Versionen. Ein Klick auf das Symbol holt das Update, „Alle Updates holen …“ holt alle.\n- Collections | Nexus-Collections direkt installieren: Menü „Datei“ (Cyberpunk: ☰) → „Collection von Nexus installieren …“. Neue Mods bleiben erst aus.\n- Mod-Details | Rechts im Cyberpunk-Aufbau: Nexus-Bild, CET-Codes, Dateien, Voraussetzungen, Konflikte. ReShade: neuer Reiter „Shader“.\n# Sicherheit\n- Glas | Läuft das Spiel, sind Mod-Liste und Frameworks gesperrt. Rechtsklick entsperrt.\n- Sicherung | Nimmt jetzt Reihenfolge, Plugins, Gruppen und Spiel-Einstellungen aller Profile mit.\n- Overlay | Nicht mehr experimentell. Braucht Linux 5.11+ und python3. Wer „Mount ohne Passwort“ eingerichtet hatte, richtet es einmal neu ein (Einstellungen → Experte).\n# Cyberpunk 2077\n- Frameworks | AudioXL und REDGraph werden erkannt.\n# Fehler behoben\n- Kein Absturz mehr bei „Gruppenfarbe ändern“.\n- Ein umbenannter Trenner bleibt ein Trenner.",
     "more": "Alle Änderungen im Einzelnen stehen im Changelog.",
     "open_changelog": "Changelog öffnen"
   },

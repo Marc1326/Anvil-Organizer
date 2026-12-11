@@ -50,7 +50,7 @@ class _GameStartMixin:
                 and self._separation_on())
 
     def _predeploy_for_launch(self, reason: str) -> bool | None:
-        """Relock frameworks and purge/deploy for a launch.
+        """Purge/deploy for a launch.
 
         Returns True on success, False if the deploy failed, and None if
         the launch was refused because a game is running or Default is the
@@ -74,8 +74,6 @@ class _GameStartMixin:
         if self._current_instance_path:
             print(f"[LAUNCH] pre-launch deploy, reason={reason}", flush=True)
             self._log_game_dir_state("before deploy")
-            # Vor dem Start: alle Frameworks dieser Instanz locken
-            self._auto_relock_instance(self._current_instance_path, reason)
             print("[PURGE] Pre-launch purge", flush=True)
             purge_result = self._game_panel.silent_purge()
             if purge_result is not None and not getattr(purge_result, "success", False):
@@ -208,8 +206,8 @@ class _GameStartMixin:
         """Disable the UI while a game is running."""
         self._game_running = True
         self._lock_game_name = game_name
-        self._lock_overlay.set_text(
-            tr("status.game_lock.glass_hint", name=game_name))
+        for glas in self._game_glasses():
+            glas.set_text(tr("status.game_lock.glass_hint", name=game_name))
         self._log_container.setEnabled(False)
         self._toolbar.setEnabled(False)
         # Glas erst nach dem Ausschalten: jede Aufnahme zeigt dann dieselbe
@@ -217,10 +215,12 @@ class _GameStartMixin:
         if self._classic_layout:
             self._splitter.setEnabled(False)
             self.menuBar().setEnabled(False)
-            self._lock_overlay.setVisible(True)
+            for glas in self._game_glasses():
+                glas.setVisible(True)
             return
         self._v_splitter.setEnabled(False)
-        self._lock_overlay.setVisible(True)
+        for glas in self._game_glasses():
+            glas.setVisible(True)
         # Die Tastenkürzel hängen am Fenster — auch sie ruhen
         if not getattr(self, "_locked_actions", None):
             self._locked_actions = [a for a in self.actions() if a.isEnabled()]
@@ -411,7 +411,8 @@ class _GameStartMixin:
 
     def _release_ui_lock(self) -> None:
         """Hide the lock overlay and hand the UI back to the user."""
-        self._lock_overlay.setVisible(False)
+        for glas in self._game_glasses():
+            glas.setVisible(False)
         self._log_container.setEnabled(True)
         self._toolbar.setEnabled(True)
         if self._classic_layout:
@@ -437,5 +438,6 @@ class _GameStartMixin:
         self._lock_ui(self._lock_game_name)
 
     def _center_lock_overlay(self) -> None:
-        """Die Glasschicht wieder genau über die Mod-Liste legen."""
-        self._lock_overlay.sync()
+        """Die Gläser wieder genau über Mod-Liste und Framework-Kasten legen."""
+        for glas in self._game_glasses():
+            glas.sync()

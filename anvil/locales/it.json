@@ -149,7 +149,6 @@
     "fw_info": "Informazioni",
     "fw_check_update": "Controlla aggiornamenti",
     "fw_activate": "Attiva",
-    "fw_lock": "Blocca framework",
     "relock": "Blocca di nuovo",
     "properties": "Proprietà",
     "marker": "Contrassegno",
@@ -169,7 +168,6 @@
     "update_get": "Scarica aggiornamento",
     "update_skip": "Salta la versione {version}",
     "update_unskip": "Segnala di nuovo la versione {version}",
-    "fw_unlock": "Sblocca ({minutes} minuti)",
     "fw_open_nexus": "Apri su Nexus"
   },
   "toolbar": {
@@ -464,15 +462,6 @@
     "no_nexus_category": "Nessuna categoria Nexus nota. Esegui prima 'Recupera Info Nexus'.",
     "nexus_categories_loaded": "Categorie Nexus caricate: {count} categorie",
     "nexus_categories_loading": "Caricamento categorie Nexus...",
-    "fw_locked_cant_uninstall": "{name} è bloccato. Sbloccalo prima.",
-    "fw_all_locked": "Framework bloccati",
-    "fw_all_unlocked": "Framework sbloccati – Anvil li blocca di nuovo dopo {minutes} minuti",
-    "fw_glass_hint": "Framework bloccati · clic destro per sbloccare o cercare aggiornamenti",
-    "fw_auto_relocked": "{count} framework bloccati automaticamente ({reason})",
-    "fw_auto_reason_timeout": "tempo scaduto",
-    "fw_auto_reason_game_start": "avvio del gioco",
-    "fw_auto_reason_game_switch": "cambio gioco",
-    "fw_auto_reason_anvil_start": "avvio di Anvil",
     "fw_activated": "{name} attivato",
     "fw_deactivated": "{name} disattivato",
     "catch_all_created": "Separatore «{name}» creato: le nuove mod finiranno lì",
@@ -1477,7 +1466,7 @@
   "whats_new": {
     "title": "Novità di Anvil {version}",
     "intro": "Alcune cose sono cambiate dall'ultimo aggiornamento:",
-    "items": "# Aspetto\n- Temi | Restano solo Anvil Dunkel (Scuro), Anvil Hell (Chiaro) e il nuovo Anvil Cyberpunk con la sua disposizione. Gli altri temi diventano Anvil Dunkel.\n# Profili\n- Attiva nei profili | Clic destro in Default attiva le mod per altri profili.\n- Separa i profili | Ogni profilo mostra solo le proprie mod. Nelle impostazioni, inizialmente disattivato.\n- Ordine proprio | Ogni profilo ha il proprio ordine di caricamento e i propri separatori. Al primo avvio ogni profilo riprende l'ordine precedente; prima Anvil crea un backup.\n- Accoppia Default | Con profili separati: clic destro su Default → «Accoppia con …». Poi «Check-in» in Default lancia il profilo accoppiato.\n- Mod in più profili | Cyberpunk 2077 con profili separati: clic destro → «Usa anche nel profilo …», ognuno con la sua priorità.\n# Mod e Nexus\n- Aggiornamenti delle mod | La colonna Versione mostra le nuove versioni. Un clic sul simbolo scarica l'aggiornamento, «Scarica tutti gli aggiornamenti …» li scarica tutti.\n- Collezioni | Installare collezioni Nexus direttamente: menu «File» (Cyberpunk: ☰) → «Installa collezione da Nexus …». Le nuove mod restano disattivate.\n- Dettagli mod | Pannello a destra nel layout Cyberpunk: immagine Nexus, codici CET, file, requisiti, conflitti. ReShade: nuova scheda «Shader».\n# Sicurezza\n- Vetro | Mentre il gioco è in esecuzione, la lista delle mod è bloccata. Clic destro la sblocca. I framework sono sempre bloccati; una volta liberati, Anvil li blocca di nuovo dopo 5 minuti.\n- Backup | Ora include ordine di caricamento, plugin, gruppi e impostazioni di gioco di tutti i profili.\n- Overlay | Non più sperimentale. Servono Linux 5.11+ e python3. Se avevi configurato il montaggio senza password, rifallo una volta (Impostazioni → Esperto).\n# Cyberpunk 2077\n- Framework | AudioXL e REDGraph vengono riconosciuti.\n# Errori corretti\n- Nessun arresto con «Cambia colore del gruppo...».\n- Un separatore rinominato resta un separatore.",
+    "items": "# Aspetto\n- Temi | Restano solo Anvil Dunkel (Scuro), Anvil Hell (Chiaro) e il nuovo Anvil Cyberpunk con la sua disposizione. Gli altri temi diventano Anvil Dunkel.\n# Profili\n- Attiva nei profili | Clic destro in Default attiva le mod per altri profili.\n- Separa i profili | Ogni profilo mostra solo le proprie mod. Nelle impostazioni, inizialmente disattivato.\n- Ordine proprio | Ogni profilo ha il proprio ordine di caricamento e i propri separatori. Al primo avvio ogni profilo riprende l'ordine precedente; prima Anvil crea un backup.\n- Accoppia Default | Con profili separati: clic destro su Default → «Accoppia con …». Poi «Check-in» in Default lancia il profilo accoppiato.\n- Mod in più profili | Cyberpunk 2077 con profili separati: clic destro → «Usa anche nel profilo …», ognuno con la sua priorità.\n# Mod e Nexus\n- Aggiornamenti delle mod | La colonna Versione mostra le nuove versioni. Un clic sul simbolo scarica l'aggiornamento, «Scarica tutti gli aggiornamenti …» li scarica tutti.\n- Collezioni | Installare collezioni Nexus direttamente: menu «File» (Cyberpunk: ☰) → «Installa collezione da Nexus …». Le nuove mod restano disattivate.\n- Dettagli mod | Pannello a destra nel layout Cyberpunk: immagine Nexus, codici CET, file, requisiti, conflitti. ReShade: nuova scheda «Shader».\n# Sicurezza\n- Vetro | Mentre il gioco è in esecuzione, la lista delle mod e i framework sono bloccati. Clic destro li sblocca.\n- Backup | Ora include ordine di caricamento, plugin, gruppi e impostazioni di gioco di tutti i profili.\n- Overlay | Non più sperimentale. Servono Linux 5.11+ e python3. Se avevi configurato il montaggio senza password, rifallo una volta (Impostazioni → Esperto).\n# Cyberpunk 2077\n- Framework | AudioXL e REDGraph vengono riconosciuti.\n# Errori corretti\n- Nessun arresto con «Cambia colore del gruppo...».\n- Un separatore rinominato resta un separatore.",
     "more": "Tutte le modifiche in dettaglio sono nel changelog.",
     "open_changelog": "Apri changelog"
   },

@@ -1,4 +1,4 @@
-"""Hauptfenster: Frameworks: Schloss, fremde Mods, Auto-Installation, Re-Lock."""
+"""Hauptfenster: Frameworks: Ablage, fremde Mods, Auto-Installation, An/Aus."""
 
 from __future__ import annotations
 
@@ -18,11 +18,6 @@ from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _path_matches, _active_instance_paths
 
 
-
-def _left_open(inst: Path) -> bool:
-    """Noch etwas frei -- oder die 5-Minuten-Uhr steht noch da."""
-    return (framework_state.has_unlocked(inst)
-            or framework_state.get_box_expiry(inst) is not None)
 
 class _FrameworksMixin:
     # ── Eigene Ablage der Frameworks ─────────────────────────────────
@@ -391,53 +386,6 @@ class _FrameworksMixin:
         shutil.rmtree(temp_dir, ignore_errors=True)
         return False
 
-    # ── Framework Auto-Re-Lock ────────────────────────────────────────
-
-    def _auto_relock_instance(self, instance_path: Path, reason: str) -> list[str]:
-        """Lock all frameworks in ``instance_path`` and show a status
-        message. Refreshes the framework panel when the current instance
-        is affected. Returns the list of framework names that changed."""
-        if not instance_path or not instance_path.is_dir():
-            return []
-        changed = framework_state.lock_all(instance_path)
-        if self._current_instance_path == instance_path:
-            self._sync_fw_glass()
-        if not changed:
-            return []
-        if self._current_instance_path == instance_path:
-            self.statusBar().showMessage(
-                tr("status.fw_auto_relocked", count=len(changed), reason=tr(f"status.fw_auto_reason_{reason}")),
-                5000,
-            )
-            QTimer.singleShot(0, self._reload_mod_list)
-        return changed
-
-    def _fw_relock_tick(self) -> None:
-        """Periodic check: if the shared unlock-box of the current
-        instance has expired, lock everything."""
-        inst = self._current_instance_path
-        if not inst:
-            return
-        expires = framework_state.get_box_expiry(inst)
-        if expires is None:
-            return
-        from datetime import datetime, timezone
-        if datetime.now(timezone.utc) >= expires:
-            self._auto_relock_instance(inst, "timeout")
-
-    def _fw_relock_startup_scan(self) -> None:
-        """On Anvil start, lock all frameworks in all instances across
-        all games that still have unlocked entries."""
-        try:
-            inst_root = self.instance_manager.instances_path()
-        except Exception:
-            return
-        if not inst_root or not inst_root.is_dir():
-            return
-        for inst in inst_root.iterdir():
-            if inst.is_dir() and _left_open(inst):
-                framework_state.lock_all(inst)
-
     def _fw_toggle_active(self, fw_name: str) -> None:
         """Activate/deactivate a framework.
 
@@ -470,8 +418,6 @@ class _FrameworksMixin:
         """Click on the status column toggles active/inactive."""
         name = fw_data.get("name", "")
         if not name or not fw_data.get("installed"):
-            return
-        if fw_data.get("locked"):
             return
         self._fw_toggle_active(name)
 

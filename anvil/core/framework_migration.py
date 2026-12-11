@@ -66,8 +66,8 @@ def _game_matches(game: Path, eintrag: str) -> list[str]:
 
 def _von_anvil(eintrag) -> bool:
     """Von Anvil installiert: die Installation schrieb immer locked, active und
-    version zusammen (seit 2.0.2 installed_at). Entsperren, Umschalten und die
-    Nexus-Abfrage schreiben jeweils nur einzelne Felder."""
+    version zusammen (seit 2.0.2 installed_at). Das fruehere Entsperren, das
+    Umschalten und die alte Nexus-Abfrage schrieben jeweils nur einzelne Felder."""
     if not isinstance(eintrag, dict):
         return False
     return "installed_at" in eintrag or {"locked", "active", "version"} <= set(eintrag)

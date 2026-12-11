@@ -74,7 +74,7 @@ def finish_install(ablage: Path, neu: Path) -> Path:
 
 def record_install(instance_path: Path, fw_name: str, archive_path: Path | None,
                    stored: bool) -> str:
-    """Zustand nach dem Installieren: gesperrt, Version. Gibt die Version zurück."""
+    """Zustand nach dem Installieren: Version. Gibt die Version zurück."""
     from anvil.core import framework_state
     version = framework_state.read_meta_version(archive_path) if archive_path else ""
     if not version and archive_path is not None:
@@ -82,7 +82,7 @@ def record_install(instance_path: Path, fw_name: str, archive_path: Path | None,
         from anvil.core.nexus_filename_parser import extract_nexus_version
         version = extract_nexus_version(Path(archive_path).name)
     # Ohne Ablage (BG3) gilt an/aus weiter aus dem Zustand
-    framework_state.set_entry(instance_path, fw_name, locked=True, version=version,
+    framework_state.set_entry(instance_path, fw_name, locked=False, version=version,
                               active=None if stored else True)
     if stored:
         ensure_listed(instance_path, fw_name)

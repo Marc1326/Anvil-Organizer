@@ -53,6 +53,7 @@ def _bind_unlock_helpers(window: Any) -> Any:
     window._crash_help_game_ended = lambda **_k: None
     window._store_profile_settings = lambda _purge: None
     window._release_ui_lock = lambda: MainWindow._release_ui_lock(window)
+    window._game_glasses = lambda: [window._lock_overlay]
     window._unlock_pending = False
     panel = window._game_panel
     if not hasattr(panel, "clear_watch_target"):
@@ -76,7 +77,6 @@ class PredeployLaunchTests(unittest.TestCase):
             _game_running=False,
             _current_instance_path=Path("/tmp/instance"),
             _current_profile_path=None,
-            _auto_relock_instance=lambda _path, _reason: None,
             _game_panel=panel,
             _sync_separator_deploy_paths=lambda: None,
             _sync_keep_file_name_mods=lambda: None,
@@ -754,7 +754,6 @@ class SandboxedProcessLookupTests(unittest.TestCase):
                 silent_purge=lambda: calls.append("purge"),
                 silent_deploy=lambda: calls.append("deploy"),
             ),
-            _auto_relock_instance=lambda _p, _r: None,
             _sync_separator_deploy_paths=lambda: None,
             _sync_keep_file_name_mods=lambda: None,
             _log_game_dir_state=lambda _phase: None,
@@ -1045,7 +1044,6 @@ class SandboxedProcessLookupTests(unittest.TestCase):
                 silent_purge=lambda: calls.append("purge"),
                 silent_deploy=lambda: calls.append("deploy"),
             ),
-            _auto_relock_instance=lambda _p, _r: None,
             _sync_separator_deploy_paths=lambda: None,
             _sync_keep_file_name_mods=lambda: None,
             _log_game_dir_state=lambda _phase: None,

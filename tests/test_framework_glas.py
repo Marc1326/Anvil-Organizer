@@ -1,8 +1,9 @@
-"""Glas über den Frameworks (Marc 04.12.2026).
+"""Frameworks sind nur gesperrt, solange das Spiel läuft (Marc 11.12.2026).
 
-Immer gesperrt; Rechtsklick aufs Glas gibt alle frei, nach 5 Minuten, beim
-Spielwechsel und beim Neustart sperrt Anvil wieder; „Wieder sperren“ von Hand.
-Dazu: das Glas der Mod-Liste lässt sich bei laufendem Spiel wieder einschalten.
+Kein eigenes Glas mit Uhr mehr: Spiel startet -> Frameworks unter Glas,
+Spiel endet -> frei, wie die Mod-Liste. Im gewohnten Aufbau liegen die
+Frameworks in der Mod-Liste und unter deren Glas, im Cyberpunk-Aufbau im
+eigenen Kasten mit eigenem Spiel-Glas.
 """
 
 from __future__ import annotations
@@ -13,139 +14,127 @@ from PySide6.QtWidgets import QApplication
 from tests.test_default_kopplung import _INSTANZ
 
 _START = _INSTANZ + """
-from datetime import datetime, timedelta, timezone
 from anvil.core import framework_state as fs
 fenster.resize(1500, 900)
 fenster.show()
 for _ in range(5): app.processEvents()
-glas = fenster._fw_glass
 baum = fenster._mod_list_view._fw_tree
-def namen():
-    from PySide6.QtCore import Qt
-    return [baum.topLevelItem(i).data(0, Qt.ItemDataRole.UserRole)["name"]
-            for i in range(baum.topLevelItemCount())]
-def offen():
-    st = fs.load(inst)
-    return sorted(n for n in namen() if isinstance(st.get(n), dict) and not st[n].get("locked", False))
-def zu_sehen():
-    return [glas.wanted(), glas.isVisible()]
+if DESIGN != "Anvil Cyberpunk":                  # gewohnter Aufbau: aufklappen
+    fenster._mod_list_view._fw_label.expand()
+    for _ in range(3): app.processEvents()
+def gesperrt():
+    # Liegt ein Spiel-Glas über den Frameworks, und ist es zu sehen?
+    if fenster._fw_lock_overlay is not None:
+        g = fenster._fw_lock_overlay
+    else:
+        assert fenster._mod_list_view.isAncestorOf(baum)
+        g = fenster._lock_overlay
+    return [g.wanted(), g.isVisible()]
 """
 
 
 @pytest.mark.parametrize("design", ["Anvil Dunkel", "Anvil Cyberpunk"])
-def test_sperren_entsperren_wieder_sperren(hauptfenster_prozess, design):
+def test_gesperrt_nur_solange_das_spiel_laeuft(hauptfenster_prozess, design):
     ergebnis = hauptfenster_prozess(_START + """
-leiste = fenster._mod_list_view._fw_label
-if DESIGN != "Anvil Cyberpunk":                  # gewohnter Aufbau: aufklappen
-    leiste.expand()
-    for _ in range(3): app.processEvents()
-ergebnis["anzahl"] = len(namen())
-ergebnis["anfang"] = zu_sehen() + [offen()]
-from PySide6.QtCore import QPoint, QRect
-oben_links = baum.mapTo(fenster.centralWidget(), QPoint(0, 0))
-ergebnis["lage"] = glas.geometry() == QRect(oben_links, baum.size())
-glas.unlock_requested.emit()
+ergebnis["anzahl"] = baum.topLevelItemCount()
+ergebnis["eigenes_glas"] = fenster._fw_lock_overlay is not None
+ergebnis["altes_glas"] = hasattr(fenster, "_fw_glass")
+ergebnis["vorher"] = gesperrt()
+fenster._on_game_started("Cyberpunk 2077", 0)
 for _ in range(3): app.processEvents()
-bis = fs.get_box_expiry(inst)
-rest = (bis - datetime.now(timezone.utc)).total_seconds()
-ergebnis["frei"] = zu_sehen() + [offen() == sorted(namen()), 280 < rest <= 300]
-fenster._fw_lock_all()
+ergebnis["spiel"] = gesperrt()
+if fenster._fw_lock_overlay is not None:
+    from PySide6.QtCore import QPoint, QRect
+    oben_links = fenster._fw_box.mapTo(fenster.centralWidget(), QPoint(0, 0))
+    ergebnis["lage"] = fenster._fw_lock_overlay.geometry() == QRect(oben_links, fenster._fw_box.size())
+    ergebnis["text"] = "Cyberpunk 2077" in fenster._fw_lock_overlay.text()
+fenster._unlock_ui(stopped=True)
 for _ in range(3): app.processEvents()
-ergebnis["wieder"] = zu_sehen() + [offen(), fs.get_box_expiry(inst)]
-# Nach 5 Minuten von selbst
-glas.unlock_requested.emit()
-fs.set_box_expiry(inst, datetime.now(timezone.utc) - timedelta(seconds=1))
-fenster._sync_fw_glass()
-ergebnis["abgelaufen"] = glas.wanted()      # eine abgelaufene Uhr gilt nicht mehr
-fenster._fw_relock_tick()
-for _ in range(3): app.processEvents()
-ergebnis["uhr"] = zu_sehen() + [offen()]
+ergebnis["danach"] = gesperrt()
 """, design=design)
     assert ergebnis["anzahl"] > 3
-    assert ergebnis["anfang"] == [True, True, []]
-    assert ergebnis["lage"] is True
-    assert ergebnis["frei"] == [False, False, True, True]
-    assert ergebnis["wieder"] == [True, True, [], None]
-    assert ergebnis["abgelaufen"] is True
-    assert ergebnis["uhr"] == [True, True, []]
+    assert ergebnis["eigenes_glas"] is (design == "Anvil Cyberpunk")
+    assert ergebnis["altes_glas"] is False
+    assert ergebnis["vorher"] == [False, False]
+    assert ergebnis["spiel"] == [True, True]
+    if design == "Anvil Cyberpunk":
+        assert ergebnis["lage"] is True
+        assert ergebnis["text"] is True
+    assert ergebnis["danach"] == [False, False]
 
 
-def test_nur_die_uhr_steht_noch_da(hauptfenster_prozess):
-    # Alles schon gesperrt, nur die Uhr läuft noch: nach Ablauf kommt das Glas zurück
+def test_rechtsklick_aufs_framework_glas_entsperrt_wie_die_mod_liste(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_START + """
-glas.unlock_requested.emit()
-for _ in range(3): app.processEvents()
-st = fs.load(inst)
-for n in namen():
-    st[n]["locked"] = True
-fs.save(inst, st)
-ergebnis["vorher"] = glas.wanted()
-fs.set_box_expiry(inst, datetime.now(timezone.utc) - timedelta(seconds=1))
-fenster._fw_relock_tick()
-ergebnis["nachher"] = [glas.wanted(), fs.get_box_expiry(inst)]
-""", design="Anvil Cyberpunk")
-    assert ergebnis["vorher"] is False
-    assert ergebnis["nachher"] == [True, None]
-
-
-def test_wechsel_in_ein_spiel_mit_alter_uhr(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_START + """
-zwei = im.create_instance(plugin, "Zwei")
-fs.set_box_expiry(zwei, datetime.now(timezone.utc) + timedelta(minutes=4))
-im.set_current_instance("Zwei")
-fenster.switch_instance("Zwei")
-for _ in range(3): app.processEvents()
-ergebnis["uhr"] = fs.get_box_expiry(zwei)
-ergebnis["glas"] = fenster._fw_glass.wanted()
-""", design="Anvil Cyberpunk")
-    assert ergebnis["uhr"] is None
-    assert ergebnis["glas"] is True
-
-
-@pytest.mark.parametrize("design", ["Anvil Dunkel", "Anvil Cyberpunk"])
-def test_zugeklappt_kein_glas_und_spiel_sperrt_vor(hauptfenster_prozess, design):
-    ergebnis = hauptfenster_prozess(_START + """
-leiste = fenster._mod_list_view._fw_label
-def zuklappen(zu):
-    if DESIGN == "Anvil Cyberpunk":              # dort: Kasten aus/an
-        fenster._fw_box.setVisible(not zu)
-    elif zu:
-        leiste.set_collapsed(True)
-    else:
-        leiste.expand()
-    for _ in range(3): app.processEvents()
-zuklappen(False)
-zuklappen(True)
-ergebnis["zu"] = zu_sehen()
-zuklappen(False)
-ergebnis["auf"] = zu_sehen()
-# Spiel läuft, Oberfläche gesperrt: das Framework-Glas gibt nichts frei
 fenster._on_game_started("Cyberpunk 2077", 0)
-glas.unlock_requested.emit()
+fenster._fw_lock_overlay.unlock_requested.emit()
 for _ in range(3): app.processEvents()
-ergebnis["spiel"] = [glas.wanted(), offen()]
-""", design=design)
-    assert ergebnis["zu"] == [True, False]
-    assert ergebnis["auf"] == [True, True]
-    assert ergebnis["spiel"] == [True, []]
+ergebnis["frei"] = [gesperrt(), fenster._lock_overlay.wanted(), fenster._can_relock_game()]
+fenster._relock_game()
+for _ in range(3): app.processEvents()
+ergebnis["wieder"] = [gesperrt(), fenster._lock_overlay.wanted()]
+""", design="Anvil Cyberpunk")
+    assert ergebnis["frei"] == [[False, False], False, True]
+    assert ergebnis["wieder"] == [[True, True], True]
 
 
-@pytest.mark.parametrize("wo", ["neustart", "spielwechsel"])
-def test_uhr_ohne_offene_frameworks_wird_weggeraeumt(hauptfenster_prozess, wo):
-    # Nur die Uhr steht noch da (z. B. Anvil wurde in den 5 Minuten beendet)
+@pytest.mark.parametrize("wo", ["start", "spielwechsel"])
+def test_alte_sperre_und_uhr_werden_frei(hauptfenster_prozess, wo):
+    # Ältere Stände schrieben „locked“ und eine Uhrzeit -- beides gilt nicht mehr
     ergebnis = hauptfenster_prozess(_START + """
-fs.lock_all(inst)
-fs.set_box_expiry(inst, datetime.now(timezone.utc) + timedelta(minutes=4))
-if "%s" == "neustart":
-    fenster._fw_relock_startup_scan()
+st = fs.load(inst)
+st["RED4ext"] = {"locked": True, "active": True, "version": "1.0"}
+st["_unlock_box_expires_at"] = "2026-12-11T12:00:00+00:00"
+fs.save(inst, st)
+if "%s" == "spielwechsel":
+    zwei = im.create_instance(plugin, "Zwei")
+    fs.save(zwei, dict(st))
+    im.set_current_instance("Zwei")
+    fenster.switch_instance("Zwei")
+    ziel = zwei
 else:
     fenster.switch_instance("Test")
+    ziel = inst
 for _ in range(3): app.processEvents()
-ergebnis["uhr"] = fs.get_box_expiry(inst)
-ergebnis["glas"] = glas.wanted()
+ergebnis["stand"] = fs.load(ziel)
 """ % wo, design="Anvil Cyberpunk")
-    assert ergebnis["uhr"] is None
-    assert ergebnis["glas"] is True
+    assert ergebnis["stand"] == {"RED4ext": {"locked": False, "active": True, "version": "1.0"}}
+
+
+def test_leere_flaeche_bietet_updates_pruefen(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_START + """
+from PySide6.QtWidgets import QMenu
+import anvil._mainwindow.framework_menu as fm
+gesehen = []
+class Menue(QMenu):
+    def exec(self, *a, **k):
+        gesehen.append([x.text() for x in self.actions()])
+        return None
+fm.QMenu = Menue
+fenster._on_fw_context_menu(fenster.mapToGlobal(fenster.rect().center()), {})
+daten = {"name": "RED4ext", "installed": True, "active": True}
+fenster._on_fw_context_menu(fenster.mapToGlobal(fenster.rect().center()), daten)
+ergebnis["leer"] = gesehen[0]
+ergebnis["zeile"] = gesehen[1]
+# Spiel läuft, Glas weggeklickt: oben „Wieder sperren“, wie in der Mod-Liste
+fenster._on_game_started("Cyberpunk 2077", 0)
+fenster._on_unlock_clicked()
+gesehen.clear()
+class Waehlen(QMenu):
+    def exec(self, *a, **k):
+        gesehen.append([x.text() for x in self.actions()])
+        return self.actions()[0]
+fm.QMenu = Waehlen
+fenster._on_fw_context_menu(fenster.mapToGlobal(fenster.rect().center()), {})
+ergebnis["spiel_leer"] = [gesehen[0][0], gesperrt()]
+fenster._on_unlock_clicked()
+fenster._on_fw_context_menu(fenster.mapToGlobal(fenster.rect().center()), daten)
+ergebnis["spiel_zeile"] = [gesehen[1][0], gesperrt()]
+""", design="Anvil Cyberpunk")
+    assert ergebnis["leer"] == ["Auf Updates prüfen"]
+    assert "Wieder sperren" not in ergebnis["zeile"]
+    assert "Auf Updates prüfen" in ergebnis["zeile"]
+    assert ergebnis["spiel_leer"] == ["Wieder sperren", [True, True]]
+    assert ergebnis["spiel_zeile"] == ["Wieder sperren", [True, True]]
 
 
 @pytest.mark.parametrize("design", ["Anvil Dunkel", "Anvil Cyberpunk"])
@@ -185,7 +174,7 @@ def test_rechtsklick_auf_leere_flaeche():
     from anvil.widgets.mod_list import ModListView
     app = QApplication.instance() or QApplication([])
     v = ModListView()
-    v.load_frameworks([{"name": "RED4ext", "installed": True, "locked": True}])
+    v.load_frameworks([{"name": "RED4ext", "installed": True}])
     v._fw_tree.setFixedSize(400, 200)
     v.show()
     app.processEvents()
@@ -196,50 +185,44 @@ def test_rechtsklick_auf_leere_flaeche():
     v.deleteLater()
 
 
-def test_spielsperre_bleibt_obenauf(hauptfenster_prozess):
-    # Gewohnter Aufbau: die Frameworks liegen in der Mod-Liste, beide Gläser übereinander
-    ergebnis = hauptfenster_prozess(_START + """
-fenster._mod_list_view._fw_label.expand()
-glas.unlock_requested.emit()
-for _ in range(3): app.processEvents()
-fenster._on_game_started("Cyberpunk 2077", 0)
-fenster._fw_lock_all()                      # wie das Sperren vor dem Spielstart
-for _ in range(5): app.processEvents()
-fenster._reload_mod_list()
-for _ in range(5): app.processEvents()
-kinder = fenster.centralWidget().children()
-ergebnis["beide"] = [glas.isVisible(), fenster._lock_overlay.isVisible()]
-ergebnis["oben"] = kinder.index(fenster._lock_overlay) > kinder.index(glas)
-glas._apply()                  # wie beim Wiederherstellen des Fensters (Show-Ereignis)
-kinder = fenster.centralWidget().children()
-ergebnis["oben2"] = kinder.index(fenster._lock_overlay) > kinder.index(glas)
-""", design="Anvil Dunkel")
-    assert ergebnis["beide"] == [True, True]
-    assert ergebnis["oben"] is True
-    assert ergebnis["oben2"] is True
+def test_haken_schaltet_auch_mit_altem_locked():
+    # Ein alter Eintrag „locked: true“ blockiert das An/Aus nicht mehr
+    from PySide6.QtCore import Qt
+    from anvil.widgets.mod_list import ModListView
+    app = QApplication.instance() or QApplication([])
+    v = ModListView()
+    v.load_frameworks([{"name": "RED4ext", "installed": True, "active": True, "locked": True}])
+    gesendet = []
+    v.fw_active_toggle.connect(lambda daten: gesendet.append(daten["name"]))
+    v._fw_tree.topLevelItem(0).setCheckState(0, Qt.CheckState.Unchecked)
+    app.processEvents()
+    assert gesendet == ["RED4ext"]
+    v.deleteLater()
 
 
-@pytest.mark.parametrize("design", ["Anvil Dunkel", "Anvil Cyberpunk"])
-def test_bei_offenem_bereich_installiert_ist_frei(hauptfenster_prozess, design):
-    # Das Installieren schreibt immer „gesperrt“ -- bei offenem Bereich gilt das nicht
-    ergebnis = hauptfenster_prozess(_START + """
-glas.unlock_requested.emit()
-for _ in range(3): app.processEvents()
-st = fs.load(inst)
-st[namen()[0]] = {"locked": True, "active": True, "version": "1.0"}
-fs.save(inst, st)
-fenster._reload_mod_list()
-for _ in range(6): app.processEvents()
-from PySide6.QtCore import Qt
-zeile = baum.topLevelItem(0).data(0, Qt.ItemDataRole.UserRole)
-ergebnis["frei"] = [offen() == sorted(namen()), zeile.get("locked"), glas.wanted(),
-                    fs.load(inst)[namen()[0]].get("version")]
-""", design=design)
-    assert ergebnis["frei"] == [True, False, False, "1.0"]
+def test_installieren_schreibt_frei(tmp_path):
+    from anvil.core import framework_state, framework_store
+    inst = tmp_path / "inst"
+    (inst / ".profiles").mkdir(parents=True)
+    framework_store.record_install(inst, "RED4ext", None, stored=True)
+    assert framework_state.load(inst)["RED4ext"]["locked"] is False
 
 
-def test_bg3_bekommt_das_glas_auch(hauptfenster_prozess):
-    # Marc 04.12.: Glas auch bei BG3 -- bg3.py selbst bleibt unberührt
+def test_unlock_all(tmp_path):
+    from anvil.core import framework_state as fs
+    inst = tmp_path / "inst"
+    (inst / ".profiles").mkdir(parents=True)
+    assert fs.unlock_all(inst) is False                 # nichts da, nichts geschrieben
+    assert not (inst / ".profiles" / "framework_state.json").exists()
+    fs.save(inst, {"A": {"locked": True, "active": False}, "B": {"locked": False},
+                   "_unlock_box_expires_at": "2026-12-11T12:00:00+00:00"})
+    assert fs.unlock_all(inst) is True
+    assert fs.load(inst) == {"A": {"locked": False, "active": False}, "B": {"locked": False}}
+    assert fs.unlock_all(inst) is False
+
+
+def test_bg3_frameworks_frei(hauptfenster_prozess):
+    # BG3 zeigt seine Frameworks in derselben Liste -- bg3.py bleibt unberührt
     ergebnis = hauptfenster_prozess("""
 from pathlib import Path
 from anvil.core import framework_state as fs
@@ -250,44 +233,18 @@ plugin = fenster.plugin_loader.get_game("baldursgate3")
 plugin.setGamePath(spiel)
 im = fenster.instance_manager
 inst = im.create_instance(plugin, "BG3")
+fs.save(inst, {"Script Extender": {"locked": True, "active": True, "version": ""}})
 im.set_current_instance("BG3")
 fenster.switch_instance("BG3")
 fenster.resize(1500, 900); fenster.show()
 for _ in range(6): app.processEvents()
-glas = fenster._fw_glass
-ergebnis["anfang"] = [fenster._bg3_installer is not None,
-                      fenster._mod_list_view._fw_tree.topLevelItemCount() > 0, glas.wanted()]
-glas.unlock_requested.emit()
-for _ in range(6): app.processEvents()
-ergebnis["frei"] = [glas.wanted(), fs.get_box_expiry(inst) is not None, fs.has_unlocked(inst)]
-fenster._fw_lock_all()
-for _ in range(6): app.processEvents()
-ergebnis["zu"] = [glas.wanted(), fs.has_unlocked(inst)]
+from PySide6.QtCore import Qt
+baum = fenster._mod_list_view._fw_tree
+ergebnis["bg3"] = fenster._bg3_installer is not None
+ergebnis["zeilen"] = baum.topLevelItemCount() > 0
+ergebnis["frei"] = not any(e.get("locked") for e in fs.load(inst).values() if isinstance(e, dict))
 """, design="Anvil Dunkel")
-    assert ergebnis["anfang"] == [True, True, True]
-    assert ergebnis["frei"] == [False, True, True]
-    assert ergebnis["zu"] == [True, False]
-
-
-def test_nicht_schreibbar_kein_dauer_neuladen(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_START + """
-glas.unlock_requested.emit()
-for _ in range(3): app.processEvents()
-st = fs.load(inst)
-st[namen()[0]]["locked"] = True
-fs.save(inst, st)
-fs.save = lambda *a, **k: None          # Datei lässt sich nicht mehr schreiben
-geladen = []
-alt = fenster._reload_mod_list
-def zaehlen():
-    geladen.append(1)
-    alt()
-fenster._reload_mod_list = zaehlen
-fenster._reload_mod_list()
-for _ in range(30): app.processEvents()
-ergebnis["neu_geladen"] = len(geladen)
-""", design="Anvil Cyberpunk")
-    assert ergebnis["neu_geladen"] == 1
+    assert ergebnis == {"bg3": True, "zeilen": True, "frei": True}
 
 
 def test_spiel_endet_waehrend_das_menue_offen_ist(hauptfenster_prozess):
@@ -297,7 +254,7 @@ fenster._on_unlock_clicked()
 ergebnis["angeboten"] = fenster._can_relock_game()
 fenster._unlock_ui(stopped=True)           # Spiel endet, das Menü ist noch offen
 fenster._relock_game()                     # dann erst „Wieder sperren“ gewählt
-ergebnis["danach"] = [fenster._game_running, fenster._lock_overlay.wanted()]
+ergebnis["danach"] = [fenster._game_running, fenster._lock_overlay.wanted(), gesperrt()]
 """, design="Anvil Cyberpunk")
     assert ergebnis["angeboten"] is True
-    assert ergebnis["danach"] == [False, False]
+    assert ergebnis["danach"] == [False, False, [False, False]]

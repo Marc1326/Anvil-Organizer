@@ -383,7 +383,16 @@ class _LayoutMixin:
         # Liegt über der Mod-Liste, verschiebt nichts
         self._lock_overlay = GlassLock(self._mod_list_view, central)
         self._lock_overlay.unlock_requested.connect(self._on_unlock_clicked)
-        self._build_fw_glass(central)
+        # Stehen die Frameworks im eigenen Kasten, sperrt das Spiel sie mit
+        self._fw_lock_overlay = None
+        if getattr(self, "_fw_box", None) is not None:
+            self._fw_lock_overlay = GlassLock(self._fw_box, central)
+            self._fw_lock_overlay.unlock_requested.connect(self._on_unlock_clicked)
+
+    def _game_glasses(self) -> list[GlassLock]:
+        """Spiel-Glas der Mod-Liste und, im eigenen Kasten, der Frameworks."""
+        return [g for g in (self._lock_overlay, getattr(self, "_fw_lock_overlay", None))
+                if g is not None]
 
     def _build_log(self, main_layout: QVBoxLayout, gap: int = LAYOUT_GAP) -> None:
         self._log_container = QWidget()

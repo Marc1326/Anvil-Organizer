@@ -175,18 +175,18 @@ def test_kaputter_jetziger_framework_zustand_gilt_als_leer(spiel, jetzt) -> None
     (spiel.profiles / "framework_state.json").write_text(jetzt)
     ergebnis = _wiederherstellen(fenster, zip_path)
     zustand = json.loads((spiel.profiles / "framework_state.json").read_text())
-    assert zustand == {"SKSE": {"locked": True, "active": False}}
+    assert zustand == {"SKSE": {"locked": False, "active": False}}
     assert ergebnis.toast.call_args.args[1] == mw.tr(
         "toast.backup_restored", name=zip_path.name)
 
 
-def test_framework_ohne_jetzigen_eintrag_ist_gesperrt(spiel) -> None:
+def test_framework_ohne_jetzigen_eintrag_ist_frei(spiel) -> None:
     fenster = _fenster(spiel.inst, spiel.plugin)
     zip_path = _sichern(fenster)
     (spiel.profiles / "framework_state.json").write_text("{}")
     _wiederherstellen(fenster, zip_path)
     zustand = json.loads((spiel.profiles / "framework_state.json").read_text())
-    assert zustand == {"SKSE": {"locked": True, "active": False}}
+    assert zustand == {"SKSE": {"locked": False, "active": False}}
 
 
 def test_profil_das_es_nicht_mehr_gibt_kommt_nicht_zurueck(spiel) -> None:

@@ -2,8 +2,7 @@
 
 Früher machte ein offenes Schloss ein Framework zur gewöhnlichen Mod in der
 Liste -- es tauchte dann in jedem Profil unter einem fremden Trenner auf.
-Seit es die eigene Ablage gibt, wird es nur im Framework-Bereich bearbeitet;
-das Schloss gilt nur noch dort.
+Seit es die eigene Ablage gibt, wird es nur im Framework-Bereich bearbeitet.
 """
 
 import re

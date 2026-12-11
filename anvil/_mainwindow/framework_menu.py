@@ -34,11 +34,9 @@ class _FrameworkMenuMixin:
             if self._current_instance_path else {}
         entry = raw.get(fw.name)
         if entry is None:
-            locked = True
             active = True
             version = ""
         else:
-            locked = bool(entry.get("locked", False))
             active = bool(entry.get("active", True))
             version = str(entry.get("version", ""))
         if self._current_instance_path is not None:
@@ -55,7 +53,6 @@ class _FrameworkMenuMixin:
             "name": fw.name,
             "description": fw.description,
             "installed": installed,
-            "locked": locked,
             "active": active,
             "version": version,
             "update": update,
@@ -73,38 +70,59 @@ class _FrameworkMenuMixin:
             return ""
         return f"https://www.nexusmods.com/{spiel}/mods/{nummer}"
 
+    def _fw_any_on_nexus(self) -> bool:
+        return bool(self._current_plugin and any(
+            fw.nexus_id > 0 and inst for fw, inst in self._current_plugin.get_installed_frameworks()
+        ))
+
+    def _fw_can_check_updates(self) -> bool:
+        return (self._nexus_api.has_api_key() and self._fw_any_on_nexus()
+                and getattr(self, "_bg3_installer", None) is None)
+
+    def _fw_empty_menu(self, global_pos) -> None:
+        """Rechtsklick auf die freie Fläche neben den Frameworks."""
+        menu = QMenu(self)
+        act_relock = self._fw_add_relock(menu)
+        act = menu.addAction(tr("context.fw_check_update"))
+        act.setEnabled(self._fw_can_check_updates())
+        gewaehlt = menu.exec(global_pos)
+        if gewaehlt is act:
+            self._fw_updates_check(quiet=False)
+        elif act_relock is not None and gewaehlt is act_relock:
+            self._relock_game()
+
+    def _fw_add_relock(self, menu: QMenu):
+        """Spiel läuft, das Glas wurde weggeklickt: wie in der Mod-Liste oben „Wieder sperren“."""
+        if not self._can_relock_game():
+            return None
+        act = menu.addAction(tr("context.relock"))
+        menu.addSeparator()
+        return act
+
     def _on_fw_context_menu(self, global_pos, fw_data: dict) -> None:
         """Context menu for framework mods."""
         if not fw_data:
-            self._fw_relock_menu(global_pos)
+            self._fw_empty_menu(global_pos)
             return
         menu = QMenu(self)
+        act_relock = self._fw_add_relock(menu)
         name = fw_data.get("name", "")
         installed = fw_data.get("installed", False)
         critical = bool(fw_data.get("is_critical", False))
 
-        locked = bool(fw_data.get("locked", False))
-        # Gesperrt/frei gilt für alle zusammen (Glas über der Liste)
-        act_relock = menu.addAction(tr("context.relock"))
-
-        menu.addSeparator()
-
         act_reinstall = menu.addAction(tr("context.reinstall_framework"))
         act_uninstall = menu.addAction(tr("context.uninstall_framework"))
-        act_uninstall.setEnabled(installed and not locked)
+        act_uninstall.setEnabled(installed)
 
         menu.addSeparator()
 
         act_nexus_query_fw = menu.addAction(tr("context.nexus_query_frameworks"))
-        _has_fw = bool(self._current_plugin and any(
-            fw.nexus_id > 0 and inst for fw, inst in self._current_plugin.get_installed_frameworks()
-        ))
+        _has_fw = self._fw_any_on_nexus()
         act_nexus_query_fw.setEnabled(self._nexus_api.has_api_key() and _has_fw)
 
         act_check_update = menu.addAction(tr("context.fw_check_update"))
         # Prueft alle Frameworks -- deshalb auch auf jeder anderen Zeile
-        act_check_update.setEnabled(self._nexus_api.has_api_key() and _has_fw
-                                    and getattr(self, "_bg3_installer", None) is None)
+        act_check_update.setEnabled(self._fw_can_check_updates())
         act_get_update = None
         if fw_data.get("update"):
             act_get_update = menu.addAction(
@@ -122,12 +140,12 @@ class _FrameworkMenuMixin:
         if not chosen:
             return
 
-        if chosen == act_info:
+        if act_relock is not None and chosen == act_relock:
+            self._relock_game()
+        elif chosen == act_info:
             self._fw_show_info(fw_data)
         elif chosen == act_nexus_open:
             host_open_url(self._fw_nexus_url(fw_data), self)
-        elif chosen == act_relock:
-            self._fw_lock_all()
         elif chosen == act_nexus_query_fw:
             self._query_framework_nexus()
         elif chosen == act_check_update:
@@ -285,15 +303,6 @@ class _FrameworkMenuMixin:
             return
         if self._refuse_while_game_runs(tr("dialog.uninstall_framework_title")):
             return
-        # Lock-Guard
-        if self._current_instance_path:
-            st = framework_state.get(self._current_instance_path, fw_name)
-            if st.get("locked"):
-                QMessageBox.information(
-                    self, tr("dialog.uninstall_framework_title"),
-                    tr("status.fw_locked_cant_uninstall", name=fw_name),
-                )
-                return
         fw_obj = None
         for fw in self._current_plugin.all_framework_mods():
             if fw.name == fw_name:
@@ -390,8 +399,6 @@ class _FrameworkMenuMixin:
             f"{tr('game_panel.header_status')}: "
             f"{tr('game_panel.installed') if fw_data.get('installed') else tr('game_panel.not_installed')}",
             f"{tr('label.header_version')}: {fw_data.get('version') or '—'}",
-            f"{tr('context.fw_lock')}: "
-            f"{tr('common.yes') if fw_data.get('locked') else tr('common.no')}",
             f"{tr('context.fw_activate')}: "
             f"{tr('common.yes') if fw_data.get('active', True) else tr('common.no')}",
             f"Nexus-ID: {fw_data.get('nexus_id') or '—'}",

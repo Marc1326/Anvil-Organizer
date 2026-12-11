@@ -61,7 +61,6 @@ from anvil._mainwindow.shared import _SharedModsMixin
 from anvil._mainwindow.owners import _ModOwnersMixin
 from anvil._mainwindow.multi_profile import _MultiProfileMixin
 from anvil._mainwindow.coupling import _CouplingMixin
-from anvil._mainwindow.framework_glass import _FrameworkGlassMixin
 from anvil._mainwindow.separators import _SeparatorsMixin
 from anvil._mainwindow.groups import _GroupsMixin
 from anvil._mainwindow.frameworks import _FrameworksMixin
@@ -103,7 +102,6 @@ class MainWindow(
     _PresetsMixin,
     _SharedModsMixin,
     _CouplingMixin,
-    _FrameworkGlassMixin,
     _ModOwnersMixin,
     _MultiProfileMixin,
     _SeparatorsMixin,
@@ -310,12 +308,6 @@ class MainWindow(
         # ── Game Running Lock ─────────────────────────────────────────
         self._game_running: bool = False
 
-        # ── Framework Auto-Re-Lock (5-min unlock-box) ─────────────────
-        self._fw_relock_timer = QTimer(self)
-        self._fw_relock_timer.setInterval(30_000)  # 30s check interval
-        self._fw_relock_timer.timeout.connect(self._fw_relock_tick)
-        self._fw_relock_timer.start()
-
         # Die Glocke muss stehen, bevor die erste Instanz geladen wird --
         # schon beim Aufbau der Liste koennen Meldungen anfallen.
         self._notification_center = NotificationCenter(self)
@@ -328,8 +320,6 @@ class MainWindow(
         self._tidy_timer.timeout.connect(self._offer_tidy_catch_all)
 
         # ── Erster Start / Instanz laden ──────────────────────────────
-        # Locke Frameworks in ALLEN Instanzen bevor die aktuelle geladen wird
-        self._fw_relock_startup_scan()
         # Vor dem Assistenten: legt er die erste Instanz an, ist das kein Update
         self._had_instances_at_start = bool(self.instance_manager.list_instances())
         self._check_first_start()

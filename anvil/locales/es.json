@@ -149,7 +149,6 @@
     "fw_info": "Información",
     "fw_check_update": "Buscar actualizaciones",
     "fw_activate": "Activar",
-    "fw_lock": "Bloquear framework",
     "relock": "Volver a bloquear",
     "properties": "Propiedades",
     "marker": "Marca",
@@ -169,7 +168,6 @@
     "update_get": "Obtener actualización",
     "update_skip": "Omitir la versión {version}",
     "update_unskip": "Volver a avisar de la versión {version}",
-    "fw_unlock": "Desbloquear ({minutes} minutos)",
     "fw_open_nexus": "Abrir en Nexus"
   },
   "toolbar": {
@@ -464,15 +462,6 @@
     "no_nexus_category": "Sin categoría Nexus conocida. Ejecuta 'Consultar Info Nexus' primero.",
     "nexus_categories_loaded": "Categorías Nexus cargadas: {count} categorías",
     "nexus_categories_loading": "Cargando categorías Nexus...",
-    "fw_locked_cant_uninstall": "{name} está bloqueado. Desbloquéalo primero.",
-    "fw_all_locked": "Frameworks bloqueados",
-    "fw_all_unlocked": "Frameworks desbloqueados – Anvil los vuelve a bloquear tras {minutes} minutos",
-    "fw_glass_hint": "Frameworks bloqueados · clic derecho para desbloquear o buscar actualizaciones",
-    "fw_auto_relocked": "{count} frameworks bloqueados automáticamente ({reason})",
-    "fw_auto_reason_timeout": "tiempo agotado",
-    "fw_auto_reason_game_start": "inicio del juego",
-    "fw_auto_reason_game_switch": "cambio de juego",
-    "fw_auto_reason_anvil_start": "inicio de Anvil",
     "fw_activated": "{name} activado",
     "fw_deactivated": "{name} desactivado",
     "catch_all_created": "Separador «{name}» creado: los mods nuevos irán ahí",
@@ -1477,7 +1466,7 @@
   "whats_new": {
     "title": "Novedades de Anvil {version}",
     "intro": "Algunas cosas han cambiado desde la última actualización:",
-    "items": "# Aspecto\n- Diseños | Solo quedan Anvil Dunkel (Oscuro), Anvil Hell (Claro) y el nuevo Anvil Cyberpunk con su propia disposición. Los demás diseños pasan a Anvil Dunkel.\n# Perfiles\n- Activar en perfiles | Clic derecho en Default activa mods para otros perfiles.\n- Separar perfiles | Cada perfil muestra solo sus propios mods. En la configuración, desactivado al principio.\n- Orden propio | Cada perfil tiene su propio orden de carga y separadores. En el primer inicio cada perfil adopta el orden anterior; antes Anvil crea una copia de seguridad.\n- Acoplar Default | Con perfiles separados: clic derecho en Default → «Acoplar con …». Después «Check-in» en Default lanza el perfil acoplado.\n- Mod en varios perfiles | Cyberpunk 2077 con perfiles separados: clic derecho → «Usar también en el perfil …», cada uno con su propia prioridad.\n# Mods y Nexus\n- Actualizaciones de mods | La columna Versión muestra versiones nuevas. Un clic en el símbolo descarga la actualización, «Obtener todas las actualizaciones …» las descarga todas.\n- Colecciones | Instalar colecciones de Nexus directamente: menú «Archivo» (Cyberpunk: ☰) → «Instalar colección de Nexus …». Los mods nuevos quedan desactivados.\n- Detalles del mod | Panel derecho en el diseño Cyberpunk: imagen de Nexus, códigos CET, archivos, requisitos, conflictos. ReShade: nueva pestaña «Shaders».\n# Seguridad\n- Cristal | Mientras el juego está abierto, la lista de mods está bloqueada. Clic derecho la desbloquea. Los frameworks siempre están bloqueados; una vez liberados, Anvil los vuelve a bloquear tras 5 minutos.\n- Copia de seguridad | Ahora incluye orden de carga, plugins, grupos y ajustes del juego de todos los perfiles.\n- Overlay | Ya no es experimental. Necesita Linux 5.11+ y python3. Si habías configurado el montaje sin contraseña, configúralo una vez más (Configuración → Experto).\n# Cyberpunk 2077\n- Frameworks | AudioXL y REDGraph se reconocen.\n# Errores corregidos\n- Ya no se cierra al «Cambiar color del grupo...».\n- Un separador renombrado sigue siendo separador.",
+    "items": "# Aspecto\n- Diseños | Solo quedan Anvil Dunkel (Oscuro), Anvil Hell (Claro) y el nuevo Anvil Cyberpunk con su propia disposición. Los demás diseños pasan a Anvil Dunkel.\n# Perfiles\n- Activar en perfiles | Clic derecho en Default activa mods para otros perfiles.\n- Separar perfiles | Cada perfil muestra solo sus propios mods. En la configuración, desactivado al principio.\n- Orden propio | Cada perfil tiene su propio orden de carga y separadores. En el primer inicio cada perfil adopta el orden anterior; antes Anvil crea una copia de seguridad.\n- Acoplar Default | Con perfiles separados: clic derecho en Default → «Acoplar con …». Después «Check-in» en Default lanza el perfil acoplado.\n- Mod en varios perfiles | Cyberpunk 2077 con perfiles separados: clic derecho → «Usar también en el perfil …», cada uno con su propia prioridad.\n# Mods y Nexus\n- Actualizaciones de mods | La columna Versión muestra versiones nuevas. Un clic en el símbolo descarga la actualización, «Obtener todas las actualizaciones …» las descarga todas.\n- Colecciones | Instalar colecciones de Nexus directamente: menú «Archivo» (Cyberpunk: ☰) → «Instalar colección de Nexus …». Los mods nuevos quedan desactivados.\n- Detalles del mod | Panel derecho en el diseño Cyberpunk: imagen de Nexus, códigos CET, archivos, requisitos, conflictos. ReShade: nueva pestaña «Shaders».\n# Seguridad\n- Cristal | Mientras el juego está abierto, la lista de mods y los frameworks están bloqueados. Clic derecho los desbloquea.\n- Copia de seguridad | Ahora incluye orden de carga, plugins, grupos y ajustes del juego de todos los perfiles.\n- Overlay | Ya no es experimental. Necesita Linux 5.11+ y python3. Si habías configurado el montaje sin contraseña, configúralo una vez más (Configuración → Experto).\n# Cyberpunk 2077\n- Frameworks | AudioXL y REDGraph se reconocen.\n# Errores corregidos\n- Ya no se cierra al «Cambiar color del grupo...».\n- Un separador renombrado sigue siendo separador.",
     "more": "Todos los cambios en detalle están en el registro de cambios.",
     "open_changelog": "Abrir registro de cambios"
   },

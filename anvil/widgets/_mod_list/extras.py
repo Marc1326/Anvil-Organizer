@@ -19,17 +19,6 @@ class _ExtrasMixin:
         if not fw_data:
             return
         want_active = item.checkState(0) == Qt.CheckState.Checked
-        if fw_data.get("locked"):
-            self._fw_tree.blockSignals(True)
-            try:
-                item.setCheckState(
-                    0,
-                    Qt.CheckState.Checked if fw_data.get("active", True)
-                    else Qt.CheckState.Unchecked,
-                )
-            finally:
-                self._fw_tree.blockSignals(False)
-            return
         if want_active == bool(fw_data.get("active", True)):
             return
         self.fw_active_toggle.emit(fw_data)
@@ -40,7 +29,7 @@ class _ExtrasMixin:
         """Populate the frameworks tree.
 
         Each dict may contain: name, description, installed (bool),
-        locked (bool), active (bool), version (str).
+        active (bool), version (str).
         If the list is empty the section is hidden.
         """
         self._fw_tree.clear()
@@ -70,7 +59,6 @@ class _ExtrasMixin:
                 name = fw.get("name", "?")
                 active = bool(fw.get("active", True))
                 installed = fw.get("installed", False)
-                locked = bool(fw.get("locked", False))
 
                 item.setText(1, name)
                 item.setText(2, fw.get("description", ""))
@@ -174,7 +162,8 @@ class _ExtrasMixin:
     def _on_fw_context_menu(self, pos) -> None:
         """Forward framework context menu request with item data."""
         item = self._fw_tree.itemAt(pos)
-        # Leere Fläche: leeres dict -- dort gibt es nur „Wieder sperren“
+        # Leere Fläche: leeres dict -- dort gibt es „Auf Updates prüfen“ (und
+        # bei laufendem Spiel ohne Glas „Wieder sperren“)
         fw_data = item.data(0, Qt.ItemDataRole.UserRole) if item is not None else {}
         if fw_data is not None:
             self.fw_context_menu_requested.emit(
