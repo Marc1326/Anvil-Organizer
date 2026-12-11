@@ -168,7 +168,8 @@
     "update_get": "Update holen",
     "update_skip": "Version {version} überspringen",
     "update_unskip": "Version {version} wieder melden",
-    "fw_open_nexus": "Auf Nexus öffnen"
+    "fw_open_nexus": "Auf Nexus öffnen",
+    "create_subseparator": "Erstelle Unter-Trenner..."
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -284,7 +285,10 @@
     "also_explanation": "In jedem Profil ist sie eine eigene Mod: eigener Platz in der Reihenfolge, eigener Schalter. Neu dazu kommt sie an dieselbe Stelle wie hier, an oder aus wie hier. Es ist derselbe Ordner – ein Update gilt in allen diesen Profilen.",
     "also_this_profile": "{name} (dieses Profil)",
     "also_partly": "{name} (manche der gewählten liegen dort)",
-    "share_partly": "{name} (bei manchen der gewählten an)"
+    "share_partly": "{name} (bei manchen der gewählten an)",
+    "create_subseparator_prompt": "Name des Unter-Trenners:",
+    "create_subseparator_title": "Unter-Trenner erstellen",
+    "separator_bad_name": "Der Name darf kein / oder \\ enthalten."
   },
   "button": {
     "replace_all": "Alle ersetzen",
@@ -467,7 +471,8 @@
     "catch_all_created": "Trenner „{name}“ angelegt — neue Mods landen dort",
     "tidy_catch_all_done": "Nach „{ziel}“ verschoben: {count}",
     "modlist_sort_locked": "Verschieben geht nur, solange nach Priorität (aufsteigend) sortiert ist.",
-    "plugins_sort_locked": "Verschieben geht nur, solange nach Index (aufsteigend) sortiert ist."
+    "plugins_sort_locked": "Verschieben geht nur, solange nach Index (aufsteigend) sortiert ist.",
+    "subseparator_created": "Unter-Trenner erstellt: {name}"
   },
   "log": {
     "framework_mod_folder_synced": "– auch im Mod-Ordner aktualisiert: {folders}",
@@ -2139,5 +2144,15 @@
       "err_missing": "„{mod}“ steht nicht in der offenen Mod-Liste.",
       "err_shared": "„{mod}“ ist aus Default geteilt. Schalte sie in Default."
     }
+  },
+  "default_intro": {
+    "apply": "Übernehmen",
+    "backup_failed": "Sicherung fehlgeschlagen – nicht gekoppelt, nichts geändert.",
+    "current": "So wie jetzt",
+    "header": "„{profile}“ ist jetzt mit Default gekoppelt. Welche Mods aus Default soll es bekommen?",
+    "hint": "Haken = das Profil bekommt diese Mod aus Default. Ein Haken am Trenner gilt für alles darunter. Du kannst das später jederzeit per Rechtsklick in Default ändern.",
+    "nothing": "Nichts (leer starten)",
+    "template": "Übernehmen von:",
+    "title": "Default für neues Profil"
   }
 }

@@ -396,7 +396,7 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
             if self._proxy_model.data(proxy_idx, ROLE_IS_SEPARATOR):
                 continue
             folder = self._proxy_model.data(proxy_idx, ROLE_FOLDER_NAME)
-            if folder:
+            if folder and not folder.endswith("_subseparator"):
                 folders.append(folder)
         return folders
 
@@ -432,12 +432,10 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         row = rows[-1]
         source = self._source_model
         idx = source.index(row, COL_NAME)
-        if source.data(idx, ROLE_IS_SEPARATOR):
-            folder = source.data(idx, ROLE_FOLDER_NAME) or ""
+        folder = source.data(idx, ROLE_FOLDER_NAME) or ""
+        if source.data(idx, ROLE_IS_SEPARATOR) or folder.endswith("_subseparator"):
             if folder in getattr(self._tree, "_collapsed_separators", set()):
-                children = source._get_separator_children(row)
-                if children:
-                    return children[-1] + 1
+                return source._block_insert_row(row)
         return row + 1
 
     # ── Scrollbar separator markings ─────────────────────────────────

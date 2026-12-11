@@ -62,6 +62,7 @@ class ModEntry:
 
     # Special types
     is_separator: bool = False             # True for _separator dirs
+    is_subseparator: bool = False          # Unter-Trenner (_subseparator), fuer Block-Regeln eine Mod
     is_direct_install: bool = False        # True for framework mods (copy, not symlink)
     is_data_override: bool = False         # True for BG3 data-override mods (loose files in Data/)
 
@@ -148,9 +149,12 @@ def _build_entry(
         pass
 
     is_sep = name.endswith("_separator")
+    is_sub = name.endswith("_subseparator")
     display = meta.get("name", "")
     if is_sep and not display:
         display = name[:-len("_separator")]
+    if is_sub and not display:
+        display = name[:-len("_subseparator")]
 
     # Parse comma-separated category IDs (primary first)
     raw_cat = meta.get("category", "")
@@ -184,22 +188,22 @@ def _build_entry(
     # Read separator color from meta.ini (compatible with common meta.ini format)
     sep_color = ""
     sep_deploy_path = ""
-    if is_sep:
+    if is_sep or is_sub:
         raw_color = meta.get("color", "")
         if raw_color:
             sep_color = raw_color
-        raw_deploy = meta.get("deploy_path", "")
+        raw_deploy = meta.get("deploy_path", "") if is_sep else ""
         if raw_deploy:
             sep_deploy_path = raw_deploy
 
     # Umgekehrt zur Trennerfarbe: der Merker gilt nur fuer echte Mods.
     keep_names = False
-    if not is_sep:
+    if not is_sep and not is_sub:
         keep_names = str(
             meta.get("keep_file_names", "")
         ).strip().lower() in ("1", "true", "yes")
 
-    marker = "" if is_sep else parse_marker(meta.get(META_KEY, ""))
+    marker = "" if is_sep or is_sub else parse_marker(meta.get(META_KEY, ""))
 
     # Parse Nexus category ID
     nexus_cat = 0
@@ -235,6 +239,7 @@ def _build_entry(
         file_category=meta.get("fileCategory", ""),
         last_update_check=_als_int(meta.get("lastUpdateCheck", "")),
         is_separator=is_sep,
+        is_subseparator=is_sub,
         color=sep_color,
         deploy_path=sep_deploy_path,
         keep_file_names=keep_names,

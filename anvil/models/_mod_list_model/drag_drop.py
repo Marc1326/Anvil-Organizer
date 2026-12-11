@@ -81,6 +81,8 @@ class _DragDropMixin:
             source_row = source_rows[0]
             if self._rows[source_row].is_separator:
                 return self._move_separator_block(source_row, target)
+            if self._rows[source_row].is_subseparator:
+                return self._move_sub_block(source_row, target)
             # Group-head: move entire group block
             if self._rows[source_row].is_group_head and self._rows[source_row].group_name:
                 return self._move_group_block(source_row, target)
@@ -100,7 +102,8 @@ class _DragDropMixin:
             return result
         else:
             # Mehrfachauswahl: Separatoren herausfiltern, nur Mods verschieben
-            mod_rows = [r for r in source_rows if not self._rows[r].is_separator]
+            mod_rows = [r for r in source_rows
+                        if not self._rows[r].is_separator and not self._rows[r].is_subseparator]
             if not mod_rows:
                 return False
             # Track source separators before move
@@ -245,6 +248,26 @@ class _DragDropMixin:
         self._update_priorities()
         return True
 
+    def _move_sub_block(self, source_row: int, target: int) -> bool:
+        """Unter-Trenner samt seinem Unterblock verschieben."""
+        children = self._get_separator_children(source_row)
+        end_row = (children[-1] + 1) if children else (source_row + 1)
+        if source_row <= target <= end_row:
+            return False
+        p = QModelIndex()
+        if not self.beginMoveRows(p, source_row, end_row - 1, p, target):
+            return False
+        block = self._rows[source_row:end_row]
+        del self._rows[source_row:end_row]
+        ziel = target - len(block) if source_row < target else target
+        self._rows[ziel:ziel] = block
+        self.endMoveRows()
+        # Der Block kann unter einen anderen Trenner gewandert sein
+        self._recalculate_child_counts()
+        self._last_moved = [block[0].folder_name]
+        self._update_priorities()
+        return True
+
     def _get_group_member_rows(self, group_name: str) -> list[int]:
         """Return sorted list of source row indices for all members of *group_name*."""
         rows = []
@@ -299,6 +322,7 @@ class _DragDropMixin:
         """Prioritäten neu durchnummerieren und Signal emittieren."""
         for i, mod in enumerate(self._rows):
             mod.priority = i
+        self._recalculate_sub_parents()
         self.dataChanged.emit(
             self.index(0, COL_PRIORITY),
             self.index(len(self._rows) - 1, COL_PRIORITY),

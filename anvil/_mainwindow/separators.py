@@ -153,6 +153,7 @@ class _SeparatorsMixin:
             and name not in self._stray_presets_of
             and name not in getattr(self, "_shared_namen", set())
             and name not in getattr(self, "_owner_hidden", set())
+            and not name.endswith("_subseparator")
         ]
 
     def _offer_tidy_catch_all(self) -> None:
@@ -315,6 +316,8 @@ class _SeparatorsMixin:
             return
 
         # ── Standard path: Ordner in .mods/ + modlist.txt ──
+        if not self._separator_name_ok(name, "dialog.create_separator_title"):
+            return
         mods_dir = _active_instance_paths(self).mods
         sep_path = mods_dir / folder_name
 
@@ -351,13 +354,72 @@ class _SeparatorsMixin:
         self._reload_mod_list()
         self.statusBar().showMessage(tr("status.separator_created", name=name), 5000)
 
+    def _ctx_create_subseparator(self) -> None:
+        """Unter-Trenner anlegen: unter einem gewaehlten Trenner, sonst vor der Auswahl."""
+        if self._bg3_installer is not None:
+            return
+        name, ok = get_text_input(
+            self, tr("dialog.create_subseparator_title"), tr("dialog.create_subseparator_prompt"),
+        )
+        if not ok or not name.strip():
+            return
+        name = name.strip()
+        if not self._separator_name_ok(name, "dialog.create_subseparator_title"):
+            return
+        from anvil.core.subseparators import folder_name as sub_folder
+        folder_name = sub_folder(name)
+        sep_path = _active_instance_paths(self).mods / folder_name
+        if sep_path.exists():
+            QMessageBox.warning(
+                self, tr("dialog.create_subseparator_title"),
+                tr("dialog.separator_exists", name=name),
+            )
+            return
+        try:
+            sep_path.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            QMessageBox.warning(self, tr("dialog.create_subseparator_title"), str(exc))
+            return
+        order = _read_order(self)
+        from anvil.core.subseparators import new_position
+        if self._mod_list_view._tree.selectionModel().selectedRows():
+            pos = new_position(order, self._separator_insert_pos(order), self._selected_is_separator())
+        else:
+            # Ohne Auswahl ans Ende der eigenen Liste, nicht unter einen fremden Trenner
+            from anvil.core.subseparators import end_of_visible
+            sichtbar = {r.folder_name for r in self._mod_list_view.source_model()._rows}
+            pos = end_of_visible(order, sichtbar)
+        # Kein keep_hidden_in_group: es zoege Unsichtbares aus spaeteren Unterbloecken
+        order.insert(pos, folder_name)
+        _write_order(self, order)
+        active = read_active_mods(self._current_profile_path)
+        active.add(folder_name)
+        write_active_mods(self._current_profile_path, active)
+        self._reload_mod_list()
+        self.statusBar().showMessage(tr("status.subseparator_created", name=name), 5000)
+
+    def _separator_name_ok(self, name: str, title_key: str) -> bool:
+        """Kein Pfad im Namen -- sonst laege der Ordner woanders als in .mods."""
+        if "/" in name or "\\" in name or name in (".", ".."):
+            QMessageBox.warning(self, tr(title_key), tr("dialog.separator_bad_name"))
+            return False
+        return True
+
+    def _selected_is_separator(self) -> bool:
+        gewaehlte = self._mod_list_view._tree.selectionModel().selectedRows()
+        if not gewaehlte:
+            return False
+        quelle = self._mod_list_view._proxy_model.mapToSource(gewaehlte[0])
+        zeilen = self._mod_list_view.source_model()._rows
+        return 0 <= quelle.row() < len(zeilen) and zeilen[quelle.row()].is_separator
+
     def _ctx_select_separator_color(self, source_row: int) -> None:
         """Open QColorDialog for separator and save chosen color."""
         # Ueber den Namen suchen, nicht ueber die Zeilennummer: die Liste
         # blendet gesperrte Frameworks aus, dadurch zeigen beide Zaehlungen
         # auf verschiedene Mods.
         entry = self._entry_for_row(source_row)
-        if entry is None or not entry.is_separator:
+        if entry is None or not (entry.is_separator or getattr(entry, "is_subseparator", False)):
             return
 
         from PySide6.QtWidgets import QColorDialog
@@ -399,7 +461,7 @@ class _SeparatorsMixin:
     def _ctx_reset_separator_color(self, source_row: int) -> None:
         """Remove custom color from separator."""
         entry = self._entry_for_row(source_row)
-        if entry is None or not entry.is_separator:
+        if entry is None or not (entry.is_separator or getattr(entry, "is_subseparator", False)):
             return
 
         # Persist empty color to meta.ini

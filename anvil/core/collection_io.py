@@ -28,6 +28,7 @@ from anvil.core.mod_list_io import (
     catch_all_position,
     read_active_mods,
     read_profile_modlist,
+    separator_label,
     write_active_mods,
     write_profile_modlist,
 )
@@ -179,7 +180,8 @@ def build_manifest(
         mod_path = mods_dir / name
         meta = read_meta_ini(mod_path) if mod_path.is_dir() else {}
 
-        is_sep = name.endswith("_separator")
+        # Unter-Trenner reisen als Trenner mit -- ihr Ordnername behaelt die Endung
+        is_sep = name.endswith(("_separator", "_subseparator"))
 
         nexus_id = 0
         raw_id = meta.get("modid", "0")
@@ -190,7 +192,7 @@ def build_manifest(
 
         display = meta.get("name", "")
         if is_sep and not display:
-            display = name[: -len("_separator")]
+            display = separator_label(name)
 
         raw_cat = meta.get("category", "")
         cat_ids: list[int] = []

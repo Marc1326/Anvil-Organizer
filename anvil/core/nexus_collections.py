@@ -230,6 +230,8 @@ def clean_name(text, fallback: str, limit: int = 120) -> str:
     if sauber.casefold().endswith("_separator"):
         # Sonst haelt Anvil den Ordner fuer einen Trenner
         sauber = sauber[:-len("_separator")] + " separator"
+    elif sauber.casefold().endswith("_subseparator"):
+        sauber = sauber[:-len("_subseparator")] + " subseparator"
     return sauber or fallback
 
 

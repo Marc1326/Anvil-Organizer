@@ -84,9 +84,9 @@ def _version_newer(neu: str, eigen: str) -> bool:
 
 
 class ModRow:
-    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key", "is_shared", "update_info", "also_in", "marker")
+    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_subseparator", "sub_parent", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key", "is_shared", "update_info", "also_in", "marker")
 
-    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key="", is_shared=False, update_info=(), also_in=(), marker=""):
+    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_subseparator=False, sub_parent="", is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key="", is_shared=False, update_info=(), also_in=(), marker=""):
         self.enabled = enabled
         self.name = name
         self.conflicts = conflicts
@@ -97,6 +97,9 @@ class ModRow:
         self.is_framework = is_framework
         self.is_error = is_error
         self.is_separator = is_separator
+        # Unter-Trenner; *sub_parent*: Ordnername des Unter-Trenners, unter dem die Zeile steht
+        self.is_subseparator = is_subseparator
+        self.sub_parent = sub_parent
         self.is_data_override = is_data_override
         self.folder_name = folder_name
         self.color = color
@@ -216,13 +219,14 @@ def mod_entry_to_row(entry: ModEntry, conflict_data: dict | None = None, group_m
         # Kein uebersetzter Text -- ein Zeichen, das in jeder Sprache
         # gleich aussieht.
         markers="≡" if keep_names else "",
-        marker="" if entry.is_separator else getattr(entry, "marker", ""),
+        marker="" if entry.is_separator or getattr(entry, "is_subseparator", False) else getattr(entry, "marker", ""),
         category=entry.category,
         version=entry.version,
         priority=entry.priority,
         is_framework=entry.is_direct_install,
         is_error=False,
         is_separator=entry.is_separator,
+        is_subseparator=getattr(entry, "is_subseparator", False),
         is_data_override=getattr(entry, "is_data_override", False),
         folder_name=entry.name,
         color=entry.color,

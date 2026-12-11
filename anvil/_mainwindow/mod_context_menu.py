@@ -123,6 +123,9 @@ class _ModContextMenuMixin:
         act_install_mod = all_mods_menu.addAction(tr("context.install_mod"))
         act_create_empty = all_mods_menu.addAction(tr("context.create_empty_mod"))
         act_create_sep = all_mods_menu.addAction(tr("context.create_separator"))
+        act_create_subsep = None
+        if self._bg3_installer is None:
+            act_create_subsep = all_mods_menu.addAction(tr("context.create_subseparator"))
         all_mods_menu.addSeparator()
         act_collapse_all = all_mods_menu.addAction(tr("context.collapse_all"))
         act_expand_all = all_mods_menu.addAction(tr("context.expand_all"))
@@ -326,7 +329,8 @@ class _ModContextMenuMixin:
         # Check if any selected row is a separator
         model = self._mod_list_view.source_model()
         has_separator_in_selection = any(
-            0 <= r < len(model._rows) and model._rows[r].is_separator
+            0 <= r < len(model._rows)
+            and (model._rows[r].is_separator or model._rows[r].is_subseparator)
             for r in selected_rows
         )
 
@@ -415,6 +419,7 @@ class _ModContextMenuMixin:
             # sie nicht aus und benennt daher auch nichts um.
             gewaehlt = [e for e in gewaehlt
                         if e is not None and not e.is_separator
+                        and not getattr(e, "is_subseparator", False)
                         and not getattr(e, "is_foreign", False)]
             if gewaehlt:
                 act_keep_names = menu.addAction(tr("context.keep_file_names"))
@@ -467,7 +472,13 @@ class _ModContextMenuMixin:
         _sep_entry = None
         if single and _ctx_entry:
             _sep_entry = _ctx_entry
-            if _sep_entry.is_separator:
+            if getattr(_sep_entry, "is_subseparator", False):
+                # Farbe ja, Zielordner nicht -- der gilt am Trenner fuer den ganzen Block
+                menu.addSeparator()
+                act_select_color = menu.addAction(tr("context.select_color"))
+                if _sep_entry.color:
+                    act_reset_color = menu.addAction(tr("context.reset_color"))
+            elif _sep_entry.is_separator:
                 menu.addSeparator()
                 act_select_color = menu.addAction(tr("context.select_color"))
                 if _sep_entry.color:
@@ -518,6 +529,8 @@ class _ModContextMenuMixin:
             self._ctx_create_empty_mod()
         elif chosen == act_create_sep:
             self._ctx_create_separator()
+        elif act_create_subsep is not None and chosen == act_create_subsep:
+            self._ctx_create_subseparator()
         elif chosen == act_export_csv:
             self._ctx_export_csv()
         elif chosen == act_enable_all:

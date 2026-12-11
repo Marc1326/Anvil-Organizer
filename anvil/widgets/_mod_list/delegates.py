@@ -1,6 +1,6 @@
 """Zeichen-Delegates der Mod-Liste."""
 
-from PySide6.QtWidgets import QAbstractItemView, QStyledItemDelegate
+from PySide6.QtWidgets import QAbstractItemView, QStyleOptionViewItem, QStyledItemDelegate
 from PySide6.QtCore import Qt, QSize, QRect
 from PySide6.QtGui import QPainter, QColor, QPen, QBrush
 
@@ -8,6 +8,8 @@ from anvil.core.translator import tr
 from anvil.styles.dark_theme import theme_color, theme_radius
 from anvil.models.mod_list_model import (
     ROLE_IS_SEPARATOR,
+    ROLE_IS_SUBSEPARATOR,
+    ROLE_SUB_PARENT,
     ROLE_FOLDER_NAME,
     ROLE_SEP_COLOR,
     ROLE_GROUP_NAME,
@@ -41,7 +43,8 @@ class CheckboxDelegate(QStyledItemDelegate):
         if style:
             style.drawPrimitive(style.PrimitiveElement.PE_PanelItemViewItem, option, painter, option.widget)
 
-        is_sep = index.data(ROLE_IS_SEPARATOR)
+        is_sub = bool(index.data(ROLE_IS_SUBSEPARATOR))
+        is_sep = index.data(ROLE_IS_SEPARATOR) or is_sub
 
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -57,7 +60,8 @@ class CheckboxDelegate(QStyledItemDelegate):
             if view and hasattr(view, '_collapsed_separators'):
                 collapsed = folder in view._collapsed_separators
 
-            size = 10
+            # Unter-Trenner: kleineres Dreieck
+            size = 8 if is_sub else 10
             cx = option.rect.x() + option.rect.width() // 2
             cy = option.rect.y() + option.rect.height() // 2
 
@@ -151,7 +155,7 @@ class CheckboxDelegate(QStyledItemDelegate):
         return QSize(w, h)
 
     def editorEvent(self, event, model, option, index):
-        is_sep = index.data(ROLE_IS_SEPARATOR)
+        is_sep = index.data(ROLE_IS_SEPARATOR) or index.data(ROLE_IS_SUBSEPARATOR)
         if is_sep:
             # Separator in COL_CHECK: let Press through for DnD, toggle on Release
             if event.type() == event.Type.MouseButtonPress:
@@ -191,6 +195,7 @@ class GroupNameDelegate(QStyledItemDelegate):
     - Normal mod: no change
     """
 
+    _INDENT_SUB = 14          # px: Unter-Trenner und seine Mods
     _INDENT_GROUP_HEAD = 20   # px indent for group head
     _INDENT_GROUP_MEMBER = 32  # px indent for group members
     _BAR_WIDTH = 3             # px width of color bar
@@ -211,8 +216,14 @@ class GroupNameDelegate(QStyledItemDelegate):
             # Separator: Farbbalken (3×14, r=2) + linksbündiger Name
             self._paint_separator_modern(painter, option, index)
             return
+        if index.data(ROLE_IS_SUBSEPARATOR):
+            self._paint_separator_modern(painter, option, index, indent=self._INDENT_SUB)
+            return
 
         if not group_name:
+            if index.data(ROLE_SUB_PARENT):
+                self._paint_sub_child(painter, option, index)
+                return
             # Non-grouped mod — default painting
             super().paint(painter, option, index)
             return
@@ -301,8 +312,25 @@ class GroupNameDelegate(QStyledItemDelegate):
 
         painter.restore()
 
-    def _paint_separator_modern(self, painter: QPainter, option, index):
-        """Handoff-Optik: panel2-Zeile, Farbbalken 3×14 r=2, Name links fett."""
+    def _paint_sub_child(self, painter: QPainter, option, index):
+        """Mod unter einem Unter-Trenner: Hintergrund ganz, Text eingerückt, feine Führungslinie."""
+        full = QStyleOptionViewItem(option)
+        self.initStyleOption(full, index)
+        style = option.widget.style() if option.widget else None
+        if style:
+            style.drawPrimitive(style.PrimitiveElement.PE_PanelItemViewItem, full, painter, option.widget)
+        painter.save()
+        painter.setPen(QPen(QColor(theme_color("line", "#3a3f47"))))
+        x = option.rect.x() + self._INDENT_SUB // 2 + 4
+        painter.drawLine(x, option.rect.top(), x, option.rect.bottom())
+        painter.restore()
+        shifted = QStyleOptionViewItem(option)
+        shifted.rect = option.rect.adjusted(self._INDENT_SUB, 0, 0, 0)
+        super().paint(painter, shifted, index)
+
+    def _paint_separator_modern(self, painter: QPainter, option, index, indent: int = 0):
+        """Handoff-Optik: panel2-Zeile, Farbbalken 3×14 r=2, Name links fett.
+        *indent*: Unter-Trenner -- eingerückt, Balken kürzer, Name kursiv."""
         self.initStyleOption(option, index)
         style = option.widget.style() if option.widget else None
         if style:
@@ -315,20 +343,22 @@ class GroupNameDelegate(QStyledItemDelegate):
         bar_color = QColor(index.data(ROLE_SEP_COLOR) or _SEP_BAR_DEFAULT)
         if not bar_color.isValid():
             bar_color = QColor(_SEP_BAR_DEFAULT)
-        bar = QRect(rect.x() + 6, rect.y() + (rect.height() - 14) // 2, 3, 14)
+        bar_h = 10 if indent else 14
+        bar = QRect(rect.x() + 6 + indent, rect.y() + (rect.height() - bar_h) // 2, 3, bar_h)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(bar_color))
         painter.drawRoundedRect(bar, theme_radius(2), theme_radius(2))
 
         font = painter.font()
         font.setBold(True)
+        font.setItalic(bool(indent))
         painter.setFont(font)
         # Ein aus Default geteilter Trenner kommt eingefaerbt (ForegroundRole)
         vorgabe = index.data(Qt.ItemDataRole.ForegroundRole)
         farbe = (vorgabe.color() if isinstance(vorgabe, QBrush)
                  else QColor(theme_color("txt", "#e7e9ed")))
         painter.setPen(QPen(farbe))
-        text_rect = QRect(rect.x() + 16, rect.y(), rect.width() - 18, rect.height())
+        text_rect = QRect(rect.x() + 16 + indent, rect.y(), rect.width() - 18 - indent, rect.height())
         text = index.data(Qt.ItemDataRole.DisplayRole) or ""
         painter.drawText(text_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, text)
         painter.restore()
@@ -400,7 +430,7 @@ class CategoryPillDelegate(QStyledItemDelegate):
 
     def paint(self, painter: QPainter, option, index):
         text = index.data(Qt.ItemDataRole.DisplayRole) or ""
-        if index.data(ROLE_IS_SEPARATOR) or not text:
+        if index.data(ROLE_IS_SEPARATOR) or index.data(ROLE_IS_SUBSEPARATOR) or not text:
             super().paint(painter, option, index)
             return
 

@@ -44,7 +44,7 @@ class _MultiProfileMixin:
         eintraege = []
         for r in rows:
             e = self._entry_for_row(r)
-            if (e is None or e.is_separator or e.is_foreign or e.is_direct_install
+            if (e is None or e.is_separator or getattr(e, "is_subseparator", False) or e.is_foreign or e.is_direct_install
                     or e.name in geteilt
                     or not mod_owners.owns(e.name, aktuell, owners, also)):
                 continue

@@ -192,7 +192,7 @@ class _LayoutMixin:
         if not isinstance(namen, list):
             return None
         return sum(1 for n in namen
-                   if isinstance(n, str) and not n.endswith("_separator"))
+                   if isinstance(n, str) and not n.endswith(("_separator", "_subseparator")))
 
     # ── Filter-Leiste ────────────────────────────────────────────────
 
@@ -284,6 +284,10 @@ class _LayoutMixin:
         menu = QMenu(parent)
         menu.addAction(tr("context.install_mod"), self._on_install_mod)
         menu.addAction(tr("context.create_separator"), self._ctx_create_separator)
+        # BG3 hat keine Unter-Trenner; das Menue entsteht vor dem Laden des Spiels
+        sub = menu.addAction(tr("context.create_subseparator"), self._ctx_create_subseparator)
+        menu.aboutToShow.connect(
+            lambda: sub.setVisible(getattr(self, "_bg3_installer", None) is None))
         menu.addSeparator()
         menu.addAction(tr("context.collapse_all"), self._collapse_all_separators)
         menu.addAction(tr("context.expand_all"), self._expand_all_separators)
@@ -354,7 +358,8 @@ class _LayoutMixin:
     def _details_args(self, name: str) -> dict | None:
         """Daten nur für Mods, die es in der geladenen Liste noch gibt."""
         if not any(e.name == name or e.display_name == name
-                   for e in self._current_mod_entries if not e.is_separator):
+                   for e in self._current_mod_entries
+                   if not e.is_separator and not getattr(e, "is_subseparator", False)):
             return None
         return self._mod_detail_args(name)
 

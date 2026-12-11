@@ -7,12 +7,16 @@ dessen Mods, Reihenfolge und Spiel-Einstellungen gehen ins Spiel.
 
 from __future__ import annotations
 
+import shutil
+from datetime import date
 from pathlib import Path
 
 from PySide6.QtWidgets import QInputDialog, QMessageBox
 
+from anvil.core import subseparators
 from anvil.core.mod_owners import DEFAULT_PROFILE
 from anvil.core.translator import tr
+from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _active_instance_paths
 
 COUPLING_KEY = "default_coupling"
@@ -70,10 +74,13 @@ class _CouplingMixin:
         data[COUPLING_KEY] = ziel
         self.instance_manager.save_instance(name, data)
 
-    def _set_coupling(self, ziel: str) -> None:
-        """Koppeln (*ziel*) oder lösen (leer) -- und gleich wirksam machen."""
+    def _set_coupling(self, ziel: str) -> bool:
+        """Koppeln (*ziel*) oder lösen (leer) -- und gleich wirksam machen.
+        False: nicht gekoppelt (Sicherung vor dem Fenster gescheitert)."""
         if ziel == self._coupled_profile():
-            return
+            return True
+        if ziel and self._default_intro(ziel) is False:
+            return False
         vorher = self._deploy_profile_path(self._current_profile_path)
         self._write_coupling(ziel)
         print(f"[PROFILE] Default coupled with: {ziel or '-'}", flush=True)
@@ -89,6 +96,74 @@ class _CouplingMixin:
                 and self._current_profile_path.name == DEFAULT_PROFILE):
             self._apply_deploy_profile(vorher)
         self._refresh_coupling_ui()
+        return True
+
+    def _default_intro(self, ziel: str) -> bool | None:
+        """Beim ersten Koppeln: wählen, was *ziel* aus Default bekommt. Abbrechen
+        koppelt trotzdem, teilt aber nichts -- das Fenster kommt nie wieder."""
+        from anvil.core import default_intro, shared_mods
+        from anvil.core.mod_list_io import separator_label
+        from anvil.core.ui_helpers import _center_on_parent
+        from anvil.dialogs.default_intro_dialog import DefaultIntroDialog
+
+        if not self._shared_available():
+            return
+        profiles_dir = _active_instance_paths(self).profiles
+        data = shared_mods.load_shared(profiles_dir)
+        if not default_intro.needs_intro(data, ziel):
+            return
+        order, exclude = self._shared_order(), self._shared_exclude()
+        # Fremde Trenner bleiben drin: ihre Mods gehoeren nicht zum Trenner darueber
+        order = [n for n in order if n not in exclude or shared_mods.is_separator(n)]
+        # Im Fenster keine leeren Trenner anderer Profile -- ein Haken dort taete nichts
+        zeigen = [n for i, n in enumerate(order)
+                  if not (n in exclude and (i + 1 == len(order)
+                                            or shared_mods.is_separator(order[i + 1])))]
+        labels = {e.name: e.display_name or separator_label(e.name) for e in self._current_mod_entries}
+        # „So wie jetzt“ steht immer oben: Enter aendert nichts
+        templates = [(tr("default_intro.current"), default_intro.template_on(data, ziel, order, exclude))]
+        for profil in self._get_profile_list():
+            if profil not in (shared_mods.DEFAULT_PROFILE, ziel):
+                templates.append((profil, default_intro.template_on(data, profil, order, exclude)))
+        templates.append((tr("default_intro.nothing"), set()))
+        an = data.default_on
+        aus = set() if an is None else {n for n in order if n not in an and not shared_mods.is_separator(n)
+                                        and not subseparators.is_subseparator(n)}
+        dlg = DefaultIntroDialog(self, ziel, zeigen, labels, templates, aus)
+        _center_on_parent(dlg)
+        # „So wie jetzt“ unverändert: nichts neu schreiben (die Hälfte-Regel
+        # würde Einträge umbauen)
+        if dlg.exec() and not dlg.unchanged():
+            if not self._default_intro_backup(profiles_dir, ziel):
+                Toast(self, tr("default_intro.backup_failed"))
+                return False
+            default_intro.apply_choice(data, ziel, order,
+                                       default_intro.chosen_with_subseparators(order, dlg.chosen()),
+                                       exclude, an)
+        else:
+            data.fresh = [p for p in data.fresh if p != ziel]
+        if not shared_mods.save_shared(profiles_dir, data):
+            Toast(self, tr("toast.shared_save_failed"))
+            return
+        # Ist das Profil offen, muss die Liste das neue An/Aus zeigen
+        if self._sync_shared_mods():
+            self._refresh_shared_view()
+
+    @staticmethod
+    def _default_intro_backup(profiles_dir: Path, ziel: str) -> bool:
+        """Geteilter Stand und das Zielprofil, je Tag eine Kopie daneben."""
+        stamp = date.today().isoformat()
+        try:
+            for quelle in (profiles_dir / DEFAULT_PROFILE / "shared_mods.json",
+                           profiles_dir / ziel / "active_mods.json",
+                           profiles_dir / ziel / "modlist.txt"):
+                kopie = quelle.with_name(f"{quelle.name}.vor-default-fenster-{ziel}-{stamp}")
+                if quelle.is_file() and not kopie.exists():
+                    shutil.copy2(quelle, kopie)
+        except OSError as exc:
+            print(f"[PROFILE] default intro backup failed: {exc}", flush=True)
+            return False
+        return True
 
     def _apply_deploy_profile(self, vorher: Path | None) -> None:
         """Default zeigt jetzt auf ein anderes Profil: Spiel-Ordner nachziehen."""
@@ -192,5 +267,5 @@ class _CouplingMixin:
         ziel = self._choose_coupling()
         if not ziel:
             return True
-        self._set_coupling(ziel)
-        return False
+        # Gescheitert: nicht als ganze Sammlung starten
+        return not self._set_coupling(ziel)

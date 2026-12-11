@@ -14,6 +14,7 @@ from anvil.models.mod_list_model import (
     COL_VERSION,
     MIME_MOD_ROWS,
     ROLE_IS_SEPARATOR,
+    ROLE_IS_SUBSEPARATOR,
     ROLE_FOLDER_NAME,
     ROLE_GROUP_NAME,
     ROLE_IS_GROUP_HEAD,
@@ -115,14 +116,23 @@ class _DropTreeView(QTreeView):
             if source.data(source.index(r, 0), ROLE_IS_GROUP_HEAD)
         }
 
+        current_sub_collapsed = False
         for row in range(source.rowCount()):
             idx = source.index(row, 0)
             is_sep = source.data(idx, ROLE_IS_SEPARATOR)
             if is_sep:
                 folder = source.data(idx, ROLE_FOLDER_NAME) or ""
                 current_sep_collapsed = folder in self._collapsed_separators
+                current_sub_collapsed = False
                 continue
-            if current_sep_collapsed:
+            if source.data(idx, ROLE_IS_SUBSEPARATOR):
+                # Unter-Trenner: verschwindet mit seinem Trenner, klappt selbst seine Mods zu
+                folder = source.data(idx, ROLE_FOLDER_NAME) or ""
+                current_sub_collapsed = folder in self._collapsed_separators
+                if current_sep_collapsed:
+                    hidden.add(row)
+                continue
+            if current_sep_collapsed or current_sub_collapsed:
                 hidden.add(row)
             else:
                 # Group collapse: hide non-head members of collapsed groups
@@ -149,7 +159,8 @@ class _DropTreeView(QTreeView):
         source = proxy.sourceModel()
         if not source_idx.isValid() or source is None:
             return -1
-        if source.data(source.index(source_idx.row(), 0), ROLE_IS_SEPARATOR):
+        head = source.index(source_idx.row(), 0)
+        if source.data(head, ROLE_IS_SEPARATOR) or source.data(head, ROLE_IS_SUBSEPARATOR):
             return -1
         if idx.data(Qt.ItemDataRole.DecorationRole) is None:
             return -1
@@ -213,7 +224,9 @@ class _DropTreeView(QTreeView):
                     source = proxy.sourceModel()
                     source_idx = proxy.mapToSource(idx)
                     if source and source_idx.isValid():
-                        is_sep = source.data(source.index(source_idx.row(), 0), ROLE_IS_SEPARATOR)
+                        head = source.index(source_idx.row(), 0)
+                        is_sep = (source.data(head, ROLE_IS_SEPARATOR)
+                                  or source.data(head, ROLE_IS_SUBSEPARATOR))
                         if is_sep and idx.column() != COL_CHECK:
                             folder = source.data(source.index(source_idx.row(), 0), ROLE_FOLDER_NAME) or ""
                             self._pending_separator_toggle = folder
@@ -408,7 +421,8 @@ class _DropTreeView(QTreeView):
             self._stop_expand_timer()
             return
 
-        is_sep = source.data(source.index(source_idx.row(), 0), ROLE_IS_SEPARATOR)
+        head = source.index(source_idx.row(), 0)
+        is_sep = source.data(head, ROLE_IS_SEPARATOR) or source.data(head, ROLE_IS_SUBSEPARATOR)
         if not is_sep:
             self._stop_expand_timer()
             return
@@ -460,13 +474,14 @@ class _DropTreeView(QTreeView):
                         source = proxy.sourceModel()
                         if source_idx.isValid() and source:
                             target_row = source_idx.row()
-                            is_sep = source.data(source.index(target_row, 0), ROLE_IS_SEPARATOR)
+                            head = source.index(target_row, 0)
+                            is_sep = (source.data(head, ROLE_IS_SEPARATOR)
+                                      or source.data(head, ROLE_IS_SUBSEPARATOR))
                             if is_sep:
                                 folder = source.data(source.index(target_row, 0), ROLE_FOLDER_NAME) or ""
                                 if folder in self._collapsed_separators:
-                                    # K3: Collapsed separator → last child + 1
-                                    children = source._get_separator_children(target_row)
-                                    target_row = children[-1] + 1 if children else target_row + 1
+                                    # K3: Collapsed separator → Ende (vor dem ersten Unter-Trenner)
+                                    target_row = source._block_insert_row(target_row)
                                 else:
                                     # K1: Expanded separator → after separator row
                                     target_row = target_row + 1
@@ -492,7 +507,9 @@ class _DropTreeView(QTreeView):
                 if isinstance(proxy, ModListProxyModel):
                     source = proxy.sourceModel()
                     if source and 0 <= rows[0] < source.rowCount():
-                        is_sep = source.data(source.index(rows[0], 0), ROLE_IS_SEPARATOR)
+                        head = source.index(rows[0], 0)
+                        is_sep = (source.data(head, ROLE_IS_SEPARATOR)
+                                  or source.data(head, ROLE_IS_SUBSEPARATOR))
                         if is_sep:
                             _sep_to_collapse = source.data(source.index(rows[0], 0), ROLE_FOLDER_NAME) or ""
 
@@ -557,7 +574,7 @@ class _DropTreeView(QTreeView):
 
         r = source._rows[row]
 
-        if r.is_separator:
+        if r.is_separator or r.is_subseparator:
             # Separator selected → clear mod conflict highlights, apply Setting 6
             source.set_conflict_highlight(set(), set())
 

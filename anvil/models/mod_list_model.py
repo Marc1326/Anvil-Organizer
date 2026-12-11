@@ -32,6 +32,8 @@ from anvil.models._mod_list_model.constants import (  # noqa: F401
     ROLE_IS_SEPARATOR,
     ROLE_SEP_COLOR,
     ROLE_ALSO_IN,
+    ROLE_IS_SUBSEPARATOR,
+    ROLE_SUB_PARENT,
     ROLE_SORT_VALUE,
     _SIZE_COLUMNS,
 )
@@ -212,7 +214,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
         if col == COL_INSTALLED_AT:
             return bool(r.install_ts), r.install_ts
         if col == COL_SIZE:
-            return not r.is_separator, r.total_size
+            return not (r.is_separator or r.is_subseparator), r.total_size
         if col in (COL_DOWNLOAD_DATE, COL_ARCHIVE_SIZE):
             info = self.archive_info(r)
             if info is None:
@@ -222,6 +224,11 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             also = getattr(r, "also_in", ())
             return bool(also), (len(also), _also_in_text(also).casefold())
         return False, None
+
+    @staticmethod
+    def _is_head(r: ModRow) -> bool:
+        """Trenner oder Unter-Trenner -- Zeilen ohne Schalter und ohne Dateien."""
+        return r.is_separator or getattr(r, "is_subseparator", False)
 
     def _is_separator_collapsed(self, folder_name: str) -> bool:
         """Check if a separator is currently collapsed."""
@@ -234,13 +241,31 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
         explicitly placed under this separator, not everything until the
         next separator.
         """
-        limit = self._rows[sep_row].child_count
+        head = self._rows[sep_row]
         children = []
+        if head.is_subseparator:
+            # Unter-Trenner: bis zum naechsten Trenner oder Unter-Trenner
+            for i in range(sep_row + 1, len(self._rows)):
+                if self._rows[i].is_separator or self._rows[i].is_subseparator:
+                    break
+                children.append(i)
+            return children
+        limit = head.child_count
         for i in range(sep_row + 1, len(self._rows)):
             if self._rows[i].is_separator or len(children) >= limit:
                 break
             children.append(i)
         return children
+
+    def _block_insert_row(self, row: int) -> int:
+        """Zeile „ans Ende“ eines (Unter-)Trenners. Beim Trenner vor seinen
+        ersten Unter-Trenner -- Neues gehoert keinem Unterblock."""
+        ende = row + 1
+        for i in self._get_separator_children(row):
+            if self._rows[i].is_subseparator and not self._rows[row].is_subseparator:
+                break
+            ende = i + 1
+        return ende
 
     def _aggregate_separator_conflicts(self, sep_row: int) -> int:
         """Count total conflicts among children of separator at sep_row."""
@@ -304,6 +329,20 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                 else:
                     break
             self._rows[last_sep_idx].child_count = count
+        self._recalculate_sub_parents()
+
+    def _recalculate_sub_parents(self) -> None:
+        """Jede Zeile merkt sich den Unter-Trenner ueber ihr (bis zum naechsten Trenner)."""
+        sub = ""
+        for row in self._rows:
+            if row.is_separator:
+                sub = ""
+                row.sub_parent = ""
+            elif row.is_subseparator:
+                sub = row.folder_name
+                row.sub_parent = ""
+            else:
+                row.sub_parent = sub
 
     def rowCount(self, parent=QModelIndex()):
         if parent.isValid():
@@ -333,7 +372,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                 return r.name
             if c == COL_CONFLICTS:
                 # Setting 5: Show aggregated conflict count on collapsed separators
-                if r.is_separator and self._conflicts_on_separator and self._is_separator_collapsed(r.folder_name):
+                if self._is_head(r) and self._conflicts_on_separator and self._is_separator_collapsed(r.folder_name):
                     count = self._aggregate_separator_conflicts(index.row())
                     if count > 0:
                         return str(count)
@@ -351,7 +390,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             if c == COL_INSTALLED_AT:
                 return _format_timestamp(r.install_ts) if r.install_ts else ""
             if c == COL_SIZE:
-                return "" if r.is_separator else _format_size(r.total_size)
+                return "" if self._is_head(r) else _format_size(r.total_size)
             if c in (COL_DOWNLOAD_DATE, COL_ARCHIVE_SIZE):
                 info = self.archive_info(r)
                 if info is None:
@@ -371,7 +410,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                 if isinstance(r.conflicts, dict):
                     return _get_conflict_icon(r.conflicts.get("type", ""))
             # Separator symbol icons (only when collapsed)
-            if r.is_separator and self._is_separator_collapsed(r.folder_name):
+            if self._is_head(r) and self._is_separator_collapsed(r.folder_name):
                 row_idx = index.row()
                 # Setting 5 + 7: Conflict symbol on separator
                 if c == COL_CONFLICTS:
@@ -395,7 +434,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                 h = 28
             return QSize(0, h)
         if role == Qt.ItemDataRole.CheckStateRole and c == COL_CHECK:
-            if r.is_separator:
+            if self._is_head(r):
                 return None  # No checkbox for separators
             return Qt.CheckState.Checked if r.enabled else Qt.CheckState.Unchecked
         if role == Qt.ItemDataRole.TextAlignmentRole:
@@ -406,25 +445,26 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             if c in _SIZE_COLUMNS:
                 return Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         if role == Qt.ItemDataRole.FontRole:
-            if r.is_separator and c == COL_NAME:
+            if self._is_head(r) and c == COL_NAME:
                 font = QFont()
                 font.setBold(True)
+                font.setItalic(r.is_subseparator)
                 return font
             if c in (COL_VERSION, COL_PRIORITY, COL_ALSO_IN) and theme_color("mono", ""):
                 return _mono_font()
         if role == Qt.ItemDataRole.ForegroundRole:
             if c == COL_VERSION and getattr(r, "update_info", ()):
                 return QBrush(QColor(theme_color("warn", "#b8923f")))
-            if c == COL_NAME and not r.is_separator and not r.enabled:
+            if c == COL_NAME and not self._is_head(r) and not r.enabled:
                 # Deaktivierte Mods gedämpft (Handoff: txt3)
                 return QBrush(QColor(theme_color("txt3", "#666d78")))
-            if c == COL_NAME and r.is_separator and getattr(r, "is_shared", False):
+            if c == COL_NAME and self._is_head(r) and getattr(r, "is_shared", False):
                 # Aus Default geteilt: eigene Farbe statt grau (Mods: Hintergrund)
                 return QBrush(QColor(_shared_color()))
         if role == Qt.ItemDataRole.ToolTipRole:
             if c == COL_CONFLICTS:
                 # Setting 5: Tooltip for separator showing aggregated conflict count
-                if r.is_separator and self._conflicts_on_separator and self._is_separator_collapsed(r.folder_name):
+                if self._is_head(r) and self._conflicts_on_separator and self._is_separator_collapsed(r.folder_name):
                     count = self._aggregate_separator_conflicts(index.row())
                     if count > 0:
                         return f"{count} Mod(s) with conflicts"
@@ -454,7 +494,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                 return tr("foreign.tooltip")
             if getattr(r, "is_shared", False) and c in (COL_CHECK, COL_NAME):
                 return tr("tooltip.shared_separator_from_default"
-                          if r.is_separator else "tooltip.shared_from_default")
+                          if self._is_head(r) else "tooltip.shared_from_default")
             if getattr(r, "has_stray_preset", False) and c == COL_NAME:
                 return tr("tooltip.stray_preset")
             if c == COL_MARKERS and getattr(r, "marker", ""):
@@ -488,6 +528,12 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                         c.setAlpha(60)
                         return QBrush(c)
                 return QBrush(QColor(theme_color("panel2", "#20242a")))
+            if r.is_subseparator:
+                # Leiser als ein Trenner: Farbe schwaecher, sonst halbe panel2-Flaeche
+                c = QColor(r.color) if r.color else QColor(theme_color("panel2", "#20242a"))
+                if c.isValid():
+                    c.setAlpha(35 if r.color else 140)
+                    return QBrush(c)
             if r.is_error:
                 return _tinted(theme_color("warn", "#b8923f"), 60)
             if getattr(r, "is_shared", False):
@@ -503,7 +549,11 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
         if role == ROLE_FOLDER_NAME:
             return r.folder_name
         if role == ROLE_SEP_COLOR:
-            return r.color if r.is_separator else ""
+            return r.color if self._is_head(r) else ""
+        if role == ROLE_IS_SUBSEPARATOR:
+            return r.is_subseparator
+        if role == ROLE_SUB_PARENT:
+            return r.sub_parent
         if role == ROLE_IS_DATA_OVERRIDE:
             return r.is_data_override
         if role == ROLE_GROUP_NAME:
@@ -536,7 +586,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             return Qt.ItemFlag.ItemIsDropEnabled
         f = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsDragEnabled
         r = self._rows[index.row()]
-        if index.column() == COL_CHECK and not r.is_separator:
+        if index.column() == COL_CHECK and not self._is_head(r):
             f |= Qt.ItemFlag.ItemIsUserCheckable
         return f
 
@@ -621,9 +671,12 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             return ""
 
     def get_all_separators(self) -> list[tuple[int, str, str]]:
-        """Return list of (source_row, folder_name, display_name) for all separators."""
+        """Return list of (source_row, folder_name, display_name) for all separators.
+        Unter-Trenner stehen eingerueckt unter ihrem Trenner."""
         result = []
         for i, row in enumerate(self._rows):
             if row.is_separator:
                 result.append((i, row.folder_name, row.name))
+            elif row.is_subseparator:
+                result.append((i, row.folder_name, "\u2003" + row.name))
         return result

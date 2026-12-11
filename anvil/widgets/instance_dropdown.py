@@ -115,7 +115,7 @@ def _mod_counts(inst: dict, instances_base: Path) -> tuple[int, int]:
         if mods_dir.is_dir():
             total = sum(
                 1 for c in mods_dir.iterdir()
-                if c.is_dir() and not c.name.endswith("_separator")
+                if c.is_dir() and not c.name.endswith(("_separator", "_subseparator"))
             )
 
     active = 0
@@ -128,7 +128,7 @@ def _mod_counts(inst: dict, instances_base: Path) -> tuple[int, int]:
                 names = json.loads(active_file.read_text(encoding="utf-8"))
                 active = sum(
                     1 for n in names
-                    if isinstance(n, str) and not n.endswith("_separator")
+                    if isinstance(n, str) and not n.endswith(("_separator", "_subseparator"))
                 )
             except (OSError, ValueError):
                 active = 0

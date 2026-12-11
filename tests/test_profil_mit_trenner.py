@@ -230,9 +230,9 @@ ergebnis["offen"] = profile.isVisible()
     assert ergebnis["default_ziel"] == ["Default", None]
     assert ergebnis["gewaehlt"]
     assert not ergebnis["offen"]
-    # Linie zwischen den Trennern, keine davor oder danach
+    # Die Linien unter jedem Eintrag kommen aus dem Theme, keine eigenen Trennlinien
     assert ergebnis["trenner"] == 2
-    assert ergebnis["trennlinien"] == 1
+    assert ergebnis["trennlinien"] == 0
 
 
 def test_enter_auf_profilnamen(hauptfenster_prozess):

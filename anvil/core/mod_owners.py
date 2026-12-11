@@ -34,7 +34,7 @@ import json
 import sys
 from pathlib import Path
 
-from anvil.core import shared_mods
+from anvil.core import shared_mods, subseparators
 from anvil.core.mod_list_io import read_active_mods, write_active_mods
 
 OWNERS_FILE = "mod_owners.json"
@@ -225,7 +225,8 @@ def visible_names(owners: dict[str, str], profile: str,
                 sichtbar.add(name)
         elif name in eigen and trenner:
             sichtbar.add(trenner)
-    return sichtbar
+    # Ein Unter-Trenner ebenso, sonst haengen seine Mods direkt am Trenner
+    return sichtbar | subseparators.heads_over(eigen, order)
 
 
 def hidden_separator_blocks(hidden: set[str], order: list[str]) -> set[str]:
@@ -300,7 +301,7 @@ def auto_sort(profiles_dir: Path, order: list[str],
     teilen: dict[str, set[str]] = {}
 
     for name in order:
-        if is_separator(name) or name in keep:
+        if is_separator(name) or subseparators.is_subseparator(name) or name in keep:
             continue
         an_in = {p for p in profile if name in aktiv[p]}
         in_default = name in aktiv.get(DEFAULT_PROFILE, set())
@@ -327,7 +328,9 @@ def auto_sort(profiles_dir: Path, order: list[str],
         elif len(an_in) > 1:
             teilen[name] = an_in
 
-    for trenner, kinder in _children(order).items():
+    # Unter-Trenner zuerst: ihr Besitzer zaehlt dann beim Trenner mit
+    for trenner, kinder in [*subseparators.children_map(order).items(),
+                            *_children(order).items()]:
         besitzer = {neu.get(k, DEFAULT_PROFILE) for k in kinder if k not in keep}
         if len(besitzer) == 1:
             einer = next(iter(besitzer))
@@ -548,6 +551,7 @@ def move(profiles_dir: Path, names: list[str], to_profile: str,
     owners = load_owners(profiles_dir)
     also = load_also(profiles_dir, owners)
     kinder = _children(order)
+    sub_kinder = subseparators.children_map(order)
 
     def darf(name: str) -> bool:
         return (name not in keep
@@ -562,8 +566,8 @@ def move(profiles_dir: Path, names: list[str], to_profile: str,
         # wandern auch, wenn er selbst (noch) jemand anderem gehoert
         if darf(name):
             alle.append(name)
-        if is_separator(name):
-            alle.extend(k for k in kinder.get(name, [])
+        if is_separator(name) or name in sub_kinder:
+            alle.extend(k for k in kinder.get(name, sub_kinder.get(name, []))
                         if darf(k) and k not in alle)
 
     aktiv_cache: dict[str, set[str]] = {}

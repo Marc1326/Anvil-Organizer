@@ -168,7 +168,8 @@
     "update_get": "Obter atualização",
     "update_skip": "Ignorar a versão {version}",
     "update_unskip": "Avisar de novo a versão {version}",
-    "fw_open_nexus": "Abrir no Nexus"
+    "fw_open_nexus": "Abrir no Nexus",
+    "create_subseparator": "Criar subseparador..."
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -284,7 +285,10 @@
     "also_explanation": "Em cada perfil é um mod próprio: o seu próprio lugar na ordem e o seu próprio interruptor. Onde é adicionado, fica no mesmo lugar que aqui e ativado ou desativado como aqui. É a mesma pasta – uma atualização vale para todos estes perfis.",
     "also_this_profile": "{name} (este perfil)",
     "also_partly": "{name} (alguns dos selecionados estão lá)",
-    "share_partly": "{name} (ativado em alguns dos selecionados)"
+    "share_partly": "{name} (ativado em alguns dos selecionados)",
+    "create_subseparator_prompt": "Nome do subseparador:",
+    "create_subseparator_title": "Criar subseparador",
+    "separator_bad_name": "O nome não pode conter / nem \\."
   },
   "button": {
     "replace_all": "Substituir todos",
@@ -467,7 +471,8 @@
     "catch_all_created": "Separador «{name}» criado — os novos mods vão para lá",
     "tidy_catch_all_done": "Movidas para «{ziel}»: {count}",
     "modlist_sort_locked": "Os mods só podem ser movidos enquanto estiverem ordenados por prioridade (crescente).",
-    "plugins_sort_locked": "Os plugins só podem ser movidos enquanto estiverem ordenados por índice (crescente)."
+    "plugins_sort_locked": "Os plugins só podem ser movidos enquanto estiverem ordenados por índice (crescente).",
+    "subseparator_created": "Subseparador criado: {name}"
   },
   "log": {
     "framework_mod_folder_synced": "– também atualizado na pasta de mods: {folders}",
@@ -2139,5 +2144,15 @@
       "err_missing": "“{mod}” não está na lista de mods aberta.",
       "err_shared": "“{mod}” é compartilhado a partir do Default. Altere-o no Default."
     }
+  },
+  "default_intro": {
+    "apply": "Aplicar",
+    "backup_failed": "O backup falhou – não foi ligado, nada foi alterado.",
+    "current": "Como está agora",
+    "header": "“{profile}” agora está ligado ao Default. Quais mods do Default ele deve receber?",
+    "hint": "Marcado = o perfil recebe este mod do Default. Uma marca num separador vale para tudo abaixo dele. Você pode mudar isso a qualquer momento com um clique direito no Default.",
+    "nothing": "Nada (começar vazio)",
+    "template": "Copiar de:",
+    "title": "Default para o novo perfil"
   }
 }

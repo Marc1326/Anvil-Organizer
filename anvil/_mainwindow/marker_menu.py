@@ -19,7 +19,7 @@ def _markable(window, rows: list[int]) -> list[tuple[int, object]]:
     paare = []
     for r in rows:
         e = window._entry_for_row(r)
-        if (e is not None and not e.is_separator and not e.is_foreign
+        if (e is not None and not e.is_separator and not getattr(e, "is_subseparator", False) and not e.is_foreign
                 and e.install_path is not None):
             paare.append((r, e))
     return paare

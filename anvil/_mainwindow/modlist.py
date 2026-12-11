@@ -365,7 +365,8 @@ class _ModlistMixin:
             for folder_name, row_idx in member_rows.items():
                 sep = ""
                 for j in range(row_idx, -1, -1):
-                    if j < len(model._rows) and model._rows[j].is_separator:
+                    if j < len(model._rows) and (model._rows[j].is_separator
+                                                 or model._rows[j].is_subseparator):
                         sep = model._rows[j].folder_name
                         break
                 member_seps[folder_name] = sep
@@ -423,7 +424,7 @@ class _ModlistMixin:
         # Bei getrennten Profilen zaehlen die Mods der anderen nicht mit
         fremd = getattr(self, "_owner_hidden", set())
         mods = [e for e in self._current_mod_entries
-                if not e.is_separator and e.name not in fremd]
+                if not e.is_separator and not getattr(e, "is_subseparator", False) and e.name not in fremd]
         active = sum(1 for e in mods if e.enabled)
         self._profile_bar.update_active_count(active, len(mods))
         bar_value = getattr(self._toolbar, "active_label", None)

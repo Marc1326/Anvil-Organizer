@@ -130,6 +130,8 @@ class _CollectionInstallMixin:
             name = ModInstaller._sanitize_name(mod.name)
             if name.casefold().endswith("_separator"):     # sonst waere die Mod ein Trenner
                 name = name[:-len("_separator")] + " separator"
+            elif name.casefold().endswith("_subseparator"):
+                name = name[:-len("_subseparator")] + " subseparator"
             name = installer._unique_name(name)
             mod_path = installer.install_from_extracted(temp_dir, name)
             if not mod_path:

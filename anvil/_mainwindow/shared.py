@@ -345,8 +345,18 @@ class _SharedModsMixin:
         # Bei getrennten Profilen teilt Default nur, was ihm gehoert -- ein
         # Trenner eines anderen Profils wuerde sonst still nichts teilen
         fremd = self._shared_exclude()
-        return [e for e in (self._entry_for_row(r) for r in rows)
-                if e is not None and not e.is_foreign
+        gewaehlt = [e for e in (self._entry_for_row(r) for r in rows) if e is not None]
+        # Ein Unter-Trenner allein waere nur ein leerer Ordner: er teilt seine Mods mit
+        subs = [e.name for e in gewaehlt if getattr(e, "is_subseparator", False)]
+        if subs:
+            from anvil.core.subseparators import children_map
+            kinder = children_map([e.name for e in self._current_mod_entries])
+            dazu = {k for s in subs for k in kinder.get(s, ())}
+            namen = {e.name for e in gewaehlt}
+            gewaehlt += [e for e in self._current_mod_entries
+                         if e.name in dazu and e.name not in namen]
+        return [e for e in gewaehlt
+                if not e.is_foreign
                 and not e.is_direct_install and e.name not in fremd]
 
     def _ctx_share_to_profiles(self, rows: list[int]) -> None:

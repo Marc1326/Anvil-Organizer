@@ -71,7 +71,7 @@ class _ModActionsMixin:
         for row in rows:
             if 0 <= row < len(model._rows):
                 r = model._rows[row]
-                if r.is_separator:
+                if r.is_separator or r.is_subseparator:
                     continue
                 # Aus Default Geteiltes schaltet man nur dort
                 if r.folder_name in getattr(self, "_shared_forced", set()):
@@ -122,31 +122,65 @@ class _ModActionsMixin:
             self.statusBar().showMessage(tr("status.modlist_sort_locked"), 5000)
             return
         model = self._mod_list_view.source_model()
+        # Ein gewaehlter Unter-Trenner wandert mit seinem Unterblock ans Ende
+        # des Ziels; seine Mods dann nicht noch einmal einzeln
+        subs = [model._rows[r].folder_name for r in source_rows
+                if 0 <= r < len(model._rows) and model._rows[r].is_subseparator]
+        im_block = {k for r in source_rows if 0 <= r < len(model._rows)
+                    and model._rows[r].is_subseparator
+                    for k in model._get_separator_children(r)}
+        self._move_mods_to_separator(model, [r for r in source_rows if r not in im_block],
+                                     separator_folder)
+        for name in subs:
+            self._move_sub_to_separator(name, separator_folder)
 
+    def _move_sub_to_separator(self, name: str, target: str) -> None:
+        model = self._mod_list_view.source_model()
+        zeile = {r.folder_name: i for i, r in enumerate(model._rows)}
+        if name == target or name not in zeile or target not in zeile:
+            return
+        block = [zeile[name], *model._get_separator_children(zeile[name])]
+        kinder = model._get_separator_children(zeile[target])
+        ende = kinder[-1] + 1 if kinder else zeile[target] + 1
+        if zeile[target] in block or block[-1] + 1 == ende:
+            return
+        model._move_multiple_rows(block, ende)
+        model._recalculate_child_counts()
+
+    def _move_mods_to_separator(self, model, source_rows: list[int], separator_folder: str) -> None:
         # Separator-Position im Model finden
         sep_row = None
         for i, row in enumerate(model._rows):
-            if row.is_separator and row.folder_name == separator_folder:
+            if (row.is_separator or row.is_subseparator) and row.folder_name == separator_folder:
                 sep_row = i
                 break
         if sep_row is None:
             return
 
-        # Kinder des Ziel-Separators ermitteln
+        # Kinder des Ziels ermitteln. Bei einem Trenner nur die Mods direkt
+        # darunter -- Neues gehoert keinem seiner Unter-Trenner.
         children = model._get_separator_children(sep_row)
-        if children:
-            target = children[-1] + 1  # Nach dem letzten Kind
-        else:
-            target = sep_row + 1  # Direkt nach dem Separator
+        if not model._rows[sep_row].is_subseparator:
+            direkt = []
+            for r in children:
+                if model._rows[r].is_subseparator:
+                    break
+                direkt.append(r)
+            children = direkt
+        target = children[-1] + 1 if children else sep_row + 1
 
-        # Separatoren und bereits im Ziel-Trenner befindliche Mods herausfiltern
+        # (Unter-)Trenner und bereits im Ziel befindliche Mods herausfiltern
         child_set = set(children)
         filtered = [r for r in source_rows
-                    if not model._rows[r].is_separator and r not in child_set]
+                    if not model._rows[r].is_separator
+                    and not model._rows[r].is_subseparator and r not in child_set]
         if not filtered:
             return
 
-        # Track source separators for child_count updates
+        # Kinderzahlen einzeln nachziehen (BG3 speichert sie so). Bei einem
+        # Unter-Trenner als Ziel gewinnt sein Trenner.
+        ziel_trenner = (separator_folder if not model._rows[sep_row].is_subseparator
+                        else model._find_parent_separator(sep_row) or "")
         source_sep_counts: dict[str, int] = {}
         for r in filtered:
             src = model._find_parent_separator(r)
@@ -158,12 +192,11 @@ class _ModActionsMixin:
         if model._rows is not zeilen_vorher:
             # Nach dem Zug neu aufgebaut -- die Zahlen stimmen schon
             return
-
-        # Update child_counts: source separators lose mods, target gains them
         for sep_folder, count in source_sep_counts.items():
-            if sep_folder != separator_folder:
+            if sep_folder != ziel_trenner:
                 model._adjust_child_count(sep_folder, -count)
-        model._adjust_child_count(separator_folder, len(filtered))
+        if ziel_trenner:
+            model._adjust_child_count(ziel_trenner, len(filtered) - source_sep_counts.get(ziel_trenner, 0))
 
     def _ctx_rename_mod(self, row: int) -> None:
         """Rename a mod (folder + modlist.txt)."""
@@ -186,8 +219,14 @@ class _ModActionsMixin:
         new_name = new_name.strip()
         # Angeboten wird der Anzeigename ohne Endung. Ohne sie waere der
         # Ordner danach eine gewoehnliche Mod.
+        # Kein Pfad im Namen (BG3 bleibt, wie es ist)
+        if self._bg3_installer is None and not self._separator_name_ok(
+                new_name, "dialog.rename_mod_title"):
+            return
         if old_name.endswith("_separator") and not new_name.endswith("_separator"):
             new_name += "_separator"
+        elif old_name.endswith("_subseparator") and not new_name.endswith("_subseparator"):
+            new_name += "_subseparator"
 
         old_path = _active_instance_paths(self).mods / old_name
         new_path = _active_instance_paths(self).mods / new_name
@@ -214,7 +253,7 @@ class _ModActionsMixin:
         self._update_install_meta_name(old_name, new_name)
         # Anzeigename (meta.ini "name") nachziehen, sonst zeigt die Liste den alten Namen
         from anvil.core.mod_metadata import write_meta_ini
-        write_meta_ini(new_path, {"name": new_name.removesuffix("_separator")})
+        write_meta_ini(new_path, {"name": new_name.removesuffix("_subseparator").removesuffix("_separator")})
         # Update mod index cache for the renamed mod
         if self._mod_index is not None:
             self._mod_index.rename(old_name, new_name)

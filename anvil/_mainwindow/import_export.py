@@ -135,7 +135,7 @@ class _ImportExportMixin:
             changed = 0
             matched = 0
             for entry in self._current_mod_entries:
-                if entry.is_separator:
+                if entry.is_separator or getattr(entry, "is_subseparator", False):
                     continue
                 display = entry.display_name or entry.name
                 # Exakt → case-insensitive → Ordnername als Fallback
@@ -192,7 +192,7 @@ class _ImportExportMixin:
                 writer.writerow(["Name", "Category", "Version", "Priority", "Active"])
 
                 for entry in self._current_mod_entries:
-                    if entry.is_separator:
+                    if entry.is_separator or getattr(entry, "is_subseparator", False):
                         continue
                     cat_name = ""
                     if entry.category_ids:

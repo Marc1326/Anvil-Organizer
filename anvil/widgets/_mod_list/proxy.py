@@ -129,12 +129,13 @@ class ModListProxyModel(QSortFilterProxyModel):
         desc = self.sortOrder() == Qt.SortOrder.DescendingOrder
         self._ranks_desc = desc
 
-        # Bloecke: ein Trenner beginnt einen neuen, Mods davor bilden Block 0
+        # Bloecke: ein Trenner beginnt einen neuen, Mods davor bilden Block 0.
+        # Ein Unter-Trenner beginnt ebenso einen (Unter-)Block und bleibt stehen.
         blocks: list[tuple[int | None, list[int]]] = []
         sep_row: int | None = None
         members: list[int] = []
         for i, r in enumerate(rows):
-            if r.is_separator:
+            if r.is_separator or getattr(r, "is_subseparator", False):
                 if sep_row is not None or members:
                     blocks.append((sep_row, members))
                 sep_row, members = i, []
@@ -234,9 +235,10 @@ class ModListProxyModel(QSortFilterProxyModel):
         # Separators always visible (they structure the list)
         source = self.sourceModel()
         if source:
-            from anvil.models.mod_list_model import ROLE_IS_SEPARATOR, ROLE_IS_GROUP_HEAD, ROLE_GROUP_NAME
+            from anvil.models.mod_list_model import (
+                ROLE_IS_SEPARATOR, ROLE_IS_SUBSEPARATOR, ROLE_IS_GROUP_HEAD, ROLE_GROUP_NAME)
             idx = source.index(source_row, 0)
-            if source.data(idx, ROLE_IS_SEPARATOR):
+            if source.data(idx, ROLE_IS_SEPARATOR) or source.data(idx, ROLE_IS_SUBSEPARATOR):
                 return True
 
             # Group-head: visible if ANY member passes the filter

@@ -32,6 +32,7 @@ _HEADER_V2 = "# Managed by Anvil Organizer v2\n"
 MODLIST_FILE = "modlist.txt"
 PROFILE_MODLISTS_MARKER = "profile_modlists.json"
 _DEFAULT_PROFILE = "Default"
+_SUB_SUFFIX = "_subseparator"
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -167,6 +168,8 @@ def separator_label(name: str) -> str:
     """
     if _is_separator_name(name):
         return name[: -len("_separator")]
+    if name.endswith("_subseparator"):
+        return name[: -len("_subseparator")]
     return name
 
 
@@ -188,7 +191,9 @@ def catch_all_position(order: list[str], catch_all: str) -> int:
         return len(order)
 
     pos = order.index(catch_all) + 1
-    while pos < len(order) and not _is_separator_name(order[pos]):
+    # Vor dem ersten Unter-Trenner: Neues gehoert keinem Unterblock
+    while (pos < len(order) and not _is_separator_name(order[pos])
+           and not order[pos].endswith(_SUB_SUFFIX)):
         pos += 1
     return pos
 
@@ -378,9 +383,16 @@ def _add_to_other_profiles(profiles_dir: Path, current: str,
         fehlt = [n for n in dict.fromkeys(mod_names) if n not in da]
         if not fehlt:
             continue
-        mods = [n for n in fehlt if not _is_separator_name(n)]
+        # Neue Trenner unten -- oben wuerden sie fremde Mods einfangen. Ein
+        # Unter-Trenner kommt in seinen Trenner (unten fingen ihn spaetere Neuzugaenge).
+        from anvil.core.subseparators import place_new
+        subs = [n for n in fehlt if n.endswith(_SUB_SUFFIX)]
         trenner = [n for n in fehlt if _is_separator_name(n)]
-        _store_profile_list(profiles_dir, profil, mods + liste + trenner)
+        mods = [n for n in fehlt if n not in trenner and n not in subs]
+        neu = mods + liste + trenner
+        for sub in subs:
+            neu = place_new(neu, sub, mod_names)
+        _store_profile_list(profiles_dir, profil, neu)
 
 
 def _each_modlist(profiles_dir: Path, aendern) -> None:
@@ -714,6 +726,12 @@ def apply_visible_move(previous: list[str], visible_before: list[str],
                 if folgender.endswith("_separator"):
                     break
                 teile.append(folgender)
+        elif name.endswith(_SUB_SUFFIX) and name in previous:
+            # Unter-Trenner: sein Unterblock bis zum naechsten (Unter-)Trenner
+            for folgender in previous[previous.index(name) + 1:]:
+                if folgender.endswith(("_separator", _SUB_SUFFIX)):
+                    break
+                teile.append(folgender)
         einheit[name] = teile
         in_einheit.update(teile)
 
@@ -729,9 +747,12 @@ def apply_visible_move(previous: list[str], visible_before: list[str],
             # zu dessen Trenner und duerfen nicht unter den neuen rutschen.
             pos = (ergebnis.index(davor) + 1
                    if davor is not None and davor in ergebnis else 0)
-            if name.endswith("_separator"):
+            if name.endswith(("_separator", _SUB_SUFFIX)):
+                # Ein Trenner ueberspringt auch unsichtbare Unter-Trenner
+                # (die gehoeren zum Trenner davor), ein Unter-Trenner nicht.
+                halt = ("_separator",) if name.endswith("_separator") else ("_separator", _SUB_SUFFIX)
                 while (pos < len(ergebnis) and ergebnis[pos] not in sichtbar
-                       and not ergebnis[pos].endswith("_separator")):
+                       and not ergebnis[pos].endswith(halt)):
                     pos += 1
             ergebnis[pos:pos] = einheit[name]
             if name.endswith("_separator"):

@@ -84,6 +84,8 @@ class _ProfilesMixin:
         # Ein frueheres Profil gleichen Namens (geloescht, aus einer Sicherung)
         # soll dem neuen keine geteilten Mods vererben.
         shared_mods.remove_profile(profiles_dir, name)
+        # Beim ersten Koppeln fragt das Fenster „Default fuer neues Profil“
+        shared_mods.mark_fresh(profiles_dir, name)
         mod_owners.remove_profile(profiles_dir, name)
         self._coupling_profile_deleted(name)
         # Das neue Profil beginnt leer: Reihenfolge wie Default, keine Mod an.

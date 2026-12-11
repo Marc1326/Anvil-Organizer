@@ -168,7 +168,8 @@
     "update_get": "Scarica aggiornamento",
     "update_skip": "Salta la versione {version}",
     "update_unskip": "Segnala di nuovo la versione {version}",
-    "fw_open_nexus": "Apri su Nexus"
+    "fw_open_nexus": "Apri su Nexus",
+    "create_subseparator": "Crea sottoseparatore..."
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -284,7 +285,10 @@
     "also_explanation": "In ogni profilo è una mod a sé: un proprio posto nell’ordine e un proprio interruttore. Dove viene aggiunta, prende lo stesso posto di qui ed è attiva o disattiva come qui. È la stessa cartella – un aggiornamento vale per tutti questi profili.",
     "also_this_profile": "{name} (questo profilo)",
     "also_partly": "{name} (alcune delle selezionate sono lì)",
-    "share_partly": "{name} (attivo per alcuni dei selezionati)"
+    "share_partly": "{name} (attivo per alcuni dei selezionati)",
+    "create_subseparator_prompt": "Nome del sottoseparatore:",
+    "create_subseparator_title": "Crea sottoseparatore",
+    "separator_bad_name": "Il nome non può contenere / o \\."
   },
   "button": {
     "replace_all": "Sostituisci tutti",
@@ -467,7 +471,8 @@
     "catch_all_created": "Separatore «{name}» creato: le nuove mod finiranno lì",
     "tidy_catch_all_done": "Spostate in «{ziel}»: {count}",
     "modlist_sort_locked": "I mod si possono spostare solo se ordinati per priorità (crescente).",
-    "plugins_sort_locked": "I plugin si possono spostare solo se ordinati per indice (crescente)."
+    "plugins_sort_locked": "I plugin si possono spostare solo se ordinati per indice (crescente).",
+    "subseparator_created": "Sottoseparatore creato: {name}"
   },
   "log": {
     "framework_mod_folder_synced": "– aggiornato anche nella cartella delle mod: {folders}",
@@ -2139,5 +2144,15 @@
       "err_missing": "«{mod}» non è nella lista delle mod aperta.",
       "err_shared": "«{mod}» è condivisa da Default. Cambiala in Default."
     }
+  },
+  "default_intro": {
+    "apply": "Applica",
+    "backup_failed": "Backup non riuscito: nessun collegamento, non è stato modificato nulla.",
+    "current": "Come adesso",
+    "header": "«{profile}» ora è collegato a Default. Quali mod di Default deve ricevere?",
+    "hint": "Spuntato = il profilo riceve questa mod da Default. Una spunta su un separatore vale per tutto ciò che sta sotto. Puoi cambiarlo in qualsiasi momento con un clic destro in Default.",
+    "nothing": "Niente (inizia vuoto)",
+    "template": "Copia da:",
+    "title": "Default per il nuovo profilo"
   }
 }

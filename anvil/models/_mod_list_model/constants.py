@@ -24,6 +24,8 @@ ROLE_IS_GROUP_HEAD = Qt.ItemDataRole.UserRole + 7 # True if mod is the first mem
 ROLE_CONFLICT_TYPE = Qt.ItemDataRole.UserRole + 8 # 'win' | 'lose' | 'both' | '' (für Badge-Delegate)
 ROLE_SORT_VALUE = Qt.ItemDataRole.UserRole + 9    # (hat_wert, wert) wie sort_value()
 ROLE_ALSO_IN = Qt.ItemDataRole.UserRole + 10      # ((profil, prioritaet, an), ...) fuer „Auch in“
+ROLE_IS_SUBSEPARATOR = Qt.ItemDataRole.UserRole + 11  # Unter-Trenner
+ROLE_SUB_PARENT = Qt.ItemDataRole.UserRole + 12   # Ordner des Unter-Trenners ueber der Zeile ("" = keiner)
 
 _CONFLICT_RANK = {"win": 0, "both": 1, "lose": 2}
 _SIZE_COLUMNS = (COL_SIZE, COL_ARCHIVE_SIZE)

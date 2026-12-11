@@ -160,7 +160,7 @@ class _NexusQueryMixin:
         downloads_path = self._current_downloads_path
 
         for entry in self._current_mod_entries:
-            if entry.is_separator:
+            if entry.is_separator or getattr(entry, "is_subseparator", False):
                 continue
 
             mod_path = Path(entry.install_path)

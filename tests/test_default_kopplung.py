@@ -57,6 +57,8 @@ def _fenster(tmp_path, *, profil="Default", getrennt=True, kopplung="",
         _refuse_while_game_runs=lambda _t: False,
         _swap_profile_settings=mock.Mock(),
         _align_coupled=lambda **_k: "",
+        # Das Fenster „Default für neues Profil“ hat eigene Tests (test_default_intro)
+        _default_intro=lambda _ziel: None,
     )
     for name in ("_default_is_collection", "_default_launch_blocked", "_coupled_profile",
                  "_coupling_data",

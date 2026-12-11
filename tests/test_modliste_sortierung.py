@@ -435,6 +435,13 @@ class _FensterVerschieben:
     def statusBar(self):
         return self.leiste
 
+    def __getattr__(self, name):
+        # Hilfsmethoden des Verschiebens (Mods / Unter-Trenner) aus dem Hauptfenster
+        from anvil.mainwindow import MainWindow
+        if name.startswith("_move_"):
+            return getattr(MainWindow, name).__get__(self)
+        raise AttributeError(name)
+
 
 def test_b23_in_trenner_verschieben_ist_sortiert_gesperrt(ansicht):
     from anvil.core.translator import tr

@@ -339,7 +339,7 @@ class _CrashHelpMixin:
         shared = getattr(self, "_shared_forced", set())
         out = []
         for r in model._rows:
-            if r.is_separator or not r.folder_name:
+            if r.is_separator or getattr(r, "is_subseparator", False) or not r.folder_name:
                 continue
             out.append({
                 "name": r.folder_name, "label": r.name or r.folder_name, "version": r.version or "",

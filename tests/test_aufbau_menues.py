@@ -138,7 +138,8 @@ def test_frueheres_profil_menue_steckt_im_mod_kopf(hauptfenster_prozess):
     """)
     from anvil.core.translator import tr
     assert ergebnis["texte"] == [tr(k) for k in (
-        "context.install_mod", "context.create_separator", "context.collapse_all",
+        "context.install_mod", "context.create_separator", "context.create_subseparator",
+        "context.collapse_all",
         "context.expand_all", "context.enable_all", "context.disable_all",
         "context.reload", "export_import.menu_entry")]
 

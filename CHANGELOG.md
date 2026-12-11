@@ -22,6 +22,9 @@
 - **Separate profiles: pick a separator when moving mods to another profile.** Right-click → Move to profile: clicking a profile moves the mods like before, hovering it shows its separators on the right; picking one puts the mods at the end of that group. When a separator is part of the selection it keeps its place, so there is no separator list.
 - **Your own markers:** right-click one or more mods → Marker to show a symbol (translation, flag, star, attention) in the Markers column. The column can be sorted by it, and the marker is saved in the mod's meta.ini, so it applies in every profile.
 - **The catch-all separator is always called “Unsorted”.** If you rename it, it becomes a normal separator and the next new mod gets a fresh “Unsorted” separator again.
+- **Subseparators:** one more level inside a separator, like a subfolder (“Clothing” → “Shoes”, “Pants”). Right-click → All mods → Create subseparator (above the selected mod, at the end of a selected separator's block, or at the end of the list). Subseparators are drawn indented and in italics, their mods a bit further in. They can be collapsed, dragged (their mods come along), renamed, colored and picked in “Move to separator”. Everything a separator does still applies to the whole block, including the mods in its subseparators (sharing from Default, target folder, profile owner). Not available for Baldur's Gate 3.
+- **Default for a new profile:** the first time a newly created profile is linked to Default, a window asks which Default mods it should get. You can copy the choice from another profile, start empty or pick mods one by one. Cancel keeps everything as it is. A backup of the profile lists is made first.
+- **Menus are easier to read:** a thin line under every entry and a stronger line between groups.
 
 ## [2.0.1] — 2026-12-08
 

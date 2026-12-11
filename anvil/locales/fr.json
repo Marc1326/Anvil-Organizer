@@ -168,7 +168,8 @@
     "update_get": "Récupérer la mise à jour",
     "update_skip": "Ignorer la version {version}",
     "update_unskip": "Signaler à nouveau la version {version}",
-    "fw_open_nexus": "Ouvrir sur Nexus"
+    "fw_open_nexus": "Ouvrir sur Nexus",
+    "create_subseparator": "Créer un sous-séparateur..."
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -284,7 +285,10 @@
     "also_explanation": "Dans chaque profil, c’est un mod à part entière : sa propre place dans l’ordre et son propre interrupteur. Là où il est ajouté, il prend la même place qu’ici et est activé ou désactivé comme ici. C’est le même dossier – une mise à jour vaut pour tous ces profils.",
     "also_this_profile": "{name} (ce profil)",
     "also_partly": "{name} (certains des sélectionnés y sont)",
-    "share_partly": "{name} (activé pour certains des éléments choisis)"
+    "share_partly": "{name} (activé pour certains des éléments choisis)",
+    "create_subseparator_prompt": "Nom du sous-séparateur :",
+    "create_subseparator_title": "Créer un sous-séparateur",
+    "separator_bad_name": "Le nom ne doit pas contenir / ni \\."
   },
   "button": {
     "replace_all": "Tout remplacer",
@@ -467,7 +471,8 @@
     "catch_all_created": "Séparateur « {name} » créé — les nouveaux mods iront là",
     "tidy_catch_all_done": "Déplacés vers « {ziel} » : {count}",
     "modlist_sort_locked": "Les mods ne peuvent être déplacés que s'ils sont triés par priorité (croissante).",
-    "plugins_sort_locked": "Les plugins ne peuvent être déplacés que s'ils sont triés par index (croissant)."
+    "plugins_sort_locked": "Les plugins ne peuvent être déplacés que s'ils sont triés par index (croissant).",
+    "subseparator_created": "Sous-séparateur créé : {name}"
   },
   "log": {
     "framework_mod_folder_synced": "– également mis à jour dans le dossier des mods : {folders}",
@@ -2139,5 +2144,15 @@
       "err_missing": "« {mod} » n’est pas dans la liste de mods ouverte.",
       "err_shared": "« {mod} » est partagé depuis Default. Changez-le dans Default."
     }
+  },
+  "default_intro": {
+    "apply": "Appliquer",
+    "backup_failed": "La sauvegarde a échoué – pas de liaison, rien n’a été modifié.",
+    "current": "Comme maintenant",
+    "header": "« {profile} » est maintenant lié à Default. Quels mods de Default doit-il recevoir ?",
+    "hint": "Coché = le profil reçoit ce mod de Default. Une coche sur un séparateur vaut pour tout ce qui est en dessous. Vous pouvez le modifier à tout moment par clic droit dans Default.",
+    "nothing": "Rien (démarrer vide)",
+    "template": "Reprendre de :",
+    "title": "Default pour le nouveau profil"
   }
 }

@@ -168,7 +168,8 @@
     "update_get": "Get update",
     "update_skip": "Skip version {version}",
     "update_unskip": "Report version {version} again",
-    "fw_open_nexus": "Open on Nexus"
+    "fw_open_nexus": "Open on Nexus",
+    "create_subseparator": "Create Subseparator..."
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -284,7 +285,10 @@
     "also_explanation": "In each profile it is a mod of its own: its own place in the load order and its own switch. Where it is added, it gets the same place as here and is on or off like here. It is the same folder – an update applies to all these profiles.",
     "also_this_profile": "{name} (this profile)",
     "also_partly": "{name} (some of the selected are there)",
-    "share_partly": "{name} (enabled for some of the selected)"
+    "share_partly": "{name} (enabled for some of the selected)",
+    "create_subseparator_prompt": "Subseparator name:",
+    "create_subseparator_title": "Create Subseparator",
+    "separator_bad_name": "The name must not contain / or \\."
   },
   "button": {
     "replace_all": "Replace all",
@@ -467,7 +471,8 @@
     "catch_all_created": "Separator “{name}” created — new mods will go there",
     "tidy_catch_all_done": "Moved to “{ziel}”: {count}",
     "modlist_sort_locked": "Mods can only be moved while sorted by priority (ascending).",
-    "plugins_sort_locked": "Plugins can only be moved while sorted by index (ascending)."
+    "plugins_sort_locked": "Plugins can only be moved while sorted by index (ascending).",
+    "subseparator_created": "Subseparator created: {name}"
   },
   "log": {
     "framework_mod_folder_synced": "– also updated in the mod folder: {folders}",
@@ -2139,5 +2144,15 @@
       "err_missing": "“{mod}” is not in the open mod list.",
       "err_shared": "“{mod}” is shared from Default. Switch it in Default."
     }
+  },
+  "default_intro": {
+    "apply": "Apply",
+    "backup_failed": "Backup failed – not linked, nothing was changed.",
+    "current": "As it is now",
+    "header": "“{profile}” is now linked to Default. Which Default mods should it get?",
+    "hint": "Checked = the profile gets this mod from Default. A check on a separator covers everything below it. You can change this any time with a right-click in Default.",
+    "nothing": "Nothing (start empty)",
+    "template": "Copy from:",
+    "title": "Default for new profile"
   }
 }

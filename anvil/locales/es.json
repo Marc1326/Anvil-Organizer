@@ -168,7 +168,8 @@
     "update_get": "Obtener actualización",
     "update_skip": "Omitir la versión {version}",
     "update_unskip": "Volver a avisar de la versión {version}",
-    "fw_open_nexus": "Abrir en Nexus"
+    "fw_open_nexus": "Abrir en Nexus",
+    "create_subseparator": "Crear subseparador..."
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -284,7 +285,10 @@
     "also_explanation": "En cada perfil es un mod propio: su propio lugar en el orden y su propio interruptor. Donde se añade, ocupa el mismo lugar que aquí y está activado o desactivado como aquí. Es la misma carpeta: una actualización vale para todos estos perfiles.",
     "also_this_profile": "{name} (este perfil)",
     "also_partly": "{name} (algunos de los seleccionados están allí)",
-    "share_partly": "{name} (activado en algunos de los seleccionados)"
+    "share_partly": "{name} (activado en algunos de los seleccionados)",
+    "create_subseparator_prompt": "Nombre del subseparador:",
+    "create_subseparator_title": "Crear subseparador",
+    "separator_bad_name": "El nombre no puede contener / ni \\."
   },
   "button": {
     "replace_all": "Reemplazar todos",
@@ -467,7 +471,8 @@
     "catch_all_created": "Separador «{name}» creado: los mods nuevos irán ahí",
     "tidy_catch_all_done": "Movidas a «{ziel}»: {count}",
     "modlist_sort_locked": "Los mods solo se pueden mover mientras estén ordenados por prioridad (ascendente).",
-    "plugins_sort_locked": "Los plugins solo se pueden mover mientras estén ordenados por índice (ascendente)."
+    "plugins_sort_locked": "Los plugins solo se pueden mover mientras estén ordenados por índice (ascendente).",
+    "subseparator_created": "Subseparador creado: {name}"
   },
   "log": {
     "framework_mod_folder_synced": "– también actualizado en la carpeta de mods: {folders}",
@@ -2139,5 +2144,15 @@
       "err_missing": "«{mod}» no está en la lista de mods abierta.",
       "err_shared": "«{mod}» está compartido desde Default. Cámbialo en Default."
     }
+  },
+  "default_intro": {
+    "apply": "Aplicar",
+    "backup_failed": "La copia de seguridad falló: no se vinculó y no se cambió nada.",
+    "current": "Como está ahora",
+    "header": "«{profile}» ahora está vinculado a Default. ¿Qué mods de Default debe recibir?",
+    "hint": "Marcado = el perfil recibe este mod de Default. Una marca en un separador vale para todo lo que hay debajo. Puedes cambiarlo cuando quieras con clic derecho en Default.",
+    "nothing": "Nada (empezar vacío)",
+    "template": "Copiar de:",
+    "title": "Default para el perfil nuevo"
   }
 }

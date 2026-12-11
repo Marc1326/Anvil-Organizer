@@ -12,10 +12,12 @@ class _GroupsMixin:
     # ── Group context menu actions ──────────────────────────────────
 
     def _get_separator_for_row(self, source_row: int) -> str:
-        """Find the separator folder_name that contains the given row."""
+        """Find the separator folder_name that contains the given row.
+        Ein Unter-Trenner ist ebenfalls eine Grenze fuer Gruppen."""
         model = self._mod_list_view.source_model()
         for i in range(source_row, -1, -1):
-            if i < len(model._rows) and model._rows[i].is_separator:
+            if i < len(model._rows) and (model._rows[i].is_separator
+                                         or model._rows[i].is_subseparator):
                 return model._rows[i].folder_name
         return ""
 
@@ -32,7 +34,7 @@ class _GroupsMixin:
         for row in source_rows:
             if row >= len(model._rows):
                 return
-            if model._rows[row].is_separator:
+            if model._rows[row].is_separator or model._rows[row].is_subseparator:
                 return
             sep = self._get_separator_for_row(row)
             sep_names.add(sep)
@@ -173,7 +175,7 @@ class _GroupsMixin:
         separator_folders: set[str] = set()
         for row in range(source.rowCount()):
             row_data = source._rows[row]
-            if row_data.is_separator:
+            if row_data.is_separator or getattr(row_data, "is_subseparator", False):
                 separator_folders.add(row_data.folder_name)
 
         # Add all to collapsed set

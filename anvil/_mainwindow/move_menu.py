@@ -101,9 +101,7 @@ def add_move_entries(window, menu: QMenu, entries: list, targets: list[str]):
         act_move[titel] = (ziel, None)
         klick.watch(eltern)
         klick.watch(unter)
-        for i, (ordner, anzeige) in enumerate(trenner):
-            if i:
-                unter.addSeparator()
+        for ordner, anzeige in trenner:
             act_move[unter.addAction(_menu_text(anzeige))] = (ziel, ordner)
 
     if DEFAULT_PROFILE in targets:

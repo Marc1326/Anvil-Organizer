@@ -154,10 +154,11 @@ QMenu {
   /* Knöpfe in Menüs (Kategorie-Schalter in „Andere Kategorien“) */
   QMenu QPushButton {
     font-size: 14px; }
+  /* Gruppen-Strich kräftiger als der Strich unter jedem Eintrag */
   QMenu::separator {
-    height: 1px;
+    height: 2px;
     background: {{line}};
-    margin: 4px 8px; }
+    margin: 4px 4px; }
   QMenu::icon {
     padding-left: 16px; }
   QMenu::item {
@@ -165,6 +166,7 @@ QMenu {
     color: {{txt}};
     padding: 6px 24px;
     border-radius: 6px;
+    border-bottom: 1px solid {{line}};
     margin: 1px 4px; }
     QMenu::item:disabled {
       color: {{txt3}}; }

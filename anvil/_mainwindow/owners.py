@@ -166,12 +166,14 @@ class _ModOwnersMixin:
         also = mod_owners.load_also(profiles_dir, owners)
         aktuell = self._current_profile_path.name
         kinder = mod_owners._children(self._owner_order())
+        from anvil.core.subseparators import children_map
+        kinder.update(children_map(self._owner_order()))
 
         def eigen(name):
             return mod_owners.owns(name, aktuell, owners, also)
 
         return [e for e in eintraege
-                if eigen(e.name) or (e.is_separator and any(
+                if eigen(e.name) or ((e.is_separator or getattr(e, "is_subseparator", False)) and any(
                     eigen(k) for k in kinder.get(e.name, ())))]
 
     def _ctx_move_to_profile(self, rows: list[int], ziel: str,
@@ -206,9 +208,11 @@ class _ModOwnersMixin:
         mehrfach = []
         if ziel == mod_owners.DEFAULT_PROFILE:
             kinder = mod_owners._children(self._owner_order())
+            from anvil.core.subseparators import children_map
+            kinder.update(children_map(self._owner_order()))
             betroffen = {e.name for e in eintraege}
             for e in eintraege:
-                if e.is_separator:
+                if e.is_separator or getattr(e, "is_subseparator", False):
                     betroffen.update(kinder.get(e.name, ()))
             anzeige = {e.name: e.display_name or e.name
                        for e in self._current_mod_entries}
@@ -236,7 +240,8 @@ class _ModOwnersMixin:
         if trenner and trenner in liste:
             menge = set(neu)
             liste = place_in_group(
-                liste, [n for n in self._owner_order() if n in menge], trenner)
+                liste, [n for n in self._owner_order() if n in menge], trenner,
+                self._owner_order())
         else:
             liste = place_like(liste, self._owner_order(), neu, an_vorher)
         write_profile_modlist(ziel_pfad, liste, profiles_dir, propagate=False)

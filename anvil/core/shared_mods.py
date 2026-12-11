@@ -38,6 +38,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from anvil.core.subseparators import (
+    heads_over, insert_pos, is_subseparator, sub_children, sub_of)
 from anvil.core.mod_list_io import (
     read_active_mods, read_profile_modlist, write_active_mods,
     write_profile_modlist,
@@ -56,13 +58,16 @@ class SharedMods:
     # Mod -> Profile, fuer die ihr geteilter Trenner NICHT gilt (die Mod
     # wurde bei getrennten Profilen dorthin verschoben)
     exceptions: dict[str, list[str]] = field(default_factory=dict)
+    # Neu angelegte Profile, die beim ersten Koppeln das Fenster „Default fuer
+    # neues Profil“ bekommen (danach fallen sie heraus)
+    fresh: list[str] = field(default_factory=list)
     # Was in Default an ist (nicht gespeichert). Default ist der Hauptschalter:
     # eine dort ausgeschaltete Mod kommt in kein Profil. None: nicht bekannt
     default_on: set[str] | None = field(default=None, compare=False)
 
     def is_empty(self) -> bool:
         return not (self.mods or self.separators or self.applied
-                    or self.exceptions)
+                    or self.exceptions or self.fresh)
 
     def targets(self, name: str) -> list[str]:
         """Profile, fuer die *name* selbst geteilt ist."""
@@ -125,13 +130,17 @@ def load_shared(profiles_dir: Path) -> SharedMods:
         return SharedMods()
     if not isinstance(daten, dict):
         return SharedMods()
-    return SharedMods(
+    ergebnis = SharedMods(
         mods=_string_map(daten.get("mods")),
         separators=_string_map(daten.get("separators")),
         applied=_string_map(daten.get("applied")),
         exceptions=_string_map(daten.get("exceptions")),
         default_on=_default_on(profiles_dir),
     )
+    roh = daten.get("fresh")
+    if isinstance(roh, list):
+        ergebnis.fresh = sorted({p for p in roh if isinstance(p, str) and p})
+    return ergebnis
 
 
 def save_shared(profiles_dir: Path, data: SharedMods) -> bool:
@@ -147,6 +156,7 @@ def save_shared(profiles_dir: Path, data: SharedMods) -> bool:
         "separators": data.separators,
         "applied": data.applied,
         "exceptions": data.exceptions,
+        "fresh": data.fresh,
     }
     try:
         datei.parent.mkdir(parents=True, exist_ok=True)
@@ -190,12 +200,20 @@ def shared_names(data: SharedMods, profile: str, order: list[str],
                          and profile not in data.exceptions.get(name, ()))
         if ueber_trenner or profile in data.mods.get(name, ()):
             ergebnis.append(name)
+    # Eine einzeln geteilte Mod bringt ihren Unter-Trenner mit
+    kopf = heads_over({n for n in ergebnis if not is_subseparator(n)}, order) - set(exclude)
+    if kopf - set(ergebnis):
+        drin = set(ergebnis) | kopf
+        ergebnis = [n for n in order if n in drin]
     if not switched or data.default_on is None:
         return ergebnis
     an = data.default_on
-    mods = {n for n in ergebnis if not is_separator(n) and n in an}
+    # Unter-Trenner haben keinen Schalter: sie kommen mit, wenn darunter etwas an ist
+    mods = {n for n in ergebnis
+            if not is_separator(n) and not is_subseparator(n) and n in an}
     if not mods:
         return []
+    mods |= heads_over(mods, order) & kopf
     # Geteilte Trenner, unter denen fuer dieses Profil nichts mehr an ist,
     # fallen mit weg
     mit_kind: set[str] = set()
@@ -402,10 +420,8 @@ def _move_to_bottom(profiles_dir: Path, pfad: Path, namen: set[str],
         if trenner not in rest:
             rest.append(name)
             continue
-        pos = rest.index(trenner) + 1
-        while pos < len(rest) and not is_separator(rest[pos]):
-            pos += 1
-        rest.insert(pos, name)
+        rest.insert(insert_pos(rest, rest.index(trenner) + 1, name,
+                               sub_of(name, order)), name)
     if rest == liste:
         return False
     write_profile_modlist(pfad, rest, profiles_dir, propagate=False)
@@ -445,7 +461,9 @@ def follow_order(target: list[str], source: list[str], names) -> list[str]:
     in der Reihenfolge von *source*.
     """
     rang = {n: i for i, n in enumerate(source)}
-    namen = {n for n in names if n in rang and not is_separator(n)}
+    # Unter-Trenner bleiben stehen -- wanderte einer, fiele eine eigene Mod
+    # aus seinem Unterblock
+    namen = {n for n in names if n in rang and not is_separator(n) and not is_subseparator(n)}
     ergebnis = list(target)
     start = 0
     for i in range(len(target) + 1):
@@ -514,7 +532,11 @@ def align_blocks(target: list[str], source: list[str], mods,
     bloecke = _blocks(target)
     kopf = {b[0]: b for b in bloecke[1:]}
     rang = {n: i for i, n in enumerate(source)}
-    for name in [n for n in source if n in mods and n in hier]:
+    # Ein Unter-Trenner wandert nur mit, wenn unter ihm keine eigene Mod des
+    # Profils steht -- sonst bliebe sie zurueck und fiele aus ihm heraus
+    for name in [n for n in source if n in mods and n in hier and (
+            not is_subseparator(n)
+            or all(k in mods for k in sub_children(n, target)))]:
         alt, neu = hier[name], dort.get(name, "")
         if alt != neu and alt in trenner and neu in trenner:
             kopf[alt].remove(name)
@@ -743,6 +765,8 @@ def rename_profile(profiles_dir: Path, old: str, new: str) -> None:
                 quelle[name] = sorted({new if p == old else p for p in ziele})
     if old in data.applied:
         data.applied[new] = data.applied.pop(old)
+    if old in data.fresh:
+        data.fresh = sorted({new if p == old else p for p in data.fresh})
     save_shared(profiles_dir, data)
 
 
@@ -758,4 +782,18 @@ def remove_profile(profiles_dir: Path, name: str) -> None:
             else:
                 del quelle[mod]
     data.applied.pop(name, None)
+    data.fresh = [p for p in data.fresh if p != name]
+    save_shared(profiles_dir, data)
+
+
+def mark_fresh(profiles_dir: Path, name: str) -> None:
+    """*name* ist neu angelegt: beim ersten Koppeln kommt das Fenster."""
+    datei = _shared_path(profiles_dir)
+    try:
+        if datei.exists() and not isinstance(json.loads(datei.read_text(encoding="utf-8")), dict):
+            return
+    except (OSError, ValueError):
+        return  # kaputt: nicht mit einer leeren Datei ueberschreiben
+    data = load_shared(profiles_dir)
+    data.fresh = sorted({*data.fresh, name})
     save_shared(profiles_dir, data)
