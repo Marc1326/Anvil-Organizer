@@ -3,7 +3,7 @@
 RED4ext haelt nur die letzten Logs, die Momentaufnahmen von Advanced Crash
 Reporter werden beim naechsten Start ueberschrieben. Deshalb wird nach jedem
 Spiel kopiert, was zu dieser Sitzung gehoert: Logs mit Zeitstempel im Namen
-ganz, wachsende Logs (scripting.log, CET-Mods) nur mit den Zeilen dieser
+ganz (ueber 8 MB nur das Ende), wachsende Logs (scripting.log, CET-Mods) nur mit den Zeilen dieser
 Sitzung. Der Spielordner wird dabei nur gelesen.
 
 Aufbau::
@@ -38,6 +38,28 @@ KEEP_CLEAN = 5
 _SKIP_REPORT_FILES = {"sav.dat", "screenshot.png", ".ready"}
 _MAX_FILE = 8 * 1024 * 1024
 _REPORT_GRACE = 120     # so lange darf ein Bericht nach dem letzten Lebenszeichen noch kommen
+_START_MATCH = 30       # Prozessstart im Bericht vs. RED4ext-Start: gemessen 1-3 s
+_FIRST_LOGS = 300       # Logs, die so kurz nach dem Start angelegt wurden, gehoeren sicher zur Sitzung
+
+
+def _nearest(born: float, starts: list[float]) -> float | None:
+    """Der Sitzungsstart, der am naechsten am Prozessstart liegt (oder keiner)."""
+    best = min(starts, key=lambda s: abs(s - born), default=None)
+    return best if best is not None and abs(best - born) <= _START_MATCH else None
+
+
+def _belongs(t: float, born: float | None, start: float, lo: float, hi: float,
+             starts: list[float]) -> bool:
+    """Gehoert ein Bericht (Zeit t, Prozessstart born) zur Sitzung ab start?
+
+    Kennt der Bericht seinen Prozessstart, entscheidet nur der (naechster Start gewinnt --
+    nach einem schnellen Neustart liegen zwei Spiele dicht beieinander). Nur ohne ihn
+    zaehlt das Zeitfenster lo..hi -- das darf nicht bis zum naechsten RED4ext-Log reichen,
+    weil dazwischen Logs fehlen koennen.
+    """
+    if born is not None:
+        return _nearest(born, starts) == start
+    return lo <= t <= hi
 
 
 def _report_ready(folder: Path, now: float) -> bool:
@@ -162,49 +184,94 @@ def _copy_report(folder: Path, dst: Path) -> None:
             continue
 
 
-def _archive_one(target: Path, start: float, window_end: float, r4_text: str,
-                 logs: dict[str, Path], roots: list[Path], engine: list[tuple[float, Path]],
-                 launches: list, game_version: str, now: float) -> dict:
+def _alive_until(start: float, window_end: float, r4_path: Path, r4_text: str,
+                 logs: dict[str, Path], mine: list[float]) -> float:
+    """Bis hier wird gesammelt: letztes Lebenszeichen + Nachlauf, hoechstens window_end.
+
+    Lebenszeichen: RED4ext-Log, frueh angelegte Logs und ``mine`` (eigene Berichte,
+    letzte Zeilen der wachsenden Logs).
+    """
+    alive = [L.last_time(r4_text) or start, *mine]
+    for p in [r4_path, *logs.values()]:
+        st = L.stamp_from_name(p.name) if p is not r4_path else start
+        if st is None or not (start - 30 <= st <= start + _FIRST_LOGS):
+            continue
+        try:
+            alive.append(p.stat().st_mtime)
+        except OSError:
+            continue
+    return min(window_end, max(alive) + _REPORT_GRACE)
+
+
+def _archive_one(target: Path, start: float, window_end: float, r4_path: Path, r4_text: str,
+                 logs: dict[str, Path], engine: list[tuple[float, Path, float | None]],
+                 acr_all: list[tuple[float, Path, bool, float | None]],
+                 launches: list, game_version: str, now: float, starts: list[float]) -> dict:
     clean = L.ended_clean(r4_text)
+    # Berichte anderer Prozesse zeigen: ab da lief schon ein anderes Spiel (dessen Log fehlt)
+    others = [b for _t, _f, b in engine if b is not None and b > start + _START_MATCH] + \
+             [b for _t, _p, _w, b in acr_all if b is not None and b > start + _START_MATCH]
+    cap = min([window_end] + [b - 1 for b in others])
+    my_engine = [(t, f) for t, f, born in engine if born is not None and _nearest(born, starts) == start]
+    my_acr = [(t, p, w) for t, p, w, born in acr_all if born is not None and _nearest(born, starts) == start]
+    excerpts: dict[str, list[tuple[float, str]]] = {}
+    for rel, p in logs.items():
+        if not L.is_cumulative(rel):
+            continue
+        try:
+            mtime = p.stat().st_mtime
+        except OSError:
+            continue
+        if mtime >= start - 15:
+            dated = L.lines_in_window(L.read_tail(p), start - 5, cap, mtime)
+            if dated:
+                excerpts[rel] = dated
+    # Ende = letztes sicheres Lebenszeichen (+ Nachlauf), auch die wachsenden Logs zaehlen
+    window_end = _alive_until(start, cap, r4_path, r4_text, logs,
+                              [t for t, _f in my_engine] + [t for t, _p, _w in my_acr]
+                              + [d[-1][0] for d in excerpts.values()])
+    # Berichte ohne Prozessstart: nur, was in dieses Fenster faellt
+    until = min(window_end + 5, cap)   # nie ueber den naechsten Spielstart hinaus
+    my_engine += [(t, f) for t, f, born in engine if born is None and start <= t <= until]
+    my_acr += [(t, p, w) for t, p, w, born in acr_all if born is None and start <= t <= until]
     last_seen = L.last_time(r4_text) or start
     files = []
     for rel, p in sorted(logs.items()):
+        dst = target / "logs" / rel
+        if rel in excerpts:
+            dated = excerpts[rel]
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text("\n".join(line for _t, line in dated) + "\n", encoding="utf-8")
+            # Auszug traegt die Zeit seiner letzten Zeile -- daran haengen reine Uhrzeiten
+            os.utime(dst, (dated[-1][0], dated[-1][0]))
+            last_seen = max(last_seen, dated[-1][0])
+            files.append(rel)
+            continue
+        if L.is_cumulative(rel):
+            continue
         try:
             mtime = p.stat().st_mtime
         except OSError:
             continue
         if mtime < start - 15:
             continue
-        dst = target / "logs" / rel
-        if L.is_cumulative(rel):
-            dated = L.lines_in_window(L.read_tail(p), start - 5, window_end, mtime)
-            if not dated:
-                continue
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.write_text("\n".join(line for _t, line in dated) + "\n", encoding="utf-8")
-            # Auszug traegt die Zeit seiner letzten Zeile -- daran haengen reine Uhrzeiten
-            os.utime(dst, (dated[-1][0], dated[-1][0]))
-            last_seen = max(last_seen, dated[-1][0])
-        else:
-            st = L.stamp_from_name(p.name)
-            if st is None or not (start - 30 <= st <= window_end):
-                continue
-            _copy_tail(p, dst)
-            t = L.last_time(L.read_tail(p, 256 * 1024), mtime)
-            if t is not None and t <= window_end:
-                last_seen = max(last_seen, t)
+        st = L.stamp_from_name(p.name)
+        if st is None or not (start - 30 <= st <= window_end):
+            continue
+        _copy_tail(p, dst)
+        t = L.last_time(L.read_tail(p, 256 * 1024), mtime)
+        if t is not None and t <= window_end:
+            last_seen = max(last_seen, t)
         files.append(rel)
     reports = []
-    for t, folder in engine:
-        if start <= t <= window_end + 5 and _report_ready(folder, now):
+    for t, folder in my_engine:
+        if _report_ready(folder, now):
             _copy_report(folder, target / "report" / folder.name)
             reports.append(folder.name)
             last_seen = max(last_seen, t)
     acr_files = []
     newest_watch: tuple[float, Path] | None = None
-    for t, p, watch in R.list_acr_reports(roots):
-        if not start <= t <= window_end + 5:
-            continue
+    for t, p, watch in my_acr:
         if watch:
             if newest_watch is None or t > newest_watch[0]:
                 newest_watch = (t, p)
@@ -241,18 +308,20 @@ def sync(base: Path, roots: list[Path], queue: Path | None, *, running: bool,
     sdir = sessions_dir(base)
     logs = L.find_logs(roots)
     r4 = L.red4ext_logs(logs)
-    engine = R.list_engine_reports(queue)
+    engine = [(t, f, _engine_session_start(f)) for t, f in R.list_engine_reports(queue)]
+    acr_all = [(t, p, w, R.acr_session_start(p)) for t, p, w in R.list_acr_reports(roots)]
     launches = _read_json(base / "launches.json", [])
     seen = _load_seen(base)
     new: list[str] = []
-    windows: list[tuple[float, float]] = []
+    windows: list[tuple[float, float]] = []   # Sitzungen ohne session.json (laufend / noch offen)
     for i, (start, _rel, path) in enumerate(r4):
         if stop():
+            _save_seen(base, seen)   # schon Gesichertes nicht vergessen
             return new
         nxt = r4[i + 1][0] if i + 1 < len(r4) else None
         window_end = (nxt - 1) if nxt else now
-        windows.append((start, window_end))
         if nxt is None and running:
+            windows.append((start, window_end))
             continue
         stamp = L.stamp_text(start)
         target = sdir / stamp
@@ -261,39 +330,72 @@ def sync(base: Path, roots: list[Path], queue: Path | None, *, running: bool,
         text = L.read_tail(path)
         if (nxt is None and not game_ended and not L.ended_clean(text)
                 and _recently_written(path, now)):
+            windows.append((start, window_end))
             continue   # das Spiel schreibt noch -- es laeuft, auch wenn Anvil es nicht gestartet hat
-        meta = _archive_one(target, start, window_end, text, logs, roots,
-                            engine, launches, game_version, now)
+        meta = _archive_one(target, start, window_end, path, text, logs, engine, acr_all,
+                            launches, game_version, now, [s for s, _rel, _p in r4])
         _write_json(target / "session.json", meta)
         seen["sessions"].append(stamp)
-        seen["reports"].extend(meta["reports"])
+        seen["reports"].extend(meta["reports"] + [a for a in meta["acr"] if a != "watch-last.txt"])
         new.append(stamp)
     # Absturzberichte ohne Log: aeltere Abstuerze, deren Logs schon geloescht sind
     known = _known_windows(sdir) + windows
+    starts = sorted({s for s, _rel, _p in r4} | {a for a, _b in known})
     live_since = r4[-1][0] - 5 if (running and r4) else None
-    for t, folder in engine:
-        if folder.name in seen["reports"] or any(a - 5 <= t <= b + 5 for a, b in known):
+    metas = _session_metas(sdir)
+    with_log = [s for s, _rel, _p in r4] + [a for a, _b in windows] + \
+        [m["start"] for _mp, m in metas if not m.get("report_only")]
+    # nur Sitzungen, denen _attach_late noch etwas nachreicht (oder die noch offen sind)
+    serving = windows + [(m["start"], float(m.get("end") or m["start"])) for _mp, m in metas
+                         if not m.get("report_only") and m.get("ended") != "clean"]
+    # ACR zuerst: er nennt immer den Prozessstart -- ein Spielbericht nur mit .dmp haengt sich dann an
+    new.extend(_acr_without_log(sdir, acr_all, with_log, metas, seen, live_since, now))
+    for t, folder, born in engine:
+        if folder.name in seen["reports"]:
             continue
+        if born is not None:
+            near = _nearest(born, with_log + [m["start"] for _mp, m in metas if m.get("report_only")])
+            if near is not None and near in with_log:
+                continue   # gehoert zu einer Sitzung mit Log -- die nimmt ihn (auch nachgereicht)
+            same = _report_only_of(metas, born)
+            if same is not None:   # ACR hat fuer diesen Prozess schon eine Sitzung angelegt
+                if _report_ready(folder, now):
+                    mp, m = same
+                    _copy_report(folder, mp.parent / "report" / folder.name)
+                    m.setdefault("reports", []).append(folder.name)
+                    m["end"] = max(float(m.get("end") or born), t)
+                    _write_json(mp, m)
+                    seen["reports"].append(folder.name)
+                continue
+        elif any(a - 5 <= t <= _limit(a, b, starts) for a, b in serving):
+            continue   # dieselbe Grenze wie in _attach_late
         if live_since is not None and t >= live_since:
             continue   # gehoert zur laufenden Sitzung -- kommt mit ihr ins Archiv
         if not _report_ready(folder, now):
             continue
-        start = _engine_session_start(folder) or t
+        twin = _same_crash(metas, t, "reports") if born is None else None
+        if twin is not None:   # ACR hat denselben Absturz schon als Sitzung angelegt
+            mp, m = twin
+            _copy_report(folder, mp.parent / "report" / folder.name)
+            m["reports"] = [*m.get("reports", []), folder.name]
+            _write_json(mp, m)
+            seen["reports"].append(folder.name)
+            continue
+        start = born or t
         stamp = L.stamp_text(start)
         target = sdir / stamp
         if (target / "session.json").is_file():
             continue
         _copy_report(folder, target / "report" / folder.name)
-        _write_json(target / "session.json", {
-            "stamp": stamp, "start": start, "end": t, "ended": "crash",
-            "report_only": True, "reports": [folder.name], "files": [], "acr": [],
-        })
-        known.append((start, t))
+        meta = {"stamp": stamp, "start": start, "end": t, "ended": "crash",
+                "report_only": True, "reports": [folder.name], "files": [], "acr": []}
+        _write_json(target / "session.json", meta)
+        metas.append((target / "session.json", meta))
         seen["sessions"].append(stamp)
         seen["reports"].append(folder.name)
         new.append(stamp)
     if not stop():
-        seen["reports"].extend(_attach_late(sdir, engine, roots, now))
+        seen["reports"].extend(_attach_late(sdir, engine, acr_all, now, starts))
     _save_seen(base, seen)
     if not stop():
         prune(base)
@@ -322,15 +424,93 @@ def _recently_written(path: Path, now: float, seconds: float = 60) -> bool:
         return False
 
 
-def _attach_late(sdir: Path, engine: list[tuple[float, Path]], roots: list[Path], now: float) -> list[str]:
-    """Berichte, die erst nach dem Sichern fertig wurden, der Sitzung nachreichen."""
+def _session_metas(sdir: Path) -> list[tuple[Path, dict]]:
+    """Alle gesicherten session.json mit gueltigem Start."""
+    out = []
+    for mp in sorted(sdir.glob("*/session.json")) if sdir.is_dir() else []:
+        m = _read_json(mp, None)
+        try:
+            if isinstance(m, dict):
+                m["start"] = float(m["start"])
+                out.append((mp, m))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
+def _report_only_of(metas: list[tuple[Path, dict]], born: float) -> tuple[Path, dict] | None:
+    near = _nearest(born, [m["start"] for _mp, m in metas])
+    for mp, m in metas:
+        if m.get("report_only") and m["start"] == near:
+            return mp, m
+    return None
+
+
+def _acr_without_log(sdir: Path, acr_all: list[tuple[float, Path, bool, float | None]],
+                     with_log: list[float], metas: list[tuple[Path, dict]], seen: dict,
+                     live_since: float | None, now: float) -> list[str]:
+    """ACR-Berichte, deren Sitzung kein RED4ext-Log mehr hat: zur Sitzung „nur Bericht“
+    desselben Prozesses legen oder eine eigene anlegen."""
+    new: list[str] = []
+    for t, p, watch, born in acr_all:
+        if watch or born is None or p.name in seen["reports"]:
+            continue
+        if _nearest(born, with_log + [m["start"] for _mp, m in metas]) in with_log:
+            continue   # die Sitzung mit Log nimmt ihn (auch nachgereicht)
+        if (live_since is not None and t >= live_since) or now - t < _REPORT_GRACE:
+            continue   # vielleicht schreibt ACR noch
+        same = _report_only_of(metas, born) or _same_crash(metas, t, "acr")
+        target, meta = (same[0].parent, same[1]) if same else (None, None)
+        if target is None:
+            stamp = L.stamp_text(born)
+            target = sdir / stamp
+            meta = {"stamp": stamp, "start": born, "end": t, "ended": "crash",
+                    "report_only": True, "reports": [], "files": [], "acr": []}
+            new.append(stamp)
+            seen["sessions"].append(stamp)
+            metas.append((target / "session.json", meta))   # Haenger + Absturz desselben Prozesses
+        _copy_tail(p, target / "acr" / p.name)
+        meta.setdefault("acr", []).append(p.name)
+        meta["end"] = max(float(meta.get("end") or born), t)
+        _write_json(target / "session.json", meta)
+        seen["reports"].append(p.name)
+    return new
+
+
+def _same_crash(metas: list[tuple[Path, dict]], t: float, missing: str) -> tuple[Path, dict] | None:
+    """„Nur Bericht“-Sitzung desselben Absturzes (gleiche Absturzzeit), der ``missing`` noch fehlt.
+
+    Ein Spielbericht nur mit .dmp nennt keinen Prozessstart -- dann verbindet ihn nur die Zeit
+    mit dem ACR-Bericht.
+    """
+    for mp, m in metas:
+        try:
+            if m.get("report_only") and not m.get(missing) and abs(float(m.get("end") or 0) - t) <= _START_MATCH:
+                return mp, m
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _limit(start: float, end: float, starts: list[float]) -> float:
+    """Bis hier darf ein Bericht ohne Prozessstart noch zur Sitzung kommen."""
+    return min([end + _REPORT_GRACE] + [s - 1 for s in starts if s > start])
+
+
+def _attach_late(sdir: Path, engine: list[tuple[float, Path, float | None]],
+                 acr_all: list[tuple[float, Path, bool, float | None]], now: float,
+                 other_starts: list[float]) -> list[str]:
+    """Berichte, die erst nach dem Sichern fertig wurden, der Sitzung nachreichen.
+
+    ``other_starts``: alle bekannten Spielstarts (auch offene) -- dort endet das Fenster.
+    """
     added: list[str] = []
     if not sdir.is_dir():
         return added
     metas = []
     for meta_path in sorted(sdir.glob("*/session.json")):
         meta = _read_json(meta_path, None)
-        if not isinstance(meta, dict) or meta.get("report_only") or meta.get("ended") == "clean":
+        if not isinstance(meta, dict) or meta.get("report_only"):
             continue
         try:
             metas.append((float(meta["start"]), float(meta.get("end") or meta["start"]), meta_path, meta))
@@ -338,23 +518,25 @@ def _attach_late(sdir: Path, engine: list[tuple[float, Path]], roots: list[Path]
             continue
     if not metas:
         return added
-    starts = sorted(m[0] for m in metas)
-    acr = [(t, p) for t, p, watch in R.list_acr_reports(roots) if not watch]
+    every = [m["start"] for _mp, m in _session_metas(sdir)]   # auch saubere / „nur Bericht“
+    starts = sorted(set(every) | set(other_starts))
+    acr = [(t, p, born) for t, p, watch, born in acr_all if not watch]
     for start, end, meta_path, meta in metas:
-        later = [s for s in starts if s > start]
-        limit = min([end + _REPORT_GRACE] + [s - 1 for s in later])
+        # sauber beendet: nur Berichte, die ihren Prozessstart nennen (Absturz beim Beenden)
+        limit = start - 1 if meta.get("ended") == "clean" else _limit(start, end, starts)
         changed = False
-        for t, folder in engine:
-            if start <= t <= limit and folder.name not in meta.get("reports", []) \
+        for t, folder, born in engine:
+            if _belongs(t, born, start, start, limit, starts) and folder.name not in meta.get("reports", []) \
                     and _report_ready(folder, now):
                 _copy_report(folder, meta_path.parent / "report" / folder.name)
                 meta.setdefault("reports", []).append(folder.name)
                 added.append(folder.name)
                 changed = True
-        for t, p in acr:
-            if start <= t <= limit and p.name not in meta.get("acr", []):
+        for t, p, born in acr:
+            if _belongs(t, born, start, start, limit, starts) and p.name not in meta.get("acr", []):
                 _copy_tail(p, meta_path.parent / "acr" / p.name)
                 meta.setdefault("acr", []).append(p.name)
+                added.append(p.name)   # fuer seen.json: Ausgeduenntes kommt nicht wieder
                 changed = True
         if changed:
             _write_json(meta_path, meta)

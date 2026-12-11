@@ -8,7 +8,9 @@ Sitzung nur ihre eigenen Zeilen bekommt, wird jede Zeile datiert.
 
 from __future__ import annotations
 
+import os
 import re
+import stat
 from datetime import datetime, timedelta
 from datetime import time as dtime
 from pathlib import Path
@@ -229,15 +231,45 @@ def problem_lines(rel: str, dated: list[tuple[float, str]]) -> list[LogLine]:
     return out
 
 
+def whiteout_time(p: Path) -> float | None:
+    """Loesch-Marke der Overlay-Schreibschicht (Zeichengeraet 0,0): Zeitpunkt des Loeschens."""
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return None
+    if stat.S_ISCHR(st.st_mode) and st.st_rdev == 0:
+        return st.st_mtime
+    return None
+
+
+def drop_deleted(found: dict[str, Path], deleted: dict[str, float]) -> None:
+    """Dateien entfernen, die das Spiel ueber die Schreibschicht geloescht hat.
+
+    Die Originale im Spielordner liegen dann noch da, sind fuer das Spiel aber weg.
+    """
+    for rel, when in deleted.items():
+        p = found.get(rel)
+        try:
+            if p is not None and p.stat().st_mtime <= when:
+                del found[rel]
+        except OSError:
+            found.pop(rel, None)
+
+
 def find_logs(roots: list[Path]) -> dict[str, Path]:
     """{relativer Pfad: Datei}. Gibt es eine Datei in mehreren Wurzeln, gewinnt die neuere."""
     found: dict[str, Path] = {}
+    deleted: dict[str, float] = {}
     for root in roots:
         if not root or not root.is_dir():
             continue
         for pattern in LOG_GLOBS:
             for p in root.glob(pattern):
                 if not p.is_file():
+                    gone = whiteout_time(p)
+                    if gone is not None:
+                        rel = p.relative_to(root).as_posix()
+                        deleted[rel] = max(gone, deleted.get(rel, 0.0))
                     continue
                 rel = p.relative_to(root).as_posix()
                 old = found.get(rel)
@@ -246,6 +278,7 @@ def find_logs(roots: list[Path]) -> dict[str, Path]:
                         found[rel] = p
                 except OSError:
                     continue
+    drop_deleted(found, deleted)
     return found
 
 

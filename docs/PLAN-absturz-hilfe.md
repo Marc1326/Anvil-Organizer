@@ -16,7 +16,7 @@ Aussehen kommt aus dem Anvil-Theme (Cyberpunk, Dunkel, Hell), keine eigenen Farb
 - **Sauberes Spielende ist erkennbar:** Das RED4ext-Log endet bei einem normalen
   Beenden mit „RED4ext has been shut down“. Bei allen 3 Abstürzen von heute fehlt
   die Zeile. Das ist das Merkmal für „abgestürzt“.
-- **RED4ext hebt nur 11 Logs auf**, ältere löscht es. Wer die Geschichte will, muss
+- **RED4ext hebt nur 5 Logs auf** (`max_files = 5`), ältere löscht es. Wer die Geschichte will, muss
   die Logs nach jedem Spiel sichern (macht CrashDoctor auch).
 - **Absturzberichte des Spiels:** im Proton-Ordner
   `compatdata/1091500/pfx/.../AppData/Local/REDEngine/ReportQueue/` (bei Marc 26 Stück).
@@ -60,6 +60,11 @@ Grafik-Profile (aus CrashDoctor) baue ich NICHT – gehört nicht zur Absturz-Su
   genauso aus.
 - **Sicherung beim Halbieren:** eine normale Anvil-Sicherung beim Start (alle Profile,
   Frameworks, geteilter Stand), zurück über „Sicherung wiederherstellen“.
+- **Welcher Bericht gehört zu welcher Sitzung:** nach dem Prozessstart, den die Berichte nennen
+  (nicht „bis zum nächsten RED4ext-Log“); Spielberichte ohne `attch/` (6 von 27 bei uns) gehen nach
+  dem Zeitfenster. RED4ext hält nur 5 Logs, im Overlay-Betrieb lagen die
+  gelöschten Originale noch im Spielordner – eine Sitzung vom 13.08. hätte sonst Abstürze bis
+  Dezember geschluckt. Gefunden in der Abschlussprüfung nach dem ersten Commit (11.12.).
 
 ## Wie es denkt (wie CrashDoctor, weil das der kluge Teil ist)
 1. **Fakten sammeln:** Logs, ACR-Bericht, Absturzbericht, Mod-Liste, Zeitpunkte.
@@ -142,5 +147,6 @@ Grafik-Profile (aus CrashDoctor) baue ich NICHT – gehört nicht zur Absturz-Su
 - [x] Prüfer: Code + Architektur, mehrere Runden bis null Befunde (11.12.)
 - [x] Start-Test mit unseren echten Daten: lädt ohne Fehler (11.12.)
 - [x] Commit (nur Absturz-Hilfe; parallel lief die Sitzung „Framework-Sperre“ im selben Ordner)
+- [x] Nachtrag: Berichte nach Prozessstart zuordnen, Overlay-Lösch-Marker beachten (geprüft, 11.12.)
 - [ ] Offen: im Flatpak prüfen, ob Proton-Ordner (Absturzberichte) und `/sys` (Grafikspeicher)
       erreichbar sind – geht erst mit einem neuen Flatpak-Bau

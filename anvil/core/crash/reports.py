@@ -12,6 +12,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from anvil.core.crash import logs as L
 from anvil.core.crash import minidump
 from anvil.core.crash.model import AcrReport, EngineReport
 
@@ -137,11 +138,17 @@ _GEN_RE = re.compile(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})")
 def list_acr_reports(roots: list[Path]) -> list[tuple[float, Path, bool]]:
     """(Zeit, Datei, ist_Momentaufnahme) aus allen Wurzeln, aelteste zuerst."""
     out: dict[str, tuple[float, Path, bool]] = {}
+    deleted: dict[str, float] = {}
     for root in roots:
         base = Path(root) / ACR_REPORTS
         if not base.is_dir():
             continue
         for p in list(base.glob("*.txt")) + list(base.glob("watch/*.txt")):
+            gone = L.whiteout_time(p)
+            if gone is not None:
+                rel = p.relative_to(root).as_posix()
+                deleted[rel] = max(gone, deleted.get(rel, 0.0))
+                continue
             try:
                 t = p.stat().st_mtime
             except OSError:
@@ -149,7 +156,32 @@ def list_acr_reports(roots: list[Path]) -> list[tuple[float, Path, bool]]:
             rel = p.relative_to(root).as_posix()
             if rel not in out or out[rel][0] < t:
                 out[rel] = (t, p, p.parent.name == "watch")
+    for rel, when in deleted.items():
+        if rel in out and out[rel][0] <= when:
+            del out[rel]
     return sorted(out.values(), key=lambda x: x[0])
+
+
+_GENERATED_RE = re.compile(r"^Generated\s*:\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", re.MULTILINE)
+_UPTIME_RE = re.compile(r"^Process uptime\s*:\s*(?:(\d+)h\s*)?(?:(\d+)m\s*)?([\d.]+)s", re.MULTILINE)
+
+
+def acr_session_start(path: Path) -> float | None:
+    """Start des Spielprozesses: „Generated“ minus „Process uptime“ aus dem Kopf des Berichts."""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(4096).decode("utf-8", "replace")
+    except OSError:
+        return None
+    gen, up = _GENERATED_RE.search(head), _UPTIME_RE.search(head)
+    if not gen or not up:
+        return None
+    try:
+        t = datetime.strptime(gen.group(1), "%Y-%m-%d %H:%M:%S").timestamp()
+        secs = int(up.group(1) or 0) * 3600 + int(up.group(2) or 0) * 60 + float(up.group(3))
+    except ValueError:
+        return None
+    return t - secs
 
 
 def parse_acr(text: str, path: str = "", mtime: float = 0.0) -> AcrReport | None:

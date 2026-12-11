@@ -94,7 +94,7 @@ def test_parse_acr_reads_fault_and_running_mods():
 
 
 def _engine_report(queue: Path, when: str, gpu: str = "Radeon", used=1000, total=24000,
-                   ready: bool = True) -> Path:
+                   ready: bool = True, game_log: str = "Cyberpunk2077.exe-2026-12-11-12-00-00-1.txt") -> Path:
     folder = queue / f"Cyberpunk2077-{when}-1234-5678"
     (folder / "attch").mkdir(parents=True)
     if ready:
@@ -104,7 +104,7 @@ def _engine_report(queue: Path, when: str, gpu: str = "Radeon", used=1000, total
     (folder / "report.txt").write_text("LoadedModule[0]=C:\\Game\\Cyberpunk2077.exe\n")
     (folder / "attch" / "metadata.9.json").write_text(json.dumps(
         {"Data": {"metadata": {"trackedQuestEntry": "q112/industrie", "playerPosition": {"X": 1, "Y": 2, "Z": 3}}}}))
-    (folder / "attch" / "Cyberpunk2077.exe-2026-12-11-12-00-00-1.txt").write_text(
+    (folder / "attch" / game_log).write_text(
         f'"Gpu/Device/Name@1":"{gpu}"\n"Gpu/Device/TotalMemoryMB@1":"{total}"\n'
         f'"Gpu/Device/UsedMemoryMB@1":"{used}"\n')
     return folder
@@ -518,3 +518,278 @@ def test_removed_mod_does_not_come_back_with_undo():
     bisect.remove_mod(st, "a")
     bisect.undo_last(st)
     assert "a" not in st.suspects
+
+
+def test_acr_session_start_from_uptime(tmp_path):
+    p = tmp_path / "r.txt"
+    p.write_text("# ADVANCED CRASH REPORTER - CRASH REPORT\nGenerated     : 2026-12-11 14:02:44.656\n"
+                 "Process uptime : 1h 29m 5.5s\n")
+    assert abs(reports.acr_session_start(p) - (ts("2026-12-11 14:02:44") - 5345.5)) < 1
+    p.write_text("# ADVANCED CRASH REPORTER - CRASH REPORT\nGenerated : 2026-12-11 14:02:44\n")
+    assert reports.acr_session_start(p) is None
+
+
+def _fake_whiteouts(monkeypatch):
+    """Loesch-Marken (Zeichengeraet 0,0) kann nur root anlegen -- im Test stehen FIFOs dafuer."""
+    import stat as _stat
+
+    def fake(p):
+        try:
+            st = os.lstat(p)
+        except OSError:
+            return None
+        return st.st_mtime if _stat.S_ISFIFO(st.st_mode) else None
+    monkeypatch.setattr(logs, "whiteout_time", fake)
+
+
+def test_overlay_deleted_logs_and_reports_are_ignored(tmp_path, monkeypatch):
+    _fake_whiteouts(monkeypatch)
+    game, upper = tmp_path / "game", tmp_path / "overwrite"
+    old = _r4log(game, "2026-08-13 20:20:00", [], clean=True)
+    acr_rel = Path(reports.ACR_REPORTS) / "20260813-203000-crash-tid1-01.txt"
+    (game / acr_rel).parent.mkdir(parents=True)
+    (game / acr_rel).write_text(ACR_TEXT)
+    os.utime(game / acr_rel, (old.stat().st_mtime, old.stat().st_mtime))
+    for rel in (old.relative_to(game), acr_rel):
+        (upper / rel).parent.mkdir(parents=True, exist_ok=True)
+        os.mkfifo(upper / rel)     # das Spiel hat sie ueber die Schreibschicht geloescht
+    assert logs.find_logs([game, upper]) == {}
+    assert reports.list_acr_reports([game, upper]) == []
+    # spaeter neu angelegt (ohne Schreibschicht): zaehlt wieder
+    os.utime(old, (time.time() + 60, time.time() + 60))
+    assert list(logs.find_logs([game, upper])) == [old.relative_to(game).as_posix()]
+
+
+def test_missing_logs_do_not_hand_crashes_to_an_old_session(tmp_path):
+    root = tmp_path / "game"
+    base = tmp_path / "inst" / archive.FOLDER
+    queue = tmp_path / "queue"
+    queue.mkdir(parents=True)
+    _r4log(root, "2026-08-13 20:20:00", ["[2026-08-13 20:40:00.000] [RED4ext] [info] alive"], clean=True)
+    _r4log(root, "2026-12-11 14:09:00", ["[2026-12-11 14:30:00.000] [RED4ext] [info] alive"], clean=True)
+    # dazwischen ein Absturz am 06.12., dessen RED4ext-Log schon geloescht ist
+    _engine_report(queue, "20261206-120000", game_log="Cyberpunk2077.exe-20261206-113000-356-360.txt")
+    acr = root / reports.ACR_REPORTS / "20261206-120000-crash-tid496-01.txt"
+    acr.parent.mkdir(parents=True)
+    acr.write_text(ACR_TEXT.replace("Generated : 2026-12-11 13:05:00",
+                                    "Generated : 2026-12-06 12:00:00\nProcess uptime : 30m 0.0s"))
+    os.utime(acr, (ts("2026-12-06 12:00:00"),) * 2)
+    archive.sync(base, [root], queue, running=False, now=ts("2026-12-11 15:00:00"))
+    by_stamp = {s.stamp: s for s in sessions.load_all(base)}
+    old = by_stamp["20260813-202000"]
+    assert old.ended == CLEAN and old.report is None and old.acr is None
+    assert old.end < ts("2026-08-14 00:00:00")
+    gap = by_stamp["20261206-113000"]
+    assert gap.ended == CRASH and gap.report is not None and gap.acr is not None   # gleicher Prozess
+
+
+def test_acr_hang_without_any_log_gets_its_own_session(tmp_path):
+    root = tmp_path / "game"
+    base = tmp_path / "inst" / archive.FOLDER
+    _r4log(root, "2026-12-11 14:09:00", [], clean=True)
+    acr = root / reports.ACR_REPORTS / "20261211-132608-hang-tid364-01.txt"
+    acr.parent.mkdir(parents=True)
+    acr.write_text("# ADVANCED CRASH REPORTER - THREAD 364 STALLED (25.110s)\n"
+                   "Generated     : 2026-12-11 13:26:08.139\nProcess uptime : 23m 15.031s\n")
+    os.utime(acr, (ts("2026-12-11 13:26:08"),) * 2)
+    archive.sync(base, [root], None, running=False, now=ts("2026-12-11 15:00:00"))
+    hang = {s.stamp: s for s in sessions.load_all(base)}["20261211-130252"]
+    assert hang.report_only and hang.acr is not None and hang.acr.hang_seconds == 25.11
+    assert archive.sync(base, [root], None, running=False, now=ts("2026-12-11 15:10:00")) == []
+
+
+def _acr_file(root: Path, name: str, generated: str, uptime: str) -> Path:
+    p = root / reports.ACR_REPORTS / name
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(f"# ADVANCED CRASH REPORTER - CRASH REPORT\nGenerated     : {generated}\n"
+                 f"Process uptime : {uptime}\n")
+    os.utime(p, (ts(generated),) * 2)
+    return p
+
+
+def test_pruned_session_with_acr_does_not_come_back(tmp_path):
+    root = tmp_path / "game"
+    base = tmp_path / "inst" / archive.FOLDER
+    log = _r4log(root, "2026-12-11 14:09:00", ["[2026-12-11 14:30:00.000] [RED4ext] [info] alive"], clean=False)
+    _acr_file(root, "20261211-143000-crash-tid1-01.txt", "2026-12-11 14:30:00", "21m 0.0s")
+    assert archive.sync(base, [root], None, running=False, now=ts("2026-12-11 15:00:00")) == ["20261211-140900"]
+    # ausgeduennt, danach rotiert RED4ext das Log weg
+    shutil.rmtree(archive.sessions_dir(base) / "20261211-140900")
+    log.unlink()
+    assert archive.sync(base, [root], None, running=False, now=ts("2026-12-11 16:00:00")) == []
+
+
+def test_late_game_report_joins_the_acr_session_of_its_process(tmp_path):
+    root = tmp_path / "game"
+    base = tmp_path / "inst" / archive.FOLDER
+    queue = tmp_path / "queue"
+    queue.mkdir(parents=True)
+    _r4log(root, "2026-12-11 12:00:00", [], clean=True)
+    _acr_file(root, "20261211-140244-crash-tid496-01.txt", "2026-12-11 14:02:44", "29m 3.0s")
+    folder = _engine_report(queue, "20261211-140244", ready=False,
+                            game_log="Cyberpunk2077.exe-20261211-133341-356-360.txt")
+    assert archive.sync(base, [root], queue, running=False, now=ts("2026-12-11 14:03:00")) == ["20261211-120000"]
+    now = ts("2026-12-11 14:10:00")
+    assert archive.sync(base, [root], queue, running=False, now=now) == ["20261211-133341"]
+    (folder / ".ready").write_text("")
+    assert archive.sync(base, [root], queue, running=False, now=now + 60) == []
+    s = {x.stamp: x for x in sessions.load_all(base)}["20261211-133341"]
+    assert s.report is not None and s.acr is not None
+
+
+def test_crash_without_report_keeps_the_last_log_lines(tmp_path):
+    root = tmp_path / "game"
+    base = tmp_path / "inst" / archive.FOLDER
+    _r4log(root, "2026-12-11 10:00:00", [], clean=False)
+    _r4log(root, "2026-12-11 12:00:00", [], clean=True)
+    mods = root / "r6" / "logs" / "mods"
+    mods.mkdir(parents=True)
+    log = mods / "coolmod.log"
+    log.write_text("[2026-12-11 10:59:00.000] [error] kurz vor dem Absturz\n")
+    os.utime(log, (ts("2026-12-11 10:59:00"),) * 2)
+    archive.sync(base, [root], None, running=False, now=ts("2026-12-11 13:00:00"))
+    s = {x.stamp: x for x in sessions.load_all(base)}["20261211-100000"]
+    assert s.end >= ts("2026-12-11 10:59:00")
+    assert any("kurz vor dem Absturz" in ln.text for ln in s.lines)
+
+
+def test_report_without_process_start_in_a_log_gap_gets_its_own_session(tmp_path):
+    root = tmp_path / "game"
+    base = tmp_path / "inst" / archive.FOLDER
+    queue = tmp_path / "queue"
+    queue.mkdir(parents=True)
+    _r4log(root, "2026-08-13 20:20:00", ["[2026-08-13 20:40:00.000] [RED4ext] [info] alive"], clean=True)
+    _r4log(root, "2026-12-11 14:09:00", [], clean=True)
+    _engine_report(queue, "20261206-120000", game_log="ohne-zeit.txt")
+    archive.sync(base, [root], queue, running=False, now=ts("2026-12-11 15:00:00"))
+    by_stamp = {s.stamp: s for s in sessions.load_all(base)}
+    assert by_stamp["20260813-202000"].report is None
+    assert by_stamp["20261206-120000"].report_only
+
+
+def test_quick_restart_keeps_both_crashes_apart(tmp_path):
+    root = tmp_path / "game"
+    base = tmp_path / "inst" / archive.FOLDER
+    queue = tmp_path / "queue"
+    queue.mkdir(parents=True)
+    # wie am 09.12.: zwei Spiele 94 s nacheinander gestartet, beide abgestuerzt
+    _engine_report(queue, "20261209-153453", game_log="Cyberpunk2077.exe-20261209-153346-1-2.txt")
+    _engine_report(queue, "20261209-153626", game_log="Cyberpunk2077.exe-20261209-153520-1-2.txt")
+    archive.sync(base, [root], queue, running=False, now=ts("2026-12-09 16:00:00"))
+    got = {s.stamp: s for s in sessions.load_all(base)}
+    assert set(got) == {"20261209-153346", "20261209-153520"}
+    # mit beiden RED4ext-Logs: jeder Bericht bei seinem Spiel
+    base2 = tmp_path / "inst2" / archive.FOLDER
+    _r4log(root, "2026-12-09 15:33:47", [], clean=False)
+    _r4log(root, "2026-12-09 15:35:21", [], clean=False)
+    archive.sync(base2, [root], queue, running=False, now=ts("2026-12-09 16:00:00"))
+    reps = {s.stamp: json.loads((archive.sessions_dir(base2) / s.stamp / "session.json").read_text())["reports"]
+            for s in sessions.load_all(base2)}
+    assert reps == {"20261209-153347": ["Cyberpunk2077-20261209-153453-1234-5678"],
+                    "20261209-153521": ["Cyberpunk2077-20261209-153626-1234-5678"]}
+
+
+def test_report_without_start_right_after_a_report_only_session_is_kept(tmp_path):
+    base = tmp_path / "inst" / archive.FOLDER
+    queue = tmp_path / "queue"
+    queue.mkdir(parents=True)
+    _engine_report(queue, "20261209-120000", game_log="Cyberpunk2077.exe-20261209-113000-1-2.txt")
+    _engine_report(queue, "20261209-120100", game_log="ohne-zeit.txt")
+    archive.sync(base, [tmp_path / "game"], queue, running=False, now=ts("2026-12-09 13:00:00"))
+    assert {s.stamp for s in sessions.load_all(base)} == {"20261209-113000", "20261209-120100"}
+
+
+def test_late_report_without_start_does_not_reach_back_over_a_new_game(tmp_path):
+    root = tmp_path / "game"
+    base = tmp_path / "inst" / archive.FOLDER
+    queue = tmp_path / "queue"
+    queue.mkdir(parents=True)
+    # Spiel A stuerzt ohne Bericht ab, B startet 1 min spaeter und stuerzt mit Bericht (ohne attch/) ab
+    _r4log(root, "2026-12-11 10:00:00", ["[2026-12-11 10:05:00.000] [RED4ext] [info] alive"], clean=False)
+    _r4log(root, "2026-12-11 10:06:00", ["[2026-12-11 10:06:30.000] [RED4ext] [info] alive"], clean=False)
+    rep = _engine_report(queue, "20261211-100630", game_log="ohne-zeit.txt")
+    os.utime(rep, (ts("2026-12-11 10:06:30"),) * 2)
+    now = ts("2026-12-11 10:07:00")   # B schreibt noch -> bleibt erst offen
+    archive.sync(base, [root], queue, running=False, now=now)
+    archive.sync(base, [root], queue, running=False, now=now + 600)
+    got = {s.stamp: json.loads((archive.sessions_dir(base) / s.stamp / "session.json").read_text())["reports"]
+           for s in sessions.load_all(base)}
+    assert got == {"20261211-100000": [], "20261211-100600": [rep.name]}
+
+
+def test_report_right_after_the_next_start_belongs_to_the_new_game(tmp_path):
+    root = tmp_path / "game"
+    base = tmp_path / "inst" / archive.FOLDER
+    queue = tmp_path / "queue"
+    queue.mkdir(parents=True)
+    _r4log(root, "2026-12-11 10:00:00", ["[2026-12-11 10:05:30.000] [RED4ext] [info] alive"], clean=False)
+    _r4log(root, "2026-12-11 10:06:00", [], clean=False)
+    rep = _engine_report(queue, "20261211-100603", game_log="ohne-zeit.txt")   # 3 s nach dem Start
+    os.utime(rep, (ts("2026-12-11 10:06:03"),) * 2)
+    archive.sync(base, [root], queue, running=False, now=ts("2026-12-11 11:00:00"))
+    got = {s.stamp: json.loads((archive.sessions_dir(base) / s.stamp / "session.json").read_text())["reports"]
+           for s in sessions.load_all(base)}
+    assert got == {"20261211-100000": [], "20261211-100600": [rep.name]}
+
+
+def test_late_report_of_a_crash_while_quitting_is_kept(tmp_path):
+    root = tmp_path / "game"
+    base = tmp_path / "inst" / archive.FOLDER
+    queue = tmp_path / "queue"
+    queue.mkdir(parents=True)
+    _r4log(root, "2026-12-11 10:00:00", [], clean=True)   # RED4ext meldet sauberes Ende ...
+    rep = _engine_report(queue, "20261211-103000", ready=False,   # ... das Spiel stuerzt beim Beenden ab
+                         game_log="Cyberpunk2077.exe-20261211-095959-1-2.txt")
+    now = ts("2026-12-11 10:30:30")
+    archive.sync(base, [root], queue, running=False, now=now)
+    (rep / ".ready").write_text("")
+    assert archive.sync(base, [root], queue, running=False, now=now + 10) == []
+    meta = json.loads((archive.sessions_dir(base) / "20261211-100000" / "session.json").read_text())
+    assert meta["reports"] == [rep.name]
+
+
+def test_dmp_only_report_and_acr_of_one_crash_make_one_session(tmp_path):
+    for order in ("together", "acr_first"):
+        root = tmp_path / order / "game"
+        base = tmp_path / order / "inst" / archive.FOLDER
+        queue = tmp_path / order / "queue"
+        queue.mkdir(parents=True)
+        _acr_file(root, "20261211-103900-hang-tid1-01.txt", "2026-12-11 10:39:00", "38m 58.0s")
+        _acr_file(root, "20261211-104002-crash-tid1-01.txt", "2026-12-11 10:40:02", "40m 0.0s")
+        rep = _engine_report(queue, "20261211-104000", game_log="ohne-zeit.txt",
+                             ready=(order == "together"))
+        now = ts("2026-12-11 11:00:00")
+        archive.sync(base, [root], queue, running=False, now=now)
+        if order == "acr_first":
+            (rep / ".ready").write_text("")
+            archive.sync(base, [root], queue, running=False, now=now + 60)
+        got = sessions.load_all(base)
+        assert len(got) == 1, order
+        assert got[0].report is not None and got[0].acr is not None, order
+        assert (got[0].stamp, got[0].start) == ("20261211-100002", ts("2026-12-11 10:00:02")), order
+
+
+def test_late_attach_respects_a_still_open_game_that_started_close_by(tmp_path):
+    root = tmp_path / "game"
+    base = tmp_path / "inst" / archive.FOLDER
+    queue = tmp_path / "queue"
+    queue.mkdir(parents=True)
+    _r4log(root, "2026-12-11 10:00:00", ["[2026-12-11 10:00:10.000] [RED4ext] [info] alive"], clean=False)
+    _r4log(root, "2026-12-11 10:00:25", ["[2026-12-11 10:00:40.000] [RED4ext] [info] alive"], clean=False)
+    rep = _engine_report(queue, "20261211-100040", game_log="Cyberpunk2077.exe-20261211-100024-1-2.txt")
+    os.utime(rep, (ts("2026-12-11 10:00:40"),) * 2)
+    now = ts("2026-12-11 10:01:00")   # B schreibt noch -> erst offen
+    archive.sync(base, [root], queue, running=False, now=now)
+    archive.sync(base, [root], queue, running=False, now=now + 600)
+    got = {s.stamp: json.loads((archive.sessions_dir(base) / s.stamp / "session.json").read_text())["reports"]
+           for s in sessions.load_all(base)}
+    assert got == {"20261211-100000": [], "20261211-100025": [rep.name]}
+
+
+def test_stopping_mid_sync_still_remembers_what_was_saved(tmp_path):
+    root, base, queue = _game(tmp_path)
+    calls = iter([False, True])
+    new = archive.sync(base, [root], queue, running=False, now=ts("2026-12-11 12:00:00"),
+                       stop=lambda: next(calls, True))
+    seen = json.loads((base / "seen.json").read_text())
+    assert new and set(new) <= set(seen["sessions"])
