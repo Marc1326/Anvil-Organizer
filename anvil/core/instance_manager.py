@@ -44,6 +44,7 @@ _PATH_KEYS = {
     "path_overwrite_directory": "overwrite_directory",
     "path_backups_directory": "backups_directory",
     "path_cache_directory": "cache_directory",
+    "path_frameworks_directory": "frameworks_directory",
 }
 
 

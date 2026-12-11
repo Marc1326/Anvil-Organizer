@@ -184,7 +184,9 @@ class StarfieldGame(BaseGame):
         """Check if SFSE (Starfield Script Extender) is installed."""
         if self._game_path is None:
             return False
-        return (self._game_path / self._SFSE_BINARY).exists()
+        # Aus der Framework-Ablage kommt er erst beim Spielstart ins Spiel
+        return ((self._game_path / self._SFSE_BINARY).exists()
+                or self.is_framework_stored("SFSE"))
 
     def get_framework_mods(self) -> list[FrameworkMod]:
         """Return known framework mods for Starfield."""
@@ -261,8 +263,7 @@ class StarfieldGame(BaseGame):
 
         # Add SFSE if available (not on Steam — Steam launch options handle SFSE)
         if self._game_path is not None:
-            sfse = self._game_path / self._SFSE_BINARY
-            if sfse.exists() and self._detected_store != "steam":
+            if self.has_script_extender() and self._detected_store != "steam":
                 result.insert(0, {"name": "SFSE", "binary": self._SFSE_BINARY})
 
             # Add Creation Kit if available

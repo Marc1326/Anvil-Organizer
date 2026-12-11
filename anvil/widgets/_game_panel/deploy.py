@@ -65,19 +65,34 @@ class _DeployMixin:
         if not callable(get_managed):
             setter(set())
             return
-        from anvil.core import framework_state
+        from anvil.core import framework_store
+        from anvil.core.mod_deployer import matches_direct_install
+        direct = [m.lower() for m in getattr(plugin, "GameDirectInstallMods", []) or []]
         managed = get_managed()
         skip: set[str] = set()
         inactive: list[str] = []
-        for fw in plugin.all_framework_mods():
-            entry = framework_state.get(self._instance_path, fw.name)
-            if entry.get("active", True):
+        namen = [fw.name for fw in plugin.all_framework_mods()]
+        for name in namen:
+            alle = managed.get(name.lower(), [])
+            if framework_store.is_stored(self._instance_path, name):
+                # Die Ablage gilt -- ein alter Framework-Ordner brächte die
+                # alte Fassung; Mods, die nur passende Dateien haben, bleiben
+                skip.update(o for o in alle if matches_direct_install(o.lower(), direct))
+            if framework_store.is_enabled(self._instance_path, name):
                 continue
-            inactive.append(fw.name)
-            skip.update(managed.get(fw.name.lower(), []))
+            # Abgeschaltet: wie bisher jeder passende Ordner -- Spiele ohne
+            # GameDirectInstallMods (F4SE als Mod) hängen daran
+            inactive.append(name)
+            skip.update(alle)
         if inactive:
             _dlog(f"[DEPLOY-CHAIN] inactive frameworks: {inactive} -> skip {sorted(skip)}")
         setter(skip)
+        # Frameworks aus der eigenen Ablage -- immer vor allen Mods
+        set_fw = getattr(self._deployer, "set_frameworks", None)
+        if callable(set_fw):
+            eintraege = framework_store.deploy_dirs(self._instance_path, namen)
+            _dlog(f"[DEPLOY-CHAIN] frameworks: {[n for n, _ in eintraege]}")
+            set_fw(eintraege)
 
     def silent_deploy(self) -> object | None:
         """Deploy mods silently.  Called automatically by MainWindow."""

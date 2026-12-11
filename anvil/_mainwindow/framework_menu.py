@@ -16,11 +16,11 @@ from PySide6.QtWidgets import (
     QTextEdit,
     QDialogButtonBox,
 )
-from anvil.core.subprocess_env import host_open_path
+from anvil.core.subprocess_env import host_open_path, host_open_url
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.core.case_paths import CaseIndex
 from anvil.core.mod_installer import ModInstaller, SUPPORTED_EXTENSIONS
-from anvil.core import framework_state
+from anvil.core import framework_state, framework_store
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import _active_instance_paths
 
@@ -41,6 +41,9 @@ class _FrameworkMenuMixin:
             locked = bool(entry.get("locked", False))
             active = bool(entry.get("active", True))
             version = str(entry.get("version", ""))
+        if self._current_instance_path is not None:
+            # An/aus steht in frameworks.txt -- gilt für alle Profile
+            active = framework_store.is_enabled(self._current_instance_path, fw.name)
         critical = bool(getattr(fw, "essential", False))
         update = ""
         if installed:
@@ -59,6 +62,16 @@ class _FrameworkMenuMixin:
             "is_critical": critical,
             "nexus_id": int(getattr(fw, "nexus_id", 0) or 0),
         }
+
+    def _fw_nexus_url(self, fw_data: dict) -> str:
+        """Seite des Frameworks auf Nexus, oder leer."""
+        nummer = int(fw_data.get("nexus_id") or 0)
+        spiel = (getattr(self._current_plugin, "GameNexusName", "")
+                 or getattr(self._current_plugin, "GameShortName", "")) \
+            if self._current_plugin is not None else ""
+        if nummer <= 0 or not spiel:
+            return ""
+        return f"https://www.nexusmods.com/{spiel}/mods/{nummer}"
 
     def _on_fw_context_menu(self, global_pos, fw_data: dict) -> None:
         """Context menu for framework mods."""
@@ -96,6 +109,8 @@ class _FrameworkMenuMixin:
         if fw_data.get("update"):
             act_get_update = menu.addAction(
                 tr("fwupd.get", version=fw_data["update"]))
+        act_nexus_open = menu.addAction(tr("context.fw_open_nexus"))
+        act_nexus_open.setEnabled(bool(self._fw_nexus_url(fw_data)))
 
         menu.addSeparator()
         act_explorer = menu.addAction(tr("context.open_file_manager"))
@@ -109,6 +124,8 @@ class _FrameworkMenuMixin:
 
         if chosen == act_info:
             self._fw_show_info(fw_data)
+        elif chosen == act_nexus_open:
+            host_open_url(self._fw_nexus_url(fw_data), self)
         elif chosen == act_relock:
             self._fw_lock_all()
         elif chosen == act_nexus_query_fw:
@@ -123,7 +140,10 @@ class _FrameworkMenuMixin:
         elif chosen == act_uninstall:
             self._fw_uninstall(name)
         elif chosen == act_explorer:
-            if self._current_game_path and self._current_game_path.is_dir():
+            inst = self._current_instance_path
+            if inst is not None and framework_store.is_stored(inst, name):
+                host_open_path(str(framework_store.folder_for(inst, name)))
+            elif self._current_game_path and self._current_game_path.is_dir():
                 # Open the directory where the framework is actually installed
                 target_dir = self._current_game_path
                 if self._current_plugin:
@@ -159,7 +179,7 @@ class _FrameworkMenuMixin:
         if not archive:
             QMessageBox.information(
                 self, tr("dialog.reinstall_title"),
-                tr("dialog.no_matching_archive", name=fw_name),
+                tr("dialog.no_matching_archive", name=fw_name, path=str(downloads_path)),
             )
             return
         self._install_archives([archive])
@@ -260,7 +280,7 @@ class _FrameworkMenuMixin:
         return newest(substr_hits)
 
     def _fw_uninstall(self, fw_name: str) -> None:
-        """Uninstall a framework by removing its detect_installed files from game dir."""
+        """Framework entfernen: Ablage, alte Mod-Ordner und Kopien im Spielordner."""
         if not self._current_plugin or not self._current_game_path:
             return
         if self._refuse_while_game_runs(tr("dialog.uninstall_framework_title")):
@@ -291,14 +311,31 @@ class _FrameworkMenuMixin:
         game_path = self._current_game_path
         removed = 0
 
+        # Eigene Ablage + Eintrag in frameworks.txt
+        if self._current_instance_path:
+            ablage = framework_store.folder_for(self._current_instance_path, fw_name)
+            if ablage.is_dir():
+                shutil.rmtree(ablage, ignore_errors=True)
+                removed += 1
+            framework_store.forget(self._current_instance_path, fw_name)
+
         # Managed framework: drop its mod folder from .mods/
         get_managed = getattr(self._current_plugin, "managed_framework_mods", None)
         if callable(get_managed) and self._current_instance_path:
-            mods_dir = _active_instance_paths(self).mods
+            from anvil.core.mod_deployer import matches_direct_install
+            from anvil.core.mod_list_io import remove_mod_globally
+            pfade = _active_instance_paths(self)
+            direct = [m.lower() for m in
+                      getattr(self._current_plugin, "GameDirectInstallMods", []) or []]
             for folder in get_managed().get(fw_name.lower(), []):
-                mod_dir = mods_dir / folder
+                # Kennt das Spiel seine Framework-Ordner, nur die -- andere Mods,
+                # die bloß passende Dateien mitbringen, bleiben
+                if direct and not matches_direct_install(folder.lower(), direct):
+                    continue
+                mod_dir = pfade.mods / folder
                 if mod_dir.is_dir():
                     shutil.rmtree(mod_dir, ignore_errors=True)
+                    remove_mod_globally(pfade.profiles, folder)
                     removed += 1
                     if self._mod_index is not None:
                         self._mod_index.invalidate(folder)
@@ -364,6 +401,9 @@ class _FrameworkMenuMixin:
             for fw in self._current_plugin.all_framework_mods():
                 if fw.name == name:
                     paths = []
+                    inst = self._current_instance_path
+                    if inst is not None and framework_store.is_stored(inst, name):
+                        paths.append(str(framework_store.folder_for(inst, name)))
                     get_managed = getattr(
                         self._current_plugin, "managed_framework_mods", None,
                     )

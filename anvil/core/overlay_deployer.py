@@ -326,6 +326,9 @@ class OverlayDeployer:
         self._skipped_mods = {str(n).lower() for n in names}
         self._stage._skipped = self._skipped_mods
 
+    def set_frameworks(self, eintraege) -> None:
+        self._stage.set_frameworks(eintraege)
+
     def set_ba2_packing_enabled(self, enabled: bool) -> None:
         self._stage.set_ba2_packing_enabled(enabled)
 
@@ -602,8 +605,10 @@ class OverlayDeployer:
         """
         from anvil.core.mod_deployer import ModDeployer
 
+        from anvil.core._mod_deployer import originals
         altes_manifest = self._instance_path / ModDeployer.MANIFEST_NAME
-        if not altes_manifest.is_file():
+        if not (altes_manifest.is_file()
+                or (self._instance_path / originals.JOURNAL_NAME).is_file()):
             return
 
         alt = ModDeployer(

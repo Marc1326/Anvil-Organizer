@@ -192,7 +192,9 @@ class _LaunchMixin:
             return
 
         binary_path = game_path / binary
-        if not binary_path.exists():
+        # Ein Loader aus der Framework-Ablage (SFSE …) kommt erst mit dem
+        # Deploy nach dem Klick ins Spiel
+        if not binary_path.exists() and not self._binary_in_framework_store(plugin, binary):
             QMessageBox.warning(
                 self, tr("game_panel.start"),
                 tr("game_panel.exe_not_found", path=str(binary_path)),
@@ -201,6 +203,14 @@ class _LaunchMixin:
 
         working_dir = str(binary_path.parent)
         self.start_requested.emit(str(binary_path), working_dir)
+
+    def _binary_in_framework_store(self, plugin, binary: str) -> bool:
+        if getattr(self, "_instance_path", None) is None:
+            return False
+        from anvil.core import framework_store
+        namen = [fw.name for fw in getattr(plugin, "all_framework_mods", lambda: [])()]
+        return any((ordner / binary).is_file()
+                   for _name, ordner in framework_store.deploy_dirs(self._instance_path, namen))
 
     def notify_game_started(self, pid: int) -> None:
         """Emit the running-state signal after the launcher confirms success."""

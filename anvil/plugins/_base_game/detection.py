@@ -75,6 +75,10 @@ class _DetectionMixin:
         """
         self._mod_index = index
 
+    def setFrameworkInstance(self, instance_path) -> None:
+        """Instanz, deren Framework-Ablage (``.frameworks/``) mitzählt."""
+        self._fw_instance = Path(instance_path) if instance_path else None
+
     def looksValid(self, path: Path | str) -> bool:
         """Check whether *path* looks like a valid installation of this game.
 

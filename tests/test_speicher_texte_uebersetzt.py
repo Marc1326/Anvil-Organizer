@@ -15,6 +15,7 @@ GLEICH_ERLAUBT = {
     "storage.component_downloads": {"de", "pt"},
     "storage.component_overwrite": {"de"},
     "storage.component_cache": {"de", "it"},
+    "storage.component_frameworks": {"de", "es", "fr", "pt"},
 }
 
 

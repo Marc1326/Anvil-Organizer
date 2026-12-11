@@ -86,6 +86,7 @@ def test_ohne_mod_ordner_nichts_zu_tun(aufbau):
 def test_meldung_und_protokoll(aufbau):
     spiel, mods, alt, dateien = aufbau
     f = _Fenster(spiel, mods, ["ArchiveXL"])
+    f._fw_store_root = lambda: None     # alter Weg (BG3): Mod-Ordner nachziehen
     text = f._after_framework_install(
         ARCHIVEXL, {"name": "ArchiveXL", "files": dateien, "version": "1.28.13"}, True)
     from anvil.core.translator import tr
@@ -127,3 +128,31 @@ def test_framework_ohne_meta_bekommt_die_version_aus_dem_namen(tmp_path):
         temp, ARCHIVEXL, spiel, archive_path=archiv)
     assert ergebnis["version"] == "1.28.13"
     assert framework_state.load(inst)["ArchiveXL"]["version"] == "1.28.13"
+
+
+def test_mit_ablage_kein_mod_ordner_abgleich(aufbau):
+    # Das Framework liegt in der Ablage: echte Framework-Ordner sind überholt,
+    # der Deploy lässt sie aus und der Umzug räumt sie weg
+    spiel, mods, alt, dateien = aufbau
+    f = _Fenster(spiel, mods, ["ArchiveXL"])
+    f._current_plugin.GameDirectInstallMods = ["ArchiveXL"]
+    f._fw_store_root = lambda: mods.parent / ".frameworks"
+    f._after_framework_install(ARCHIVEXL, {"name": "ArchiveXL", "files": dateien,
+                                           "version": "1.28.13", "root": str(spiel)}, True)
+    assert (alt / "red4ext/plugins/ArchiveXL/ArchiveXL.dll").read_text() == "1.26.3"
+
+
+def test_mit_ablage_weiter_ausgerollter_ordner_bekommt_die_neue_version(aufbau):
+    # Kennt das Spiel seine Framework-Ordner nicht (F4SE als normale Mod),
+    # rollt der Deploy den alten Ordner weiter aus -- er muss mitziehen,
+    # und zwar aus der Ablage, nicht aus dem Spielordner
+    spiel, mods, alt, dateien = aufbau
+    ablage = mods.parent / ".frameworks" / "ArchiveXL"
+    for rel in dateien:
+        (ablage / rel).parent.mkdir(parents=True, exist_ok=True)
+        (ablage / rel).write_text("aus-der-ablage")
+    f = _Fenster(spiel, mods, ["ArchiveXL"])
+    f._fw_store_root = lambda: mods.parent / ".frameworks"
+    f._after_framework_install(ARCHIVEXL, {"name": "ArchiveXL", "files": dateien,
+                                           "version": "1.28.13", "root": str(ablage)}, True)
+    assert (alt / "red4ext/plugins/ArchiveXL/ArchiveXL.dll").read_text() == "aus-der-ablage"

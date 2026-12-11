@@ -184,7 +184,9 @@ class Fallout4Game(BaseGame):
         """Check if F4SE (Fallout 4 Script Extender) is installed."""
         if self._game_path is None:
             return False
-        return (self._game_path / self._F4SE_BINARY).exists()
+        # Aus der Framework-Ablage kommt er erst beim Spielstart ins Spiel
+        return ((self._game_path / self._F4SE_BINARY).exists()
+                or self.is_framework_stored("F4SE"))
 
     def get_framework_mods(self) -> list[FrameworkMod]:
         """Return known framework mods for Fallout 4."""

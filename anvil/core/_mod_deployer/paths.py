@@ -33,6 +33,17 @@ def strip_deploy_prefixes(rel: Path, prefixes: list[str]) -> Path:
     return Path(*teile) if teile else rel
 
 
+FRAMEWORK_PREFIX = "[Framework] "
+
+
+def framework_key(name: str) -> str:
+    """Name eines Frameworks aus der Ablage im Deploy und im Manifest.
+
+    Der Vorsatz haelt es von einem gleichnamigen Mod-Ordner getrennt.
+    """
+    return FRAMEWORK_PREFIX + name
+
+
 def matches_direct_install(name_lower: str, patterns: list[str]) -> bool:
     """True, wenn *name_lower* eines der Direktinstall-Muster ist.
 

@@ -31,6 +31,7 @@ class InstancePaths:
     overwrite: Path
     backups: Path
     cache: Path
+    frameworks: Path
 
 
 def resolve_instance_paths(
@@ -72,6 +73,7 @@ def resolve_instance_paths(
         overwrite=root("path_overwrite_directory", ".overwrite"),
         backups=root("path_backups_directory", ".backups"),
         cache=root("path_cache_directory", ".webcache"),
+        frameworks=root("path_frameworks_directory", ".frameworks"),
     )
 
 
@@ -82,6 +84,7 @@ _STORAGE_COMPONENTS = (
     ("overwrite", "path_overwrite_directory", ".overwrite"),
     ("backups", "path_backups_directory", ".backups"),
     ("cache", "path_cache_directory", ".webcache"),
+    ("frameworks", "path_frameworks_directory", ".frameworks"),
 )
 
 

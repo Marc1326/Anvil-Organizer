@@ -168,7 +168,9 @@
     "move_to_profile": "Move to profile",
     "update_get": "Get update",
     "update_skip": "Skip version {version}",
-    "update_unskip": "Report version {version} again"
+    "update_unskip": "Report version {version} again",
+    "fw_unlock": "Unlock ({minutes} minutes)",
+    "fw_open_nexus": "Open on Nexus"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -238,7 +240,7 @@
     "uninstall_data_override_title": "Uninstall Data Override",
     "uninstall_data_override_message": "Really uninstall data override \"{name}\"?\n\nAll associated files will be deleted from Data/.",
     "reinstall_title": "Reinstall",
-    "no_matching_archive": "No matching archive for \"{name}\" found in .downloads/.",
+    "no_matching_archive": "No matching archive for \"{name}\" found in {path}.",
     "uninstall_framework_title": "Uninstall Framework",
     "uninstall_framework_warning": "WARNING: \"{name}\" is a critical framework!\n\nOther mods depend on it and may crash without it.\n\nIf you have problems, you can reinstall it via right-click → Reinstall.\n\nUninstall anyway?",
     "not_a_framework_title": "Not a Framework",
@@ -465,7 +467,7 @@
     "fw_locked_cant_uninstall": "{name} is locked. Please unlock first.",
     "fw_all_locked": "Frameworks locked",
     "fw_all_unlocked": "Frameworks unlocked – Anvil locks them again after {minutes} minutes",
-    "fw_glass_hint": "Frameworks locked · right-click to unlock",
+    "fw_glass_hint": "Frameworks locked · right-click to unlock or check for updates",
     "fw_auto_relocked": "{count} frameworks auto-locked ({reason})",
     "fw_auto_reason_timeout": "timeout",
     "fw_auto_reason_game_start": "game start",
@@ -494,7 +496,10 @@
     "profiles_joined": "Profiles no longer separated: every profile shows all mods again.",
     "profile_order_from_old_version": "An older Anvil version changed the load order. It now applies to the Default profile; a backup was made first.",
     "profile_order_from_old_version_no_backup": "An older Anvil version changed the load order. It now applies to the Default profile (a backup could not be made).",
-    "profile_orders_created_no_backup": "Every profile now has its own load order; nothing changes in the game. A backup could not be made first."
+    "profile_orders_created_no_backup": "Every profile now has its own load order; nothing changes in the game. A backup could not be made first.",
+    "fw_migrated": "Frameworks moved to their own storage: {names}. Backup: {backup}",
+    "fw_migration_failed": "Framework move aborted, nothing was changed: {error}",
+    "fw_migration_postponed": "Frameworks not moved yet: mods are still deployed in the game. The move runs once Anvil has removed them (for example after turning off “keep mods deployed after the game”)."
   },
   "batch_query": {
     "title": "Query All Nexus Info",
@@ -1318,7 +1323,8 @@
     "locate_success": "Storage location updated: {path}",
     "base_unavailable": "The configured Anvil base directory is unavailable: {path}",
     "scope_base": "Complete Anvil base directory",
-    "component_base": "Complete Anvil installation data"
+    "component_base": "Complete Anvil installation data",
+    "component_frameworks": "Frameworks"
   },
   "base_dir": {
     "setup_title": "Choose Anvil storage",

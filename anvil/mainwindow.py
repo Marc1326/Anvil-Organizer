@@ -249,6 +249,8 @@ class MainWindow(
         self._fw_query_errors: int = 0
         self._fw_query_active: bool = False
         self._pending_fw_query_name: str = ""
+        # Die Framework-Abfrage fragt das ab, bevor je eine Mod-Abfrage lief
+        self._batch_query_active: bool = False
         self._current_profile_path: Path | None = None
         self._current_instance_path: Path | None = None
         self._current_instance_paths: InstancePaths | None = None

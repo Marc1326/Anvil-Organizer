@@ -7,7 +7,8 @@ from pathlib import Path
 
 
 MARKER_NAME = ".anvil-location.json"
-_COMPONENTS = {"mods", "downloads", "profiles", "overwrite", "backups", "cache"}
+_COMPONENTS = {"mods", "downloads", "profiles", "overwrite", "backups", "cache",
+               "frameworks"}
 
 
 class StorageMarkerError(ValueError):

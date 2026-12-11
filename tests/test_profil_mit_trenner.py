@@ -40,12 +40,12 @@ def test_sichtbare_trenner():
               "f1": "Andere", "a1": "Solo"}
     order = ["A_separator", "a1", "B_separator", "b1", "Fremd_separator", "f1",
              "C_separator", "Geteilt_separator", "g1", "Rahmen_separator", "fw"]
-    # Eigener Trenner, Trenner über eigener Mod, aus Default geteilter Trenner
-    # und ein Trenner über einem Framework -- der fremde und der leere nicht
+    # Eigener Trenner, Trenner über eigener Mod und aus Default geteilter
+    # Trenner -- der fremde, der leere und der über "fw" nicht (Frameworks
+    # stehen in keiner Liste mehr)
     assert visible_separators(
-        owners, "Solo", order, open_names={"fw"},
-        shared={"Geteilt_separator", "g1"}) == [
-        "A_separator", "B_separator", "Geteilt_separator", "Rahmen_separator"]
+        owners, "Solo", order, shared={"Geteilt_separator", "g1"}) == [
+        "A_separator", "B_separator", "Geteilt_separator"]
 
 
 def test_geteilte_mod_unter_fremdem_trenner_zeigt_ihn_nicht():
@@ -66,17 +66,13 @@ ergebnis["default"] = fenster._move_separator_targets("Default")
     assert ergebnis["default"] == [["Allgemein_separator", "Allgemein"]]
 
 
-def test_trenner_ueber_gesperrtem_framework_fehlt(hauptfenster_prozess):
-    """Gesperrte Frameworks stehen nicht in der Liste -- ihr Trenner auch nicht."""
+def test_trenner_ueber_framework_fehlt(hauptfenster_prozess):
+    """Frameworks stehen nie in der Mod-Liste -- ein Trenner nur über ihnen auch nicht."""
     ergebnis = hauptfenster_prozess(_AUFBAU + """
 fenster._owner_keep = lambda: {"V3"}
-fenster._unlocked_framework_mods = lambda: set()
-ergebnis["gesperrt"] = fenster._move_separator_targets("Solo")
-fenster._unlocked_framework_mods = lambda: {"V3"}
-ergebnis["offen"] = fenster._move_separator_targets("Solo")
+ergebnis["liste"] = fenster._move_separator_targets("Solo")
 """)
-    assert ["Vanilla2_separator", "Vanilla2"] not in ergebnis["gesperrt"]
-    assert ["Vanilla2_separator", "Vanilla2"] in ergebnis["offen"]
+    assert ["Vanilla2_separator", "Vanilla2"] not in ergebnis["liste"]
 
 
 def test_verschieben_in_trenner(hauptfenster_prozess):

@@ -298,6 +298,7 @@ class BaseGame(_DetectionMixin, _FrameworkMixin, _HooksMixin):
         self._game_path: Path | None = None
         self._detected_store: str | None = None
         self._mod_index = None
+        self._fw_instance: Path | None = None
 
     # ── Heuristik: Unbekannte Frameworks erkennen ──────────────────────
 

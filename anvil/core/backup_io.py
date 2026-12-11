@@ -14,6 +14,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from anvil.core import framework_store
 from anvil.core.mod_list_io import (
     MODLIST_FILE, profile_modlists_active, read_active_mods,
     read_global_modlist, read_profile_modlist, write_active_mods,
@@ -31,6 +32,7 @@ _FORMAT = 3
 _ACTIVE = "active_mods.json"
 _MARKER = "anvil-backup.json"
 _FRAMEWORKS = "framework_state.json"
+_FW_LISTE = framework_store.LIST_NAME
 _PLUGINS = "plugins.txt"
 _OWNERS = "mod_owners.json"
 _PROFILE_FILES = (_PLUGINS, "groups.json", "shared_mods.json", _OWNERS)
@@ -109,6 +111,8 @@ def create_backup_zip(zip_path: Path, instance_path: Path,
         frameworks = profiles_dir / _FRAMEWORKS
         if frameworks.is_file():
             zf.write(frameworks, f"profiles/{_FRAMEWORKS}")
+        if (profiles_dir / _FW_LISTE).is_file():
+            zf.write(profiles_dir / _FW_LISTE, f"profiles/{_FW_LISTE}")
         for name, profile in _profiles(instance_path, profiles_dir).items():
             for datei in (_ACTIVE, *_PROFILE_FILES):
                 if (profile / datei).is_file():
@@ -216,6 +220,8 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
             if n.startswith("profiles/") and n.count("/") >= 2}
         fw_name = f"profiles/{_FRAMEWORKS}"
         fw_bytes = zf.read(fw_name) if fw_name in namen else None
+        fwl_name = f"profiles/{_FW_LISTE}"
+        fwl_bytes = zf.read(fwl_name) if fwl_name in namen else None
         aktiv_neu: dict[str, set[str]] = {}
         dateien: dict[Path, bytes] = {}
         einstellungen: dict[Path, dict[str, bytes]] = {}
@@ -276,9 +282,17 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
             dateien[pfad] = _merge_plugins(dateien[pfad], pfad.read_bytes())
     fw_zustand = None
     fw_datei = profiles_dir / _FRAMEWORKS
+    gesichert_fw = _json_pruefen(_FRAMEWORKS, fw_bytes) if fw_bytes is not None else {}
     if fw_bytes is not None and not fw_datei.is_symlink():
-        fw_zustand = _merge_frameworks(_json_pruefen(_FRAMEWORKS, fw_bytes),
-                                       fw_datei, frameworks)
+        fw_zustand = _merge_frameworks(gesichert_fw, fw_datei, frameworks)
+    # An/Aus steht seit der eigenen Ablage in frameworks.txt; ältere
+    # Sicherungen haben es nur in framework_state.json
+    if fwl_bytes is not None:
+        gesichert_an = dict(framework_store.parse_list(fwl_bytes.decode("utf-8")))
+    else:
+        gesichert_an = {n: bool(e["active"]) for n, e in gesichert_fw.items()
+                        if isinstance(e, dict) and "active" in e}
+    fw_liste = _merge_fw_liste(gesichert_an, profiles_dir / _FW_LISTE, frameworks)
 
     def liste_aus(daten: bytes) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
@@ -328,7 +342,22 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
     return {"neues_format": neues_format, "getrennt": getrennt,
             "reihenfolge": reihenfolge, "reihenfolgen": reihenfolgen,
             "aktiv": aktiv, "dateien": dateien, "einstellungen": einstellungen,
-            "frameworks": fw_zustand}
+            "frameworks": fw_zustand, "fw_liste": fw_liste}
+
+
+def _merge_fw_liste(gesichert_an: dict[str, bool], datei: Path,
+                    frameworks: set[str]) -> str | None:
+    """Jetzige Liste mit dem gesicherten An/Aus der installierten
+    Frameworks; Reihenfolge und neue Einträge bleiben. None: nichts zu tun."""
+    if not gesichert_an or datei.is_symlink() or not datei.is_file():
+        return None
+    try:
+        jetzt = framework_store.parse_list(datei.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    neu = [(name, gesichert_an.get(name, an) if name in frameworks else an)
+           for name, an in jetzt]
+    return None if neu == jetzt else framework_store.format_list(neu)
 
 
 def _merge_frameworks(gesichert: dict, datei: Path,
@@ -457,6 +486,8 @@ def _write_backup(plan: dict, profiles_dir: Path, instance_path: Path,
                 einstellungen[profile] = namen
     for pfad, daten in plan["dateien"].items():
         pfad.write_bytes(daten)
+    if plan["fw_liste"] is not None:
+        (profiles_dir / _FW_LISTE).write_text(plan["fw_liste"], encoding="utf-8")
     if plan["frameworks"] is not None:
         (profiles_dir / _FRAMEWORKS).write_text(
             json.dumps(plan["frameworks"], indent=2, ensure_ascii=False),

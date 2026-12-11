@@ -209,11 +209,6 @@ class _ModlistMixin:
                 entry.enabled = enabled
                 break
 
-        # Frameworks werden unabhaengig von active_mods ausgerollt -- ueber
-        # sie entscheidet allein der Schalter im Framework-Zustand. Ohne
-        # diesen Abgleich waere der Haken in der Liste wirkungslos.
-        self._sync_framework_active(row_data.folder_name, enabled)
-
         self._write_current_modlist()
         self._after_own_toggle([row_data.folder_name], enabled)
         self._update_active_count()

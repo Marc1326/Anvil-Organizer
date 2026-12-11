@@ -165,7 +165,9 @@ class SkyrimSEGame(BaseGame):
         """Check if SKSE64 (Skyrim Script Extender 64) is installed."""
         if self._game_path is None:
             return False
-        return (self._game_path / self._SKSE_BINARY).exists()
+        # Aus der Framework-Ablage kommt er erst beim Spielstart ins Spiel
+        return ((self._game_path / self._SKSE_BINARY).exists()
+                or self.is_framework_stored("SKSE64"))
 
     # -- Framework-Mods -----------------------------------------------------
 

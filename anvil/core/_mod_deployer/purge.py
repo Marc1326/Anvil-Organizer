@@ -7,6 +7,7 @@ import os
 import shutil
 from pathlib import Path
 
+from anvil.core._mod_deployer import originals
 from anvil.core._mod_deployer.result import DeployResult
 
 
@@ -21,8 +22,13 @@ class _PurgeMixin:
             DeployResult with statistics and any errors.
         """
         result = DeployResult()
+        journal = self._manifest_path.with_name(originals.JOURNAL_NAME)
 
         if not self._manifest_path.is_file():
+            # Abgebrochener Lauf ohne Manifest: beiseitegelegte Originale zurück
+            if originals.pending(journal):
+                result.success = originals.restore_all(journal, set(), result.errors)
+                return result
             result.errors.append("No deploy manifest found.")
             return result
 
@@ -36,6 +42,10 @@ class _PurgeMixin:
 
         game_path = Path(manifest.get("game_path", str(self._game_path)))
 
+        # Ziele, deren Datei im Spiel neuer ist als die Framework-Kopie (ein
+        # Spiel-Update über die Kopie): sie bleiben, das alte Original fällt weg
+        behalten: set[str] = set()
+        kopien = originals.copies(journal)
         # Remove symlinks (but NOT copied files from direct-install mods)
         for entry in manifest.get("symlinks", []):
             link_rel = entry.get("link", "")
@@ -68,6 +78,40 @@ class _PurgeMixin:
             # Copied files (frameworks, shims) go away too — otherwise the
             # game directory never gets clean again.
             if deploy_type in {"copy", "shim_copy"}:
+                src = entry.get("target", "")
+                # Noch unverändert Anvils Kopie (Zeit beim Kopieren, nicht die
+                # heutige der Quelle -- die Ablage kann inzwischen eine ältere
+                # Fassung haben): einfach weg, kein Behalten, kein Abgleich
+                kopie = kopien.get(str(link_path))
+                if kopie is not None and kopie.get("s") != src:
+                    kopie = None    # der Eintrag gehört zu einer anderen Kopie (Framework darunter)
+                geaendert = False
+                try:
+                    if (kopie is not None and not link_path.is_symlink()
+                            and link_path.is_file()):
+                        if originals.is_own_copy(link_path, kopie):
+                            link_path.unlink()
+                            result.links_removed += 1
+                            continue
+                        # Nicht mehr Anvils Kopie: im Spiel geändert. Über
+                        # einem Original ist das ein Spiel-Update -- es bleibt
+                        if entry.get("original"):
+                            behalten.add(str(link_path))
+                            result.links_removed += 1
+                            continue
+                        geaendert = True
+                except OSError as exc:
+                    result.errors.append(f"unlink copy {link_rel}: {exc}")
+                    continue
+                try:
+                    if (entry.get("original") and src and link_path.is_file()
+                            and not link_path.is_symlink() and Path(src).is_file()
+                            and link_path.stat().st_mtime > Path(src).stat().st_mtime + 1):
+                        behalten.add(str(link_path))
+                        result.links_removed += 1
+                        continue
+                except OSError:
+                    pass
                 try:
                     # Reverse-Sync vor dem Entfernen: Ein Framework-Update wird
                     # direkt in den Spielordner installiert, nicht nach .mods/.
@@ -82,9 +126,9 @@ class _PurgeMixin:
                         and not link_path.is_symlink()
                     ):
                         src_file = Path(src)
-                        if (
-                            src_file.is_file()
-                            and link_path.stat().st_mtime
+                        if src_file.is_file() and (
+                            geaendert
+                            or link_path.stat().st_mtime
                             > src_file.stat().st_mtime + 1
                         ):
                             print(
@@ -145,6 +189,11 @@ class _PurgeMixin:
                 result.links_removed += 1
             except OSError as exc:
                 result.errors.append(f"unlink {link_rel}: {exc}")
+
+        # Erst nach allen Einträgen: ein späterer Eintrag auf demselben Pfad
+        # räumte ein zurückgelegtes Original sonst wieder weg
+        if not originals.restore_all(journal, behalten, result.errors):
+            result.success = False
 
         # NOTE: BA2 archive cleanup and INI restore are handled by
         # game_panel.py (the orchestrator) via BA2Packer.cleanup_ba2s()

@@ -75,6 +75,8 @@ class GlassLock(QWidget):
     """
 
     unlock_requested = Signal()
+    # Statt gleich zu entsperren: Rechtsklick fragt nach einem Menü (globale Lage)
+    menu_requested = Signal(QPoint)
 
     def __init__(self, target: QWidget, parent: QWidget) -> None:
         super().__init__(parent)
@@ -83,6 +85,7 @@ class GlassLock(QWidget):
         self._wanted = False
         self._watched: list[QWidget] = []
         self._text = ""
+        self._with_menu = False
         self._backdrop = QPixmap()
         self._captured_size = QSize()
         # Neu aufnehmen erst, wenn die Größe zur Ruhe kommt -- ein
@@ -104,6 +107,10 @@ class GlassLock(QWidget):
         target.installEventFilter(self)
 
     # ── Inhalt ─────────────────────────────────────────────────────
+
+    def use_menu(self, on: bool = True) -> None:
+        """Rechtsklick öffnet ein Menü (``menu_requested``) statt zu entsperren."""
+        self._with_menu = on
 
     def set_text(self, text: str) -> None:
         """Die kleine Zeile unter dem Schloss."""
@@ -212,7 +219,10 @@ class GlassLock(QWidget):
 
     def mousePressEvent(self, event):  # noqa: N802
         if event.button() == Qt.MouseButton.RightButton:
-            self.unlock_requested.emit()
+            if self._with_menu:
+                self.menu_requested.emit(event.globalPosition().toPoint())
+            else:
+                self.unlock_requested.emit()
         event.accept()
 
     def mouseReleaseEvent(self, event):  # noqa: N802

@@ -168,7 +168,9 @@
     "move_to_profile": "Déplacer vers le profil",
     "update_get": "Récupérer la mise à jour",
     "update_skip": "Ignorer la version {version}",
-    "update_unskip": "Signaler à nouveau la version {version}"
+    "update_unskip": "Signaler à nouveau la version {version}",
+    "fw_unlock": "Déverrouiller ({minutes} minutes)",
+    "fw_open_nexus": "Ouvrir sur Nexus"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -238,7 +240,7 @@
     "uninstall_data_override_title": "Désinstaller le Data-Override",
     "uninstall_data_override_message": "Voulez-vous vraiment désinstaller le Data-Override \"{name}\" ?\n\nTous les fichiers associés seront supprimés de Data/.",
     "reinstall_title": "Réinstaller",
-    "no_matching_archive": "Aucune archive correspondante trouvée pour \"{name}\" dans .downloads/.",
+    "no_matching_archive": "Aucune archive correspondante trouvée pour \"{name}\" dans {path}.",
     "uninstall_framework_title": "Désinstaller le framework",
     "uninstall_framework_warning": "ATTENTION : \"{name}\" est un framework critique !\n\nD'autres mods en dépendent et peuvent planter sans lui.\n\nEn cas de problème, vous pouvez le réinstaller via clic droit → Réinstaller.\n\nDésinstaller quand même ?",
     "not_a_framework_title": "Pas un framework",
@@ -465,7 +467,7 @@
     "fw_locked_cant_uninstall": "{name} est verrouillé. Veuillez le déverrouiller d'abord.",
     "fw_all_locked": "Frameworks verrouillés",
     "fw_all_unlocked": "Frameworks déverrouillés – Anvil les reverrouille après {minutes} minutes",
-    "fw_glass_hint": "Frameworks verrouillés · clic droit pour déverrouiller",
+    "fw_glass_hint": "Frameworks verrouillés · clic droit pour déverrouiller ou rechercher des mises à jour",
     "fw_auto_relocked": "{count} frameworks verrouillés automatiquement ({reason})",
     "fw_auto_reason_timeout": "délai expiré",
     "fw_auto_reason_game_start": "lancement du jeu",
@@ -494,7 +496,10 @@
     "profiles_joined": "Profils non séparés : chaque profil affiche de nouveau tous les mods.",
     "profile_order_from_old_version": "Une ancienne version d’Anvil a modifié l’ordre de chargement. Il s’applique désormais au profil Default ; une sauvegarde a d’abord été créée.",
     "profile_order_from_old_version_no_backup": "Une ancienne version d’Anvil a modifié l’ordre de chargement. Il s’applique désormais au profil Default (la sauvegarde a échoué).",
-    "profile_orders_created_no_backup": "Chaque profil a désormais son propre ordre de chargement ; rien ne change dans le jeu. La sauvegarde préalable a échoué."
+    "profile_orders_created_no_backup": "Chaque profil a désormais son propre ordre de chargement ; rien ne change dans le jeu. La sauvegarde préalable a échoué.",
+    "fw_migrated": "Frameworks déplacés dans leur propre stockage : {names}. Sauvegarde : {backup}",
+    "fw_migration_failed": "Déplacement des frameworks annulé, rien n'a été modifié : {error}",
+    "fw_migration_postponed": "Frameworks pas encore déplacés : des mods sont encore dans le jeu. Le déplacement se fera dès qu'Anvil les aura retirés (par exemple après avoir désactivé « laisser les mods après le jeu »)."
   },
   "batch_query": {
     "title": "Interroger toutes les infos Nexus",
@@ -1318,7 +1323,8 @@
     "locate_success": "Emplacement de stockage mis à jour : {path}",
     "base_unavailable": "Le répertoire de base d’Anvil configuré est indisponible : {path}",
     "scope_base": "Répertoire de base d’Anvil complet",
-    "component_base": "Données d’installation d’Anvil complètes"
+    "component_base": "Données d’installation d’Anvil complètes",
+    "component_frameworks": "Frameworks"
   },
   "base_dir": {
     "setup_title": "Choisir le stockage d’Anvil",

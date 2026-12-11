@@ -9,12 +9,12 @@ from anvil.core.mod_owners import DEFAULT_PROFILE, owner_of, visible_names
 
 def visible_separators(owners: dict[str, str], profile: str, order: list[str],
                        also: dict[str, list[str]] | None = None, *,
-                       open_names=frozenset(), shared=frozenset()) -> list[str]:
+                       shared=frozenset()) -> list[str]:
     """Trenner, die *profile* in seiner Liste zeigt -- in seiner Reihenfolge
     (*order*).
 
-    Wie beim Anzeigen der Liste: eigene Trenner, Trenner über eigenen Mods,
-    Trenner über offenen Frameworks (*open_names*) und aus Default Geteiltes
+    Wie beim Anzeigen der Liste: eigene Trenner, Trenner über eigenen Mods
+    und aus Default Geteiltes
     (*shared*, mit den geteilten Trennern) -- eine geteilte Mod zeigt den
     Trenner eines anderen Profils aber nicht.
     """
@@ -25,8 +25,6 @@ def visible_separators(owners: dict[str, str], profile: str, order: list[str],
             trenner = name
         elif not trenner:
             continue
-        elif name in open_names:
-            sichtbar.add(trenner)
         elif name in shared and owner_of(trenner, owners) in (
                 DEFAULT_PROFILE, profile):
             sichtbar.add(trenner)

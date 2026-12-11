@@ -407,6 +407,8 @@ def test_framework_installation_ohne_rueckfrage(tmp_path, monkeypatch):
         _current_instance_paths=SimpleNamespace(mods=tmp_path),
         _after_framework_install=lambda *a: "ok", statusBar=mock.Mock(),
         _reload_mod_list=mock.Mock(),
+        _fw_already_installed=lambda fw: True,
+        _fw_store_root=lambda: tmp_path / ".frameworks",
     )
     ergebnis = modul._FrameworksMixin._try_install_as_framework(w, tmp_path / "a.zip", expect="Codeware")
     assert ergebnis is True
@@ -512,6 +514,8 @@ def test_anderes_framework_im_archiv_wird_nicht_installiert(tmp_path, monkeypatc
             is_framework_mod=lambda files: SimpleNamespace(name="TweakXL", detect_installed=[])),
         _current_game_path=tmp_path, _current_instance_path=tmp_path,
         _current_instance_paths=SimpleNamespace(mods=tmp_path),
+        _fw_already_installed=lambda fw: True,
+        _fw_store_root=lambda: tmp_path / ".frameworks",
     )
     assert modul._FrameworksMixin._try_install_as_framework(
         w, tmp_path / "a.zip", expect="Codeware") is False
@@ -618,7 +622,8 @@ def test_glocke_oeffnet_das_update_fenster(tmp_path):
 def test_framework_installation_leert_den_versions_merker(tmp_path):
     from anvil._mainwindow import frameworks as modul
     w = SimpleNamespace(_fw_versions_memo=("x", 0, {}), _current_instance_path=tmp_path,
-                        _sync_framework_mod_folders=lambda *a: [], _log_panel=mock.Mock())
+                        _sync_framework_mod_folders=lambda *a: [], _log_panel=mock.Mock(),
+                        _fw_store_root=lambda: tmp_path / ".frameworks")
     modul._FrameworksMixin._after_framework_install(
         w, SimpleNamespace(name="Codeware"), {"name": "Codeware", "version": "1.22.0"}, True)
     assert w._fw_versions_memo is None
@@ -641,6 +646,8 @@ def test_gescheiterte_installation_mit_expect_ist_false(tmp_path, monkeypatch):
             is_framework_mod=lambda files: SimpleNamespace(name="Codeware", detect_installed=["x"])),
         _current_game_path=tmp_path, _current_instance_path=tmp_path,
         _current_instance_paths=SimpleNamespace(mods=tmp_path),
+        _fw_already_installed=lambda fw: True,
+        _fw_store_root=lambda: tmp_path / ".frameworks",
     )
     assert modul._FrameworksMixin._try_install_as_framework(
         w, tmp_path / "a.zip", expect="Codeware") is False

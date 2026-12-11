@@ -1,7 +1,8 @@
 """Hauptfenster: Glas über den Frameworks.
 
-Die Frameworks liegen immer unter Glas. Rechtsklick aufs Glas gibt alle
-frei, nach 5 Minuten (oder beim Spielwechsel, beim Neustart) sperrt Anvil
+Die Frameworks liegen immer unter Glas. Rechtsklick aufs Glas öffnet ein
+Menü: „Entsperren“ gibt alle frei, „Auf Updates prüfen“ geht auch gesperrt.
+Nach 5 Minuten (oder beim Spielwechsel, beim Neustart) sperrt Anvil
 von selbst wieder; „Wieder sperren“ geht auch von Hand.
 """
 
@@ -24,9 +25,25 @@ class _FrameworkGlassMixin:
         self._fw_glass = GlassLock(self._mod_list_view._fw_tree, central)
         self._fw_glass.set_text(tr("status.fw_glass_hint"))
         self._fw_glass.unlock_requested.connect(self._fw_unlock_all)
+        self._fw_glass.use_menu()
+        self._fw_glass.menu_requested.connect(self._fw_glass_menu)
         # Das Signal kommt, bevor die Zeilen in der Liste stehen
         self._mod_list_view.frameworks_changed.connect(
             lambda *_: QTimer.singleShot(0, self._sync_fw_glass))
+
+    def _fw_glass_menu(self, global_pos) -> None:
+        """Rechtsklick aufs Glas: entsperren oder nur nach Updates sehen."""
+        menu = QMenu(self)
+        act_frei = menu.addAction(tr("context.fw_unlock", minutes=UNLOCK_MINUTES))
+        act_pruefen = menu.addAction(tr("context.fw_check_update"))
+        # Prüfen braucht das Schloss nicht -- es ändert nichts an den Frameworks
+        act_pruefen.setEnabled(self._nexus_api.has_api_key()
+                               and getattr(self, "_bg3_installer", None) is None)
+        gewaehlt = menu.exec(global_pos)
+        if gewaehlt is act_frei:
+            self._fw_unlock_all()
+        elif gewaehlt is act_pruefen:
+            self._fw_updates_check(quiet=False)
 
     def _fw_box_open(self) -> bool:
         """Frei, solange die 5-Minuten-Uhr läuft."""

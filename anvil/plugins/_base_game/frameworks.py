@@ -253,19 +253,28 @@ class _FrameworkMixin:
         """Check which framework mods are present.
 
         Returns a list of (FrameworkMod, is_installed) tuples.  A
-        framework counts as installed when it sits in the instance's
-        ``.mods/`` folder (managed by Anvil, deployed on game start) or
-        when its ``detect_installed`` paths exist in the game directory
-        (installed by hand — Anvil leaves those alone).
+        framework counts as installed when it has files in the instance's
+        framework storage (``.frameworks/``), an old ``.mods/`` folder from
+        before the move, or its ``detect_installed`` paths in the game
+        directory (installed by hand — Anvil leaves those alone).
 
         Files with the ``.anvil-disabled`` suffix count as installed
         (deactivated frameworks remain visible in the UI).
         """
         managed = self._managed_framework_names()
         return [
-            (fw, fw.name.lower() in managed or self._is_in_game_dir(fw))
+            (fw, self.is_framework_stored(fw.name) or fw.name.lower() in managed
+             or self._is_in_game_dir(fw))
             for fw in self.all_framework_mods()
         ]
+
+    def is_framework_stored(self, fw_name: str) -> bool:
+        """True, wenn das Framework in der Ablage der Instanz liegt."""
+        inst = getattr(self, "_fw_instance", None)
+        if inst is None:
+            return False
+        from anvil.core import framework_store
+        return framework_store.is_stored(inst, fw_name)
 
     def managed_framework_mods(self) -> dict[str, list[str]]:
         """Map framework name (lowercase) to the mod folders providing it.

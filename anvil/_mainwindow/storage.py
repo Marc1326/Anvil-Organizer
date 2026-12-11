@@ -70,6 +70,7 @@ class _StorageMixin:
                 "overwrite": "path_overwrite_directory",
                 "backups": "path_backups_directory",
                 "cache": "path_cache_directory",
+                "frameworks": "path_frameworks_directory",
             }[component]
             old_values = self.instance_manager.update_instance_paths_atomic(
                 name,
@@ -236,6 +237,7 @@ class _StorageMixin:
             "overwrite": "Overwrite",
             "backups": "Backups",
             "cache": "Cache",
+            "frameworks": "Frameworks",
         }
         base = self._storage_request.target_base / name
         components = {

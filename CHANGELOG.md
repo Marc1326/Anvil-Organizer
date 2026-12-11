@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Frameworks have their own storage and list.** CET, RED4ext, ArchiveXL & co. now live in `.frameworks/` next to your mods, with one list for all profiles (`frameworks.txt`). They never show up in the mod list again, not even while unlocked. They go into the game when you start it and come out again afterwards, like mods (unless “keep mods deployed” is on). Turning one off in the framework area turns it off in every profile. On the first start Anvil moves existing frameworks from the mod folder and the game folder into the new storage and makes a backup first (`.backups/frameworks-umzug-…`). Frameworks in the game folder that Anvil did not install stay where they are. Baldur's Gate 3 and Ghost Recon Breakpoint are not affected.
+  - **Heads-up for Steam launch options:** if Steam starts a script extender loader directly (for example `sfse_loader.exe %command%`), that loader is now only in the game folder while Anvil runs the game. Start the game from Anvil instead.
+- **Right-click on the framework glass** shows a menu: unlock, or just check for updates without unlocking.
+- **“Open on Nexus”** in the framework right-click menu.
+- **“Query Nexus info” for frameworks crashed** (`_batch_query_active`). Fixed.
+- Cyberpunk: “JB - TPP MOD WIP third person” is no longer listed as a framework; it is a normal mod. If you installed it “as framework” into the game folder before, delete `bin/x64/plugins/cyber_engine_tweaks/mods/jb_third_person_mod/` there or install it again as a normal mod.
 - **“What's new” window is easier to read:** larger text, features grouped under headings with the name in bold and a short description below.
 - **Translations:** the storage assistant and base directory dialogs are now translated in all languages; Russian texts that were written in Latin letters are now in Cyrillic; missing accents and umlauts fixed in Spanish, French, Italian, Portuguese and German.
 - **Standard buttons (OK, Cancel, Yes, No …) no longer show system icons**, which didn't match the theme colors.

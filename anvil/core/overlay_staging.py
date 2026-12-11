@@ -17,8 +17,10 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from anvil.core import framework_store
 from anvil.core.case_paths import CaseIndex
 from anvil.core.mod_deployer import (
+    framework_key,
     has_deploy_anchor,
     load_order_index,
     pak_load_order_name,
@@ -141,6 +143,8 @@ class OverlayStage:
         self._needs_ba2_packing = needs_ba2_packing
         self._ba2_loose_paths = ba2_loose_paths or []
         self._skipped = {s.lower() for s in (skipped_mods or set())}
+        # Frameworks aus der eigenen Ablage: Schluessel -> Ordner, niedrigste zuerst
+        self._framework_dirs: dict[str, Path] = {}
         self._keep_names = {s.lower() for s in (keep_file_name_mods or set())}
         self._pak_prefix = pak_load_order_prefix
         self._pak_dirs = pak_load_order_dirs or []
@@ -195,6 +199,12 @@ class OverlayStage:
             data_path=self._data_path,
         )
 
+    def set_frameworks(self, eintraege) -> None:
+        """Frameworks aus der Ablage (Name, Ordner), niedrigste Prioritaet zuerst."""
+        self._framework_dirs = {
+            framework_key(name): Path(ordner) for name, ordner in eintraege
+        }
+
     def is_direct_install(self, mod_name: str) -> bool:
         lower = mod_name.lower()
         return any(pat in lower for pat in self._direct)
@@ -215,7 +225,8 @@ class OverlayStage:
                 names.append(name)
         if self._skipped:
             names = [n for n in names if n.lower() not in self._skipped]
-        return names
+        # Frameworks ganz unten: jede Mod mit derselben Datei gewinnt
+        return names + list(reversed(list(self._framework_dirs)))
 
     def folder_mods(self, mod_dir: Path, mod_name: str) -> list[tuple[Path, Path]] | None:
         """Mods, die als ganzer Ordner an einen festen Platz gehoeren.
@@ -350,11 +361,12 @@ class OverlayStage:
         nummerierte: list[tuple[str, Path, Path]] = []
 
         for load_index, mod_name in enumerate(reversed(aktive)):
-            mod_dir = self._mods_path / mod_name
+            ist_fw = mod_name in self._framework_dirs
+            mod_dir = self._framework_dirs[mod_name] if ist_fw else self._mods_path / mod_name
             if not mod_dir.is_dir():
                 continue
 
-            is_direct = self.is_direct_install(mod_name)
+            is_direct = ist_fw or self.is_direct_install(mod_name)
             staged_any = False
             # Was DIESE Mod schon abgelegt hat: zwei ihrer Quellpfade koennen
             # nach dem Angleichen dieselbe Zieldatei meinen. Ueber Mods
@@ -364,7 +376,7 @@ class OverlayStage:
 
             # Ordner-Mods landen immer im Spielordner -- eigene Zielpfade
             # gelten dort auch beim Symlink-Weg nicht.
-            ordner = self.folder_mods(mod_dir, mod_name)
+            ordner = None if ist_fw else self.folder_mods(mod_dir, mod_name)
             if ordner is not None:
                 ziel_schicht = schicht("")
                 for quelle, prefix in ordner:
@@ -385,6 +397,14 @@ class OverlayStage:
 
             ziel_basis = self._deploy_base_of(mod_name, mod_to_separator)
             ziel_schicht = schicht(ziel_basis)
+            if ist_fw:
+                # Leere Ordner gehören dazu (z. B. lml/ für LML-Mods)
+                for leer in framework_store.empty_dirs(mod_dir):
+                    try:
+                        (ziel_schicht / angleichen(ziel_basis, ziel_schicht, leer, True)
+                         ).mkdir(parents=True, exist_ok=True)
+                    except OSError as exc:
+                        result.errors.append(f"mkdir {leer}: {exc}")
 
             for src in mod_dir.rglob("*"):
                 if not src.is_file():
@@ -397,7 +417,8 @@ class OverlayStage:
                     continue
 
                 gestrippt = strip_root(rel)
-                if self._packed_away(src, gestrippt):
+                # Der Packer kennt nur .mods/ -- Frameworks bleiben lose
+                if not ist_fw and self._packed_away(src, gestrippt):
                     continue
 
                 # Zielverteilung: arbeitet auf dem Pfad OHNE Data-Praefix,
@@ -424,6 +445,7 @@ class OverlayStage:
                 # bei ihnen entscheidet der Dateiname.
                 unbenannt: Path | None = None
                 if ((self._pak_prefix or self._pak_dirs)
+                        and not ist_fw
                         and mod_name.lower() not in self._keep_names
                         and pak_order_allows(dest_rel, self._pak_dirs)):
                     vorher = dest_rel

@@ -19,7 +19,7 @@ from anvil.core.ui_helpers import _center_on_parent, get_text_input
 from anvil.core.mod_entry import scan_mods_directory
 from anvil.core.mod_list_io import rename_mod_globally, remove_mod_globally
 from anvil.models.mod_list_model import mod_entry_to_row
-from anvil.core import framework_state
+from anvil.core import framework_state, framework_store
 from anvil.core.translator import tr
 from anvil.core.mod_deployer import matches_direct_install as _matches_direct_install
 from anvil._mainwindow.helpers import _active_instance_paths
@@ -359,6 +359,9 @@ class _ModActionsMixin:
         # Einmal vor der Schleife: die Zuordnung liest die Dateilisten aller
         # Mods, und nach dem ersten rmtree stimmt sie ohnehin nicht mehr.
         fw_zuordnung = self._framework_mod_folders()
+        from anvil.core.mod_deployer import matches_direct_install
+        direct = [m.lower() for m in
+                  getattr(self._current_plugin, "GameDirectInstallMods", []) or []]
         for name in names:
             # Remove from group before deleting
             self._group_manager.remove_member(name)
@@ -367,11 +370,17 @@ class _ModActionsMixin:
             # Ordner laengst geloescht ist -- und Anvil meldet es als
             # installiert, obwohl nichts mehr da ist.
             fw_name = fw_zuordnung.get(name, "")
+            # Kennt das Spiel seine Framework-Ordner, zählt nur so einer -- eine
+            # Mod, die bloß passende Dateien mitbringt, ist nicht das Framework
+            if direct and not matches_direct_install(name.lower(), direct):
+                fw_name = ""
             mod_path = _active_instance_paths(self).mods / name
             if mod_path.is_dir():
                 shutil.rmtree(mod_path)
             remove_mod_globally(profiles_dir, name)
-            if fw_name and self._current_instance_path:
+            # Liegt das Framework in der eigenen Ablage, lebt es dort weiter
+            if (fw_name and self._current_instance_path
+                    and not framework_store.is_stored(self._current_instance_path, fw_name)):
                 framework_state.remove(self._current_instance_path, fw_name)
             self._clear_install_meta(name)
             # Remove deleted mod from index cache
@@ -487,11 +496,10 @@ class _ModActionsMixin:
             if mods_dir.is_dir():
                 existing_folders = {d.name for d in mods_dir.iterdir() if d.is_dir()}
                 self._group_manager.cleanup_orphans(existing_folders)
-        # Wie oben: nur gesperrte Frameworks bleiben verborgen.
-        offen = self._unlocked_framework_mods()
+        # Wie oben: Frameworks stehen nie in der Mod-Liste.
         visible_entries = [
             e for e in self._current_mod_entries
-            if not e.is_direct_install or e.name in offen
+            if not e.is_direct_install
         ]
         visible_entries = self._split_shared(visible_entries)
         visible_entries = self._split_presets(self._current_plugin, visible_entries)

@@ -29,7 +29,7 @@ from anvil.core.mod_list_io import (
 )
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import (
-    _path_matches, _active_instance_paths, _read_order, _write_order,
+    _active_instance_paths, _read_order, _write_order,
 )
 
 
@@ -253,10 +253,7 @@ class _InstallMixin:
                     game_path = self._current_game_path
                     if game_path:
                         # Check if framework is already installed
-                        already_installed = any(
-                            _path_matches(game_path, dp)
-                            for dp in fw.detect_installed
-                        )
+                        already_installed = self._fw_already_installed(fw)
                         if already_installed:
                             answer = QMessageBox.question(
                                 self,
@@ -270,6 +267,7 @@ class _InstallMixin:
                                 continue
                         result = installer.install_framework(
                             temp_dir, fw, game_path, archive_path=archive,
+                            store_root=self._fw_store_root(),
                         )
                         if result:
                             frameworks_installed.append(result["name"])
@@ -319,6 +317,7 @@ class _InstallMixin:
                         result = installer.install_framework(
                             temp_dir, new_fw, game_path,
                             archive_path=archive,
+                            store_root=self._fw_store_root(),
                         )
                         if result:
                             frameworks_installed.append(result["name"])

@@ -348,8 +348,13 @@ class ModInstaller:
         framework: "FrameworkMod",
         game_path: Path,
         archive_path: Path | None = None,
+        store_root: Path | None = None,
     ) -> dict | None:
         """Install a framework mod into the game directory.
+
+        With *store_root* the files go into the framework's own folder
+        below it instead (``.frameworks/<Name>/``, laid out like the game
+        directory) and reach the game only on game start.
 
         Args:
             temp_dir: Path to extracted framework files.
@@ -361,6 +366,10 @@ class ModInstaller:
         Returns:
             Dict with installation info, or None on failure.
         """
+        from anvil.core import framework_store
+        ablage = None
+        if store_root is not None:
+            ablage, game_path = framework_store.begin_install(store_root, framework.name)
         # Bringt das Archiv den Zielpfad selbst mit, wird ab dessen
         # Elternebene installiert -- sonst faellt alles weg, was neben dem
         # Zielzweig liegt (z.B. Content/ neben Binaries/).
@@ -399,24 +408,11 @@ class ModInstaller:
                 installed_files.append(str(dest.relative_to(game_path)))
         # Clean up temp dir
         shutil.rmtree(temp_dir, ignore_errors=True)
+        if ablage is not None:
+            game_path = framework_store.finish_install(ablage, game_path)
 
-        # Persist state: newly installed frameworks are locked + active
-        from anvil.core import framework_state
-        version = (
-            framework_state.read_meta_version(archive_path)
-            if archive_path is not None else ""
-        )
-        if not version and archive_path is not None:
-            # Ohne .meta (im Browser geladen): die Version steht im Nexus-Namen
-            from anvil.core.nexus_filename_parser import extract_nexus_version
-            version = extract_nexus_version(Path(archive_path).name)
-        framework_state.set_entry(
-            self.instance_path,
-            framework.name,
-            locked=True,
-            active=True,
-            version=version,
-        )
+        version = framework_store.record_install(
+            self.instance_path, framework.name, archive_path, stored=ablage is not None)
         if archive_path is not None:
             self._mark_download_installed(archive_path, framework.name)
 
@@ -425,6 +421,7 @@ class ModInstaller:
             "type": "framework",
             "target": framework.target,
             "files": installed_files,
+            "root": str(game_path),
             "status": "installed",
             "version": version,
         }

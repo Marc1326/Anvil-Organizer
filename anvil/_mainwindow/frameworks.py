@@ -11,7 +11,8 @@ from PySide6.QtWidgets import QMessageBox
 from PySide6.QtCore import QTimer
 from anvil.core.mod_installer import ModInstaller
 from anvil.core.temp_space import cleans_up_on_error
-from anvil.core import framework_state
+from anvil.core import framework_state, framework_store
+from anvil.core.mod_list_io import read_profile_modlist
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _path_matches, _active_instance_paths
@@ -24,15 +25,96 @@ def _left_open(inst: Path) -> bool:
             or framework_state.get_box_expiry(inst) is not None)
 
 class _FrameworksMixin:
+    # ── Eigene Ablage der Frameworks ─────────────────────────────────
+
+    def _fw_store_root(self) -> Path | None:
+        """Ablage für neue Frameworks -- BG3 und Ghost Recon (eigene Deployer)
+        behalten den alten Weg."""
+        if (self._current_instance_path is None
+                or getattr(self, "_bg3_installer", None) is not None
+                or getattr(self._current_plugin, "RequiresForgeDeployment", False)):
+            return None
+        return framework_store.store_dir(self._current_instance_path)
+
+    def _fw_migrate(self, instance_path: Path, paths, plugin, game_path,
+                    configured: bool = False) -> None:
+        """Frameworks einmal in die eigene Ablage umziehen (siehe framework_migration).
+
+        Nur bei geschlossenem Spiel und leerem Spielordner (nichts ausgerollt,
+        keine Schicht eingehängt) -- sonst beim nächsten Laden.
+        """
+        from anvil.core import framework_migration
+        if getattr(plugin, "RequiresForgeDeployment", False):
+            return
+        game = Path(game_path) if game_path else None
+        # Laufwerk fehlt (eingetragen, aber nicht da): Updates im Spielordner
+        # gingen verloren und die Reste dort räumte später niemand weg
+        if (game is None and configured) or (game is not None and not game.is_dir()):
+            return
+        vorhaben = framework_migration.plan(instance_path, plugin, paths.mods, game)
+        if not (vorhaben.aus_mods or vorhaben.aus_spiel or vorhaben.nur_weg):
+            return
+        from anvil.core.mod_deployer import ModDeployer
+        from anvil.core.overlay_deployer import OverlayDeployer
+        laeuft = self._game_running or self._game_panel.is_game_running()
+        ausgerollt = any((instance_path / n).is_file()
+                         for n in (ModDeployer.MANIFEST_NAME, OverlayDeployer.MANIFEST_NAME))
+        eingehaengt = False
+        if game is not None and not laeuft and not ausgerollt:
+            from anvil.core.overlay_mount import is_mounted
+            eingehaengt = is_mounted(game) is not False
+        if laeuft or ausgerollt or eingehaengt:
+            print(f"[FW-MIGRATION] postponed (running={laeuft}, deployed={ausgerollt}, "
+                  f"mounted={eingehaengt})", flush=True)
+            # „Mods liegen lassen“: das Manifest bleibt -- einmal sagen, warum
+            gemeldet = getattr(self, "_fw_migration_noted", None)
+            if gemeldet is None:
+                self._fw_migration_noted = gemeldet = set()
+            if not laeuft and str(instance_path) not in gemeldet:
+                gemeldet.add(str(instance_path))
+                self._log_panel.add_log("info", tr("log.fw_migration_postponed"))
+            return
+        reihe = None
+        profil = getattr(self, "_current_profile_path", None)
+        if profil is not None and Path(profil).is_dir():
+            reihe = read_profile_modlist(Path(profil), paths.profiles)
+        ergebnis = framework_migration.migrate(
+            instance_path, plugin, mods_dir=paths.mods, profiles_dir=paths.profiles,
+            backups_dir=paths.backups, game=game, mod_index=self._mod_index,
+            order=reihe)
+        if ergebnis.mod_folders and self._group_manager is not None:
+            fort = set(ergebnis.mod_folders)
+            self._group_manager.cleanup_orphans(
+                {d.name for d in paths.mods.iterdir() if d.is_dir()} - fort)
+        if ergebnis.error:
+            self._log_panel.add_log("warning", tr("log.fw_migration_failed", error=ergebnis.error))
+        elif ergebnis.moved or ergebnis.mod_folders:
+            self._log_panel.add_log("info", tr(
+                "log.fw_migrated", names=", ".join(ergebnis.moved or ergebnis.mod_folders),
+                backup=str(ergebnis.backup)))
+
+    def _fw_already_installed(self, fw) -> bool:
+        """In der Ablage oder (alt/von Hand) im Spielordner."""
+        inst = self._current_instance_path
+        if inst is not None and framework_store.is_stored(inst, fw.name):
+            return True
+        game = self._current_game_path
+        return bool(game) and any(_path_matches(game, dp) for dp in fw.detect_installed)
+
     # ── Nach dem Installieren/Aktualisieren eines Frameworks ─────────
 
-    def _sync_framework_mod_folders(self, fw, files: list[str], version: str) -> list[str]:
+    def _sync_framework_mod_folders(self, fw, files: list[str], version: str,
+                                    quelle: Path | None = None,
+                                    nur_ausgerollte: bool = False) -> list[str]:
         """Den Mod-Ordner des Frameworks auf den neuen Stand bringen.
 
         Liegt das Framework auch in .mods/, legt der Deploy (mit OverlayFS
         sogar ueber dem Spielordner) sonst die alte Version ins Spiel.
         In den Ordnern, an denen das Framework erkannt wird, fliegt raus,
         was die neue Version nicht mehr mitbringt; alles andere bleibt.
+        *quelle*: wo die neuen Dateien liegen (Ablage; sonst der Spielordner).
+        *nur_ausgerollte*: nur Ordner, die der Deploy neben der Ablage noch
+        ausrollt (siehe _refresh_skipped_mods).
         """
         plugin = self._current_plugin
         game = self._current_game_path
@@ -42,6 +124,11 @@ class _FrameworksMixin:
         if not callable(get_managed):
             return []
         ordner = get_managed().get(fw.name.lower(), [])
+        if nur_ausgerollte:
+            from anvil.core.mod_deployer import matches_direct_install
+            direct = [m.lower() for m in getattr(plugin, "GameDirectInstallMods", []) or []]
+            ordner = [o for o in ordner
+                      if not (direct and matches_direct_install(o.lower(), direct))]
         if not ordner:
             return []
         neu = {Path(f).as_posix() for f in files}
@@ -59,15 +146,15 @@ class _FrameworksMixin:
                             and any(rel.lower().startswith(d) for d in eigene_dirs)):
                         alt.unlink()
                 for rel in sorted(neu):
-                    quelle = Path(game) / rel
-                    if not quelle.is_file():
+                    herkunft = Path(quelle or game) / rel
+                    if not herkunft.is_file():
                         continue
                     dst = ziel / rel
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     # Erst loesen: die alte Datei kann ein Hardlink in die
                     # Overlay-Stufe sein, die darf nicht mitgeaendert werden
                     dst.unlink(missing_ok=True)
-                    shutil.copy2(quelle, dst)
+                    shutil.copy2(herkunft, dst)
                 for leer in sorted((d for d in ziel.rglob("*") if d.is_dir()), reverse=True):
                     if not any(leer.iterdir()):
                         leer.rmdir()
@@ -88,7 +175,17 @@ class _FrameworksMixin:
             # Ab jetzt ist das Log vom letzten Spielstart veraltet (siehe _fw_installed_versions)
             framework_state.set_entry(self._current_instance_path, fw.name,
                                       installed_at=int(time.time()))
-        ordner = self._sync_framework_mod_folders(fw, result.get("files") or [], version)
+        # Liegt das Framework in der Ablage, lässt der Deploy echte Framework-
+        # Ordner aus (der Umzug räumt sie weg); was er weiter ausrollt (F4SE
+        # als normale Mod …), bekommt die neuen Dateien, sonst gewänne die alte
+        dateien = result.get("files") or []
+        if self._fw_store_root() is None:
+            ordner = self._sync_framework_mod_folders(fw, dateien, version)
+        elif result.get("root"):
+            ordner = self._sync_framework_mod_folders(
+                fw, dateien, version, quelle=Path(result["root"]), nur_ausgerollte=True)
+        else:
+            ordner = []
         text = tr("toast.framework_updated" if updated else "toast.framework_installed",
                   name=result["name"])
         if version:
@@ -99,7 +196,7 @@ class _FrameworksMixin:
         self._log_panel.add_log("info", protokoll)
         return text
 
-    # ── Frameworks: Schloss auf = gewoehnliche Mod ───────────────────
+    # ── Frameworks als Mod-Ordner (alter Weg, vor dem Umzug) ─────────
 
     def _framework_mod_folders(self) -> dict[str, str]:
         """Ordnet jedem verwalteten Mod-Ordner seinen Framework-Namen zu."""
@@ -117,45 +214,6 @@ class _FrameworksMixin:
             for ordner in managed.get(fw.name.lower(), []):
                 zuordnung[ordner] = fw.name
         return zuordnung
-
-    def _unlocked_framework_mods(self) -> set[str]:
-        """Mod-Ordner, deren Framework offen ist -- nur die kommen in die Liste.
-
-        Bewusst andersherum gedacht: aufgezaehlt wird, was sichtbar sein
-        darf. Laesst sich die Zuordnung nicht bilden, bleibt ein Framework
-        verborgen. Lieber unsichtbar als versehentlich veraenderbar.
-
-        Ein Framework ohne Eintrag im Zustand gilt als gesperrt. ``get()``
-        wuerde dort ``locked=False`` liefern, und ``lock_all()`` fasst nur
-        vorhandene Eintraege an -- ArchiveXL, TweakXL und CET haben naemlich
-        gar keinen. Die waeren sonst von sich aus offen.
-        """
-        if self._current_instance_path is None:
-            return set()
-
-        # Einmal laden statt pro Framework -- get() liest jedes Mal die Datei.
-        zustand = framework_state.load(self._current_instance_path)
-
-        offen: set[str] = set()
-        for ordner, fw_name in self._framework_mod_folders().items():
-            eintrag = zustand.get(fw_name)
-            if isinstance(eintrag, dict) and not eintrag.get("locked", False):
-                offen.add(ordner)
-        return offen
-
-    def _framework_for_mod(self, mod_name: str) -> str:
-        """Framework-Name zu einem Mod-Ordner, oder leer."""
-        return self._framework_mod_folders().get(mod_name, "")
-
-    def _sync_framework_active(self, mod_name: str, enabled: bool) -> None:
-        """Haelt den Framework-Schalter mit dem Haken in der Liste gleich."""
-        if self._current_instance_path is None:
-            return
-        fw_name = self._framework_for_mod(mod_name)
-        if fw_name:
-            framework_state.set_entry(
-                self._current_instance_path, fw_name, active=enabled,
-            )
 
     # ── Von Hand installierte Mods ───────────────────────────────────
 
@@ -250,14 +308,19 @@ class _FrameworksMixin:
             )
             if already:
                 continue
-            # Copy bundled shim files to game_path
+            # Mitgelieferte Dateien in die Ablage (alter Weg: Spielordner)
+            ziel = game_path
+            if self._fw_store_root() is not None:
+                ziel = framework_store.folder_for(self._current_instance_path, companion.name)
             copied = []
             for fname in companion.detect_installed:
                 src = shim_dir / fname
                 if src.is_file():
-                    import shutil
-                    shutil.copy2(src, game_path / fname)
+                    (ziel / fname).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src, ziel / fname)
                     copied.append(fname)
+            if copied and ziel != game_path:
+                framework_store.ensure_listed(self._current_instance_path, companion.name)
             if copied:
                 frameworks_installed.append(companion.name)
                 print(
@@ -301,9 +364,7 @@ class _FrameworksMixin:
             return False
         if fw is not None:
             game_path = self._current_game_path
-            already_installed = any(
-                _path_matches(game_path, dp) for dp in fw.detect_installed
-            )
+            already_installed = self._fw_already_installed(fw)
             if already_installed and not expect:
                 answer = QMessageBox.question(
                     self,
@@ -317,6 +378,7 @@ class _FrameworksMixin:
                     return True  # handled (user declined update)
             result = installer.install_framework(
                 temp_dir, fw, game_path, archive_path=archive,
+                store_root=self._fw_store_root(),
             )
             if result:
                 text = self._after_framework_install(fw, result, already_installed)
@@ -379,8 +441,8 @@ class _FrameworksMixin:
     def _fw_toggle_active(self, fw_name: str) -> None:
         """Activate/deactivate a framework.
 
-        Only flips the ``active`` flag in framework_state.json — the
-        deployer skips inactive frameworks on the next game start.
+        Only flips its switch in ``frameworks.txt`` (valid for every
+        profile) — the next game start leaves inactive frameworks out.
         Frameworks the user installed into the game directory by hand
         are not touched.
         """
@@ -389,11 +451,15 @@ class _FrameworksMixin:
         if not any(fw.name == fw_name for fw in self._current_plugin.all_framework_mods()):
             return
 
-        entry = framework_state.get(self._current_instance_path, fw_name)
-        new_active = not entry.get("active", True)
-        framework_state.set_entry(
-            self._current_instance_path, fw_name, active=new_active,
-        )
+        inst = self._current_instance_path
+        if getattr(self, "_bg3_installer", None) is not None:
+            # BG3 behält seinen eigenen Weg
+            entry = framework_state.get(inst, fw_name)
+            new_active = not entry.get("active", True)
+            framework_state.set_entry(inst, fw_name, active=new_active)
+        else:
+            new_active = not framework_store.is_enabled(inst, fw_name)
+            framework_store.set_enabled(inst, fw_name, new_active)
         self.statusBar().showMessage(
             tr("status.fw_activated" if new_active else "status.fw_deactivated", name=fw_name),
             3000,

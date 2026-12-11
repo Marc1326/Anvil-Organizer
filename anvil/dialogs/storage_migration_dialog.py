@@ -37,6 +37,7 @@ _COMPONENT_ORDER = (
     "overwrite",
     "backups",
     "cache",
+    "frameworks",
 )
 
 

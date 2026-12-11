@@ -81,7 +81,6 @@ def add_move_entries(window, menu: QMenu, entries: list, targets: list[str]):
     klick = ClickableSubmenus(menu)
     # Ein Trenner nimmt seinen Platz mit -- dann keine Trennerwahl
     mit_trenner = not any(e.is_separator for e in entries)
-    offen = window._open_frameworks() if targets and mit_trenner else set()
 
     def untermenue(eltern, text):
         # Mit festem Elternteil -- ein per addMenu(str) angelegtes Menue
@@ -91,7 +90,7 @@ def add_move_entries(window, menu: QMenu, entries: list, targets: list[str]):
         return unter
 
     def ziel_eintrag(eltern, text, ziel):
-        trenner = (window._move_separator_targets(ziel, offen)
+        trenner = (window._move_separator_targets(ziel)
                    if mit_trenner else [])
         if not trenner:
             act_move[eltern.addAction(text)] = (ziel, None)

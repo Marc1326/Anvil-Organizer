@@ -91,7 +91,8 @@ class _CollectionInstallMixin:
                         # Schon da (im Spiel oder als Mod-Ordner): deine Fassung bleibt
                         return "", ""
                     ergebnis = installer.install_framework(temp_dir, fw, spiel,
-                                                           archive_path=archive)
+                                                           archive_path=archive,
+                                                           store_root=self._fw_store_root())
                     if not ergebnis:
                         return None, tr("collections.reason_install")
                     self._after_framework_install(fw, ergebnis, False)

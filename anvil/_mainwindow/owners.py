@@ -79,19 +79,14 @@ class _ModOwnersMixin:
         owners = mod_owners.load_owners(profiles_dir)
         sichtbar = mod_owners.visible_names(
             owners, profil, order, mod_owners.load_also(profiles_dir, owners))
-        # Offene Frameworks stehen in jedem Profil, Geteiltes aus Default
-        # in seinen Zielprofilen -- samt ihrem Trenner
-        offen = {e.name for e in visible_entries if e.is_direct_install}
+        # Geteiltes aus Default steht in seinen Zielprofilen -- samt Trenner
         geteilt = getattr(self, "_shared_namen", set())
-        sichtbar |= offen
         trenner = ""
         for name in order:
             if mod_owners.is_separator(name):
                 trenner = name
             elif not trenner:
                 continue
-            elif name in offen:
-                sichtbar.add(trenner)
             elif name in geteilt and mod_owners.owner_of(trenner, owners) in (
                     mod_owners.DEFAULT_PROFILE, profil):
                 # Der Trenner eines anderen Profils bleibt unsichtbar
@@ -126,16 +121,8 @@ class _ModOwnersMixin:
             return andere
         return [mod_owners.DEFAULT_PROFILE] + andere
 
-    def _open_frameworks(self) -> set[str]:
-        """Offene Frameworks -- nur die stehen in der Liste (samt Trenner)."""
-        return self._unlocked_framework_mods() & self._owner_keep()
-
-    def _move_separator_targets(self, ziel: str,
-                                offen: set[str] | None = None) -> list[tuple[str, str]]:
-        """Trenner, die im Zielprofil zu sehen sind: (Ordnername, Anzeige).
-
-        *offen*: offene Frameworks, falls schon bekannt (fragt Dateien ab).
-        """
+    def _move_separator_targets(self, ziel: str) -> list[tuple[str, str]]:
+        """Trenner, die im Zielprofil zu sehen sind: (Ordnername, Anzeige)."""
         from anvil.core import shared_mods
         from anvil.core.mod_list_io import read_profile_modlist, separator_label
         from anvil.core.profile_move import visible_separators
@@ -149,7 +136,6 @@ class _ModOwnersMixin:
                 self._shared_order(), self._shared_exclude()))
         namen = visible_separators(
             owners, ziel, liste, mod_owners.load_also(profiles_dir, owners),
-            open_names=self._open_frameworks() if offen is None else offen,
             shared=geteilt)
         return [(n, separator_label(n)) for n in namen]
 

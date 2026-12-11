@@ -485,6 +485,7 @@ _COMPONENT_PATH_KEYS = {
     "overwrite": "path_overwrite_directory",
     "backups": "path_backups_directory",
     "cache": "path_cache_directory",
+    "frameworks": "path_frameworks_directory",
 }
 
 _COMPONENT_DEFAULT_NAMES = {
@@ -494,6 +495,7 @@ _COMPONENT_DEFAULT_NAMES = {
     "overwrite": ".overwrite",
     "backups": ".backups",
     "cache": ".webcache",
+    "frameworks": ".frameworks",
 }
 
 

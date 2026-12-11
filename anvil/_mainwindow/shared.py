@@ -294,10 +294,9 @@ class _SharedModsMixin:
         """
         if self._bg3_installer is not None:
             return
-        offen = self._unlocked_framework_mods()
         visible = [
             e for e in self._current_mod_entries
-            if not e.is_direct_install or e.name in offen
+            if not e.is_direct_install
         ]
         visible = self._split_shared(visible)
         visible = self._split_presets(self._current_plugin, visible)

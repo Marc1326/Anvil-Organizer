@@ -168,7 +168,9 @@
     "move_to_profile": "In Profil verschieben",
     "update_get": "Update holen",
     "update_skip": "Version {version} überspringen",
-    "update_unskip": "Version {version} wieder melden"
+    "update_unskip": "Version {version} wieder melden",
+    "fw_unlock": "Entsperren ({minutes} Minuten)",
+    "fw_open_nexus": "Auf Nexus öffnen"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -465,7 +467,7 @@
     "fw_locked_cant_uninstall": "{name} ist gesperrt. Bitte zuerst entsperren.",
     "fw_all_locked": "Frameworks gesperrt",
     "fw_all_unlocked": "Frameworks entsperrt – nach {minutes} Minuten sperrt Anvil wieder",
-    "fw_glass_hint": "Frameworks gesperrt · Rechtsklick zum Entsperren",
+    "fw_glass_hint": "Frameworks gesperrt · Rechtsklick: entsperren oder Updates prüfen",
     "fw_auto_relocked": "{count} Frameworks automatisch gesperrt ({reason})",
     "fw_auto_reason_timeout": "Zeitlimit erreicht",
     "fw_auto_reason_game_start": "Spielstart",
@@ -494,7 +496,10 @@
     "profiles_joined": "Profile nicht mehr getrennt: Jedes Profil zeigt wieder alle Mods.",
     "profile_order_from_old_version": "Eine ältere Anvil-Version hat die Reihenfolge geändert. Sie gilt jetzt für das Profil Default; vorher wurde eine Sicherung angelegt.",
     "profile_order_from_old_version_no_backup": "Eine ältere Anvil-Version hat die Reihenfolge geändert. Sie gilt jetzt für das Profil Default (eine Sicherung ließ sich nicht anlegen).",
-    "profile_orders_created_no_backup": "Jedes Profil hat jetzt seine eigene Ladereihenfolge; im Spiel ändert sich nichts. Eine Sicherung ließ sich vorher nicht anlegen."
+    "profile_orders_created_no_backup": "Jedes Profil hat jetzt seine eigene Ladereihenfolge; im Spiel ändert sich nichts. Eine Sicherung ließ sich vorher nicht anlegen.",
+    "fw_migrated": "Frameworks in die eigene Ablage umgezogen: {names}. Sicherung: {backup}",
+    "fw_migration_failed": "Framework-Umzug abgebrochen, alles bleibt wie es war: {error}",
+    "fw_migration_postponed": "Frameworks noch nicht umgezogen: Es liegen noch Mods im Spiel. Der Umzug läuft, sobald Anvil sie abgeräumt hat (z. B. nach dem Ausschalten von „Mods nach Spielende liegen lassen“)."
   },
   "batch_query": {
     "title": "Alle Nexus-Infos abrufen",
@@ -1318,7 +1323,8 @@
     "locate_success": "Speicherort aktualisiert: {path}",
     "base_unavailable": "Das konfigurierte Anvil-Basisverzeichnis ist nicht verfügbar: {path}",
     "scope_base": "Vollständiges Anvil-Basisverzeichnis",
-    "component_base": "Vollständige Anvil-Installationsdaten"
+    "component_base": "Vollständige Anvil-Installationsdaten",
+    "component_frameworks": "Frameworks"
   },
   "base_dir": {
     "setup_title": "Anvil-Speicher auswählen",

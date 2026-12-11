@@ -17,6 +17,7 @@ from anvil.core._mod_deployer.paths import (
     strip_deploy_prefixes,
 )
 from anvil.core._mod_deployer.result import DeployResult
+from anvil.core._mod_deployer import originals
 from anvil.core.case_paths import CaseIndex
 from anvil.core.deploy_rules import (
     SKIP_DIRS as _SKIP_DIRS,
@@ -92,6 +93,12 @@ class _DeployMixin:
                 return result
 
         # Purge old deployment first (clean slate)
+        journal = self._manifest_path.with_name(originals.JOURNAL_NAME)
+        if not self.is_deployed() and originals.pending(journal):
+            # Abgebrochener Lauf ohne Manifest: erst die Originale zurück
+            if not originals.restore_all(journal, set(), result.errors):
+                result.success = False
+                return result
         if self.is_deployed():
             purge_result = self.purge()
             if not purge_result.success:
@@ -147,6 +154,10 @@ class _DeployMixin:
                     mod_to_separator[name] = current_sep
 
         enabled_mods.reverse()
+        # Frameworks aus der Ablage zuerst: niedrigste Prioritaet, jede Mod
+        # mit derselben Datei gewinnt
+        frameworks = getattr(self, "_framework_dirs", {})
+        enabled_mods = [(name, -1) for name in frameworks] + enabled_mods
         print(f"[DEPLOY] Enabled mods: {len(enabled_mods)}", flush=True)
         print(f"[DEPLOY] Data path: {self._data_path or '(root)'}", flush=True)
 
@@ -156,6 +167,8 @@ class _DeployMixin:
 
         # Track what we create
         symlinks: list[dict[str, str]] = []
+        # Ziel -> beiseitegelegtes Original (überdeckt von einem Framework)
+        originale: dict[str, str] = {}
         created_dirs: set[str] = set()
         # Ziele, die dieser Lauf selbst geschrieben hat. Ohne diese Liste
         # gilt die Kopie einer schwaecheren Mod als echte Spieldatei und
@@ -195,7 +208,8 @@ class _DeployMixin:
         zaehler_breite = max(3, len(str(max(len(enabled_mods) - 1, 0))))
 
         for load_index, (mod_name, _priority) in enumerate(enabled_mods):
-            mod_dir = self._mods_path / mod_name
+            ist_fw = mod_name in frameworks
+            mod_dir = frameworks[mod_name] if ist_fw else self._mods_path / mod_name
 
             # Skip separators (they are organizational, not deployable)
             if mod_name.endswith("_separator"):
@@ -215,7 +229,7 @@ class _DeployMixin:
             vorher_kopien = result.files_copied
 
             # LML-Mod? (hat install.xml im Mod-Root) → Ordner-Symlink
-            if self._lml_path and (mod_dir / "install.xml").is_file():
+            if not ist_fw and self._lml_path and (mod_dir / "install.xml").is_file():
                 lml_target = self._game_path / lml_rel / mod_name
                 lml_target.parent.mkdir(parents=True, exist_ok=True)
 
@@ -246,7 +260,7 @@ class _DeployMixin:
             # Pattern B (mods/<name>/info.json) wird vom normalen
             # Einzel-Symlink-Code behandelt (mods/ Prefix ist im Mod).
             redmod_handled = False
-            if self._redmod_path:
+            if self._redmod_path and not ist_fw:
                 # Pattern A: info.json direkt im Mod-Root
                 # → gesamter Mod ist ein REDmod-Ordner
                 if (mod_dir / "info.json").is_file():
@@ -338,8 +352,25 @@ class _DeployMixin:
             if redmod_handled:
                 continue  # Keine Einzel-Dateien symlinken
 
+            if ist_fw:
+                # Leere Ordner gehören dazu (z. B. lml/ für LML-Mods)
+                from anvil.core.framework_store import empty_dirs
+                for leer in empty_dirs(mod_dir):
+                    # Schreibweise wie im Spiel (LML/ statt lml/ gibt es schon)
+                    leer = index_fuer(self._game_path).resolve(leer)
+                    for i in range(len(leer.parts)):
+                        stufe = Path(*leer.parts[: i + 1])
+                        if (self._game_path / stufe).is_dir():
+                            continue
+                        try:
+                            (self._game_path / stufe).mkdir()
+                        except OSError as exc:
+                            result.errors.append(f"mkdir {stufe}: {exc}")
+                            break
+                        created_dirs.add(str(stufe))
+
             # Walk all files in this mod (use cache when available)
-            aus_cache = self._mod_index is not None
+            aus_cache = self._mod_index is not None and not ist_fw
             if aus_cache:
                 alt = _index_rel_paths(self._mod_index, mod_name)
                 # Der Index kann aus drei Gruenden nicht mehr stimmen: der
@@ -395,8 +426,9 @@ class _DeployMixin:
                 rel = strip_root(rel)
 
                 # BA2-Packing: keep tool working data loose, skip only files
-                # that the archive packer will actually consume.
-                if self._needs_ba2_packing and goes_into_archive(
+                # that the archive packer will actually consume. Der Packer
+                # kennt nur .mods/ -- Frameworks bleiben lose.
+                if not ist_fw and self._needs_ba2_packing and goes_into_archive(
                     rel,
                     src_file.suffix,
                     loose_paths=self._ba2_loose_paths,
@@ -405,7 +437,7 @@ class _DeployMixin:
                     continue
 
                 # Direct-install mods skip data_path (frameworks go into game root)
-                is_direct = self.is_direct_install(mod_name)
+                is_direct = ist_fw or self.is_direct_install(mod_name)
 
                 # Zielverteilung: Ordner, die nur die Mod-Art benennen,
                 # fallen weg; danach entscheidet die Struktur des Mods.
@@ -463,6 +495,7 @@ class _DeployMixin:
                 rel_ohne_zaehler = ""
                 nummerieren = (
                     (self._pak_load_order_prefix or self._pak_load_order_dirs)
+                    and not ist_fw
                     and not self.keeps_file_names(mod_name)
                 )
                 if nummerieren:
@@ -522,8 +555,11 @@ class _DeployMixin:
                         )
                         continue
 
-                # Remove existing symlink (lower priority mod)
-                if target.is_symlink():
+                # Remove existing symlink (lower priority mod) -- oder die
+                # Kopie, die dieser Lauf fuer ein schwaecheres Framework
+                # geschrieben hat; sonst scheitert der Link der Mod daran
+                if target.is_symlink() or (
+                        target.is_file() and str(target) in written_targets):
                     try:
                         target.unlink()
                     except OSError as exc:
@@ -553,14 +589,28 @@ class _DeployMixin:
                 if needs_copy:
                     deploy_type = "copy" if is_direct else "shim_copy"
 
-                    # Framework reverse-sync: wenn die Datei im Game-Verzeichnis
-                    # neuer ist als in .mods/, wurde sie extern aktualisiert.
-                    # → .mods/ mit der neueren Version aktualisieren.
-                    # Stammt sie aus diesem Lauf, ist sie die Kopie einer
-                    # schwaecheren Mod -- dann waere der Abgleich falsch
-                    # herum und wuerde die staerkere Mod ueberschreiben.
+                    # Frameworks aus der Ablage: eine echte Datei darunter
+                    # (Spieldatei, alte Kopie) wird beiseitegelegt und kommt
+                    # beim Aufräumen zurück (originals.py)
+                    beiseite = False
+                    if (ist_fw and target.is_file() and not target.is_symlink()
+                            and str(target) not in written_targets):
+                        try:
+                            sicherung = originals.set_aside(target, journal)
+                        except OSError as exc:
+                            result.errors.append(f"backup {rel}: {exc}")
+                            continue
+                        originale[str(target)] = sicherung.name
+                        beiseite = True
+
+                    # Framework reverse-sync (alte .mods-Frameworks): wenn die
+                    # Datei im Game-Verzeichnis neuer ist als in .mods/, wurde
+                    # sie extern aktualisiert → .mods/ nachziehen. Stammt sie
+                    # aus diesem Lauf, ist sie die Kopie einer schwaecheren
+                    # Mod -- dann waere der Abgleich falsch herum.
                     if (
                         is_direct
+                        and not ist_fw
                         and target.is_file()
                         and not target.is_symlink()
                         and str(target) not in written_targets
@@ -595,6 +645,11 @@ class _DeployMixin:
 
                     print(f"[DEPLOY] COPY ({deploy_type}): {rel} -> {target}", flush=True)
                     try:
+                        if ist_fw or str(target) in originale:
+                            # Auf den Merkzettel, bevor sie liegt -- nach einem
+                            # Abbruch ohne Manifest fände sie sonst niemand
+                            # (auch eine Mod-Kopie über einem Original)
+                            originals.note_copy(target, src_file, journal)
                         shutil.copy2(src_file, target)
                         result.files_copied += 1
                         entry_data = {
@@ -613,6 +668,18 @@ class _DeployMixin:
                         result.errors.append(
                             f"copy {rel}: {exc}"
                         )
+                        if beiseite:
+                            originals.put_back(target)
+                            originale.pop(str(target), None)
+                        elif ist_fw or str(target) in written_targets:
+                            # Halb geschrieben (Platte voll …) -- darunter lag
+                            # keine echte Datei (die ist beiseite) oder nur
+                            # eine Kopie aus diesem Lauf; sonst holte das
+                            # Aufräumen das Stück per Reverse-Sync in eine Quelle
+                            try:
+                                target.unlink(missing_ok=True)
+                            except OSError:
+                                pass
                 else:
                     try:
                         target.symlink_to(src_file)
@@ -649,6 +716,11 @@ class _DeployMixin:
         if self._mod_index is not None:
             self._mod_index.flush()
 
+        for eintrag in symlinks:
+            basis = Path(eintrag["deploy_base"]) if eintrag.get("deploy_base") else self._game_path
+            original = originale.get(str(basis / eintrag.get("link", "")))
+            if original:
+                eintrag["original"] = original
         symlinks = _drop_duplicate_links(symlinks)
         symlinks = self._drop_superseded_numbered(symlinks, result)
         symlinks.extend(self._write_archive_load_order(symlinks, result))

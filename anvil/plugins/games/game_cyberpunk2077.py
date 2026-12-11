@@ -436,14 +436,6 @@ class Cyberpunk2077Game(BaseGame):
                 detect_installed=["red4ext/plugins/mod_settings/mod_settings.dll"],
                 nexus_id=4885,
             ),
-            FrameworkMod(
-                name="JB - TPP MOD WIP third person",
-                pattern=["bin/x64/plugins/cyber_engine_tweaks/mods/jb_third_person_mod/"],
-                target="",
-                description="Third-Person-Perspektive (CET-basiert)",
-                detect_installed=["bin/x64/plugins/cyber_engine_tweaks/mods/jb_third_person_mod/init.lua"],
-                nexus_id=669,
-            ),
         ]
 
     def read_framework_versions(self, roots: list[Path]) -> dict[str, str]:

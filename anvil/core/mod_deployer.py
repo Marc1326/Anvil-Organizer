@@ -30,6 +30,7 @@ from anvil.core._mod_deployer.deploy import (  # noqa: F401
     _luecke,
 )
 from anvil.core._mod_deployer.load_order import _LoadOrderMixin
+from anvil.core._mod_deployer.paths import framework_key  # noqa: F401
 from anvil.core._mod_deployer.paths import (  # noqa: F401
     _MOUNT_MAGIC,
     _PAK_EXTENSIONS,
@@ -123,6 +124,8 @@ class ModDeployer(_DeployMixin, _LoadOrderMixin, _PurgeMixin):
         self._pak_load_order_first_wins = pak_load_order_first_wins
         self._archive_load_order_file = archive_load_order_file.replace("\\", "/").strip("/")
         self._skipped_mods: set[str] = set()
+        # Frameworks aus der eigenen Ablage: Schluessel -> Ordner, niedrigste zuerst
+        self._framework_dirs: dict[str, Path] = {}
         self._keep_file_name_mods: set[str] = {
             str(n).lower() for n in (keep_file_name_mods or set())
         }
@@ -138,6 +141,16 @@ class ModDeployer(_DeployMixin, _LoadOrderMixin, _PurgeMixin):
         ``.mods/`` but never reach the game directory.
         """
         self._skipped_mods = {str(n).lower() for n in names}
+
+    def set_frameworks(self, eintraege) -> None:
+        """Frameworks aus der Ablage, niedrigste Prioritaet zuerst.
+
+        *eintraege*: (Name, Ordner). Sie kommen vor allen Mods ins Spiel --
+        bringt eine Mod dieselbe Datei mit, gewinnt die Mod.
+        """
+        self._framework_dirs = {
+            framework_key(name): Path(ordner) for name, ordner in eintraege
+        }
 
     def set_keep_file_name_mods(self, names) -> None:
         """Mods, deren Dateinamen unangetastet bleiben.

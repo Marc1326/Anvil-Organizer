@@ -10,6 +10,7 @@ from PySide6.QtCore import QTimer
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.widgets.toast import Toast
 from anvil.core.instance_paths import resolve_instance_paths
+from anvil.core._mod_deployer import originals
 from anvil.core.mod_entry import scan_mods_directory
 from anvil.core.mod_list_io import (
     ensure_global_modlist, ensure_profile_modlists, fill_missing_profile_modlists,
@@ -137,7 +138,8 @@ class _InstancesMixin:
                 mods_path=paths.mods,
                 profiles_path=paths.profiles,
             )
-            if has_manifest:
+            # Auch nur der Merkzettel (abgebrochener Deploy): Originale zurück
+            if has_manifest or (instance_path / originals.JOURNAL_NAME).is_file():
                 deployer.purge()
             orphans = deployer.remove_orphaned_links()
             if orphans:
@@ -363,6 +365,9 @@ class _InstancesMixin:
         plugin = self.plugin_loader.get_game(short_name) if short_name else None
         self._current_plugin = plugin
         self._current_game_path = game_path
+        if plugin is not None:
+            # Vor der Programmliste: Script Extender aus der Ablage zählen mit
+            plugin.setFrameworkInstance(self.instance_manager.instances_path() / instance_name)
 
         # Sync plugin game path with instance config (instance may store a
         # different path than what detectGame() found via store detection)
@@ -556,6 +561,9 @@ class _InstancesMixin:
         self._mod_index.rebuild()
         if plugin is not None:
             plugin.setModIndex(self._mod_index)
+            # Frameworks aus .mods/ und dem Spielordner in die eigene Ablage
+            self._fw_migrate(instance_path, instance_paths, plugin, game_path,
+                             configured=bool(game_path_str))
 
         include_ext = self._settings().value("ModList/show_external_mods", True, type=bool)
         self._current_mod_entries = scan_mods_directory(
@@ -579,15 +587,12 @@ class _InstancesMixin:
         # gehoeren sie sichtbar dorthin, wo man Mods sucht.
         self._current_mod_entries += self._scan_foreign_entries(plugin, instance_path)
 
-        # Nur GESPERRTE Frameworks bleiben aus der Liste heraus. Genau dafuer
-        # gibt es das Schloss: gesperrt heisst unantastbar. Ist es offen, ist
-        # das Framework eine gewoehnliche Mod und muss sich verschieben,
-        # umbenennen und loeschen lassen -- vorher war es dauerhaft
-        # ausgeblendet und damit gar nicht zu bearbeiten.
-        offen = self._unlocked_framework_mods()
+        # Frameworks stehen nie in der Mod-Liste -- sie haben ihren eigenen
+        # Bereich und ihre eigene Ablage. Hier bleibt nur noch ausgeblendet,
+        # was der Umzug (noch) nicht holen konnte.
         visible_entries = [
             e for e in self._current_mod_entries
-            if not e.is_direct_install or e.name in offen
+            if not e.is_direct_install
         ]
         # Aus Default Geteiltes wird gekennzeichnet, Presets bekommen einen
         # eigenen Bereich.
@@ -632,7 +637,12 @@ class _InstancesMixin:
                 if not installed:
                     continue
                 folders = managed.get(fw.name.lower(), [])
-                origin = f".mods/ {folders}" if folders else "game directory (hand-installed)"
+                if plugin.is_framework_stored(fw.name):
+                    origin = "framework storage"
+                elif folders:
+                    origin = f".mods/ {folders}"
+                else:
+                    origin = "game directory (hand-installed)"
                 print(f"[FRAMEWORK] {fw.name}: found in {origin}", flush=True)
             fw_list = [self._build_fw_dict(fw, installed) for fw, installed in detected]
             self._mod_list_view.load_frameworks(fw_list)
