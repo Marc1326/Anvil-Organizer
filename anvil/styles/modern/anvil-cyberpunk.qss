@@ -151,3 +151,7 @@ QStatusBar, QStatusBar QWidget {
 QScrollBar::handle {
   background: {{line}};
   border: 0; }
+
+/* Absturz-Hilfe: Zahlen und Kennungen in Monospace */
+#crashBezelValue, #crashNavCount, #crashMono, #crashTminus, #crashEvidenceSource {
+  font-family: monospace; }

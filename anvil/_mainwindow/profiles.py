@@ -162,6 +162,7 @@ class _ProfilesMixin:
         shared_mods.remove_profile(profiles_dir, new_name)
         shared_mods.rename_profile(profiles_dir, old_name, new_name)
         mod_owners.rename_profile(profiles_dir, old_name, new_name)
+        self._crash_help_profile_renamed(old_name, new_name)
 
         # Update every active-profile consumer together.
         if self._current_profile_path and self._current_profile_path.name == old_name:
@@ -413,6 +414,7 @@ class _ProfilesMixin:
             self._apply_deploy_profile(profile_path)
         # Seine Mods gehen nach Default -- verloren geht nichts
         mod_owners.remove_profile(profiles_dir, name)
+        self._crash_help_profile_deleted(name)
 
         # Gelöschtes Profil aus Order-Datei entfernen
         order_file = profiles_dir / "profiles_order.json"

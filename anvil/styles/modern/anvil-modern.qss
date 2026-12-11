@@ -1242,3 +1242,192 @@ QFileDialog QToolButton {
   padding: 4px 10px;
   margin-right: 4px;
   background: transparent; }
+
+/* ── Absturz-Hilfe ─────────────────────────────────────────── */
+
+#crashHelp {
+  background: {{bg}}; }
+#crashBezel {
+  background: {{chrome}};
+  border-bottom: 1px solid {{line}}; }
+#crashBrand {
+  color: {{bad}};
+  font-weight: 700;
+  font-size: 17px; }
+#crashBezelKey {
+  color: {{txt3}};
+  font-size: 12px; }
+#crashBezelValue {
+  color: {{accent}};
+  font-size: 13px; }
+#crashScanBtn, #crashPrimary {
+  background: {{accent}};
+  color: {{accent_text}};
+  font-weight: 700;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 16px; }
+  #crashScanBtn:hover, #crashPrimary:hover {
+    background: {{accent_hover}}; }
+  #crashScanBtn:disabled {
+    background: {{panel2}};
+    color: {{txt3}}; }
+#crashSide {
+  background: {{panel}};
+  border-right: 1px solid {{line}}; }
+#crashNav {
+  background: transparent;
+  outline: none; }
+  #crashNav::item {
+    border-radius: 6px;
+    margin: 1px 0; }
+  #crashNav::item:hover {
+    background: {{hov}}; }
+  #crashNav::item:selected {
+    background: {{accent_soft}};
+    border-left: 3px solid {{accent}}; }
+#crashNavText {
+  color: {{txt}};
+  font-weight: 600;
+  font-size: 12px; }
+#crashNavCount {
+  color: {{txt2}};
+  background: {{panel2}};
+  border-radius: 3px;
+  padding: 0 5px;
+  font-size: 12px; }
+  #crashNavCount[level="bad"] {
+    color: {{bad}};
+    background: {{bad_soft}}; }
+  #crashNavCount[level="warn"] {
+    color: {{warn}};
+    background: {{warn_soft}}; }
+#crashSideNote {
+  color: {{txt3}};
+  font-size: 12px; }
+#crashPage, #crashPageInner {
+  background: {{bg}}; }
+#crashEyebrow {
+  color: {{accent}};
+  font-weight: 700;
+  font-size: 12px; }
+#crashTitle {
+  color: {{bad}};
+  font-weight: 700;
+  font-size: 17px; }
+#crashCard {
+  background: {{panel}};
+  border: 1px solid {{line}};
+  border-radius: 8px; }
+  #crashCard[level="bad"] {
+    border-left: 3px solid {{bad}}; }
+  #crashCard[level="warn"] {
+    border-left: 3px solid {{warn}}; }
+  #crashCard[level="info"] {
+    border-left: 3px solid {{accent}}; }
+#crashInset {
+  background: {{panel2}};
+  border: 1px solid {{line}};
+  border-radius: 6px; }
+#crashVerdict {
+  color: {{txt}};
+  font-size: 16px; }
+#crashStrong {
+  color: {{txt}};
+  font-weight: 600; }
+#crashMuted, #crashEvidenceText[level="muted"] {
+  color: {{txt2}}; }
+#crashWarn {
+  color: {{warn}};
+  font-weight: 600; }
+#crashMono, #crashTminus, #crashEvidenceSource {
+  color: {{txt2}}; }
+#crashTminus {
+  font-weight: 700; }
+  #crashTminus[level="bad"] {
+    color: {{bad}}; }
+#crashEvidenceSource {
+  color: {{txt3}};
+  font-size: 12px; }
+#crashEvidenceText {
+  color: {{txt}};
+  font-family: monospace; }
+#crashBadge {
+  color: {{txt2}};
+  background: {{panel2}};
+  border-radius: 3px;
+  padding: 1px 6px;
+  font-size: 12px;
+  font-weight: 700; }
+  #crashBadge[level="bad"] {
+    color: {{bad}};
+    background: {{bad_soft}}; }
+  #crashBadge[level="warn"] {
+    color: {{warn}};
+    background: {{warn_soft}}; }
+  #crashBadge[level="ok"] {
+    color: {{ok}};
+    background: {{ok_soft}}; }
+  #crashBadge[level="info"] {
+    color: {{accent}};
+    background: {{accent_soft}}; }
+#crashDots {
+  font-size: 13px;
+  color: {{txt3}}; }
+  #crashDots[level="ok"] {
+    color: {{ok}}; }
+  #crashDots[level="warn"] {
+    color: {{warn}}; }
+#crashLegendDot {
+  color: {{txt3}}; }
+  #crashLegendDot[kind="clean"] {
+    color: {{ok}}; }
+  #crashLegendDot[kind="gpu"], #crashLegendDot[kind="vram"] {
+    color: {{bad}}; }
+  #crashLegendDot[kind="mod"] {
+    color: {{warn}}; }
+  #crashLegendDot[kind="engine"] {
+    color: {{accent}}; }
+#crashVram {
+  background: {{bg}};
+  border: none;
+  border-radius: 2px; }
+  #crashVram::chunk {
+    background: {{ok}};
+    border-radius: 2px; }
+  #crashVram[level="warn"]::chunk {
+    background: {{warn}}; }
+  #crashVram[level="bad"]::chunk {
+    background: {{bad}}; }
+#crashLinkBtn {
+  background: transparent;
+  color: {{accent}};
+  border: 1px solid {{line}};
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-weight: 600; }
+  #crashLinkBtn:hover {
+    background: {{accent_soft}}; }
+#crashChip {
+  background: {{panel2}};
+  color: {{txt2}};
+  border: 1px solid {{line}};
+  border-radius: 5px;
+  padding: 4px 10px; }
+  #crashChip:checked {
+    background: {{accent}};
+    color: {{accent_text}}; }
+#crashTrace, #crashRow {
+  background: transparent; }
+#crashPinList::indicator {
+  width: 16px;
+  height: 16px;
+  border: 1px solid {{txt3}};
+  border-radius: 5px;
+  background: {{panel2}}; }
+  #crashPinList::indicator:checked {
+    background: {{accent}};
+    border-color: {{accent}};
+    image: url("{{icons}}/check.svg"); }
+#crashReportText {
+  font-family: monospace; }

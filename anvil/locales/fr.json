@@ -1720,5 +1720,375 @@
     "this_profile": "{name} (ce profil)",
     "merge_use": "Fusionner et utiliser dans les profils choisis",
     "merge": "Fusionner (ajouter les fichiers au mod existant)"
+  },
+  "crash": {
+    "menu": "Aide aux plantages …",
+    "window_title": "Aide aux plantages – {game}",
+    "brand": "Aide aux plantages",
+    "scan_now": "Vérifier maintenant",
+    "scanning": "Vérification …",
+    "scan_failed": "La vérification a échoué (voir le journal)",
+    "side_note": "Lit uniquement les journaux et les rapports. Ne modifie rien au jeu ni aux mods – sauf pendant la Bissection, et seulement après confirmation.",
+    "notify": {
+      "title": "Cyberpunk a planté",
+      "body": "L'Aide aux plantages a sauvegardé le plantage. Cliquez ici pour l'ouvrir."
+    },
+    "bezel": {
+      "game": "Jeu",
+      "gpu": "Carte graphique",
+      "mods": "Mods",
+      "profile": "Profil",
+      "scan": "Dernière vérification",
+      "mods_value": "{on} activés · {total} au total"
+    },
+    "page": {
+      "diagnosis": "Diagnostic",
+      "sessions": "Sessions",
+      "health": "Santé",
+      "health_section": "Santé · Problèmes persistants",
+      "mods": "Mods",
+      "bisect": "Bissection",
+      "requirements": "Prérequis",
+      "settings": "Paramètres",
+      "report": "Rapport"
+    },
+    "common": {
+      "length_unknown": "Durée inconnue",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min",
+      "confidence": "Fiabilité",
+      "conf0": "inconnue",
+      "conf1": "faible",
+      "conf2": "moyenne",
+      "conf3": "élevée",
+      "vram_title": "Mémoire vidéo au moment du plantage"
+    },
+    "kind": {
+      "clean": "quitté normalement",
+      "gpu": "Erreur graphique",
+      "vram": "Mémoire vidéo pleine",
+      "mod": "Mod / script",
+      "engine": "Erreur du jeu",
+      "unknown": "sans rapport"
+    },
+    "level": {
+      "high": "élevé",
+      "medium": "moyen",
+      "low": "faible",
+      "info": "Info"
+    },
+    "status": {
+      "ok": "ok",
+      "warn": "à vérifier",
+      "bad": "Problème",
+      "info": "Info"
+    },
+    "target": {
+      "mods": "Vers la liste des mods",
+      "bisect": "Lancer la Bissection",
+      "requirements": "Voir les prérequis",
+      "nexus": "Ouvrir sur Nexus",
+      "show_mod": "Afficher dans Anvil"
+    },
+    "flag": {
+      "suspect": "suspect",
+      "ruled_out": "écarté",
+      "error_spam": "Flot d'erreurs",
+      "plugin_failed": "Le plugin ne se charge pas",
+      "new": "nouveau"
+    },
+    "verdict": {
+      "mod": "Plantage pendant l'exécution du code de « {mod} ». C'est le premier suspect.",
+      "mod_module": "Plantage dans {module} – qui appartient à « {mod} ». C'est le premier suspect.",
+      "gpu": "La carte graphique ou son pilote a signalé une erreur après {minutes} min de jeu. Ce n'est généralement pas la faute d'un mod.",
+      "vram": "La mémoire vidéo était pleine : {used} sur {total} Mo ({pct} %). Ensuite, le jeu a planté.",
+      "engine": "Plantage dans le jeu lui-même ({where}). Aucun mod ne tournait à cet endroit – un mod peut quand même être en cause, il n'apparaît simplement pas ici.",
+      "unknown": "Le jeu s'est arrêté sans écrire de rapport. Cela arrive souvent au chargement d'une sauvegarde ou lors d'un gel.",
+      "report_only": "Seul le rapport de plantage du jeu reste. Les journaux de cette session ont déjà été supprimés.",
+      "hang": "Le jeu s’est figé : aucune réponse pendant {seconds} s. Aucun mod ne tournait dans la partie bloquée ; un mod peut quand même être en cause.",
+      "engine_nowhere": "Planté dans le jeu lui-même ; l’endroit exact est inconnu. Aucun mod n’y tournait – un mod peut quand même être en cause, il n’apparaît simplement pas ici."
+    },
+    "act": {
+      "test_without": {
+        "title": "Tester sans « {mod} »",
+        "body": "Désactivez « {mod} » et rejouez le même passage. Plus de plantage ? Cherchez une mise à jour ou un avis sur la page Nexus."
+      },
+      "framework": {
+        "title": "Vérifier « {mod} »",
+        "body": "« {mod} » est un framework utilisé par de nombreux mods. Sa version correspond-elle à votre version du jeu ? Mais souvent, c'est un mod qui utilise le framework – dans ce cas, la Bissection aide."
+      },
+      "gpu": {
+        "title": "Baisser les paramètres graphiques",
+        "body": "Les erreurs graphiques viennent le plus souvent du ray tracing, de la génération d'images ou d'une mémoire vidéo trop pleine. Désactivez l'un d'eux pour tester."
+      },
+      "vram": {
+        "title": "Soulager la mémoire vidéo",
+        "body": "Baisser les textures et la densité de foule aide le plus. Les gros mods de textures (4K) occupent beaucoup de mémoire."
+      },
+      "new_mods": {
+        "title": "{count} nouveau(x) mod(s) depuis la dernière partie propre",
+        "body": "Nouveau n'est pas une preuve, mais c'est la liste la plus courte à tester : {mods}"
+      },
+      "bisect": {
+        "title": "Bissection",
+        "body": "Si les journaux ne citent aucun mod, la Bissection le trouve quand même : moitié désactivée, jouer, manche suivante."
+      },
+      "startup": {
+        "title": "Plantage au démarrage",
+        "body": "Le jeu a tourné moins d'une minute. En général, un framework ou un plugin ne correspond pas à la version du jeu – consultez les prérequis."
+      },
+      "acr": {
+        "title": "Installer Advanced Crash Reporter",
+        "body": "Ce mod note à chaque plantage quel fichier et quelle fonction étaient en cause. Le diagnostic devient ainsi bien plus précis."
+      }
+    },
+    "diag": {
+      "pick": "Plantage :",
+      "scanning": "L'Aide aux plantages lit les journaux …",
+      "no_crash": "Aucun plantage dans les sessions sauvegardées. Très bien !",
+      "no_sessions": "Aucune session sauvegardée pour l'instant. Lancez le jeu via Anvil – après la partie, l'Aide aux plantages sauvegarde les journaux.",
+      "report_only": "rapport seul",
+      "repeat": "Cet endroit précis a déjà causé {count} plantages (premier {first}, dernier {last}). Le corriger une fois les supprime tous.",
+      "vram_high": "Plus que ce que la carte peut gérer sans risque.",
+      "vram_ok": "La mémoire vidéo n'était pas le problème.",
+      "position": "Lieu dans le jeu : [{pos}].",
+      "suspects": "Suspects : {mods}",
+      "ruled_out": "Écartés (signalent la même chose dans les sessions propres) : {mods}",
+      "open_folder": "Afficher les fichiers sauvegardés",
+      "evidence": "Indices · secondes avant le plantage",
+      "no_evidence": "Rien d'inhabituel dans les journaux au cours des deux dernières minutes.",
+      "noise": "Arrière-plan",
+      "knowledge": "Ce que signifient ces messages",
+      "knowledge_hint": "Explications sur des lignes de vos journaux. S'ils ont causé le plantage, c'est indiqué plus haut dans les indices.",
+      "seen_in": "dans {count} plantages",
+      "what_to_do": "Que faire :",
+      "matched": "Trouvé : {line}",
+      "changed": "Ce qui est nouveau depuis la dernière partie propre",
+      "changed_hint": "{count} changement(s) depuis la dernière partie quittée normalement. Nouveau ne veut pas dire coupable – mais c'est par là qu'on commence.",
+      "changed_none": "Aucun mod n'a été ajouté depuis la dernière partie propre (ou il n'y a pas encore eu de partie propre).",
+      "installed": "installé",
+      "todo": "Que faire"
+    },
+    "sessions": {
+      "title": "Chaque lancement du jeu et comment il s'est terminé",
+      "trace": "Historique · comment chaque session s'est terminée",
+      "col_when": "Début",
+      "col_length": "Durée",
+      "col_end": "Fin",
+      "col_what": "Ce qui s'est passé",
+      "col_extra": "Quête · VRAM · Profil",
+      "clean": "Fermé normalement ({length})"
+    },
+    "health": {
+      "title": "{count} choses à savoir",
+      "empty": "Rien d'inhabituel trouvé.",
+      "rate": {
+        "title": "{count} plantages cette semaine",
+        "body": "Ces 7 derniers jours, {crashes} parties sur {total} se sont terminées par un plantage, le plus souvent après environ {minutes} min. Répartition – mod/script : {mod}, graphismes : {gpu}, mémoire : {vram}, autres : {other}."
+      },
+      "same_crash": {
+        "title": "Même plantage {count} fois : {where}",
+        "body": "{count} plantages exactement au même endroit ({first} à {last}). En cause : {mod}. Un seul problème – le résoudre les résout tous."
+      },
+      "vram": {
+        "title": "Mémoire vidéo presque pleine lors de {count} plantages",
+        "body": "Lors de {count} plantages sur {total}, la mémoire vidéo était occupée à {pct} % ou plus."
+      },
+      "plugin": {
+        "title": "Le plugin ne se charge pas : {mod}",
+        "body": "RED4ext signale : {line} – ce que fait ce plugin est désactivé. Le mod a besoin d'une mise à jour pour votre version du jeu."
+      },
+      "spam": {
+        "title": "{mod} signale {count} fois la même erreur",
+        "body": "{line} – une partie du mod ne fonctionne pas. Cherchez une mise à jour."
+      },
+      "missing": {
+        "title": "{mod} : {count} fichiers manquants",
+        "body": "ArchiveXL ne trouve pas {count} fichiers vers lesquels pointe un mod. En général, il manque un prérequis ou le mod est obsolète. Ces parties sont ignorées."
+      },
+      "missing_unknown": {
+        "title": "{count} fichiers manquants (mod inconnu)"
+      },
+      "baseline": {
+        "title": "Comparaison avec {count} parties fermées normalement",
+        "body": "Les messages qui apparaissent aussi dans une partie sans plantage comptent comme bruit de fond et ne sont pas soupçonnés. Enregistrées : {clean} sans plantage, {crashes} avec plantage."
+      },
+      "no_baseline": {
+        "title": "Trop peu de sessions propres pour écarter des causes",
+        "body": "Il n'y a que {clean} session(s) quittée(s) normalement, il en faut {need}. D'ici là, rien n'est écarté. Jouez brièvement et quittez le jeu normalement."
+      },
+      "acr": {
+        "title": "Advanced Crash Reporter n'est pas installé",
+        "body": "Sans lui, il manque pour beaucoup de plantages le nom du fichier et de la fonction. Il est gratuit sur Nexus (n° 34403)."
+      }
+    },
+    "mods": {
+      "title": "{count} mods",
+      "search": "Filtrer par nom ou marqueur …",
+      "filter_all": "Tous",
+      "filter_enabled": "Activés",
+      "filter_disabled": "Désactivés",
+      "filter_flagged": "Marqués uniquement",
+      "filter_ruled_out": "Écartés",
+      "count": "{shown} sur {total}",
+      "col_mod": "Mod",
+      "col_version": "Version",
+      "col_status": "Statut",
+      "col_installed": "Installé",
+      "col_flags": "Marqueurs",
+      "on": "activé",
+      "off": "désactivé",
+      "hint": "Un double-clic affiche le mod dans Anvil."
+    },
+    "bisect": {
+      "title": "Bissection – trouver le mod qui n'écrit rien dans le journal",
+      "how": "Comment ça marche",
+      "intro": "Anvil désactive la moitié des mods suspects. Vous jouez jusqu'au moment où le jeu plante d'habitude. Ensuite, vous répondez ici « planté » ou « pas de plantage ». Anvil sait alors dans quelle moitié se trouve l'erreur et continue à diviser – jusqu'à ce qu'il ne reste qu'un seul mod.",
+      "typical": "Chez vous, le jeu plante généralement après {minutes} min. Une partie sans plantage ne compte que si elle a duré nettement plus longtemps.",
+      "estimate": "{mods} mods sont suspects – cela fait environ {rounds} manches.",
+      "safety": "Avant de commencer, Anvil crée une sauvegarde normale (à récupérer via « Restaurer une sauvegarde »). « Annuler » remet tout comme avant. Les frameworks, les mods partagés depuis Default et les mods externes restent toujours activés.",
+      "pinned": "Toujours garder activés",
+      "pinned_hint": "Coché = ce mod reste activé à chaque manche (p. ex. les mods sans lesquels votre sauvegarde ne se charge pas).",
+      "start": "Lancer la Bissection",
+      "confirm_start": "Anvil va créer une sauvegarde puis désactiver la moitié des mods de ce profil. Commencer ?",
+      "confirm_stop": "Arrêter la Bissection et remettre tous les mods comme avant le début ?",
+      "round": "Manche {number} sur environ {total}",
+      "round_text": "Dans cette manche, {off} mods sont désactivés. Encore {suspects} mods suspects. Profil : {profile}.",
+      "mismatch": "Attention : {count} mod(s) ne sont pas réglés comme la Bissection en a besoin ({mods}). Merci de ne pas les changer à la main.",
+      "play": "Lancez maintenant le jeu via Anvil et jouez le passage où il plante d'habitude.",
+      "last_crash": "Dernière partie ({when}, {length}) : plantage.",
+      "last_clean": "Dernière partie ({when}, {length}) : quittée normalement.",
+      "too_short": "C'était plus court que les {minutes} min typiques avant un plantage – « pas de plantage » n'est donc pas encore sûr.",
+      "answer_crash": "Planté",
+      "answer_clean": "Pas de plantage",
+      "undo": "Annuler la dernière réponse",
+      "stop": "Annuler – tout restaurer",
+      "off_now": "Désactivés maintenant ({count})",
+      "found": "Trouvé",
+      "found_text": "Il ne reste que « {mod} ». Par précaution, testez encore une fois sans ce mod. Consultez sa page Nexus pour des mises à jour ou des problèmes connus.",
+      "finish_keep_off": "Terminé – « {mod} » reste désactivé",
+      "finish_restore": "Terminé – tout comme avant",
+      "history": "Manches précédentes",
+      "history_line": "Manche {number} : {off} mods désactivés → {result} ({when})",
+      "on": "en cours",
+      "err_running": "Le jeu est encore lancé. Quittez-le d'abord.",
+      "err_profile": "La Bissection est en cours dans le profil « {profile} ». Passez d'abord à ce profil.",
+      "err_running_bisect": "Une Bissection est déjà en cours.",
+      "err_few": "Trop peu de mods activés pour la Bissection.",
+      "more": "… et {count} de plus",
+      "shared_hint": "{count} mods viennent de Default et ne sont pas inclus ici. Pour les inclure, lancez la bissection dans le profil Default.",
+      "default_hint": "Attention : dans Default, chaque changement s’applique aussi aux profils qui partagent Default. « Annuler » les restaure aussi.",
+      "err_backup": "La sauvegarde a échoué, rien n’a donc été modifié : {error}",
+      "err_no_profile": "Aucun profil chargé.",
+      "err_mismatch": "Certains mods ne sont pas réglés comme cette manche l’exige. Corrigez-les d’abord avec « Rétablir correctement », puis rejouez.",
+      "reapply": "Rétablir correctement",
+      "confirm_no_game": "Aucune partie n’a été enregistrée depuis le début de cette manche. Enregistrer quand même cette réponse ?",
+      "err_coupled": "Default est couplé à « {profile} », c’est donc « {profile} » que vous jouez. Passez sur ce profil pour la bissection.",
+      "mismatch_shared": "« {mods} » est partagé depuis Default et donc toujours activé ici. Annulez le partage dans Default ou arrêtez la bissection.",
+      "culprit_gone": "Un mod suspect a été supprimé : la cause ne peut donc plus être déterminée avec certitude. Terminez la bissection pour tout remettre comme avant.",
+      "mismatch_missing": "« {mods} » n’est plus dans ce profil. Remettez le mod dans le profil ou arrêtez la bissection.",
+      "gone_title": "Pas de résultat"
+    },
+    "req": {
+      "title": "Tout est-il compatible ?",
+      "game_name": "Version du jeu",
+      "game": "D'après le journal RED4ext : {version}",
+      "framework": "Version {version}",
+      "plugins_ok": "Tous les plugins RED4ext ont été chargés.",
+      "plugins_bad": "{count} plugin(s) ont été refusés – voir Santé.",
+      "scripts_ok": "Les scripts ont été compilés sans erreur.",
+      "scripts_bad": "redscript signale {count} erreurs – les scripts concernés ne fonctionnent pas.",
+      "acr_yes": "Installé – les plantages sont enregistrés en détail.",
+      "acr_no": "Non installé (facultatif, Nexus 34403).",
+      "hint": "Les frameworks et leurs versions proviennent des journaux du dernier lancement du jeu. Anvil affiche les mises à jour dans la section des frameworks."
+    },
+    "settings": {
+      "logs_title": "Journaux de plantage",
+      "logs_check": "Sauvegarder les journaux après chaque partie",
+      "logs_text": "Le jeu et RED4ext suppriment les anciens logs après quelques lancements. Après chaque partie, l’Aide aux plantages copie ce qui appartient à cette session. Les 30 derniers plantages et 5 sessions propres sont conservés pour comparer. Rien n’est modifié dans le dossier du jeu. Si c’est désactivé, il n’y a pas non plus de cloche après un plantage.",
+      "logs_info": "{crashes} plantages et {clean} sessions propres sauvegardés, {mb} Mo.",
+      "open_folder": "Ouvrir le dossier",
+      "vram_title": "Mémoire vidéo",
+      "vram_check": "Enregistrer la mémoire vidéo pendant que le jeu tourne",
+      "vram_text": "Le jeu n'écrit la mémoire vidéo que dans son rapport de plantage. Anvil la lit toutes les 5 secondes (AMD et NVIDIA) et retient la valeur maximale de chaque session. Le jeu lui-même n'est pas touché.",
+      "look_title": "Apparence",
+      "look_text": "L'Aide aux plantages reprend le thème d'Anvil (Cyberpunk, Sombre ou Clair). Vous pouvez le changer dans les paramètres d'Anvil."
+    },
+    "report": {
+      "title": "Rapport pour l'auteur d'un mod",
+      "hint": "Tout en un coup d'œil, sous forme de texte. Enregistrez-le ou copiez-le et partagez-le sur la page Nexus du mod ou sur un Discord.",
+      "save": "Enregistrer …",
+      "copy": "Copier",
+      "heading": "Aide aux plantages (Anvil Organizer) – Rapport",
+      "latest": "Dernier plantage",
+      "sessions": "Sessions",
+      "health": "Santé",
+      "mods": "Mods marqués",
+      "counts": "{crashes} plantages sur {total} sessions sauvegardées.",
+      "file_name": "rapport-plantage.txt",
+      "file_filter": "Fichier texte (*.txt)"
+    },
+    "kb": {
+      "lua_nil": {
+        "title": "Un mod Lua appelle quelque chose qui n'existe pas",
+        "says": "Un mod CET utilise une fonction ou une valeur qui manque. En général, le mod a deux parties (Lua et un plugin), et le plugin n'a pas été chargé – souvent parce qu'il ne correspond pas à la version du jeu.",
+        "do": "Chercher un plugin refusé dans les Prérequis et dans Santé. Sinon, chercher une mise à jour du mod."
+      },
+      "lua_other": {
+        "title": "Erreur de calcul ou de comparaison dans un mod Lua",
+        "says": "Un mod CET calcule avec une valeur vide. C'est une erreur dans le mod lui-même.",
+        "do": "Chercher une mise à jour ou signaler l'erreur à l'auteur du mod."
+      },
+      "plugin_refused": {
+        "title": "RED4ext a refusé un plugin",
+        "says": "Le plugin a été conçu pour une autre version du jeu. RED4ext ne le charge donc pas – tout ce que fait le plugin manque.",
+        "do": "Récupérer une mise à jour du mod pour votre version du jeu, ou désactiver le mod jusqu'à ce qu'il y en ait une."
+      },
+      "resource_missing": {
+        "title": "Un mod pointe vers des fichiers qui n'existent pas",
+        "says": "ArchiveXL doit modifier quelque chose, mais ne trouve pas le fichier. En général, il manque un prérequis, ou le mod est prévu pour une version plus ancienne.",
+        "do": "Vérifier les prérequis sur la page Nexus du mod."
+      },
+      "sector_mismatch": {
+        "title": "Un mod de monde ne correspond plus à la carte",
+        "says": "Le mod modifie le monde du jeu à un endroit précis. Une mise à jour du jeu ou un autre mod a déjà modifié cet endroit, donc cette partie est ignorée.",
+        "do": "Chercher une mise à jour du mod. Deux mods qui modifient la même zone s'entendent souvent mal."
+      },
+      "tweak_error": {
+        "title": "TweakXL ne peut pas appliquer une entrée",
+        "says": "Un fichier de tweak fait référence à quelque chose qui n'existe pas. En général, il manque un autre mod sur lequel il s'appuie.",
+        "do": "Vérifier les prérequis du mod. Si le message apparaît aussi dans des parties propres, il est sans danger."
+      },
+      "script_error": {
+        "title": "Un script n'a pas pu être compilé",
+        "says": "redscript n'a pas pu compiler un script. Les mods concernés ne fonctionnent alors pas du tout ou seulement à moitié.",
+        "do": "Le journal redscript indique le fichier. Mettre à jour le mod ou le désactiver."
+      },
+      "class_missing": {
+        "title": "Une partie d'un mod manque",
+        "says": "Une partie d'un mod cherche une autre partie qui n'est pas installée – souvent, il manque Codeware ou la partie script du mod.",
+        "do": "Réinstaller le mod et vérifier ses prérequis."
+      },
+      "cet_mod_load": {
+        "title": "Un mod CET n'a pas pu être chargé",
+        "says": "Cyber Engine Tweaks n'a pas pu démarrer un mod. Il est alors absent du jeu.",
+        "do": "Le journal CET indique lequel. Mettre à jour ou réinstaller le mod."
+      },
+      "out_of_memory": {
+        "title": "Mémoire insuffisante",
+        "says": "Le jeu n'a plus obtenu de mémoire. Cela peut venir de la mémoire vive ou de la mémoire vidéo.",
+        "do": "Réduire les gros mods de textures et les paramètres graphiques."
+      },
+      "stack_overflow": {
+        "title": "Une boucle infinie",
+        "says": "Un code s'appelle lui-même encore et encore jusqu'à ce que le jeu plante. En général, deux mods qui se déclenchent mutuellement.",
+        "do": "Tester les mods installés en dernier ou utiliser la Bissection."
+      },
+      "gpu_crash": {
+        "title": "La carte graphique a lâché",
+        "says": "Le pilote graphique signale une erreur. C'est presque toujours dû aux paramètres graphiques (ray tracing, génération d'images) ou à une mémoire vidéo pleine – rarement à un mod.",
+        "do": "Baisser les paramètres graphiques pour tester."
+      }
+    }
   }
 }

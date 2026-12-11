@@ -1720,5 +1720,375 @@
     "this_profile": "{name} (questo profilo)",
     "merge_use": "Unisci e usa nei profili scelti",
     "merge": "Unisci (aggiungi i file alla mod esistente)"
+  },
+  "crash": {
+    "menu": "Aiuto crash …",
+    "window_title": "Aiuto crash – {game}",
+    "brand": "Aiuto crash",
+    "scan_now": "Controlla ora",
+    "scanning": "Controllo in corso …",
+    "scan_failed": "Controllo non riuscito (vedi registro)",
+    "side_note": "Legge solo log e rapporti. Non cambia nulla nel gioco o nelle mod – tranne durante la Bisezione, e solo dopo averti chiesto.",
+    "notify": {
+      "title": "Cyberpunk è andato in crash",
+      "body": "Aiuto crash ha salvato il crash. Clicca qui per aprirlo."
+    },
+    "bezel": {
+      "game": "Gioco",
+      "gpu": "Scheda video",
+      "mods": "Mod",
+      "profile": "Profilo",
+      "scan": "Ultimo controllo",
+      "mods_value": "{on} attive · {total} in totale"
+    },
+    "page": {
+      "diagnosis": "Diagnosi",
+      "sessions": "Sessioni",
+      "health": "Salute",
+      "health_section": "Salute · Problemi persistenti",
+      "mods": "Mod",
+      "bisect": "Bisezione",
+      "requirements": "Requisiti",
+      "settings": "Impostazioni",
+      "report": "Rapporto"
+    },
+    "common": {
+      "length_unknown": "Durata sconosciuta",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min",
+      "confidence": "Affidabilità",
+      "conf0": "sconosciuta",
+      "conf1": "bassa",
+      "conf2": "media",
+      "conf3": "alta",
+      "vram_title": "Memoria video al momento del crash"
+    },
+    "kind": {
+      "clean": "chiuso normalmente",
+      "gpu": "Errore grafico",
+      "vram": "Memoria video piena",
+      "mod": "Mod / script",
+      "engine": "Errore del gioco",
+      "unknown": "senza rapporto"
+    },
+    "level": {
+      "high": "alto",
+      "medium": "medio",
+      "low": "basso",
+      "info": "Info"
+    },
+    "status": {
+      "ok": "ok",
+      "warn": "da controllare",
+      "bad": "Problema",
+      "info": "Info"
+    },
+    "target": {
+      "mods": "Vai all'elenco mod",
+      "bisect": "Avvia Bisezione",
+      "requirements": "Vedi requisiti",
+      "nexus": "Apri su Nexus",
+      "show_mod": "Mostra in Anvil"
+    },
+    "flag": {
+      "suspect": "sospetta",
+      "ruled_out": "esclusa",
+      "error_spam": "Valanga di errori",
+      "plugin_failed": "Il plugin non si carica",
+      "new": "nuova"
+    },
+    "verdict": {
+      "mod": "Crash mentre era in esecuzione il codice di «{mod}». È il primo sospettato.",
+      "mod_module": "Crash in {module} – che appartiene a «{mod}». È il primo sospettato.",
+      "gpu": "La scheda video o il suo driver ha segnalato un errore dopo {minutes} min di gioco. Di solito non è colpa di una mod.",
+      "vram": "La memoria video era piena: {used} di {total} MB ({pct} %). Poi il gioco è andato in crash.",
+      "engine": "Crash nel gioco stesso ({where}). In quel punto non era in esecuzione nessuna mod – una mod può comunque essere la causa, solo che qui non si vede.",
+      "unknown": "Il gioco si è fermato senza scrivere un rapporto. Succede spesso durante il caricamento di un salvataggio o quando il gioco si blocca.",
+      "report_only": "È rimasto solo il rapporto di crash del gioco. I log di questa sessione sono già stati eliminati.",
+      "hang": "Il gioco si è bloccato: nessuna risposta per {seconds} s. Nella parte bloccata non girava nessuna mod; una mod può comunque essere la causa.",
+      "engine_nowhere": "Crash dentro il gioco stesso; il punto esatto è sconosciuto. Lì non girava nessuna mod: una mod può comunque essere la causa, solo che qui non si vede."
+    },
+    "act": {
+      "test_without": {
+        "title": "Prova senza «{mod}»",
+        "body": "Disattiva «{mod}» e rigioca lo stesso punto. Niente più crash? Cerca un aggiornamento o un avviso sulla pagina Nexus."
+      },
+      "framework": {
+        "title": "Controlla «{mod}»",
+        "body": "«{mod}» è un framework usato da molte mod. La sua versione corrisponde alla tua versione del gioco? Spesso però è una mod che usa il framework – allora aiuta la Bisezione."
+      },
+      "gpu": {
+        "title": "Abbassa le impostazioni grafiche",
+        "body": "Gli errori grafici di solito dipendono dal ray tracing, dalla generazione di fotogrammi o da una memoria video troppo piena. Disattiva una di queste cose per prova."
+      },
+      "vram": {
+        "title": "Alleggerisci la memoria video",
+        "body": "Abbassare le texture e la densità della folla aiuta di più. Le mod di texture grandi (4K) occupano molta memoria."
+      },
+      "new_mods": {
+        "title": "{count} mod nuove dall'ultima partita pulita",
+        "body": "Nuova non è una prova, ma è l'elenco più corto da testare: {mods}"
+      },
+      "bisect": {
+        "title": "Bisezione",
+        "body": "Se i log non nominano nessuna mod, la Bisezione la trova comunque: metà disattivate, gioca, prossimo turno."
+      },
+      "startup": {
+        "title": "Crash all'avvio",
+        "body": "Il gioco non è durato nemmeno un minuto. Di solito un framework o un plugin non corrisponde alla versione del gioco – controlla i requisiti."
+      },
+      "acr": {
+        "title": "Installa Advanced Crash Reporter",
+        "body": "Questa mod annota a ogni crash quale file e quale funzione erano coinvolti. Così la diagnosi diventa molto più precisa."
+      }
+    },
+    "diag": {
+      "pick": "Crash:",
+      "scanning": "Aiuto crash sta leggendo i log …",
+      "no_crash": "Nessun crash nelle sessioni salvate. Ottimo!",
+      "no_sessions": "Nessuna sessione salvata finora. Avvia il gioco tramite Anvil – dopo la partita, Aiuto crash salva i log.",
+      "report_only": "solo rapporto",
+      "repeat": "Questo stesso punto ha già causato {count} crash (il primo {first}, l’ultimo {last}). Risolvendolo una volta spariscono tutti.",
+      "vram_high": "Più di quanto la scheda possa gestire in sicurezza.",
+      "vram_ok": "La memoria video non era il problema.",
+      "position": "Posizione nel gioco: [{pos}].",
+      "suspects": "Sospette: {mods}",
+      "ruled_out": "Escluse (segnalano la stessa cosa anche nelle sessioni pulite): {mods}",
+      "open_folder": "Mostra file salvati",
+      "evidence": "Prove · secondi prima del crash",
+      "no_evidence": "Negli ultimi due minuti non c'era nulla di strano nei log.",
+      "noise": "Sottofondo",
+      "knowledge": "Cosa significano questi messaggi",
+      "knowledge_hint": "Spiegazioni delle righe dei tuoi log. Se hanno causato il crash lo vedi sopra, nelle prove.",
+      "seen_in": "in {count} crash",
+      "what_to_do": "Cosa fare:",
+      "matched": "Trovato: {line}",
+      "changed": "Cosa c'è di nuovo dall'ultima partita pulita",
+      "changed_hint": "{count} modifica/e dall'ultima partita chiusa normalmente. Nuovo non vuol dire colpevole – ma si comincia da qui.",
+      "changed_none": "Dall'ultima partita pulita non è stata aggiunta nessuna mod (oppure non c'è ancora stata una partita pulita).",
+      "installed": "installata",
+      "todo": "Cosa fare"
+    },
+    "sessions": {
+      "title": "Ogni avvio del gioco e come è finito",
+      "trace": "Cronologia · come è finita ogni sessione",
+      "col_when": "Inizio",
+      "col_length": "Durata",
+      "col_end": "Fine",
+      "col_what": "Cosa è successo",
+      "col_extra": "Missione · VRAM · Profilo",
+      "clean": "Chiuso normalmente ({length})"
+    },
+    "health": {
+      "title": "{count} cose da sapere",
+      "empty": "Non è stato trovato nulla di strano.",
+      "rate": {
+        "title": "{count} crash questa settimana",
+        "body": "Negli ultimi 7 giorni {crashes} partite su {total} sono finite con un crash, di solito dopo circa {minutes} min. Ripartizione – mod/script: {mod}, grafica: {gpu}, memoria: {vram}, altro: {other}."
+      },
+      "same_crash": {
+        "title": "Stesso crash {count} volte: {where}",
+        "body": "{count} crash esattamente nello stesso punto (dal {first} al {last}). Coinvolta: {mod}. Un solo problema – risolto quello, sono risolti tutti."
+      },
+      "vram": {
+        "title": "Memoria video quasi piena in {count} crash",
+        "body": "In {count} crash su {total} la memoria video era occupata al {pct} % o più."
+      },
+      "plugin": {
+        "title": "Il plugin non si carica: {mod}",
+        "body": "RED4ext segnala: {line} – ciò che fa questo plugin è disattivato. La mod ha bisogno di un aggiornamento per la tua versione del gioco."
+      },
+      "spam": {
+        "title": "{mod} segnala {count} volte lo stesso errore",
+        "body": "{line} – una parte della mod non funziona. Cerca un aggiornamento."
+      },
+      "missing": {
+        "title": "{mod}: {count} file mancanti",
+        "body": "ArchiveXL non trova {count} file a cui punta una mod. Di solito manca un requisito oppure la mod è obsoleta. Queste parti vengono saltate."
+      },
+      "missing_unknown": {
+        "title": "{count} file mancanti (mod sconosciuta)"
+      },
+      "baseline": {
+        "title": "Confronto con {count} partite chiuse normalmente",
+        "body": "I messaggi che compaiono anche in una partita senza crash contano come rumore di fondo e non vengono sospettati. Salvate: {clean} senza crash, {crashes} con crash."
+      },
+      "no_baseline": {
+        "title": "Troppe poche sessioni pulite per escludere",
+        "body": "Ci sono solo {clean} sessione/i chiusa/e normalmente, ne servono {need}. Fino ad allora non viene escluso nulla. Gioca brevemente e chiudi il gioco normalmente."
+      },
+      "acr": {
+        "title": "Advanced Crash Reporter non è installato",
+        "body": "Senza di esso, in molti crash manca il nome del file e della funzione. È gratuito su Nexus (n. 34403)."
+      }
+    },
+    "mods": {
+      "title": "{count} mod",
+      "search": "Filtra per nome o contrassegno …",
+      "filter_all": "Tutte",
+      "filter_enabled": "Attive",
+      "filter_disabled": "Disattivate",
+      "filter_flagged": "Solo contrassegnate",
+      "filter_ruled_out": "Escluse",
+      "count": "{shown} di {total}",
+      "col_mod": "Mod",
+      "col_version": "Versione",
+      "col_status": "Stato",
+      "col_installed": "Installata",
+      "col_flags": "Contrassegni",
+      "on": "attiva",
+      "off": "disattivata",
+      "hint": "Doppio clic mostra la mod in Anvil."
+    },
+    "bisect": {
+      "title": "Bisezione – trova la mod che non scrive nulla nel log",
+      "how": "Come funziona",
+      "intro": "Anvil disattiva metà delle mod sospette. Tu giochi fino al punto in cui di solito va in crash. Poi qui rispondi «crash» o «nessun crash». Anvil sa così in quale metà si trova l'errore e continua a dividere – finché rimane una sola mod.",
+      "typical": "Da te il crash arriva di solito dopo {minutes} min. Una partita senza crash conta solo se è durata chiaramente di più.",
+      "estimate": "{mods} mod sono sospette – sono circa {rounds} turni.",
+      "safety": "Prima di iniziare, Anvil crea un normale backup (si recupera con «Ripristina backup»). «Annulla» rimette tutto com’era. I framework, le mod condivise da Default e le mod esterne restano sempre attive.",
+      "pinned": "Lascia sempre attive",
+      "pinned_hint": "Spuntata = questa mod resta attiva in ogni turno (ad es. mod senza le quali il tuo salvataggio non si carica).",
+      "start": "Avvia Bisezione",
+      "confirm_start": "Anvil creerà ora un backup e poi disattiverà metà delle mod di questo profilo. Iniziare?",
+      "confirm_stop": "Terminare la Bisezione e rimettere tutte le mod com'erano prima dell'avvio?",
+      "round": "Turno {number} di circa {total}",
+      "round_text": "In questo turno {off} mod sono disattivate. Ancora {suspects} mod sospette. Profilo: {profile}.",
+      "mismatch": "Attenzione: {count} mod non sono impostate come serve alla Bisezione ({mods}). Per favore non cambiarle a mano.",
+      "play": "Ora avvia il gioco tramite Anvil e gioca il punto in cui di solito va in crash.",
+      "last_crash": "Ultima partita ({when}, {length}): crash.",
+      "last_clean": "Ultima partita ({when}, {length}): chiusa normalmente.",
+      "too_short": "È durata meno dei tipici {minutes} min prima del crash – così «nessun crash» non è ancora sicuro.",
+      "answer_crash": "Crash",
+      "answer_clean": "Nessun crash",
+      "undo": "Annulla l'ultima risposta",
+      "stop": "Annulla – ripristina tutto",
+      "off_now": "Disattivate ora ({count})",
+      "found": "Trovata",
+      "found_text": "È rimasta solo «{mod}». Per sicurezza prova ancora una volta senza questa mod. Cerca sulla sua pagina Nexus aggiornamenti o problemi noti.",
+      "finish_keep_off": "Fatto – «{mod}» resta disattivata",
+      "finish_restore": "Fatto – tutto come prima",
+      "history": "Turni precedenti",
+      "history_line": "Turno {number}: {off} mod disattivate → {result} ({when})",
+      "on": "in corso",
+      "err_running": "Il gioco è ancora in esecuzione. Chiudilo prima.",
+      "err_profile": "La Bisezione è in corso nel profilo «{profile}». Passa prima a quel profilo.",
+      "err_running_bisect": "È già in corso una Bisezione.",
+      "err_few": "Troppe poche mod attive per la Bisezione.",
+      "more": "… e altre {count}",
+      "shared_hint": "{count} mod provengono da Default e qui non vengono incluse nella bisezione. Per includerle, esegui la bisezione nel profilo Default.",
+      "default_hint": "Attenzione: in Default ogni cambio vale anche per i profili che condividono Default. «Annulla» ripristina anche quelli.",
+      "err_backup": "Il backup non è riuscito, quindi non è stato cambiato nulla: {error}",
+      "err_no_profile": "Nessun profilo caricato.",
+      "err_mismatch": "Alcune mod non sono impostate come serve a questo turno. Correggile prima con «Ripristina correttamente», poi gioca di nuovo.",
+      "reapply": "Ripristina correttamente",
+      "confirm_no_game": "Dall’inizio di questo turno non è stata salvata nessuna partita. Registrare comunque la risposta?",
+      "err_coupled": "Default è collegato a «{profile}», quindi giochi «{profile}». Passa a quel profilo per la bisezione.",
+      "mismatch_shared": "«{mods}» è condiviso da Default e quindi qui è sempre attivo. Annulla la condivisione in Default o interrompi la bisezione.",
+      "culprit_gone": "Una mod sospetta è stata eliminata, quindi la causa non si può più stabilire con certezza. Termina la bisezione e tutto tornerà com’era.",
+      "mismatch_missing": "«{mods}» non è più in questo profilo. Riporta la mod nel profilo o interrompi la bisezione.",
+      "gone_title": "Nessun risultato"
+    },
+    "req": {
+      "title": "È tutto compatibile?",
+      "game_name": "Versione del gioco",
+      "game": "Secondo il log di RED4ext: {version}",
+      "framework": "Versione {version}",
+      "plugins_ok": "Tutti i plugin di RED4ext sono stati caricati.",
+      "plugins_bad": "{count} plugin sono stati rifiutati – vedi Salute.",
+      "scripts_ok": "Gli script sono stati compilati senza errori.",
+      "scripts_bad": "redscript segnala {count} errori – gli script interessati non funzionano.",
+      "acr_yes": "Installato – i crash vengono registrati in dettaglio.",
+      "acr_no": "Non installato (facoltativo, Nexus 34403).",
+      "hint": "I framework e le loro versioni provengono dai log dell'ultimo avvio del gioco. Anvil mostra gli aggiornamenti nella sezione framework."
+    },
+    "settings": {
+      "logs_title": "Log dei crash",
+      "logs_check": "Salva i log dopo ogni partita",
+      "logs_text": "Il gioco e RED4ext cancellano i vecchi log dopo qualche avvio. Dopo ogni partita, l’Aiuto crash copia ciò che appartiene a quella sessione. Vengono conservati gli ultimi 30 crash e 5 sessioni pulite per il confronto. Nella cartella del gioco non viene modificato nulla. Se è disattivato, dopo un crash non arriva nemmeno la campanella.",
+      "logs_info": "{crashes} crash e {clean} sessioni pulite salvati, {mb} MB.",
+      "open_folder": "Apri cartella",
+      "vram_title": "Memoria video",
+      "vram_check": "Registra la memoria video mentre il gioco è in esecuzione",
+      "vram_text": "Il gioco scrive la memoria video solo nel suo rapporto di crash. Anvil la legge ogni 5 secondi (AMD e NVIDIA) e memorizza il valore massimo di ogni sessione. Il gioco in sé non viene toccato.",
+      "look_title": "Aspetto",
+      "look_text": "Aiuto crash usa il tema di Anvil (Cyberpunk, Scuro o Chiaro). Puoi cambiarlo nelle impostazioni di Anvil."
+    },
+    "report": {
+      "title": "Rapporto per l'autore di una mod",
+      "hint": "Tutto a colpo d'occhio come testo. Salvalo o copialo e condividilo sulla pagina Nexus della mod o in un Discord.",
+      "save": "Salva …",
+      "copy": "Copia",
+      "heading": "Aiuto crash (Anvil Organizer) – Rapporto",
+      "latest": "Ultimo crash",
+      "sessions": "Sessioni",
+      "health": "Salute",
+      "mods": "Mod contrassegnate",
+      "counts": "{crashes} crash in {total} sessioni salvate.",
+      "file_name": "rapporto-crash.txt",
+      "file_filter": "File di testo (*.txt)"
+    },
+    "kb": {
+      "lua_nil": {
+        "title": "Una mod Lua richiama qualcosa che non esiste",
+        "says": "Una mod CET usa una funzione o un valore che manca. Di solito la mod ha due parti (Lua e un plugin) e il plugin non è stato caricato – spesso perché non corrisponde alla versione del gioco.",
+        "do": "Cerca un plugin rifiutato in Requisiti e in Salute. Altrimenti cerca un aggiornamento della mod."
+      },
+      "lua_other": {
+        "title": "Errore di calcolo o di confronto in una mod Lua",
+        "says": "Una mod CET fa calcoli con un valore vuoto. È un errore della mod stessa.",
+        "do": "Cerca un aggiornamento o segnala l'errore all'autore della mod."
+      },
+      "plugin_refused": {
+        "title": "RED4ext ha rifiutato un plugin",
+        "says": "Il plugin è fatto per un'altra versione del gioco. RED4ext quindi non lo carica – manca tutto ciò che fa il plugin.",
+        "do": "Scarica un aggiornamento della mod per la tua versione del gioco, oppure disattiva la mod finché non ce n'è uno."
+      },
+      "resource_missing": {
+        "title": "Una mod punta a file che non esistono",
+        "says": "ArchiveXL dovrebbe modificare qualcosa, ma non trova il file. Di solito manca un requisito oppure la mod è per una versione precedente.",
+        "do": "Controlla i requisiti sulla pagina Nexus della mod."
+      },
+      "sector_mismatch": {
+        "title": "Una mod del mondo non corrisponde più alla mappa",
+        "says": "La mod modifica il mondo di gioco in un punto preciso. Un aggiornamento del gioco o un'altra mod ha già modificato quel punto, quindi quella parte viene saltata.",
+        "do": "Cerca un aggiornamento della mod. Due mod che modificano la stessa zona spesso non vanno d'accordo."
+      },
+      "tweak_error": {
+        "title": "TweakXL non riesce ad applicare una voce",
+        "says": "Un file di tweak fa riferimento a qualcosa che non esiste. Di solito manca un'altra mod su cui si basa.",
+        "do": "Controlla i requisiti della mod. Se il messaggio compare anche nelle partite pulite, è innocuo."
+      },
+      "script_error": {
+        "title": "Non è stato possibile compilare uno script",
+        "says": "redscript non è riuscito a compilare uno script. Le mod interessate non funzionano affatto o solo a metà.",
+        "do": "Il log di redscript indica il file. Aggiorna la mod o disattivala."
+      },
+      "class_missing": {
+        "title": "Manca una parte di una mod",
+        "says": "Una parte di una mod cerca un'altra parte che non è installata – spesso manca Codeware o la parte script della mod.",
+        "do": "Reinstalla la mod e controlla i suoi requisiti."
+      },
+      "cet_mod_load": {
+        "title": "Non è stato possibile caricare una mod CET",
+        "says": "Cyber Engine Tweaks non è riuscito ad avviare una mod. Quindi nel gioco non c'è.",
+        "do": "Il log di CET indica quale. Aggiorna o reinstalla la mod."
+      },
+      "out_of_memory": {
+        "title": "Memoria insufficiente",
+        "says": "Il gioco non ha più ottenuto memoria. Può dipendere dalla RAM o dalla memoria video.",
+        "do": "Riduci le mod di texture grandi e le impostazioni grafiche."
+      },
+      "stack_overflow": {
+        "title": "Un ciclo infinito",
+        "says": "Un codice richiama se stesso continuamente finché il gioco va in crash. Di solito sono due mod che si attivano a vicenda.",
+        "do": "Prova le mod installate per ultime o usa la Bisezione."
+      },
+      "gpu_crash": {
+        "title": "La scheda video si è arresa",
+        "says": "Il driver grafico segnala un errore. Quasi sempre dipende dalle impostazioni grafiche (ray tracing, generazione di fotogrammi) o dalla memoria video piena – raramente da una mod.",
+        "do": "Abbassa le impostazioni grafiche per prova."
+      }
+    }
   }
 }

@@ -82,6 +82,7 @@ from anvil._mainwindow.nexus import _NexusMixin
 from anvil._mainwindow.updates import _UpdatesMixin
 from anvil._mainwindow.updates_batch import _UpdatesBatchMixin
 from anvil._mainwindow.fw_updates import _FwUpdatesMixin
+from anvil._mainwindow.crash_help import _CrashHelpMixin
 from anvil._mainwindow.collections import _CollectionsMixin
 from anvil._mainwindow.collection_install import _CollectionInstallMixin
 from anvil._mainwindow.notifications import _NotificationsMixin
@@ -125,6 +126,7 @@ class MainWindow(
     _UpdatesMixin,
     _UpdatesBatchMixin,
     _FwUpdatesMixin,
+    _CrashHelpMixin,
     _CollectionsMixin,
     _CollectionInstallMixin,
     _NotificationsMixin,

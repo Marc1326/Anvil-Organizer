@@ -199,6 +199,8 @@ class _InstancesMixin:
         self._update_requests.clear()
         self._update_mod_requests.clear()
         self._fw_updates_stop(wait=False)
+        self._crash_help_stop(wait=False, keep_vram=(
+            self._current_instance_path is not None and self._current_instance_path.name == next_instance))
         self._fw_update_requests.clear()
         self._fw_update_mod_requests.clear()
         # REDmod-Prozess abbrechen falls aktiv
@@ -346,6 +348,7 @@ class _InstancesMixin:
             self._update_active_count()
             self._status_bar.clear_instance()
             self._act_reshade.setEnabled(False)
+            self._crash_help_update_action()
             return False
 
         game_name = data.get("game_name", instance_name)
@@ -408,6 +411,7 @@ class _InstancesMixin:
             self._current_mod_entries = []
             self._mod_list_view.set_also_in_available(False)
             self._mod_index = None
+            self._crash_help_update_action(available=False)   # ohne Mods gibt es nichts auszuwerten
             self._game_panel.set_downloads_path(
                 instance_paths.downloads,
                 instance_paths.mods,
@@ -441,6 +445,7 @@ class _InstancesMixin:
                 or framework_state.get_box_expiry(instance_path) is not None):
             framework_state.lock_all(instance_path)
 
+        self._crash_help_update_action()
         # 4. Downloads tab — zentral aufgelöste Pfade verwenden
         downloads_dir = instance_paths.downloads
         mods_dir = instance_paths.mods

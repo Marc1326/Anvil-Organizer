@@ -79,14 +79,14 @@ MODERN_BASE: dict[str, dict[str, str]] = {
         "line": "#2a2e35", "txt": "#e7e9ed", "txt2": "#9aa1ac",
         "txt3": "#666d78", "hov": "rgba(255,255,255,0.05)",
         "ok": "#4cae7d", "warn": "#b8923f", "accent_text": "#0d1113",
-        "chrome": "#1a1d22",
+        "chrome": "#1a1d22", "bad": "#e0605a",
     },
     MODERN_THEME_LIGHT: {
         "bg": "#dcdee3", "panel": "#eceef1", "panel2": "#d3d6dc",
         "line": "#c2c6cd", "txt": "#20242c", "txt2": "#5b6170",
         "txt3": "#9096a1", "hov": "rgba(20,30,50,0.05)",
         "ok": "#2e8757", "warn": "#9a7526", "accent_text": "#0d1113",
-        "chrome": "#d3d6dc",
+        "chrome": "#d3d6dc", "bad": "#c0392b",
     },
     # line und hov hängen am Farbpaar und kommen aus modern_palette()
     MODERN_THEME_CYBER: {
@@ -94,7 +94,7 @@ MODERN_BASE: dict[str, dict[str, str]] = {
         "txt": "#dbe6f2", "txt2": "#8fa3b8",
         "txt3": "#5b6e84",
         "ok": "#3ddc84", "warn": "#ff7847", "accent_text": "#05070b",
-        "chrome": "#05070b",
+        "chrome": "#05070b", "bad": "#ff3b5c",
     },
 }
 
@@ -210,6 +210,12 @@ def _is_pink(hex_color: str) -> bool:
     return 0.80 <= hue <= 0.97 and sat >= 0.35
 
 
+def _add_soft(base: dict[str, str]) -> None:
+    """Blasse Flächen zu den Zustandsfarben (Abzeichen der Absturz-Hilfe)."""
+    for key in ("ok", "warn", "bad"):
+        base[f"{key}_soft"] = _rgba(base[key], 0.16)
+
+
 def _cyber_palette(pair: str | None) -> dict[str, str]:
     base = dict(MODERN_BASE[MODERN_THEME_CYBER])
     main, second = MODERN_CYBER_PAIRS.get(
@@ -232,6 +238,7 @@ def _cyber_palette(pair: str | None) -> dict[str, str]:
     # Zahlen in Monospace
     base["square"] = "1"
     base["mono"] = "1"
+    _add_soft(base)
     return base
 
 
@@ -252,6 +259,7 @@ def modern_palette(name: str, accent: str | None = None,
     lighten = name == MODERN_THEME_DARK
     base["accent_hover"] = _shade(accent_hex, 0.12 if lighten else -0.12)
     base["accent_pressed"] = _shade(accent_hex, -0.15 if lighten else -0.25)
+    _add_soft(base)
     return base
 
 

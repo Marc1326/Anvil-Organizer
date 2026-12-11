@@ -209,6 +209,7 @@ class _ModActionsMixin:
 
         profiles_dir = _active_instance_paths(self).profiles
         rename_mod_globally(profiles_dir, old_name, new_name)
+        self._crash_help_mod_renamed(old_name, new_name)
         self._follow_separator_rename(old_name, new_name)
         self._update_install_meta_name(old_name, new_name)
         # Anzeigename (meta.ini "name") nachziehen, sonst zeigt die Liste den alten Namen
@@ -378,6 +379,7 @@ class _ModActionsMixin:
             if mod_path.is_dir():
                 shutil.rmtree(mod_path)
             remove_mod_globally(profiles_dir, name)
+            self._crash_help_mod_removed(name)
             # Liegt das Framework in der eigenen Ablage, lebt es dort weiter
             if (fw_name and self._current_instance_path
                     and not framework_store.is_stored(self._current_instance_path, fw_name)):

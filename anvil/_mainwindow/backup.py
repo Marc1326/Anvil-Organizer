@@ -111,6 +111,7 @@ class _BackupMixin:
             fehler = exc
             einstellungen = exc.einstellungen
             getrennt = exc.getrennt
+        self._crash_help_backup_restored()
         if getrennt and not self._separation_on():
             # Eine Sicherung aus getrennter Zeit bringt deren Teilen und
             # Zuordnung mit -- ohne Trennung wirkten sie anders

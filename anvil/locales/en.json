@@ -1720,5 +1720,375 @@
     "this_profile": "{name} (this profile)",
     "merge_use": "Merge and use in the selected profiles",
     "merge": "Merge (add the files to the existing mod)"
+  },
+  "crash": {
+    "menu": "Crash Helper …",
+    "window_title": "Crash Helper – {game}",
+    "brand": "Crash Helper",
+    "scan_now": "Check now",
+    "scanning": "Checking …",
+    "scan_failed": "Check failed (see log)",
+    "side_note": "Only reads logs and reports. Changes nothing in the game or your mods – except during Bisect, and only after asking.",
+    "notify": {
+      "title": "Cyberpunk crashed",
+      "body": "The Crash Helper has saved the crash. Click here to open it."
+    },
+    "bezel": {
+      "game": "Game",
+      "gpu": "Graphics card",
+      "mods": "Mods",
+      "profile": "Profile",
+      "scan": "Last check",
+      "mods_value": "{on} on · {total} total"
+    },
+    "page": {
+      "diagnosis": "Diagnosis",
+      "sessions": "Sessions",
+      "health": "Health",
+      "health_section": "Health · Ongoing problems",
+      "mods": "Mods",
+      "bisect": "Bisect",
+      "requirements": "Requirements",
+      "settings": "Settings",
+      "report": "Report"
+    },
+    "common": {
+      "length_unknown": "Length unknown",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min",
+      "confidence": "Confidence",
+      "conf0": "unknown",
+      "conf1": "low",
+      "conf2": "medium",
+      "conf3": "high",
+      "vram_title": "Video memory at the crash"
+    },
+    "kind": {
+      "clean": "exited normally",
+      "gpu": "Graphics error",
+      "vram": "Video memory full",
+      "mod": "Mod / script",
+      "engine": "Game error",
+      "unknown": "no report"
+    },
+    "level": {
+      "high": "high",
+      "medium": "medium",
+      "low": "low",
+      "info": "Info"
+    },
+    "status": {
+      "ok": "ok",
+      "warn": "check",
+      "bad": "Problem",
+      "info": "Info"
+    },
+    "target": {
+      "mods": "Go to mod list",
+      "bisect": "Start Bisect",
+      "requirements": "View requirements",
+      "nexus": "Open on Nexus",
+      "show_mod": "Show in Anvil"
+    },
+    "flag": {
+      "suspect": "suspect",
+      "ruled_out": "ruled out",
+      "error_spam": "Error flood",
+      "plugin_failed": "Plugin not loading",
+      "new": "new"
+    },
+    "verdict": {
+      "mod": "Crashed while code from “{mod}” was running. That's the first suspect.",
+      "mod_module": "Crashed in {module} – that belongs to “{mod}”. That's the first suspect.",
+      "gpu": "The graphics card or its driver reported an error after {minutes} min of play. This is usually not a mod problem.",
+      "vram": "Video memory was full: {used} of {total} MB ({pct} %). Then the game crashed.",
+      "engine": "Crashed in the game itself ({where}). No mod was running at that point – a mod can still be to blame, it just doesn't show up here.",
+      "unknown": "The game stopped without writing a report. This often happens while loading a save or when the game freezes.",
+      "report_only": "Only the game's crash report is left. The logs of this session have already been deleted.",
+      "hang": "The game froze – no response for {seconds} s. No mod was running in the stuck part; a mod can still be to blame.",
+      "engine_nowhere": "Crashed inside the game itself; the exact spot is unknown. No mod was running there – a mod can still be to blame, it just doesn’t show up here."
+    },
+    "act": {
+      "test_without": {
+        "title": "Test without “{mod}”",
+        "body": "Turn off “{mod}” and play the same spot again. No more crash? Check for an update or a notice on the Nexus page."
+      },
+      "framework": {
+        "title": "Check “{mod}”",
+        "body": "“{mod}” is a framework that many mods use. Does its version match your game version? Often, though, it's a mod using the framework – then Bisect helps."
+      },
+      "gpu": {
+        "title": "Lower graphics settings",
+        "body": "Graphics errors usually come from ray tracing, frame generation or video memory that's too full. Turn one of them off as a test."
+      },
+      "vram": {
+        "title": "Free up video memory",
+        "body": "Lowering textures and crowd density helps the most. Large texture mods (4K) use a lot of memory."
+      },
+      "new_mods": {
+        "title": "{count} new mod(s) since the last clean game",
+        "body": "New isn't proof, but it's the shortest list to test: {mods}"
+      },
+      "bisect": {
+        "title": "Bisect",
+        "body": "If the logs don't name a mod, Bisect will still find it: half off, play, next round."
+      },
+      "startup": {
+        "title": "Crash at startup",
+        "body": "The game ran for less than a minute. Usually a framework or plugin doesn't match the game version – check the requirements."
+      },
+      "acr": {
+        "title": "Install Advanced Crash Reporter",
+        "body": "This mod writes down which file and which function it was on every crash. That makes the diagnosis much more precise."
+      }
+    },
+    "diag": {
+      "pick": "Crash:",
+      "scanning": "The Crash Helper is reading the logs …",
+      "no_crash": "No crash in the saved sessions. Great!",
+      "no_sessions": "No sessions saved yet. Start the game through Anvil – after playing, the Crash Helper saves the logs.",
+      "report_only": "report only",
+      "repeat": "This exact spot has already caused {count} crashes (first {first}, last {last}). Fix it once and they are all gone.",
+      "vram_high": "More than the card can safely hold.",
+      "vram_ok": "Video memory was not the problem.",
+      "position": "Location in the game: [{pos}].",
+      "suspects": "Suspect: {mods}",
+      "ruled_out": "Ruled out (report the same thing in clean sessions too): {mods}",
+      "open_folder": "Show saved files",
+      "evidence": "Evidence · seconds before the crash",
+      "no_evidence": "Nothing unusual in the logs during the last two minutes.",
+      "noise": "Background",
+      "knowledge": "What these messages mean",
+      "knowledge_hint": "Explanations for lines from your logs. Whether they caused the crash is shown above under evidence.",
+      "seen_in": "in {count} crashes",
+      "what_to_do": "What to do:",
+      "matched": "Found: {line}",
+      "changed": "What's new since the last clean game",
+      "changed_hint": "{count} change(s) since the last game that exited normally. New doesn't mean guilty – but this is where you start.",
+      "changed_none": "No mod has been added since the last clean game (or there hasn't been a clean game yet).",
+      "installed": "installed",
+      "todo": "What to do"
+    },
+    "sessions": {
+      "title": "Every game start and how it ended",
+      "trace": "History · how each session ended",
+      "col_when": "Start",
+      "col_length": "Length",
+      "col_end": "End",
+      "col_what": "What happened",
+      "col_extra": "Quest · VRAM · Profile",
+      "clean": "Closed normally ({length})"
+    },
+    "health": {
+      "title": "{count} things worth knowing",
+      "empty": "Nothing unusual found.",
+      "rate": {
+        "title": "Crashed {count} times this week",
+        "body": "In the last 7 days, {crashes} of {total} games ended in a crash, usually after about {minutes} min. Breakdown – mod/script: {mod}, graphics: {gpu}, memory: {vram}, other: {other}."
+      },
+      "same_crash": {
+        "title": "Same crash {count} times: {where}",
+        "body": "{count} crashes at exactly the same spot ({first} to {last}). Involved: {mod}. One problem – fix it and you fix them all."
+      },
+      "vram": {
+        "title": "Video memory almost full in {count} crashes",
+        "body": "In {count} of {total} crashes, video memory was {pct} % full or more."
+      },
+      "plugin": {
+        "title": "Plugin not loading: {mod}",
+        "body": "RED4ext reports: {line} – whatever this plugin does is switched off. The mod needs an update for your game version."
+      },
+      "spam": {
+        "title": "{mod} reports the same error {count} times",
+        "body": "{line} – part of the mod isn't working. Check for an update."
+      },
+      "missing": {
+        "title": "{mod}: {count} missing files",
+        "body": "ArchiveXL can't find {count} files that a mod points to. Usually a requirement is missing or the mod is outdated. These parts are skipped."
+      },
+      "missing_unknown": {
+        "title": "{count} missing files (mod unknown)"
+      },
+      "baseline": {
+        "title": "Compared with {count} normally closed games",
+        "body": "Messages that also show up in a game without a crash count as background and are not suspected. Saved: {clean} without a crash, {crashes} with a crash."
+      },
+      "no_baseline": {
+        "title": "Too few clean sessions to rule things out",
+        "body": "There are only {clean} session(s) that exited normally, {need} are needed. Until then, nothing is ruled out. Play briefly and quit the game normally."
+      },
+      "acr": {
+        "title": "Advanced Crash Reporter is not installed",
+        "body": "Without it, many crashes are missing the name of the file and function. It's free on Nexus (no. 34403)."
+      }
+    },
+    "mods": {
+      "title": "{count} mods",
+      "search": "Filter by name or flag …",
+      "filter_all": "All",
+      "filter_enabled": "On",
+      "filter_disabled": "Off",
+      "filter_flagged": "Flagged only",
+      "filter_ruled_out": "Ruled out",
+      "count": "{shown} of {total}",
+      "col_mod": "Mod",
+      "col_version": "Version",
+      "col_status": "Status",
+      "col_installed": "Installed",
+      "col_flags": "Flags",
+      "on": "on",
+      "off": "off",
+      "hint": "Double-click shows the mod in Anvil."
+    },
+    "bisect": {
+      "title": "Bisect – find the mod that writes nothing to the log",
+      "how": "How it works",
+      "intro": "Anvil turns off half of the suspect mods. You play until it would usually crash. Then you answer “crashed” or “no crash” here. Anvil then knows which half the problem is in and keeps halving – until one mod is left.",
+      "typical": "For you, it typically crashes after {minutes} min. A game without a crash only counts if it ran clearly longer.",
+      "estimate": "{mods} mods are suspect – that's about {rounds} rounds.",
+      "safety": "Before starting, Anvil creates a normal backup (restore it via “Restore backup”). “Cancel” switches everything back. Frameworks, mods shared from Default and external mods always stay on.",
+      "pinned": "Always keep on",
+      "pinned_hint": "Checked = this mod stays on in every round (e.g. mods your save won't load without).",
+      "start": "Start Bisect",
+      "confirm_start": "Anvil will now create a backup and then turn off half of the mods in this profile. Start?",
+      "confirm_stop": "Stop Bisect and switch all mods back to how they were before the start?",
+      "round": "Round {number} of about {total}",
+      "round_text": "In this round, {off} mods are off. {suspects} mods are still suspect. Profile: {profile}.",
+      "mismatch": "Warning: {count} mod(s) aren't set the way Bisect needs them ({mods}). Please don't switch them by hand.",
+      "play": "Now start the game through Anvil and play the spot where it usually crashes.",
+      "last_crash": "Last game ({when}, {length}): crashed.",
+      "last_clean": "Last game ({when}, {length}): exited normally.",
+      "too_short": "That was shorter than the typical {minutes} min until a crash – “no crash” isn't certain yet.",
+      "answer_crash": "Crashed",
+      "answer_clean": "No crash",
+      "undo": "Undo last answer",
+      "stop": "Cancel – restore everything",
+      "off_now": "Off now ({count})",
+      "found": "Found",
+      "found_text": "Only “{mod}” is left. To be safe, test once more without this mod. Check its Nexus page for updates or known problems.",
+      "finish_keep_off": "Done – “{mod}” stays off",
+      "finish_restore": "Done – everything as before",
+      "history": "Previous rounds",
+      "history_line": "Round {number}: {off} mods off → {result} ({when})",
+      "on": "running",
+      "err_running": "The game is still running. Quit it first.",
+      "err_profile": "Bisect is running in the profile “{profile}”. Switch to it first.",
+      "err_running_bisect": "A Bisect is already running.",
+      "err_few": "Too few enabled mods for Bisect.",
+      "more": "… and {count} more",
+      "shared_hint": "{count} mods come from Default and are not bisected here. To include them, bisect in the Default profile.",
+      "default_hint": "Note: in Default, every switch also affects the profiles that share Default. “Cancel” restores them as well.",
+      "err_backup": "The backup failed, so nothing was switched: {error}",
+      "err_no_profile": "No profile loaded.",
+      "err_mismatch": "Some mods are not set the way this round needs them. Fix them with “Switch back correctly” first, then play again.",
+      "reapply": "Switch back correctly",
+      "confirm_no_game": "No game has been saved since this round started. Record this answer anyway?",
+      "err_coupled": "Default is coupled with “{profile}”, so “{profile}” is what you play. Switch to that profile to bisect.",
+      "mismatch_shared": "“{mods}” is shared from Default and therefore always on here. Undo the sharing in Default or cancel the bisect.",
+      "culprit_gone": "A suspected mod was deleted, so the cause can no longer be pinned down for sure. Finish the bisect to put everything back as it was.",
+      "mismatch_missing": "“{mods}” is no longer in this profile. Bring the mod back into the profile or cancel the bisect.",
+      "gone_title": "No result"
+    },
+    "req": {
+      "title": "Does everything fit together?",
+      "game_name": "Game version",
+      "game": "According to the RED4ext log: {version}",
+      "framework": "Version {version}",
+      "plugins_ok": "All RED4ext plugins were loaded.",
+      "plugins_bad": "{count} plugin(s) were rejected – see Health.",
+      "scripts_ok": "The scripts were compiled without errors.",
+      "scripts_bad": "redscript reports {count} errors – the affected scripts don't run.",
+      "acr_yes": "Installed – crashes are recorded in detail.",
+      "acr_no": "Not installed (optional, Nexus 34403).",
+      "hint": "Frameworks and their versions come from the logs of the last game start. Anvil shows updates in the framework section."
+    },
+    "settings": {
+      "logs_title": "Crash logs",
+      "logs_check": "Save the logs after every game",
+      "logs_text": "The game and RED4ext delete old logs after a few starts. After every game, the Crash Helper copies what belongs to that session. The last 30 crashes and 5 clean sessions are kept for comparison. Nothing in the game folder is changed. If this is off, there is no bell after a crash either.",
+      "logs_info": "{crashes} crashes and {clean} clean sessions saved, {mb} MB.",
+      "open_folder": "Open folder",
+      "vram_title": "Video memory",
+      "vram_check": "Record video memory while the game is running",
+      "vram_text": "The game only writes video memory into its crash report. Anvil reads it every 5 seconds (AMD and NVIDIA) and remembers the peak value for each session. The game itself is not touched.",
+      "look_title": "Appearance",
+      "look_text": "The Crash Helper uses Anvil's design (Cyberpunk, Dark or Light). You can change it in the Anvil settings."
+    },
+    "report": {
+      "title": "Report for a mod author",
+      "hint": "Everything at a glance as text. Save or copy it and share it on the mod's Nexus page or in a Discord.",
+      "save": "Save …",
+      "copy": "Copy",
+      "heading": "Crash Helper (Anvil Organizer) – Report",
+      "latest": "Last crash",
+      "sessions": "Sessions",
+      "health": "Health",
+      "mods": "Flagged mods",
+      "counts": "{crashes} crashes in {total} saved sessions.",
+      "file_name": "crash-report.txt",
+      "file_filter": "Text file (*.txt)"
+    },
+    "kb": {
+      "lua_nil": {
+        "title": "A Lua mod calls something that doesn't exist",
+        "says": "A CET mod uses a function or value that's missing. Usually the mod has two parts (Lua and a plugin), and the plugin wasn't loaded – often because it doesn't match the game version.",
+        "do": "Look for a rejected plugin under Requirements and Health. Otherwise, look for an update of the mod."
+      },
+      "lua_other": {
+        "title": "Math or comparison error in a Lua mod",
+        "says": "A CET mod calculates with a value that's empty. That's a bug in the mod itself.",
+        "do": "Look for an update or report the error to the mod author."
+      },
+      "plugin_refused": {
+        "title": "RED4ext rejected a plugin",
+        "says": "The plugin was built for a different game version. RED4ext then doesn't load it – everything the plugin does is missing.",
+        "do": "Get an update of the mod for your game version, or turn the mod off until there is one."
+      },
+      "resource_missing": {
+        "title": "A mod points to files that don't exist",
+        "says": "ArchiveXL is supposed to change something but can't find the file. Usually a requirement is missing, or the mod is for an older version.",
+        "do": "Check the requirements on the mod's Nexus page."
+      },
+      "sector_mismatch": {
+        "title": "A world mod no longer fits the map",
+        "says": "The mod changes the game world at a specific spot. A game update or another mod has already changed that spot, so that part is skipped.",
+        "do": "Check for an update of the mod. Two mods that change the same area often don't get along."
+      },
+      "tweak_error": {
+        "title": "TweakXL can't apply an entry",
+        "says": "A tweak file refers to something that doesn't exist. Usually another mod it builds on is missing.",
+        "do": "Check the mod's requirements. If the message also shows up in clean games, it's harmless."
+      },
+      "script_error": {
+        "title": "A script couldn't be compiled",
+        "says": "redscript couldn't compile a script. The affected mods then don't run at all or only partly.",
+        "do": "The redscript log names the file. Update the mod or turn it off."
+      },
+      "class_missing": {
+        "title": "Part of a mod is missing",
+        "says": "One part of a mod is looking for another part that isn't installed – often Codeware or the script part of the mod is missing.",
+        "do": "Reinstall the mod and check its requirements."
+      },
+      "cet_mod_load": {
+        "title": "A CET mod couldn't be loaded",
+        "says": "Cyber Engine Tweaks couldn't start a mod. It's then missing in the game.",
+        "do": "The CET log says which one. Update or reinstall the mod."
+      },
+      "out_of_memory": {
+        "title": "Not enough memory",
+        "says": "The game couldn't get any more memory. This can be due to RAM or video memory.",
+        "do": "Lower large texture mods and graphics settings."
+      },
+      "stack_overflow": {
+        "title": "An endless loop",
+        "says": "Some code keeps calling itself until the game crashes. Usually two mods that keep triggering each other.",
+        "do": "Test the most recently installed mods or use Bisect."
+      },
+      "gpu_crash": {
+        "title": "The graphics card gave up",
+        "says": "The graphics driver reports an error. This is almost always caused by graphics settings (ray tracing, frame generation) or full video memory – rarely by a mod.",
+        "do": "Lower graphics settings as a test."
+      }
+    }
   }
 }

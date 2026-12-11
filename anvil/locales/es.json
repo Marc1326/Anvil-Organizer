@@ -1720,5 +1720,375 @@
     "this_profile": "{name} (este perfil)",
     "merge_use": "Combinar y usar en los perfiles elegidos",
     "merge": "Combinar (añadir los archivos al mod existente)"
+  },
+  "crash": {
+    "menu": "Ayuda de cierres …",
+    "window_title": "Ayuda de cierres – {game}",
+    "brand": "Ayuda de cierres",
+    "scan_now": "Comprobar ahora",
+    "scanning": "Comprobando …",
+    "scan_failed": "La comprobación falló (ver registro)",
+    "side_note": "Solo lee registros e informes. No cambia nada del juego ni de los mods, salvo en la Bisección, y solo después de preguntar.",
+    "notify": {
+      "title": "Cyberpunk se ha cerrado inesperadamente",
+      "body": "La Ayuda de cierres ha guardado el cierre. Haz clic aquí para abrirla."
+    },
+    "bezel": {
+      "game": "Juego",
+      "gpu": "Tarjeta gráfica",
+      "mods": "Mods",
+      "profile": "Perfil",
+      "scan": "Última comprobación",
+      "mods_value": "{on} activos · {total} en total"
+    },
+    "page": {
+      "diagnosis": "Diagnóstico",
+      "sessions": "Sesiones",
+      "health": "Salud",
+      "health_section": "Salud · Problemas persistentes",
+      "mods": "Mods",
+      "bisect": "Bisección",
+      "requirements": "Requisitos",
+      "settings": "Ajustes",
+      "report": "Informe"
+    },
+    "common": {
+      "length_unknown": "Duración desconocida",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min",
+      "confidence": "Fiabilidad",
+      "conf0": "desconocida",
+      "conf1": "baja",
+      "conf2": "media",
+      "conf3": "alta",
+      "vram_title": "Memoria gráfica en el cierre"
+    },
+    "kind": {
+      "clean": "cerrado con normalidad",
+      "gpu": "Error gráfico",
+      "vram": "Memoria gráfica llena",
+      "mod": "Mod / script",
+      "engine": "Error del juego",
+      "unknown": "sin informe"
+    },
+    "level": {
+      "high": "alto",
+      "medium": "medio",
+      "low": "bajo",
+      "info": "Info"
+    },
+    "status": {
+      "ok": "ok",
+      "warn": "revisar",
+      "bad": "Problema",
+      "info": "Info"
+    },
+    "target": {
+      "mods": "Ir a la lista de mods",
+      "bisect": "Iniciar Bisección",
+      "requirements": "Ver requisitos",
+      "nexus": "Abrir en Nexus",
+      "show_mod": "Mostrar en Anvil"
+    },
+    "flag": {
+      "suspect": "sospechoso",
+      "ruled_out": "descartado",
+      "error_spam": "Avalancha de errores",
+      "plugin_failed": "El plugin no carga",
+      "new": "nuevo"
+    },
+    "verdict": {
+      "mod": "Se cerró mientras se ejecutaba código de «{mod}». Es el primer sospechoso.",
+      "mod_module": "Se cerró en {module}, que pertenece a «{mod}». Es el primer sospechoso.",
+      "gpu": "La tarjeta gráfica o su controlador informó de un error tras {minutes} min de juego. Normalmente no es culpa de un mod.",
+      "vram": "La memoria gráfica estaba llena: {used} de {total} MB ({pct} %). Después, el juego se cerró.",
+      "engine": "Se cerró dentro del propio juego ({where}). Ningún mod se estaba ejecutando en ese punto; aun así, un mod puede ser el culpable, solo que no aparece aquí.",
+      "unknown": "El juego se detuvo sin escribir un informe. Suele pasar al cargar una partida o cuando el juego se congela.",
+      "report_only": "Solo queda el informe de cierre del juego. Los registros de esta sesión ya se han borrado.",
+      "hang": "El juego se congeló: {seconds} s sin responder. En la parte bloqueada no se ejecutaba ningún mod; aun así, un mod puede ser el culpable.",
+      "engine_nowhere": "Se cerró dentro del propio juego; no se sabe el punto exacto. Ahí no se ejecutaba ningún mod; aun así, un mod puede ser el culpable, solo que no aparece aquí."
+    },
+    "act": {
+      "test_without": {
+        "title": "Probar sin «{mod}»",
+        "body": "Desactiva «{mod}» y vuelve a jugar la misma parte. ¿Ya no se cierra? Busca una actualización o un aviso en la página de Nexus."
+      },
+      "framework": {
+        "title": "Revisar «{mod}»",
+        "body": "«{mod}» es un framework que usan muchos mods. ¿Su versión coincide con la de tu juego? Aunque a menudo el culpable es un mod que usa el framework; en ese caso, la Bisección ayuda."
+      },
+      "gpu": {
+        "title": "Bajar los ajustes gráficos",
+        "body": "Los errores gráficos suelen venir del trazado de rayos, la generación de fotogramas o una memoria gráfica demasiado llena. Desactiva uno de ellos para probar."
+      },
+      "vram": {
+        "title": "Liberar memoria gráfica",
+        "body": "Lo que más ayuda es bajar las texturas y la densidad de multitudes. Los mods de texturas grandes (4K) ocupan mucha memoria."
+      },
+      "new_mods": {
+        "title": "{count} mod(s) nuevo(s) desde la última partida limpia",
+        "body": "Ser nuevo no es una prueba, pero es la lista más corta para probar: {mods}"
+      },
+      "bisect": {
+        "title": "Bisección",
+        "body": "Si los registros no nombran ningún mod, la Bisección lo encuentra igualmente: desactiva la mitad, juega, siguiente ronda."
+      },
+      "startup": {
+        "title": "Cierre al iniciar",
+        "body": "El juego no llegó a funcionar ni un minuto. Normalmente un framework o un plugin no coincide con la versión del juego; revisa los requisitos."
+      },
+      "acr": {
+        "title": "Instalar Advanced Crash Reporter",
+        "body": "Este mod anota en cada cierre qué archivo y qué función fueron. Así el diagnóstico es mucho más preciso."
+      }
+    },
+    "diag": {
+      "pick": "Cierre:",
+      "scanning": "La Ayuda de cierres está leyendo los registros …",
+      "no_crash": "No hay cierres en las sesiones guardadas. ¡Muy bien!",
+      "no_sessions": "Aún no hay sesiones guardadas. Inicia el juego desde Anvil; al terminar, la Ayuda de cierres guardará los registros.",
+      "report_only": "solo informe",
+      "repeat": "Este mismo punto ya ha provocado {count} cierres (primero {first}, último {last}). Si lo arreglas, desaparecen todos.",
+      "vram_high": "Más de lo que la tarjeta puede manejar con seguridad.",
+      "vram_ok": "La memoria gráfica no fue el problema.",
+      "position": "Lugar en el juego: [{pos}].",
+      "suspects": "Sospechosos: {mods}",
+      "ruled_out": "Descartados (informan lo mismo también en sesiones limpias): {mods}",
+      "open_folder": "Mostrar archivos guardados",
+      "evidence": "Pruebas · segundos antes del cierre",
+      "no_evidence": "En los últimos dos minutos no había nada llamativo en los registros.",
+      "noise": "Fondo",
+      "knowledge": "Qué significan estos mensajes",
+      "knowledge_hint": "Explicaciones de líneas de tus registros. Si causaron el cierre, lo verás arriba en las pruebas.",
+      "seen_in": "en {count} cierres",
+      "what_to_do": "Qué hacer:",
+      "matched": "Encontrado: {line}",
+      "changed": "Qué hay de nuevo desde la última partida limpia",
+      "changed_hint": "{count} cambio(s) desde la última partida cerrada con normalidad. Nuevo no significa culpable, pero por aquí se empieza.",
+      "changed_none": "No se ha añadido ningún mod desde la última partida limpia (o aún no ha habido ninguna partida limpia).",
+      "installed": "instalado",
+      "todo": "Qué hacer"
+    },
+    "sessions": {
+      "title": "Cada inicio del juego y cómo terminó",
+      "trace": "Historial · cómo terminó cada sesión",
+      "col_when": "Inicio",
+      "col_length": "Duración",
+      "col_end": "Final",
+      "col_what": "Qué pasó",
+      "col_extra": "Misión · VRAM · Perfil",
+      "clean": "Cerrado con normalidad ({length})"
+    },
+    "health": {
+      "title": "{count} cosas que conviene saber",
+      "empty": "No se ha encontrado nada llamativo.",
+      "rate": {
+        "title": "{count} cierres esta semana",
+        "body": "En los últimos 7 días, {crashes} de {total} partidas terminaron en cierre, casi siempre tras unos {minutes} min. Reparto – mod/script: {mod}, gráficos: {gpu}, memoria: {vram}, otros: {other}."
+      },
+      "same_crash": {
+        "title": "El mismo cierre {count} veces: {where}",
+        "body": "{count} cierres exactamente en el mismo punto ({first} a {last}). Implicado: {mod}. Es un solo problema: quien lo resuelva, los resuelve todos."
+      },
+      "vram": {
+        "title": "Memoria gráfica casi llena en {count} cierres",
+        "body": "En {count} de {total} cierres, la memoria gráfica estaba ocupada al {pct} % o más."
+      },
+      "plugin": {
+        "title": "El plugin no carga: {mod}",
+        "body": "RED4ext informa: {line}; lo que hace este plugin está desactivado. El mod necesita una actualización para tu versión del juego."
+      },
+      "spam": {
+        "title": "{mod} informa {count} veces del mismo error",
+        "body": "{line}: una parte del mod no funciona. Busca una actualización."
+      },
+      "missing": {
+        "title": "{mod}: {count} archivos que faltan",
+        "body": "ArchiveXL no encuentra {count} archivos a los que apunta un mod. Normalmente falta un requisito o el mod está desactualizado. Esas partes se omiten."
+      },
+      "missing_unknown": {
+        "title": "{count} archivos que faltan (mod desconocido)"
+      },
+      "baseline": {
+        "title": "Comparación con {count} partidas cerradas con normalidad",
+        "body": "Los mensajes que también aparecen en una partida sin cierre cuentan como ruido de fondo y no se consideran sospechosos. Guardadas: {clean} sin cierre, {crashes} con cierre."
+      },
+      "no_baseline": {
+        "title": "Muy pocas sesiones limpias para descartar",
+        "body": "Solo hay {clean} sesión(es) cerrada(s) con normalidad; se necesitan {need}. Hasta entonces no se descarta nada. Juega un rato y cierra el juego con normalidad."
+      },
+      "acr": {
+        "title": "Advanced Crash Reporter no está instalado",
+        "body": "Sin él, en muchos cierres falta el nombre del archivo y de la función. Es gratis en Nexus (n.º 34403)."
+      }
+    },
+    "mods": {
+      "title": "{count} mods",
+      "search": "Filtrar por nombre o marca …",
+      "filter_all": "Todos",
+      "filter_enabled": "Activos",
+      "filter_disabled": "Inactivos",
+      "filter_flagged": "Solo marcados",
+      "filter_ruled_out": "Descartados",
+      "count": "{shown} de {total}",
+      "col_mod": "Mod",
+      "col_version": "Versión",
+      "col_status": "Estado",
+      "col_installed": "Instalado",
+      "col_flags": "Marcas",
+      "on": "activo",
+      "off": "inactivo",
+      "hint": "Doble clic muestra el mod en Anvil."
+    },
+    "bisect": {
+      "title": "Bisección: encuentra el mod que no escribe nada en el registro",
+      "how": "Cómo funciona",
+      "intro": "Anvil desactiva la mitad de los mods sospechosos. Juegas hasta el momento en que normalmente se cierra. Luego respondes aquí «se cerró» o «sin cierre». Así Anvil sabe en qué mitad está el error y sigue dividiendo hasta que solo queda un mod.",
+      "typical": "En tu caso, suele cerrarse tras {minutes} min. Una partida sin cierre solo cuenta si duró claramente más.",
+      "estimate": "{mods} mods son sospechosos: son unas {rounds} rondas.",
+      "safety": "Antes de empezar, Anvil crea una copia de seguridad normal (se recupera con «Restaurar copia de seguridad»). «Cancelar» lo deja todo como antes. Los frameworks, los mods compartidos desde Default y los mods externos siempre siguen activos.",
+      "pinned": "Mantener siempre activos",
+      "pinned_hint": "Marcado = este mod sigue activo en todas las rondas (p. ej., mods sin los que tu partida guardada no carga).",
+      "start": "Iniciar Bisección",
+      "confirm_start": "Anvil creará ahora una copia de seguridad y luego desactivará la mitad de los mods de este perfil. ¿Empezar?",
+      "confirm_stop": "¿Terminar la Bisección y dejar todos los mods como estaban antes de empezar?",
+      "round": "Ronda {number} de unas {total}",
+      "round_text": "En esta ronda hay {off} mods desactivados. Quedan {suspects} mods sospechosos. Perfil: {profile}.",
+      "mismatch": "Atención: {count} mod(s) no están como la Bisección los necesita ({mods}). No los cambies a mano, por favor.",
+      "play": "Ahora inicia el juego desde Anvil y juega la parte donde normalmente se cierra.",
+      "last_crash": "Última partida ({when}, {length}): se cerró.",
+      "last_clean": "Última partida ({when}, {length}): cerrada con normalidad.",
+      "too_short": "Fue más corta que los {minutes} min típicos hasta el cierre; así, «sin cierre» todavía no es seguro.",
+      "answer_crash": "Se cerró",
+      "answer_clean": "Sin cierre",
+      "undo": "Deshacer la última respuesta",
+      "stop": "Cancelar y restaurarlo todo",
+      "off_now": "Desactivados ahora ({count})",
+      "found": "Encontrado",
+      "found_text": "Solo queda «{mod}». Para estar seguro, prueba una vez más sin este mod. Busca en su página de Nexus actualizaciones o problemas conocidos.",
+      "finish_keep_off": "Listo: «{mod}» sigue desactivado",
+      "finish_restore": "Listo: todo como antes",
+      "history": "Rondas anteriores",
+      "history_line": "Ronda {number}: {off} mods desactivados → {result} ({when})",
+      "on": "en curso",
+      "err_running": "El juego sigue abierto. Ciérralo primero.",
+      "err_profile": "La Bisección está en curso en el perfil «{profile}». Cambia primero a ese perfil.",
+      "err_running_bisect": "Ya hay una Bisección en curso.",
+      "err_few": "Hay muy pocos mods activos para la Bisección.",
+      "more": "… y {count} más",
+      "shared_hint": "{count} mods vienen de Default y aquí no entran en la bisección. Para incluirlos, haz la bisección en el perfil Default.",
+      "default_hint": "Atención: en Default, cada cambio afecta también a los perfiles que comparten Default. «Cancelar» lo restaura también allí.",
+      "err_backup": "La copia de seguridad falló, así que no se ha cambiado nada: {error}",
+      "err_no_profile": "No hay ningún perfil cargado.",
+      "err_mismatch": "Algunos mods no están como los necesita esta ronda. Corrígelos primero con «Volver a activar correctamente» y luego juega otra vez.",
+      "reapply": "Volver a activar correctamente",
+      "confirm_no_game": "No se ha guardado ninguna partida desde que empezó esta ronda. ¿Registrar la respuesta de todos modos?",
+      "err_coupled": "Default está acoplado con «{profile}», así que juegas «{profile}». Cambia a ese perfil para hacer la bisección.",
+      "mismatch_shared": "«{mods}» se comparte desde Default y por eso aquí está siempre activo. Deshaz el uso compartido en Default o cancela la bisección.",
+      "culprit_gone": "Se ha eliminado un mod sospechoso, así que la causa ya no se puede determinar con seguridad. Termina la bisección y todo volverá a estar como antes.",
+      "mismatch_missing": "«{mods}» ya no está en este perfil. Vuelve a añadir el mod al perfil o cancela la bisección.",
+      "gone_title": "Sin resultado"
+    },
+    "req": {
+      "title": "¿Encaja todo?",
+      "game_name": "Versión del juego",
+      "game": "Según el registro de RED4ext: {version}",
+      "framework": "Versión {version}",
+      "plugins_ok": "Se cargaron todos los plugins de RED4ext.",
+      "plugins_bad": "Se rechazaron {count} plugin(s); consulta Salud.",
+      "scripts_ok": "Los scripts se compilaron sin errores.",
+      "scripts_bad": "redscript informa de {count} errores; los scripts afectados no funcionan.",
+      "acr_yes": "Instalado: los cierres se registran con detalle.",
+      "acr_no": "No instalado (opcional, Nexus 34403).",
+      "hint": "Los frameworks y sus versiones salen de los registros del último inicio del juego. Anvil muestra las actualizaciones en la sección de frameworks."
+    },
+    "settings": {
+      "logs_title": "Registros de cierres",
+      "logs_check": "Guardar los registros después de cada partida",
+      "logs_text": "El juego y RED4ext borran los logs antiguos tras unos cuantos inicios. Después de cada partida, la Ayuda de cierres copia lo que pertenece a esa sesión. Se guardan los últimos 30 cierres y 5 sesiones limpias para comparar. No se cambia nada en la carpeta del juego. Si esto está desactivado, tampoco suena la campana tras un cierre.",
+      "logs_info": "{crashes} cierres y {clean} sesiones limpias guardados, {mb} MB.",
+      "open_folder": "Abrir carpeta",
+      "vram_title": "Memoria gráfica",
+      "vram_check": "Registrar la memoria gráfica mientras el juego está abierto",
+      "vram_text": "El juego solo anota la memoria gráfica en su informe de cierre. Anvil la lee cada 5 segundos (AMD y NVIDIA) y guarda el valor máximo de cada sesión. El juego en sí no se toca.",
+      "look_title": "Apariencia",
+      "look_text": "La Ayuda de cierres usa el diseño de Anvil (Cyberpunk, Oscuro o Claro). Puedes cambiarlo en los ajustes de Anvil."
+    },
+    "report": {
+      "title": "Informe para el autor de un mod",
+      "hint": "Todo de un vistazo como texto. Guárdalo o cópialo y compártelo en la página de Nexus del mod o en un Discord.",
+      "save": "Guardar …",
+      "copy": "Copiar",
+      "heading": "Ayuda de cierres (Anvil Organizer) – Informe",
+      "latest": "Último cierre",
+      "sessions": "Sesiones",
+      "health": "Salud",
+      "mods": "Mods marcados",
+      "counts": "{crashes} cierres en {total} sesiones guardadas.",
+      "file_name": "informe-cierre.txt",
+      "file_filter": "Archivo de texto (*.txt)"
+    },
+    "kb": {
+      "lua_nil": {
+        "title": "Un mod de Lua llama a algo que no existe",
+        "says": "Un mod de CET usa una función o un valor que falta. Normalmente el mod tiene dos partes (Lua y un plugin), y el plugin no se cargó, a menudo porque no coincide con la versión del juego.",
+        "do": "Busca un plugin rechazado en Requisitos y en Salud. Si no, busca una actualización del mod."
+      },
+      "lua_other": {
+        "title": "Error de cálculo o comparación en un mod de Lua",
+        "says": "Un mod de CET calcula con un valor vacío. Es un error del propio mod.",
+        "do": "Busca una actualización o informa del error al autor del mod."
+      },
+      "plugin_refused": {
+        "title": "RED4ext ha rechazado un plugin",
+        "says": "El plugin está hecho para otra versión del juego. RED4ext no lo carga, así que falta todo lo que hace el plugin.",
+        "do": "Consigue una actualización del mod para tu versión del juego, o desactiva el mod hasta que haya una."
+      },
+      "resource_missing": {
+        "title": "Un mod apunta a archivos que no existen",
+        "says": "ArchiveXL debe cambiar algo, pero no encuentra el archivo. Normalmente falta un requisito o el mod es para una versión anterior.",
+        "do": "Revisa los requisitos en la página de Nexus del mod."
+      },
+      "sector_mismatch": {
+        "title": "Un mod del mundo ya no encaja con el mapa",
+        "says": "El mod cambia el mundo del juego en un lugar concreto. Una actualización del juego u otro mod ya ha cambiado ese lugar, así que esa parte se omite.",
+        "do": "Busca una actualización del mod. Dos mods que cambian la misma zona a menudo no se llevan bien."
+      },
+      "tweak_error": {
+        "title": "TweakXL no puede aplicar una entrada",
+        "says": "Un archivo de tweak hace referencia a algo que no existe. Normalmente falta otro mod en el que se basa.",
+        "do": "Revisa los requisitos del mod. Si el mensaje también aparece en partidas limpias, es inofensivo."
+      },
+      "script_error": {
+        "title": "No se pudo compilar un script",
+        "says": "redscript no pudo compilar un script. Los mods afectados no funcionan en absoluto o solo a medias.",
+        "do": "El registro de redscript indica el archivo. Actualiza el mod o desactívalo."
+      },
+      "class_missing": {
+        "title": "Falta una parte de un mod",
+        "says": "Una parte de un mod busca otra parte que no está instalada; a menudo falta Codeware o la parte de scripts del mod.",
+        "do": "Vuelve a instalar el mod y revisa sus requisitos."
+      },
+      "cet_mod_load": {
+        "title": "No se pudo cargar un mod de CET",
+        "says": "Cyber Engine Tweaks no pudo iniciar un mod. Entonces no está disponible en el juego.",
+        "do": "El registro de CET indica cuál. Actualiza o vuelve a instalar el mod."
+      },
+      "out_of_memory": {
+        "title": "Memoria insuficiente",
+        "says": "El juego no pudo obtener más memoria. Puede deberse a la memoria RAM o a la memoria gráfica.",
+        "do": "Reduce los mods de texturas grandes y los ajustes gráficos."
+      },
+      "stack_overflow": {
+        "title": "Un bucle infinito",
+        "says": "Un código se llama a sí mismo una y otra vez hasta que el juego se cierra. Normalmente son dos mods que se activan mutuamente.",
+        "do": "Prueba los mods instalados más recientemente o usa la Bisección."
+      },
+      "gpu_crash": {
+        "title": "La tarjeta gráfica se ha rendido",
+        "says": "El controlador gráfico informa de un error. Casi siempre se debe a los ajustes gráficos (trazado de rayos, generación de fotogramas) o a la memoria gráfica llena; rara vez a un mod.",
+        "do": "Baja los ajustes gráficos para probar."
+      }
+    }
   }
 }

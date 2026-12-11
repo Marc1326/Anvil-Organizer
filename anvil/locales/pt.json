@@ -1720,5 +1720,375 @@
     "this_profile": "{name} (este perfil)",
     "merge_use": "Juntar e usar nos perfis escolhidos",
     "merge": "Juntar (adicionar os ficheiros ao mod existente)"
+  },
+  "crash": {
+    "menu": "Ajuda de travamentos …",
+    "window_title": "Ajuda de travamentos – {game}",
+    "brand": "Ajuda de travamentos",
+    "scan_now": "Verificar agora",
+    "scanning": "Verificando …",
+    "scan_failed": "A verificação falhou (veja o registro)",
+    "side_note": "Só lê registros e relatórios. Não altera nada no jogo nem nos mods – exceto durante a Bisseção, e só depois de perguntar.",
+    "notify": {
+      "title": "O Cyberpunk travou",
+      "body": "A Ajuda de travamentos salvou o travamento. Clique aqui para abri-la."
+    },
+    "bezel": {
+      "game": "Jogo",
+      "gpu": "Placa de vídeo",
+      "mods": "Mods",
+      "profile": "Perfil",
+      "scan": "Última verificação",
+      "mods_value": "{on} ativos · {total} no total"
+    },
+    "page": {
+      "diagnosis": "Diagnóstico",
+      "sessions": "Sessões",
+      "health": "Saúde",
+      "health_section": "Saúde · Problemas persistentes",
+      "mods": "Mods",
+      "bisect": "Bisseção",
+      "requirements": "Requisitos",
+      "settings": "Configurações",
+      "report": "Relatório"
+    },
+    "common": {
+      "length_unknown": "Duração desconhecida",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min",
+      "confidence": "Confiança",
+      "conf0": "desconhecida",
+      "conf1": "baixa",
+      "conf2": "média",
+      "conf3": "alta",
+      "vram_title": "Memória de vídeo no travamento"
+    },
+    "kind": {
+      "clean": "encerrado normalmente",
+      "gpu": "Erro gráfico",
+      "vram": "Memória de vídeo cheia",
+      "mod": "Mod / script",
+      "engine": "Erro do jogo",
+      "unknown": "sem relatório"
+    },
+    "level": {
+      "high": "alto",
+      "medium": "médio",
+      "low": "baixo",
+      "info": "Info"
+    },
+    "status": {
+      "ok": "ok",
+      "warn": "verificar",
+      "bad": "Problema",
+      "info": "Info"
+    },
+    "target": {
+      "mods": "Ir para a lista de mods",
+      "bisect": "Iniciar Bisseção",
+      "requirements": "Ver requisitos",
+      "nexus": "Abrir no Nexus",
+      "show_mod": "Mostrar no Anvil"
+    },
+    "flag": {
+      "suspect": "suspeito",
+      "ruled_out": "descartado",
+      "error_spam": "Enxurrada de erros",
+      "plugin_failed": "Plugin não carrega",
+      "new": "novo"
+    },
+    "verdict": {
+      "mod": "Travou enquanto o código de “{mod}” estava rodando. Esse é o primeiro suspeito.",
+      "mod_module": "Travou em {module} – que pertence a “{mod}”. Esse é o primeiro suspeito.",
+      "gpu": "A placa de vídeo ou o driver dela relatou um erro após {minutes} min de jogo. Geralmente não é culpa de um mod.",
+      "vram": "A memória de vídeo estava cheia: {used} de {total} MB ({pct} %). Depois disso, o jogo travou.",
+      "engine": "Travou no próprio jogo ({where}). Nenhum mod estava rodando nesse ponto – mesmo assim, um mod pode ser o culpado, só não aparece aqui.",
+      "unknown": "O jogo parou sem escrever um relatório. Isso costuma acontecer ao carregar um jogo salvo ou quando o jogo congela.",
+      "report_only": "Só sobrou o relatório de travamento do jogo. Os registros desta sessão já foram apagados.",
+      "hang": "O jogo congelou – {seconds} s sem resposta. Nenhum mod rodava na parte travada; mesmo assim, um mod pode ser o culpado.",
+      "engine_nowhere": "Travou dentro do próprio jogo; o ponto exato é desconhecido. Nenhum mod rodava ali – mesmo assim, um mod pode ser o culpado, só não aparece aqui."
+    },
+    "act": {
+      "test_without": {
+        "title": "Testar sem “{mod}”",
+        "body": "Desative “{mod}” e jogue o mesmo trecho de novo. Não travou mais? Procure uma atualização ou um aviso na página do Nexus."
+      },
+      "framework": {
+        "title": "Verificar “{mod}”",
+        "body": "“{mod}” é um framework usado por muitos mods. A versão dele combina com a versão do seu jogo? Mas muitas vezes é um mod que usa o framework – aí a Bisseção ajuda."
+      },
+      "gpu": {
+        "title": "Reduzir as configurações gráficas",
+        "body": "Erros gráficos geralmente vêm de ray tracing, geração de quadros ou memória de vídeo cheia demais. Desative um deles para testar."
+      },
+      "vram": {
+        "title": "Aliviar a memória de vídeo",
+        "body": "Reduzir texturas e densidade de multidão é o que mais ajuda. Mods de texturas grandes (4K) ocupam muita memória."
+      },
+      "new_mods": {
+        "title": "{count} mod(s) novo(s) desde o último jogo limpo",
+        "body": "Ser novo não é prova, mas é a lista mais curta para testar: {mods}"
+      },
+      "bisect": {
+        "title": "Bisseção",
+        "body": "Se os registros não citam nenhum mod, a Bisseção encontra mesmo assim: metade desativada, jogar, próxima rodada."
+      },
+      "startup": {
+        "title": "Travamento ao iniciar",
+        "body": "O jogo não rodou nem um minuto. Geralmente um framework ou plugin não combina com a versão do jogo – confira os requisitos."
+      },
+      "acr": {
+        "title": "Instalar o Advanced Crash Reporter",
+        "body": "Esse mod anota, a cada travamento, qual arquivo e qual função estavam envolvidos. Assim o diagnóstico fica muito mais preciso."
+      }
+    },
+    "diag": {
+      "pick": "Travamento:",
+      "scanning": "A Ajuda de travamentos está lendo os registros …",
+      "no_crash": "Nenhum travamento nas sessões salvas. Muito bem!",
+      "no_sessions": "Ainda não há sessões salvas. Inicie o jogo pelo Anvil – depois de jogar, a Ajuda de travamentos salva os registros.",
+      "report_only": "só relatório",
+      "repeat": "Este mesmo ponto já causou {count} travamentos (primeiro {first}, último {last}). Resolvendo uma vez, todos somem.",
+      "vram_high": "Mais do que a placa consegue aguentar com segurança.",
+      "vram_ok": "A memória de vídeo não foi o problema.",
+      "position": "Local no jogo: [{pos}].",
+      "suspects": "Suspeitos: {mods}",
+      "ruled_out": "Descartados (relatam a mesma coisa também em sessões limpas): {mods}",
+      "open_folder": "Mostrar arquivos salvos",
+      "evidence": "Evidências · segundos antes do travamento",
+      "no_evidence": "Nos últimos dois minutos não havia nada fora do comum nos registros.",
+      "noise": "Fundo",
+      "knowledge": "O que essas mensagens significam",
+      "knowledge_hint": "Explicações para linhas dos seus registros. Se elas causaram o travamento, isso aparece acima, nas evidências.",
+      "seen_in": "em {count} travamentos",
+      "what_to_do": "O que fazer:",
+      "matched": "Encontrado: {line}",
+      "changed": "O que há de novo desde o último jogo limpo",
+      "changed_hint": "{count} alteração(ões) desde o último jogo encerrado normalmente. Novo não quer dizer culpado – mas é por aqui que se começa.",
+      "changed_none": "Nenhum mod foi adicionado desde o último jogo limpo (ou ainda não houve nenhum jogo limpo).",
+      "installed": "instalado",
+      "todo": "O que fazer"
+    },
+    "sessions": {
+      "title": "Cada início do jogo e como terminou",
+      "trace": "Histórico · como cada sessão terminou",
+      "col_when": "Início",
+      "col_length": "Duração",
+      "col_end": "Fim",
+      "col_what": "O que aconteceu",
+      "col_extra": "Missão · VRAM · Perfil",
+      "clean": "Fechado normalmente ({length})"
+    },
+    "health": {
+      "title": "{count} coisas que vale a pena saber",
+      "empty": "Nada fora do comum encontrado.",
+      "rate": {
+        "title": "{count} travamentos nesta semana",
+        "body": "Nos últimos 7 dias, {crashes} de {total} partidas terminaram em travamento, quase sempre depois de uns {minutes} min. Divisão – mod/script: {mod}, gráficos: {gpu}, memória: {vram}, outros: {other}."
+      },
+      "same_crash": {
+        "title": "Mesmo travamento {count} vezes: {where}",
+        "body": "{count} travamentos exatamente no mesmo ponto ({first} a {last}). Envolvido: {mod}. Um só problema – quem resolve ele, resolve todos."
+      },
+      "vram": {
+        "title": "Memória de vídeo quase cheia em {count} travamentos",
+        "body": "Em {count} de {total} travamentos, a memória de vídeo estava {pct} % ocupada ou mais."
+      },
+      "plugin": {
+        "title": "Plugin não carrega: {mod}",
+        "body": "O RED4ext relata: {line} – o que esse plugin faz está desligado. O mod precisa de uma atualização para a versão do seu jogo."
+      },
+      "spam": {
+        "title": "{mod} relata o mesmo erro {count} vezes",
+        "body": "{line} – uma parte do mod não funciona. Procure uma atualização."
+      },
+      "missing": {
+        "title": "{mod}: {count} arquivos faltando",
+        "body": "O ArchiveXL não encontra {count} arquivos para os quais um mod aponta. Geralmente falta um requisito ou o mod está desatualizado. Essas partes são ignoradas."
+      },
+      "missing_unknown": {
+        "title": "{count} arquivos faltando (mod desconhecido)"
+      },
+      "baseline": {
+        "title": "Comparação com {count} partidas fechadas normalmente",
+        "body": "Mensagens que também aparecem numa partida sem travamento contam como ruído de fundo e não são consideradas suspeitas. Salvas: {clean} sem travamento, {crashes} com travamento."
+      },
+      "no_baseline": {
+        "title": "Poucas sessões limpas para descartar",
+        "body": "Só há {clean} sessão(ões) encerrada(s) normalmente, são necessárias {need}. Até lá, nada é descartado. Jogue um pouco e feche o jogo normalmente."
+      },
+      "acr": {
+        "title": "O Advanced Crash Reporter não está instalado",
+        "body": "Sem ele, em muitos travamentos falta o nome do arquivo e da função. Ele é gratuito no Nexus (nº 34403)."
+      }
+    },
+    "mods": {
+      "title": "{count} mods",
+      "search": "Filtrar por nome ou marcação …",
+      "filter_all": "Todos",
+      "filter_enabled": "Ativos",
+      "filter_disabled": "Inativos",
+      "filter_flagged": "Só marcados",
+      "filter_ruled_out": "Descartados",
+      "count": "{shown} de {total}",
+      "col_mod": "Mod",
+      "col_version": "Versão",
+      "col_status": "Status",
+      "col_installed": "Instalado",
+      "col_flags": "Marcações",
+      "on": "ativo",
+      "off": "inativo",
+      "hint": "Clique duplo mostra o mod no Anvil."
+    },
+    "bisect": {
+      "title": "Bisseção – encontre o mod que não escreve nada no registro",
+      "how": "Como funciona",
+      "intro": "O Anvil desativa metade dos mods suspeitos. Você joga até o ponto em que normalmente trava. Depois responde aqui “travou” ou “não travou”. Com isso, o Anvil sabe em qual metade está o erro e continua dividindo – até sobrar um mod.",
+      "typical": "No seu caso, costuma travar após {minutes} min. Um jogo sem travamento só conta se durou bem mais.",
+      "estimate": "{mods} mods são suspeitos – isso dá cerca de {rounds} rodadas.",
+      "safety": "Antes de começar, o Anvil cria um backup normal (recupere em “Restaurar backup”). “Cancelar” volta tudo ao que era. Frameworks, mods compartilhados do Default e mods externos ficam sempre ativos.",
+      "pinned": "Manter sempre ativos",
+      "pinned_hint": "Marcado = este mod fica ativo em todas as rodadas (por ex., mods sem os quais seu jogo salvo não carrega).",
+      "start": "Iniciar Bisseção",
+      "confirm_start": "O Anvil vai criar um backup e depois desativar metade dos mods deste perfil. Começar?",
+      "confirm_stop": "Encerrar a Bisseção e deixar todos os mods como estavam antes do início?",
+      "round": "Rodada {number} de cerca de {total}",
+      "round_text": "Nesta rodada, {off} mods estão desativados. Ainda há {suspects} mods suspeitos. Perfil: {profile}.",
+      "mismatch": "Atenção: {count} mod(s) não estão como a Bisseção precisa ({mods}). Por favor, não altere manualmente.",
+      "play": "Agora inicie o jogo pelo Anvil e jogue o trecho em que normalmente trava.",
+      "last_crash": "Último jogo ({when}, {length}): travou.",
+      "last_clean": "Último jogo ({when}, {length}): encerrado normalmente.",
+      "too_short": "Foi mais curto que os {minutes} min típicos até o travamento – então “não travou” ainda não é garantido.",
+      "answer_crash": "Travou",
+      "answer_clean": "Não travou",
+      "undo": "Desfazer a última resposta",
+      "stop": "Cancelar – restaurar tudo",
+      "off_now": "Desativados agora ({count})",
+      "found": "Encontrado",
+      "found_text": "Só sobrou “{mod}”. Por segurança, teste mais uma vez sem esse mod. Procure na página dele no Nexus por atualizações ou problemas conhecidos.",
+      "finish_keep_off": "Pronto – “{mod}” continua desativado",
+      "finish_restore": "Pronto – tudo como antes",
+      "history": "Rodadas anteriores",
+      "history_line": "Rodada {number}: {off} mods desativados → {result} ({when})",
+      "on": "em andamento",
+      "err_running": "O jogo ainda está aberto. Feche-o primeiro.",
+      "err_profile": "A Bisseção está em andamento no perfil “{profile}”. Mude para ele primeiro.",
+      "err_running_bisect": "Já há uma Bisseção em andamento.",
+      "err_few": "Poucos mods ativos para a Bisseção.",
+      "more": "… e mais {count}",
+      "shared_hint": "{count} mods vêm do Default e não entram na bisseção aqui. Para incluí-los, faça a bisseção no perfil Default.",
+      "default_hint": "Atenção: no Default, cada mudança também afeta os perfis que compartilham o Default. “Cancelar” restaura tudo lá também.",
+      "err_backup": "O backup falhou, por isso nada foi alterado: {error}",
+      "err_no_profile": "Nenhum perfil carregado.",
+      "err_mismatch": "Alguns mods não estão como esta rodada precisa. Corrija-os primeiro com “Voltar ao estado correto” e depois jogue de novo.",
+      "reapply": "Voltar ao estado correto",
+      "confirm_no_game": "Nenhuma partida foi salva desde o início desta rodada. Registrar a resposta mesmo assim?",
+      "err_coupled": "O Default está acoplado a “{profile}”, então você joga “{profile}”. Mude para esse perfil para fazer a bisseção.",
+      "mismatch_shared": "“{mods}” é compartilhado do Default e por isso fica sempre ativo aqui. Desfaça o compartilhamento no Default ou cancele a bisseção.",
+      "culprit_gone": "Um mod suspeito foi excluído, então a causa não pode mais ser determinada com certeza. Termine a bisseção para deixar tudo como antes.",
+      "mismatch_missing": "“{mods}” não está mais neste perfil. Traga o mod de volta ao perfil ou cancele a bisseção.",
+      "gone_title": "Sem resultado"
+    },
+    "req": {
+      "title": "Tudo combina?",
+      "game_name": "Versão do jogo",
+      "game": "Segundo o registro do RED4ext: {version}",
+      "framework": "Versão {version}",
+      "plugins_ok": "Todos os plugins do RED4ext foram carregados.",
+      "plugins_bad": "{count} plugin(s) foram recusados – veja Saúde.",
+      "scripts_ok": "Os scripts foram compilados sem erros.",
+      "scripts_bad": "O redscript relata {count} erros – os scripts afetados não funcionam.",
+      "acr_yes": "Instalado – os travamentos são registrados em detalhe.",
+      "acr_no": "Não instalado (opcional, Nexus 34403).",
+      "hint": "Os frameworks e suas versões vêm dos registros do último início do jogo. O Anvil mostra as atualizações na área de frameworks."
+    },
+    "settings": {
+      "logs_title": "Registros de travamento",
+      "logs_check": "Salvar os registros após cada jogo",
+      "logs_text": "O jogo e o RED4ext apagam logs antigos depois de algumas inicializações. Depois de cada partida, a Ajuda de travamentos copia o que pertence a essa sessão. Os últimos 30 travamentos e 5 sessões limpas são mantidos para comparação. Nada é alterado na pasta do jogo. Se isto estiver desligado, também não há sino depois de um travamento.",
+      "logs_info": "{crashes} travamentos e {clean} sessões limpas salvos, {mb} MB.",
+      "open_folder": "Abrir pasta",
+      "vram_title": "Memória de vídeo",
+      "vram_check": "Registrar a memória de vídeo enquanto o jogo está rodando",
+      "vram_text": "O jogo só escreve a memória de vídeo no seu relatório de travamento. O Anvil a lê a cada 5 segundos (AMD e NVIDIA) e guarda o valor máximo de cada sessão. O próprio jogo não é tocado.",
+      "look_title": "Aparência",
+      "look_text": "A Ajuda de travamentos usa o visual do Anvil (Cyberpunk, Escuro ou Claro). Você pode mudá-lo nas configurações do Anvil."
+    },
+    "report": {
+      "title": "Relatório para o autor de um mod",
+      "hint": "Tudo de relance, em texto. Salve ou copie e compartilhe na página do mod no Nexus ou em um Discord.",
+      "save": "Salvar …",
+      "copy": "Copiar",
+      "heading": "Ajuda de travamentos (Anvil Organizer) – Relatório",
+      "latest": "Último travamento",
+      "sessions": "Sessões",
+      "health": "Saúde",
+      "mods": "Mods marcados",
+      "counts": "{crashes} travamentos em {total} sessões salvas.",
+      "file_name": "relatorio-travamento.txt",
+      "file_filter": "Arquivo de texto (*.txt)"
+    },
+    "kb": {
+      "lua_nil": {
+        "title": "Um mod Lua chama algo que não existe",
+        "says": "Um mod do CET usa uma função ou um valor que está faltando. Geralmente o mod tem duas partes (Lua e um plugin), e o plugin não foi carregado – muitas vezes porque não combina com a versão do jogo.",
+        "do": "Procure um plugin recusado em Requisitos e em Saúde. Se não houver, procure uma atualização do mod."
+      },
+      "lua_other": {
+        "title": "Erro de cálculo ou comparação em um mod Lua",
+        "says": "Um mod do CET faz contas com um valor vazio. É um erro do próprio mod.",
+        "do": "Procure uma atualização ou informe o erro ao autor do mod."
+      },
+      "plugin_refused": {
+        "title": "O RED4ext recusou um plugin",
+        "says": "O plugin foi feito para outra versão do jogo. Então o RED4ext não o carrega – tudo o que o plugin faz fica faltando.",
+        "do": "Baixe uma atualização do mod para a versão do seu jogo, ou desative o mod até que haja uma."
+      },
+      "resource_missing": {
+        "title": "Um mod aponta para arquivos que não existem",
+        "says": "O ArchiveXL deveria alterar algo, mas não encontra o arquivo. Geralmente falta um requisito ou o mod é para uma versão mais antiga.",
+        "do": "Confira os requisitos na página do mod no Nexus."
+      },
+      "sector_mismatch": {
+        "title": "Um mod de mundo não combina mais com o mapa",
+        "says": "O mod altera o mundo do jogo em um ponto específico. Uma atualização do jogo ou outro mod já alterou esse ponto, por isso essa parte é ignorada.",
+        "do": "Procure uma atualização do mod. Dois mods que alteram a mesma área muitas vezes não se dão bem."
+      },
+      "tweak_error": {
+        "title": "O TweakXL não consegue aplicar uma entrada",
+        "says": "Um arquivo de tweak faz referência a algo que não existe. Geralmente falta outro mod no qual ele se baseia.",
+        "do": "Confira os requisitos do mod. Se a mensagem também aparece em jogos limpos, ela é inofensiva."
+      },
+      "script_error": {
+        "title": "Um script não pôde ser compilado",
+        "says": "O redscript não conseguiu compilar um script. Os mods afetados não funcionam ou só funcionam pela metade.",
+        "do": "O registro do redscript mostra o arquivo. Atualize o mod ou desative-o."
+      },
+      "class_missing": {
+        "title": "Falta uma parte de um mod",
+        "says": "Uma parte de um mod procura outra parte que não está instalada – muitas vezes falta o Codeware ou a parte de scripts do mod.",
+        "do": "Reinstale o mod e confira os requisitos dele."
+      },
+      "cet_mod_load": {
+        "title": "Um mod do CET não pôde ser carregado",
+        "says": "O Cyber Engine Tweaks não conseguiu iniciar um mod. Então ele não está presente no jogo.",
+        "do": "O registro do CET mostra qual. Atualize ou reinstale o mod."
+      },
+      "out_of_memory": {
+        "title": "Memória insuficiente",
+        "says": "O jogo não conseguiu mais memória. Isso pode ser falta de memória RAM ou de memória de vídeo.",
+        "do": "Reduza mods de texturas grandes e as configurações gráficas."
+      },
+      "stack_overflow": {
+        "title": "Um loop infinito",
+        "says": "Um código chama a si mesmo sem parar até o jogo travar. Geralmente são dois mods que acionam um ao outro.",
+        "do": "Teste os mods instalados por último ou use a Bisseção."
+      },
+      "gpu_crash": {
+        "title": "A placa de vídeo desistiu",
+        "says": "O driver gráfico relata um erro. Isso quase sempre se deve às configurações gráficas (ray tracing, geração de quadros) ou à memória de vídeo cheia – raramente a um mod.",
+        "do": "Reduza as configurações gráficas para testar."
+      }
+    }
   }
 }

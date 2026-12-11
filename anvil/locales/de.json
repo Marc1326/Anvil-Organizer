@@ -1720,5 +1720,375 @@
     "this_profile": "{name} (dieses Profil)",
     "merge_use": "Zusammenführen und in den gewählten Profilen nutzen",
     "merge": "Zusammenführen (Dateien in die vorhandene Mod mischen)"
+  },
+  "crash": {
+    "menu": "Absturz-Hilfe …",
+    "window_title": "Absturz-Hilfe – {game}",
+    "brand": "Absturz-Hilfe",
+    "scan_now": "Jetzt prüfen",
+    "scanning": "Prüfe …",
+    "scan_failed": "Prüfung fehlgeschlagen (siehe Protokoll)",
+    "side_note": "Liest nur Logs und Berichte. Ändert nichts an Spiel oder Mods – außer beim Halbieren, und nur nach Rückfrage.",
+    "notify": {
+      "title": "Cyberpunk ist abgestürzt",
+      "body": "Die Absturz-Hilfe hat den Absturz gesichert. Klicke hier, um sie zu öffnen."
+    },
+    "bezel": {
+      "game": "Spiel",
+      "gpu": "Grafikkarte",
+      "mods": "Mods",
+      "profile": "Profil",
+      "scan": "Letzte Prüfung",
+      "mods_value": "{on} an · {total} gesamt"
+    },
+    "page": {
+      "diagnosis": "Diagnose",
+      "sessions": "Sitzungen",
+      "health": "Gesundheit",
+      "health_section": "Gesundheit · Dauerhafte Probleme",
+      "mods": "Mods",
+      "bisect": "Halbieren",
+      "requirements": "Voraussetzungen",
+      "settings": "Einstellungen",
+      "report": "Bericht"
+    },
+    "common": {
+      "length_unknown": "Dauer unbekannt",
+      "minutes": "{count} Min.",
+      "hours": "{hours} Std. {minutes} Min.",
+      "confidence": "Sicherheit",
+      "conf0": "unbekannt",
+      "conf1": "gering",
+      "conf2": "mittel",
+      "conf3": "hoch",
+      "vram_title": "Grafikspeicher beim Absturz"
+    },
+    "kind": {
+      "clean": "normal beendet",
+      "gpu": "Grafikfehler",
+      "vram": "Grafikspeicher voll",
+      "mod": "Mod / Skript",
+      "engine": "Spiel-Fehler",
+      "unknown": "ohne Bericht"
+    },
+    "level": {
+      "high": "hoch",
+      "medium": "mittel",
+      "low": "gering",
+      "info": "Info"
+    },
+    "status": {
+      "ok": "ok",
+      "warn": "prüfen",
+      "bad": "Problem",
+      "info": "Info"
+    },
+    "target": {
+      "mods": "Zur Mod-Liste",
+      "bisect": "Halbieren starten",
+      "requirements": "Voraussetzungen ansehen",
+      "nexus": "Auf Nexus öffnen",
+      "show_mod": "In Anvil zeigen"
+    },
+    "flag": {
+      "suspect": "verdächtig",
+      "ruled_out": "ausgeschlossen",
+      "error_spam": "Fehler-Flut",
+      "plugin_failed": "Plugin lädt nicht",
+      "new": "neu"
+    },
+    "verdict": {
+      "mod": "Abgestürzt, während Code von „{mod}“ lief. Das ist der erste Verdächtige.",
+      "mod_module": "Abgestürzt in {module} – das gehört zu „{mod}“. Das ist der erste Verdächtige.",
+      "gpu": "Die Grafikkarte bzw. ihr Treiber hat einen Fehler gemeldet, nach {minutes} Min. Spielzeit. Das ist meistens kein Mod-Fehler.",
+      "vram": "Der Grafikspeicher war voll: {used} von {total} MB ({pct} %). Danach ist das Spiel abgestürzt.",
+      "engine": "Abgestürzt im Spiel selbst ({where}). Keine Mod lief an dieser Stelle – eine Mod kann trotzdem schuld sein, sie zeigt sich hier nur nicht.",
+      "unknown": "Das Spiel hat aufgehört, ohne einen Bericht zu schreiben. Das passiert oft beim Laden eines Spielstands oder beim Einfrieren.",
+      "report_only": "Nur der Absturzbericht des Spiels ist übrig. Die Logs dieser Sitzung sind schon gelöscht.",
+      "hang": "Das Spiel ist eingefroren – {seconds} s lang keine Antwort. An der hängenden Stelle lief keine Mod; eine Mod kann trotzdem schuld sein.",
+      "engine_nowhere": "Abgestürzt im Spiel selbst, die genaue Stelle ist unbekannt. Keine Mod lief dort – eine Mod kann trotzdem schuld sein, sie zeigt sich hier nur nicht."
+    },
+    "act": {
+      "test_without": {
+        "title": "Ohne „{mod}“ testen",
+        "body": "Schalte „{mod}“ aus und spiel die gleiche Stelle noch einmal. Kein Absturz mehr: Gibt es ein Update oder einen Hinweis auf der Nexus-Seite?"
+      },
+      "framework": {
+        "title": "„{mod}“ prüfen",
+        "body": "„{mod}“ ist ein Framework, viele Mods nutzen es. Passt die Version zu deiner Spielversion? Oft ist es aber eine Mod, die das Framework benutzt – dann hilft das Halbieren."
+      },
+      "gpu": {
+        "title": "Grafik-Einstellungen senken",
+        "body": "Grafikfehler kommen meist von Raytracing, Frame Generation oder zu vollem Grafikspeicher. Schalte eins davon testweise aus."
+      },
+      "vram": {
+        "title": "Grafikspeicher entlasten",
+        "body": "Texturen und Menschenmenge senken am meisten. Große Textur-Mods (4K) belegen viel Speicher."
+      },
+      "new_mods": {
+        "title": "{count} neue Mod(s) seit dem letzten sauberen Spiel",
+        "body": "Neu ist kein Beweis, aber die kürzeste Liste zum Testen: {mods}"
+      },
+      "bisect": {
+        "title": "Halbieren",
+        "body": "Wenn die Logs keine Mod nennen, findet das Halbieren sie trotzdem: Hälfte aus, spielen, nächste Runde."
+      },
+      "startup": {
+        "title": "Absturz beim Start",
+        "body": "Das Spiel lief keine Minute. Meist passt ein Framework oder Plugin nicht zur Spielversion – sieh bei den Voraussetzungen nach."
+      },
+      "acr": {
+        "title": "Advanced Crash Reporter installieren",
+        "body": "Diese Mod schreibt bei jedem Absturz auf, welche Datei und welche Funktion es war. Damit wird die Diagnose viel genauer."
+      }
+    },
+    "diag": {
+      "pick": "Absturz:",
+      "scanning": "Die Absturz-Hilfe liest gerade die Logs …",
+      "no_crash": "Kein Absturz in den gesicherten Sitzungen. Sehr gut!",
+      "no_sessions": "Noch keine Sitzungen gesichert. Starte das Spiel über Anvil – nach dem Spiel sichert die Absturz-Hilfe die Logs.",
+      "report_only": "nur Bericht",
+      "repeat": "Dieselbe Stelle hat schon {count} Abstürze verursacht (zuerst {first}, zuletzt {last}). Wer sie behebt, ist alle los.",
+      "vram_high": "Mehr als die Karte sicher halten kann.",
+      "vram_ok": "Der Grafikspeicher war nicht das Problem.",
+      "position": "Ort im Spiel: [{pos}].",
+      "suspects": "Verdächtig: {mods}",
+      "ruled_out": "Ausgeschlossen (melden dasselbe auch in sauberen Sitzungen): {mods}",
+      "open_folder": "Gesicherte Dateien zeigen",
+      "evidence": "Beweise · Sekunden vor dem Absturz",
+      "no_evidence": "In den letzten zwei Minuten stand nichts Auffälliges in den Logs.",
+      "noise": "Hintergrund",
+      "knowledge": "Was diese Meldungen bedeuten",
+      "knowledge_hint": "Erklärungen zu Zeilen aus deinen Logs. Ob sie den Absturz ausgelöst haben, steht oben bei den Beweisen.",
+      "seen_in": "in {count} Abstürzen",
+      "what_to_do": "Was tun:",
+      "matched": "Gefunden: {line}",
+      "changed": "Was ist neu seit dem letzten sauberen Spiel",
+      "changed_hint": "{count} Änderung(en) seit dem letzten normal beendeten Spiel. Neu heißt nicht schuldig – aber hier fängt man an.",
+      "changed_none": "Seit dem letzten sauberen Spiel ist keine Mod dazugekommen (oder es gab noch kein sauberes Spiel).",
+      "installed": "installiert",
+      "todo": "Was tun"
+    },
+    "sessions": {
+      "title": "Jeder Spielstart und wie er endete",
+      "trace": "Verlauf · wie jede Sitzung endete",
+      "col_when": "Start",
+      "col_length": "Dauer",
+      "col_end": "Ende",
+      "col_what": "Was passiert ist",
+      "col_extra": "Quest · VRAM · Profil",
+      "clean": "Normal beendet ({length})"
+    },
+    "health": {
+      "title": "{count} Dinge, die man wissen sollte",
+      "empty": "Nichts Auffälliges gefunden.",
+      "rate": {
+        "title": "Diese Woche {count}-mal abgestürzt",
+        "body": "In den letzten 7 Tagen endeten {crashes} von {total} Spielen mit einem Absturz, meist nach etwa {minutes} Min. Aufteilung – Mod/Skript: {mod}, Grafik: {gpu}, Speicher: {vram}, sonstige: {other}."
+      },
+      "same_crash": {
+        "title": "Gleicher Absturz {count}-mal: {where}",
+        "body": "{count} Abstürze an genau derselben Stelle ({first} bis {last}). Beteiligt: {mod}. Ein Problem – wer es löst, löst alle."
+      },
+      "vram": {
+        "title": "Grafikspeicher bei {count} Abstürzen fast voll",
+        "body": "Bei {count} von {total} Abstürzen war der Grafikspeicher zu {pct} % oder mehr belegt."
+      },
+      "plugin": {
+        "title": "Plugin lädt nicht: {mod}",
+        "body": "RED4ext meldet: {line} – was dieses Plugin tut, ist abgeschaltet. Die Mod braucht ein Update für deine Spielversion."
+      },
+      "spam": {
+        "title": "{mod} meldet {count}-mal denselben Fehler",
+        "body": "{line} – ein Teil der Mod funktioniert nicht. Nach einem Update sehen."
+      },
+      "missing": {
+        "title": "{mod}: {count} fehlende Dateien",
+        "body": "ArchiveXL findet {count} Dateien nicht, auf die eine Mod zeigt. Meist fehlt eine Voraussetzung oder die Mod ist veraltet. Diese Teile werden übersprungen."
+      },
+      "missing_unknown": {
+        "title": "{count} fehlende Dateien (Mod unbekannt)"
+      },
+      "baseline": {
+        "title": "Vergleich mit {count} normal beendeten Spielen",
+        "body": "Meldungen, die auch in einem Spiel ohne Absturz auftauchen, gelten als Hintergrund und werden nicht verdächtigt. Gesichert: {clean} ohne Absturz, {crashes} mit Absturz."
+      },
+      "no_baseline": {
+        "title": "Zu wenige saubere Sitzungen zum Ausschließen",
+        "body": "Es gibt erst {clean} normal beendete Sitzung(en), gebraucht werden {need}. Bis dahin wird nichts ausgeschlossen. Spiel einmal kurz und beende das Spiel normal."
+      },
+      "acr": {
+        "title": "Advanced Crash Reporter ist nicht installiert",
+        "body": "Ohne ihn fehlt bei vielen Abstürzen der Name der Datei und Funktion. Er ist kostenlos auf Nexus (Nr. 34403)."
+      }
+    },
+    "mods": {
+      "title": "{count} Mods",
+      "search": "Nach Name oder Markierung filtern …",
+      "filter_all": "Alle",
+      "filter_enabled": "An",
+      "filter_disabled": "Aus",
+      "filter_flagged": "Nur markierte",
+      "filter_ruled_out": "Ausgeschlossen",
+      "count": "{shown} von {total}",
+      "col_mod": "Mod",
+      "col_version": "Version",
+      "col_status": "Status",
+      "col_installed": "Installiert",
+      "col_flags": "Markierungen",
+      "on": "an",
+      "off": "aus",
+      "hint": "Doppelklick zeigt die Mod in Anvil."
+    },
+    "bisect": {
+      "title": "Halbieren – die Mod finden, die nichts ins Log schreibt",
+      "how": "So funktioniert es",
+      "intro": "Anvil schaltet die Hälfte der verdächtigen Mods aus. Du spielst, bis es normalerweise abstürzt. Dann sagst du hier „abgestürzt“ oder „kein Absturz“. Anvil weiß danach, in welcher Hälfte der Fehler steckt, und halbiert weiter – bis eine Mod übrig bleibt.",
+      "typical": "Bei dir stürzt es typischerweise nach {minutes} Min. ab. Ein Spiel ohne Absturz zählt erst, wenn es deutlich länger lief.",
+      "estimate": "{mods} Mods sind verdächtig – das sind etwa {rounds} Runden.",
+      "safety": "Vor dem Start legt Anvil eine normale Sicherung an (zurück über „Sicherung wiederherstellen“). „Abbrechen“ schaltet alles wieder wie vorher. Frameworks, aus Default geteilte und fremde Mods bleiben immer an.",
+      "pinned": "Immer an lassen",
+      "pinned_hint": "Haken = diese Mod bleibt bei jeder Runde an (z. B. Mods, ohne die dein Spielstand nicht lädt).",
+      "start": "Halbieren starten",
+      "confirm_start": "Anvil legt jetzt eine Sicherung an und schaltet dann die Hälfte der Mods in diesem Profil aus. Starten?",
+      "confirm_stop": "Halbieren beenden und alle Mods wieder so schalten wie vor dem Start?",
+      "round": "Runde {number} von etwa {total}",
+      "round_text": "In dieser Runde sind {off} Mods aus. Noch {suspects} Mods verdächtig. Profil: {profile}.",
+      "mismatch": "Achtung: {count} Mod(s) stehen nicht so, wie das Halbieren sie braucht ({mods}). Bitte nicht von Hand umschalten.",
+      "play": "Starte jetzt das Spiel über Anvil und spiel die Stelle, an der es sonst abstürzt.",
+      "last_crash": "Letztes Spiel ({when}, {length}): abgestürzt.",
+      "last_clean": "Letztes Spiel ({when}, {length}): normal beendet.",
+      "too_short": "Das war kürzer als die typischen {minutes} Min. bis zum Absturz – „kein Absturz“ ist so noch nicht sicher.",
+      "answer_crash": "Abgestürzt",
+      "answer_clean": "Kein Absturz",
+      "undo": "Letzte Antwort zurücknehmen",
+      "stop": "Abbrechen – alles zurück",
+      "off_now": "Jetzt aus ({count})",
+      "found": "Gefunden",
+      "found_text": "Nur „{mod}“ ist übrig. Teste zur Sicherheit noch einmal ohne diese Mod. Sieh auf ihrer Nexus-Seite nach Updates oder bekannten Problemen.",
+      "finish_keep_off": "Fertig – „{mod}“ bleibt aus",
+      "finish_restore": "Fertig – alles wie vorher",
+      "history": "Bisherige Runden",
+      "history_line": "Runde {number}: {off} Mods aus → {result} ({when})",
+      "on": "läuft",
+      "err_running": "Das Spiel läuft noch. Beende es zuerst.",
+      "err_profile": "Das Halbieren läuft im Profil „{profile}“. Wechsle zuerst dorthin.",
+      "err_running_bisect": "Es läuft schon ein Halbieren.",
+      "err_few": "Zu wenige eingeschaltete Mods zum Halbieren.",
+      "more": "… und {count} weitere",
+      "shared_hint": "{count} Mods kommen aus Default und werden hier nicht halbiert. Um sie mitzuprüfen, halbiere im Profil Default.",
+      "default_hint": "Achtung: In Default wirkt jedes Umschalten auch auf die Profile, die Default teilen. „Abbrechen“ stellt auch dort alles wieder her.",
+      "err_backup": "Die Sicherung ging schief, deshalb wurde nichts umgeschaltet: {error}",
+      "err_no_profile": "Kein Profil geladen.",
+      "err_mismatch": "Einige Mods stehen nicht so, wie diese Runde sie braucht. Schalte sie zuerst mit „Wieder richtig schalten“ zurück und spiel dann noch einmal.",
+      "reapply": "Wieder richtig schalten",
+      "confirm_no_game": "Seit Beginn dieser Runde wurde kein Spiel gesichert. Trotzdem diese Antwort verbuchen?",
+      "err_coupled": "Default ist mit „{profile}“ gekoppelt – gespielt wird also „{profile}“. Wechsle zum Halbieren in dieses Profil.",
+      "mismatch_shared": "„{mods}“ ist aus Default geteilt und deshalb hier fest an. Nimm das Teilen in Default zurück oder brich das Halbieren ab.",
+      "culprit_gone": "Eine verdächtige Mod wurde gelöscht. Damit lässt sich die Ursache nicht mehr sicher bestimmen. Beende das Halbieren, dann ist alles wieder wie vorher.",
+      "mismatch_missing": "„{mods}“ ist nicht mehr in diesem Profil. Hol die Mod zurück ins Profil oder brich das Halbieren ab.",
+      "gone_title": "Kein Ergebnis"
+    },
+    "req": {
+      "title": "Passt alles zusammen?",
+      "game_name": "Spielversion",
+      "game": "Laut RED4ext-Log: {version}",
+      "framework": "Version {version}",
+      "plugins_ok": "Alle RED4ext-Plugins wurden geladen.",
+      "plugins_bad": "{count} Plugin(s) wurden abgelehnt – siehe Gesundheit.",
+      "scripts_ok": "Die Skripte wurden ohne Fehler übersetzt.",
+      "scripts_bad": "redscript meldet {count} Fehler – betroffene Skripte laufen nicht.",
+      "acr_yes": "Installiert – Abstürze werden genau aufgezeichnet.",
+      "acr_no": "Nicht installiert (optional, Nexus 34403).",
+      "hint": "Frameworks und ihre Versionen kommen aus den Logs des letzten Spielstarts. Updates zeigt Anvil im Framework-Bereich."
+    },
+    "settings": {
+      "logs_title": "Absturz-Logs",
+      "logs_check": "Nach jedem Spiel die Logs sichern",
+      "logs_text": "Das Spiel und RED4ext löschen alte Logs nach ein paar Starts. Die Absturz-Hilfe kopiert nach jedem Spiel, was zu dieser Sitzung gehört. Behalten werden die letzten 30 Abstürze und 5 saubere Sitzungen zum Vergleichen. Im Spielordner wird nichts verändert. Ist das aus, gibt es nach einem Absturz auch keine Glocke.",
+      "logs_info": "{crashes} Abstürze und {clean} saubere Sitzungen gesichert, {mb} MB.",
+      "open_folder": "Ordner öffnen",
+      "vram_title": "Grafikspeicher",
+      "vram_check": "Grafikspeicher mitschreiben, während das Spiel läuft",
+      "vram_text": "Das Spiel schreibt den Grafikspeicher nur in seinen Absturzbericht. Anvil liest ihn alle 5 Sekunden (AMD und NVIDIA) und merkt sich pro Sitzung den Höchstwert. Das Spiel selbst wird dabei nicht berührt.",
+      "look_title": "Aussehen",
+      "look_text": "Die Absturz-Hilfe übernimmt das Design von Anvil (Cyberpunk, Dunkel oder Hell). Ändern kannst du es in den Anvil-Einstellungen."
+    },
+    "report": {
+      "title": "Bericht für einen Mod-Autor",
+      "hint": "Alles auf einen Blick als Text. Speichern oder kopieren und auf der Nexus-Seite der Mod oder in einem Discord teilen.",
+      "save": "Speichern …",
+      "copy": "Kopieren",
+      "heading": "Absturz-Hilfe (Anvil Organizer) – Bericht",
+      "latest": "Letzter Absturz",
+      "sessions": "Sitzungen",
+      "health": "Gesundheit",
+      "mods": "Markierte Mods",
+      "counts": "{crashes} Abstürze in {total} gesicherten Sitzungen.",
+      "file_name": "absturz-bericht.txt",
+      "file_filter": "Textdatei (*.txt)"
+    },
+    "kb": {
+      "lua_nil": {
+        "title": "Eine Lua-Mod ruft etwas auf, das es nicht gibt",
+        "says": "Eine CET-Mod benutzt eine Funktion oder einen Wert, der fehlt. Meist hat die Mod zwei Teile (Lua und ein Plugin), und das Plugin wurde nicht geladen – oft, weil es nicht zur Spielversion passt.",
+        "do": "Bei den Voraussetzungen und in der Gesundheit nach einem abgelehnten Plugin sehen. Sonst nach einem Update der Mod suchen."
+      },
+      "lua_other": {
+        "title": "Rechen- oder Vergleichsfehler in einer Lua-Mod",
+        "says": "Eine CET-Mod rechnet mit einem Wert, der leer ist. Das ist ein Fehler in der Mod selbst.",
+        "do": "Nach einem Update suchen oder den Fehler dem Mod-Autor melden."
+      },
+      "plugin_refused": {
+        "title": "RED4ext hat ein Plugin abgelehnt",
+        "says": "Das Plugin ist für eine andere Spielversion gebaut. RED4ext lädt es dann nicht – alles, was das Plugin macht, fehlt.",
+        "do": "Ein Update der Mod für deine Spielversion holen, oder die Mod ausschalten, bis es eins gibt."
+      },
+      "resource_missing": {
+        "title": "Eine Mod zeigt auf Dateien, die es nicht gibt",
+        "says": "ArchiveXL soll etwas ändern, findet die Datei aber nicht. Meist fehlt eine Voraussetzung, oder die Mod ist für eine ältere Version.",
+        "do": "Die Voraussetzungen auf der Nexus-Seite der Mod prüfen."
+      },
+      "sector_mismatch": {
+        "title": "Eine Welt-Mod passt nicht mehr zur Karte",
+        "says": "Die Mod ändert die Spielwelt an einer bestimmten Stelle. Ein Spiel-Update oder eine andere Mod hat diese Stelle schon verändert, deshalb wird der Teil übersprungen.",
+        "do": "Nach einem Update der Mod sehen. Zwei Mods, die dieselbe Gegend ändern, vertragen sich oft nicht."
+      },
+      "tweak_error": {
+        "title": "TweakXL kann einen Eintrag nicht anwenden",
+        "says": "Eine Tweak-Datei verweist auf etwas, das es nicht gibt. Meist fehlt eine andere Mod, auf der sie aufbaut.",
+        "do": "Die Voraussetzungen der Mod prüfen. Taucht die Meldung auch in sauberen Spielen auf, ist sie harmlos."
+      },
+      "script_error": {
+        "title": "Ein Skript ließ sich nicht übersetzen",
+        "says": "redscript konnte ein Skript nicht übersetzen. Die betroffenen Mods laufen dann gar nicht oder nur halb.",
+        "do": "Im redscript-Log steht die Datei. Die Mod aktualisieren oder ausschalten."
+      },
+      "class_missing": {
+        "title": "Teil einer Mod fehlt",
+        "says": "Ein Teil einer Mod sucht einen anderen Teil, der nicht installiert ist – oft fehlt Codeware oder der Skript-Teil der Mod.",
+        "do": "Die Mod neu installieren und ihre Voraussetzungen prüfen."
+      },
+      "cet_mod_load": {
+        "title": "Eine CET-Mod konnte nicht geladen werden",
+        "says": "Cyber Engine Tweaks hat eine Mod nicht starten können. Sie ist dann im Spiel nicht vorhanden.",
+        "do": "Im CET-Log steht, welche. Die Mod aktualisieren oder neu installieren."
+      },
+      "out_of_memory": {
+        "title": "Zu wenig Speicher",
+        "says": "Das Spiel bekam keinen Speicher mehr. Das kann am Arbeitsspeicher oder am Grafikspeicher liegen.",
+        "do": "Große Textur-Mods und Grafik-Einstellungen senken."
+      },
+      "stack_overflow": {
+        "title": "Eine Endlosschleife",
+        "says": "Ein Code ruft sich immer wieder selbst auf, bis das Spiel abstürzt. Meist zwei Mods, die sich gegenseitig auslösen.",
+        "do": "Die zuletzt installierten Mods testen oder halbieren."
+      },
+      "gpu_crash": {
+        "title": "Die Grafikkarte hat aufgegeben",
+        "says": "Der Grafiktreiber meldet einen Fehler. Das liegt fast immer an Grafik-Einstellungen (Raytracing, Frame Generation) oder vollem Grafikspeicher – selten an einer Mod.",
+        "do": "Grafik-Einstellungen testweise senken."
+      }
+    }
   }
 }

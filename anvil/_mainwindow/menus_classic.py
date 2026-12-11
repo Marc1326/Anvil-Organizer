@@ -164,6 +164,9 @@ class _ClassicMenusMixin:
 
         self._act_reshade = tm.addAction(tr("menu.reshade_wizard"))
         self._act_reshade.triggered.connect(self._on_reshade_wizard)
+        act_crash = tm.addAction(tr("crash.menu"))
+        act_crash.triggered.connect(self._on_crash_help)
+        self._crash_help_actions = [*getattr(self, "_crash_help_actions", []), act_crash]
 
         tm.addSeparator()
 

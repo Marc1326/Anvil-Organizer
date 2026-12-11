@@ -77,6 +77,9 @@ class _MenusMixin:
         mm.addAction(wa(tr("menu.executables"), self._on_menu_executables, "Ctrl+E"))
         self._act_reshade = wa(tr("menu.reshade_wizard"), self._on_reshade_wizard)
         mm.addAction(self._act_reshade)
+        act_crash = wa(tr("crash.menu"), self._on_crash_help)
+        self._crash_help_actions = [*getattr(self, "_crash_help_actions", []), act_crash]
+        mm.addAction(act_crash)
         mm.addAction(wa(tr("menu.settings"), self._on_menu_settings, "Ctrl+S"))
         mm.addSeparator()
         mm.addAction(wa(tr("menu.quit"), self.close))

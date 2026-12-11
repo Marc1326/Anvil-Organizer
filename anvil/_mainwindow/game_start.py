@@ -200,6 +200,7 @@ class _GameStartMixin:
         msg = tr("status.game_started", name=game_name)
         self.statusBar().showMessage(msg, 5000)
         self._lock_ui(game_name)
+        self._crash_help_game_started()
 
     # ── Game Running Lock ─────────────────────────────────────────────
 
@@ -258,13 +259,16 @@ class _GameStartMixin:
         if not stopped:
             print("[LAUNCH] game state unknown — keeping the deployment",
                   flush=True)
+            self._crash_help_game_ended(clean=False)
         elif self._game_panel.is_game_running():
             print("[LAUNCH] unlock requested, but the game is still "
                   "running — keeping the deployment", flush=True)
+            self._crash_help_game_ended(clean=False)
         else:
             print("[LAUNCH] game stopped — cleaning up", flush=True)
             self._purge_after_game()
             self._game_panel.clear_watch_target()
+            self._crash_help_game_ended()
         self._release_ui_lock()
 
     def _refuse_while_game_runs(self, title: str) -> bool:
