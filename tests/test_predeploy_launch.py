@@ -355,6 +355,7 @@ class PredeployLaunchTests(unittest.TestCase):
         would otherwise match the test itself.
         """
         import subprocess
+        import sys
         import time
 
         binary = "".join(["stand", "in", "game", "42", ".exe"])
@@ -375,7 +376,8 @@ class PredeployLaunchTests(unittest.TestCase):
         self.assertFalse(running(), "nothing should match before the process exists")
 
         stand_in = subprocess.Popen(
-            ["python3", "-c", "import time; time.sleep(30)", "/game/" + binary]
+            ["/game/" + binary, "-c", "import time; time.sleep(30)"],
+            executable=sys.executable,
         )
         try:
             deadline = time.monotonic() + 10
@@ -690,7 +692,8 @@ class SandboxedProcessLookupTests(unittest.TestCase):
 
         binary = "".join(["host", "scan", "probe", "77", ".exe"])
         stand_in = subprocess.Popen(
-            [sys.executable, "-c", "import time; time.sleep(30)", "/game/" + binary]
+            ["/game/" + binary, "-c", "import time; time.sleep(30)"],
+            executable=sys.executable,
         )
         try:
             deadline = time.monotonic() + 10

@@ -6,6 +6,7 @@
   - **Heads-up for Steam launch options:** if Steam starts a script extender loader directly (for example `sfse_loader.exe %command%`), that loader is now only in the game folder while Anvil runs the game. Start the game from Anvil instead.
 - **Right-click on the framework glass** shows a menu: unlock, or just check for updates without unlocking.
 - **“Open on Nexus”** in the framework right-click menu.
+- **Anvil thought the game was still running** whenever another program only mentioned the game's file name in its command line (a terminal search, a script). Only the game process itself counts now, so Anvil cleans up after the game again.
 - **“Query Nexus info” for frameworks crashed** (`_batch_query_active`). Fixed.
 - Cyberpunk: “JB - TPP MOD WIP third person” is no longer listed as a framework; it is a normal mod. If you installed it “as framework” into the game folder before, delete `bin/x64/plugins/cyber_engine_tweaks/mods/jb_third_person_mod/` there or install it again as a normal mod.
 - **“What's new” window is easier to read:** larger text, features grouped under headings with the name in bold and a short description below.

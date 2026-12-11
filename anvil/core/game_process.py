@@ -25,12 +25,23 @@ TOOL_ENV_MARKER = "ANVIL_TOOL"
 _TOOL_NEEDLE = b"ANVIL_TOOL=1"
 
 
+def _runs_binary(cmdline: bytes, binary: bytes) -> bool:
+    """Ist der Prozess selbst das Programm *binary*?
+
+    Zählt nur der Programmname (argv[0]), nie ein späteres Argument: sonst
+    hielte jede Shell, die den Namen erwähnt („pgrep Cyberpunk2077.exe“),
+    das Spiel am Laufen. Wine zeigt das Spiel mit Windows-Pfad als argv[0].
+    """
+    argv0 = cmdline.split(b"\0", 1)[0].replace(b"\\", b"/").lower()
+    return argv0.rsplit(b"/", 1)[-1] == binary
+
+
 def scan_proc_for_game(app_id: str | None, binary_name: str | None) -> int | None:
     """Search the *local* /proc for the watched game process.
 
     Detection priority:
     1. SteamAppId in /proc/<pid>/environ (reliable for Steam/Proton games)
-    2. binary name in /proc/<pid>/cmdline (fallback)
+    2. binary name as the program name (argv[0]) in /proc/<pid>/cmdline
     """
     if not app_id and not binary_name:
         return None
@@ -51,7 +62,7 @@ def scan_proc_for_game(app_id: str | None, binary_name: str | None) -> int | Non
                     return int(pid)
                 if binary:
                     with open(f"/proc/{pid}/cmdline", "rb") as f:
-                        if binary in f.read().lower():
+                        if _runs_binary(f.read(), binary):
                             return int(pid)
             except OSError:
                 pass
@@ -87,9 +98,10 @@ _HOST_SCAN = (
     "            break\n"
     "        if name:\n"
     "            with open('/proc/' + entry.name + '/cmdline', 'rb') as f:\n"
-    "                if name in f.read().lower():\n"
-    "                    print(entry.name)\n"
-    "                    break\n"
+    "                argv0 = f.read().split(b'\\0', 1)[0].replace(b'\\\\', b'/').lower()\n"
+    "            if argv0.rsplit(b'/', 1)[-1] == name:\n"
+    "                print(entry.name)\n"
+    "                break\n"
     "    except OSError:\n"
     "        pass\n"
 )
@@ -127,16 +139,18 @@ def _host_scan_via_python(app_id: str, binary_name: str):
 
 
 def _host_scan_via_ps(binary_name: str):
-    """Fallback without host python3: match the binary name in `ps` output.
+    """Fallback without host python3: match the program name in `ps` output.
 
     Cannot read /proc/<pid>/environ, so the SteamAppId route is unavailable.
+    ``comm`` is the program name cut to 15 characters -- a shell that only
+    mentions the binary in its arguments has its own name there.
     """
     import subprocess
     if not binary_name:
         return _SCAN_FAILED
     try:
         result = subprocess.run(
-            ["flatpak-spawn", "--host", "ps", "-eo", "pid=,args="],
+            ["flatpak-spawn", "--host", "ps", "-eo", "pid=,comm=,args="],
             capture_output=True, text=True, timeout=_HOST_SCAN_TIMEOUT,
         )
     except subprocess.TimeoutExpired:
@@ -147,8 +161,11 @@ def _host_scan_via_ps(binary_name: str):
         return _SCAN_FAILED
     needle = binary_name.lower()
     for line in result.stdout.splitlines():
-        pid, _, args = line.strip().partition(" ")
-        if pid.isdigit() and needle in args.lower():
+        teile = line.split(None, 2)
+        if len(teile) < 3 or not teile[0].isdigit():
+            continue
+        pid, comm, args = teile
+        if comm.lower() == needle[:15] and needle in args.lower():
             return int(pid)
     return None
 
