@@ -148,5 +148,5 @@ Grafik-Profile (aus CrashDoctor) baue ich NICHT – gehört nicht zur Absturz-Su
 - [x] Start-Test mit unseren echten Daten: lädt ohne Fehler (11.12.)
 - [x] Commit (nur Absturz-Hilfe; parallel lief die Sitzung „Framework-Sperre“ im selben Ordner)
 - [x] Nachtrag: Berichte nach Prozessstart zuordnen, Overlay-Lösch-Marker beachten (geprüft, 11.12.)
-- [ ] Offen: im Flatpak prüfen, ob Proton-Ordner (Absturzberichte) und `/sys` (Grafikspeicher)
-      erreichbar sind – geht erst mit einem neuen Flatpak-Bau
+- [x] Im Flatpak geprüft (11.12.): Proton-Ordner (Absturzberichte) und `/sys` (Grafikspeicher)
+      sind lesbar
