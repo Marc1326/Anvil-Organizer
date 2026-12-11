@@ -1,4 +1,4 @@
-"""Absturz-Hilfe-Fenster: alle Seiten bauen sich auf, Halbieren-Seite folgt dem Stand."""
+"""Crash-Helper-Fenster: alle Seiten bauen sich auf, Halbieren-Seite folgt dem Stand."""
 
 from __future__ import annotations
 
@@ -121,6 +121,61 @@ def test_window_builds_every_page():
     win.close()
 
 
+def test_selected_entry_is_marked_and_close_button_closes():
+    from PySide6.QtWidgets import QPushButton
+    from anvil.core.translator import tr
+    win = CrashHelpWindow(_Provider())
+    win.show()
+    win.go("mods")
+    current = [k for k, row in win._nav_rows.items() if row.current]
+    assert current == ["mods"] and win._nav_rows["mods"].text.current
+    assert win._nav_rows["mods"].count.property("current") is True
+    win.go("health")
+    assert [k for k, row in win._nav_rows.items() if row.current] == ["health"]
+    assert win._nav_rows["mods"].count.property("current") is False
+    close = win.findChild(QPushButton, "crashCloseBtn")
+    assert close is not None and close.text() == tr("button.close")
+    close.click()
+    assert not win.isVisible()
+
+
+def test_filter_buttons_keep_one_font_weight():
+    # Fett nur im gedrueckten Zustand machte "Nur markierte" breiter als den Knopf
+    from anvil.styles.dark_theme import load_theme, MODERN_THEMES
+    for name in MODERN_THEMES:
+        qss = load_theme(name)
+        block = qss[qss.index("#crashChip {"):qss.index("#crashTrace")]
+        assert block.count("font-weight: 600") == 2, name
+
+
+def test_name_is_crash_helper_in_every_language():
+    import json
+    from pathlib import Path
+    for lang in ("de", "en", "es", "fr", "it", "pt", "ru"):
+        path = Path(__file__).resolve().parents[1] / "anvil" / "locales" / f"{lang}.json"
+        crash = json.loads(path.read_text(encoding="utf-8"))["crash"]
+        assert crash["brand"] == "Crash-Helper", lang
+        assert crash["window_title"].startswith("Crash-Helper"), lang
+        assert "Absturz-Hilfe" not in json.dumps(crash, ensure_ascii=False), lang
+
+
+def test_nav_text_is_light_red_and_dark_on_the_red_fill():
+    from anvil.dialogs.crash_help_window import nav_colors
+    from anvil.styles.dark_theme import apply_theme
+    app = QApplication.instance()
+    apply_theme(app, "Anvil Cyberpunk")
+    fill, on_fill, normal = nav_colors()
+    assert normal.lightnessF() > fill.lightnessF()      # heller als die rote Flaeche
+    assert normal.red() > normal.green() and normal.red() > normal.blue()
+    assert on_fill.lightnessF() < 0.2
+    apply_theme(app, "Anvil Hell")
+    fill, on_fill, normal = nav_colors()
+    assert normal == fill                                # auf hellem Grund das normale Rot
+    from anvil.styles.dark_theme import default_theme
+    apply_theme(app, default_theme())
+    app.setStyleSheet("")
+
+
 def _buttons(page):
     from PySide6.QtWidgets import QPushButton
     return [b.text() for b in page.findChildren(QPushButton)]
@@ -186,6 +241,22 @@ def test_show_mod_button_only_for_known_mods():
     win = CrashHelpWindow(prov)
     win.refresh()
     assert _buttons(win.pages["health"]).count(tr("crash.target.show_mod")) == 1
+    win.close()
+
+
+def test_no_mods_page_button_for_a_mod_missing_from_the_list():
+    from anvil.core.crash.model import Finding, Text
+    from anvil.core.translator import tr
+    prov = _Provider()
+    prov.result.health = [Finding("medium", Text.of("crash.health.acr.title"), Text.of("crash.health.acr.body"),
+                                  mod="Nur gespielt", target="mods"),
+                          Finding("medium", Text.of("crash.health.acr.title"), Text.of("crash.health.acr.body"),
+                                  mod="A", target="mods"),
+                          Finding("medium", Text.of("crash.health.acr.title"), Text.of("crash.health.acr.body"),
+                                  target="mods")]
+    win = CrashHelpWindow(prov)
+    win.refresh()
+    assert _buttons(win.pages["health"]).count(tr("crash.target.mods")) == 2
     win.close()
 
 

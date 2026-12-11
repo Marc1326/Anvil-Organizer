@@ -1711,16 +1711,16 @@
     "merge": "Zusammenführen (Dateien in die vorhandene Mod mischen)"
   },
   "crash": {
-    "menu": "Absturz-Hilfe …",
-    "window_title": "Absturz-Hilfe – {game}",
-    "brand": "Absturz-Hilfe",
+    "menu": "Crash-Helper …",
+    "window_title": "Crash-Helper – {game}",
+    "brand": "Crash-Helper",
     "scan_now": "Jetzt prüfen",
     "scanning": "Prüfe …",
     "scan_failed": "Prüfung fehlgeschlagen (siehe Protokoll)",
     "side_note": "Liest nur Logs und Berichte. Ändert nichts an Spiel oder Mods – außer beim Halbieren, und nur nach Rückfrage.",
     "notify": {
       "title": "Cyberpunk ist abgestürzt",
-      "body": "Die Absturz-Hilfe hat den Absturz gesichert. Klicke hier, um sie zu öffnen."
+      "body": "Der Crash-Helper hat den Absturz gesichert. Klicke hier, um ihn zu öffnen."
     },
     "bezel": {
       "game": "Spiel",
@@ -1784,7 +1784,9 @@
       "ruled_out": "ausgeschlossen",
       "error_spam": "Fehler-Flut",
       "plugin_failed": "Plugin lädt nicht",
-      "new": "neu"
+      "new": "neu",
+      "not_arrived": "nicht angekommen",
+      "partly_arrived": "teilweise angekommen"
     },
     "verdict": {
       "mod": "Abgestürzt, während Code von „{mod}“ lief. Das ist der erste Verdächtige.",
@@ -1833,9 +1835,9 @@
     },
     "diag": {
       "pick": "Absturz:",
-      "scanning": "Die Absturz-Hilfe liest gerade die Logs …",
+      "scanning": "Der Crash-Helper liest gerade die Logs …",
       "no_crash": "Kein Absturz in den gesicherten Sitzungen. Sehr gut!",
-      "no_sessions": "Noch keine Sitzungen gesichert. Starte das Spiel über Anvil – nach dem Spiel sichert die Absturz-Hilfe die Logs.",
+      "no_sessions": "Noch keine Sitzungen gesichert. Starte das Spiel über Anvil – nach dem Spiel sichert der Crash-Helper die Logs.",
       "report_only": "nur Bericht",
       "repeat": "Dieselbe Stelle hat schon {count} Abstürze verursacht (zuerst {first}, zuletzt {last}). Wer sie behebt, ist alle los.",
       "vram_high": "Mehr als die Karte sicher halten kann.",
@@ -1909,6 +1911,29 @@
       "acr": {
         "title": "Advanced Crash Reporter ist nicht installiert",
         "body": "Ohne ihn fehlt bei vielen Abstürzen der Name der Datei und Funktion. Er ist kostenlos auf Nexus (Nr. 34403)."
+      },
+      "not_arrived": {
+        "title": "{mod} ist an, kam aber im Spiel nicht an",
+        "body": "Beim Spielstart ({when}) hat das Spiel diese Dateien und Ordner der Mod nicht gesehen: {files}. Meist wurde die Mod beim Ausrollen übersprungen, oder ihre Dateien liegen in einem falschen Unterordner. Öffne die Mod in Anvil und prüfe ihre Dateien."
+      },
+      "partly_arrived": {
+        "title": "{mod} kam nur teilweise im Spiel an (fehlend: {count} von {total} Teilen)"
+      },
+      "not_arrived_more": {
+        "title": "Weitere Mods, die nicht oder nur teilweise im Spiel ankamen: {count}",
+        "body": "Außerdem nicht oder nur teilweise angekommen: {mods}. Sind es sehr viele, lief das Spiel vielleicht mit einem anderen Profil, als Anvil sich gemerkt hat."
+      },
+      "leftovers": {
+        "title": "Reste alter Mods im Spielordner: {count}",
+        "body": "Diese Ordner enthalten keine Mod-Dateien mehr – meist Reste von Mods, die ausgeschaltet oder entfernt wurden: {folders}. Sie stören in der Regel nicht."
+      },
+      "no_inventory": {
+        "title": "Ob alle Mods im Spiel ankommen, ließ sich nicht prüfen",
+        "body": "Beim letzten Spiel (Profil {profile}) hat Advanced Crash Reporter keine Liste geschrieben – meist ist er in diesem Profil nicht eingeschaltet. Schalte ihn dort ein, dann vergleicht der Crash-Helper nach dem nächsten Spiel."
+      },
+      "inventory_unreadable": {
+        "title": "Die Liste von Advanced Crash Reporter ließ sich nicht lesen",
+        "body": "ACR hat beim letzten Spiel eine Liste der Mod-Dateien geschrieben, aber in einem Aufbau, den der Crash-Helper nicht kennt – vielleicht nach einem ACR-Update. Ob alle Mods im Spiel ankommen, lässt sich deshalb gerade nicht prüfen."
       }
     },
     "mods": {
@@ -1994,21 +2019,21 @@
     "settings": {
       "logs_title": "Absturz-Logs",
       "logs_check": "Nach jedem Spiel die Logs sichern",
-      "logs_text": "Das Spiel und RED4ext löschen alte Logs nach ein paar Starts. Die Absturz-Hilfe kopiert nach jedem Spiel, was zu dieser Sitzung gehört. Behalten werden die letzten 30 Abstürze und 5 saubere Sitzungen zum Vergleichen. Im Spielordner wird nichts verändert. Ist das aus, gibt es nach einem Absturz auch keine Glocke.",
+      "logs_text": "Das Spiel und RED4ext löschen alte Logs nach ein paar Starts. Der Crash-Helper kopiert nach jedem Spiel, was zu dieser Sitzung gehört. Behalten werden die letzten 30 Abstürze und 5 saubere Sitzungen zum Vergleichen. Im Spielordner wird nichts verändert. Ist das aus, gibt es nach einem Absturz auch keine Glocke.",
       "logs_info": "{crashes} Abstürze und {clean} saubere Sitzungen gesichert, {mb} MB.",
       "open_folder": "Ordner öffnen",
       "vram_title": "Grafikspeicher",
       "vram_check": "Grafikspeicher mitschreiben, während das Spiel läuft",
       "vram_text": "Das Spiel schreibt den Grafikspeicher nur in seinen Absturzbericht. Anvil liest ihn alle 5 Sekunden (AMD und NVIDIA) und merkt sich pro Sitzung den Höchstwert. Das Spiel selbst wird dabei nicht berührt.",
       "look_title": "Aussehen",
-      "look_text": "Die Absturz-Hilfe übernimmt das Design von Anvil (Cyberpunk, Dunkel oder Hell). Ändern kannst du es in den Anvil-Einstellungen."
+      "look_text": "Der Crash-Helper übernimmt das Design von Anvil (Cyberpunk, Dunkel oder Hell). Ändern kannst du es in den Anvil-Einstellungen."
     },
     "report": {
       "title": "Bericht für einen Mod-Autor",
       "hint": "Alles auf einen Blick als Text. Speichern oder kopieren und auf der Nexus-Seite der Mod oder in einem Discord teilen.",
       "save": "Speichern …",
       "copy": "Kopieren",
-      "heading": "Absturz-Hilfe (Anvil Organizer) – Bericht",
+      "heading": "Crash-Helper (Anvil Organizer) – Bericht",
       "latest": "Letzter Absturz",
       "sessions": "Sitzungen",
       "health": "Gesundheit",

@@ -1,4 +1,4 @@
-"""Absturz-Hilfe: Logs lesen, sichern, auswerten, halbieren."""
+"""Crash-Helper: Logs lesen, sichern, auswerten, halbieren."""
 
 from __future__ import annotations
 

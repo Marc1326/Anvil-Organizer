@@ -15,7 +15,7 @@ from datetime import datetime
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
-from anvil.core.crash import knowledge
+from anvil.core.crash import inventory, knowledge
 from anvil.core.crash.locate import ModLocator, is_game_or_system
 from anvil.core.crash.model import (
     CLEAN, KIND_ENGINE, KIND_GPU, KIND_MOD, KIND_UNKNOWN, KIND_VRAM,
@@ -28,6 +28,7 @@ MIN_CLEAN = 2            # so viele saubere Sitzungen braucht das Ausschliessen
 EVIDENCE_WINDOW = 120    # Sekunden vor dem Absturz, die als Beweis gelten
 SPAM_COUNT = 30          # ab so vielen gleichen Meldungen pro Sitzung
 VRAM_HIGH = 90
+ARRIVAL_SHOWN = 10       # so viele nicht angekommene Mods bekommen einen eigenen Punkt
 WEEK = 7 * 24 * 3600
 
 FLAG_SUSPECT = "suspect"
@@ -35,6 +36,8 @@ FLAG_RULED_OUT = "ruled_out"
 FLAG_SPAM = "error_spam"
 FLAG_PLUGIN = "plugin_failed"
 FLAG_NEW = "new"
+FLAG_NOT_ARRIVED = "not_arrived"
+FLAG_PARTLY = "partly_arrived"
 
 
 @dataclass
@@ -71,7 +74,10 @@ class Analyzer:
                  mods: list[ModInfo], *, now: float | None = None,
                  acr_installed: bool = False,
                  framework_versions: dict[str, str] | None = None,
-                 game_version: str = ""):
+                 game_version: str = "",
+                 arrival_files: dict[str, list[str]] | None = None,
+                 numbered: dict[str, set[str]] | None = None,
+                 install_times: dict[str, float] | None = None):
         self.sessions = sorted(sessions, key=lambda s: s.start)
         self.loc = locator
         self.mods = {m.name: m for m in mods}
@@ -79,6 +85,11 @@ class Analyzer:
         self.acr_installed = acr_installed
         self.fw_versions = framework_versions or {}
         self.game_version = game_version
+        # Dateien der Mods, die ohne eigenen Zielordner ausgerollt werden (ohne Frameworks)
+        self.arrival_files = arrival_files or {}
+        self.numbered = numbered or {}
+        self.install_times = install_times or {}
+        self.arrivals: list[inventory.Arrival] = []
         self.clean = [s for s in self.sessions if s.ended == CLEAN and not s.report_only]
         self.crashes = [s for s in self.sessions if s.crashed]
         self.baseline = len(self.clean) >= MIN_CLEAN
@@ -368,6 +379,7 @@ class Analyzer:
         latest = next((s for s in reversed(self.sessions) if s.lines), None)
         if latest is not None:
             out.extend(self._latest_findings(latest))
+        out.extend(self._arrival())
         if self.baseline:
             out.append(Finding("info", Text.of("crash.health.baseline.title", count=len(self.clean)),
                                Text.of("crash.health.baseline.body", clean=len(self.clean),
@@ -420,6 +432,56 @@ class Analyzer:
                                    Text.of("crash.health.missing.body", count=n), mod=mod, target="mods"))
         return out
 
+    def _arrival(self) -> list[Finding]:
+        """Was beim letzten Start aus Anvil an war, aber im Spiel nicht ankam."""
+        s = next((s for s in reversed(self.sessions)
+                  if s.active_mods is not None and not s.report_only), None)
+        if s is None:
+            return []
+        inv = s.inventory
+        if inv is None:
+            if s.inventory_state == "unreadable":
+                return [Finding("info", Text.of("crash.health.inventory_unreadable.title"),
+                                Text.of("crash.health.inventory_unreadable.body"))]
+            # ohne ACR gibt es schon den Hinweis, ihn zu installieren; "" = vor dieser Pruefung gesichert
+            if s.inventory_state != "none" or not self.acr_installed:
+                return []
+            return [Finding("info", Text.of("crash.health.no_inventory.title"),
+                            Text.of("crash.health.no_inventory.body", profile=s.profile or "?"))]
+        # Nach dem Start installiert oder aktualisiert: das Spiel kannte die Dateien noch nicht
+        later = {n for n, m in self.mods.items() if m.install_ts and m.install_ts > s.start}
+        later |= {n for n, t in self.install_times.items() if t and t > s.start}
+        skip = later | set(s.own_target)
+        files = {n: f for n, f in self.arrival_files.items() if n not in skip}
+        self.arrivals = inventory.compare(inv, files, s.active_mods, self.numbered)
+        out: list[Finding] = []
+        when_ = fmt_time(s.start)
+        for a in self.arrivals[:ARRIVAL_SHOWN]:
+            body = Text.of("crash.health.not_arrived.body", files=inventory.examples(a), when=when_)
+            if a.none_arrived:
+                out.append(Finding("medium", Text.of("crash.health.not_arrived.title", mod=a.mod),
+                                   body, mod=a.mod, target="mods"))
+            else:
+                out.append(Finding("low", Text.of("crash.health.partly_arrived.title", mod=a.mod,
+                                                  count=len(a.missing), total=a.expected),
+                                   body, mod=a.mod, target="mods"))
+        rest = self.arrivals[ARRIVAL_SHOWN:]
+        if rest:
+            names = ", ".join(a.mod for a in rest[:15]) + (f" (+{len(rest) - 15})" if len(rest) > 15 else "")
+            level = "medium" if any(a.none_arrived for a in rest) else "low"
+            # nur, wenn die Mods-Seite davon auch etwas zeigt
+            target = "mods" if any(a.mod in self.mods for a in rest) else ""
+            out.append(Finding(level, Text.of("crash.health.not_arrived_more.title", count=len(rest)),
+                               Text.of("crash.health.not_arrived_more.body", mods=names), target=target))
+        rests = inventory.leftovers(inv, self.arrival_files, s.active_mods)
+        if rests:
+            folders = ", ".join(rests[:8])
+            if len(rests) > 8:
+                folders += f" (+{len(rests) - 8})"
+            out.append(Finding("info", Text.of("crash.health.leftovers.title", count=len(rests)),
+                               Text.of("crash.health.leftovers.body", folders=folders)))
+        return out
+
     def mod_flags(self, diagnoses: dict[str, Diagnosis], health: list[Finding]) -> dict[str, set[str]]:
         flags: dict[str, set[str]] = defaultdict(set)
         for d in diagnoses.values():
@@ -434,6 +496,8 @@ class Analyzer:
                 flags[f.mod].add(FLAG_SPAM)
             elif f.title.key == "crash.health.plugin.title":
                 flags[f.mod].add(FLAG_PLUGIN)
+        for a in self.arrivals:
+            flags[a.mod].add(FLAG_NOT_ARRIVED if a.none_arrived else FLAG_PARTLY)
         # neu = seit dem letzten sauberen Spiel vor dem juengsten Absturz
         latest = max(diagnoses.values(), key=lambda d: d.stamp, default=None)
         for name, _ts in (latest.new_mods if latest else []):

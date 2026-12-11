@@ -1711,16 +1711,16 @@
     "merge": "Merge (add the files to the existing mod)"
   },
   "crash": {
-    "menu": "Crash Helper …",
-    "window_title": "Crash Helper – {game}",
-    "brand": "Crash Helper",
+    "menu": "Crash-Helper …",
+    "window_title": "Crash-Helper – {game}",
+    "brand": "Crash-Helper",
     "scan_now": "Check now",
     "scanning": "Checking …",
     "scan_failed": "Check failed (see log)",
     "side_note": "Only reads logs and reports. Changes nothing in the game or your mods – except during Bisect, and only after asking.",
     "notify": {
       "title": "Cyberpunk crashed",
-      "body": "The Crash Helper has saved the crash. Click here to open it."
+      "body": "The Crash-Helper has saved the crash. Click here to open it."
     },
     "bezel": {
       "game": "Game",
@@ -1784,7 +1784,9 @@
       "ruled_out": "ruled out",
       "error_spam": "Error flood",
       "plugin_failed": "Plugin not loading",
-      "new": "new"
+      "new": "new",
+      "not_arrived": "did not arrive",
+      "partly_arrived": "partly arrived"
     },
     "verdict": {
       "mod": "Crashed while code from “{mod}” was running. That's the first suspect.",
@@ -1833,9 +1835,9 @@
     },
     "diag": {
       "pick": "Crash:",
-      "scanning": "The Crash Helper is reading the logs …",
+      "scanning": "The Crash-Helper is reading the logs …",
       "no_crash": "No crash in the saved sessions. Great!",
-      "no_sessions": "No sessions saved yet. Start the game through Anvil – after playing, the Crash Helper saves the logs.",
+      "no_sessions": "No sessions saved yet. Start the game through Anvil – after playing, the Crash-Helper saves the logs.",
       "report_only": "report only",
       "repeat": "This exact spot has already caused {count} crashes (first {first}, last {last}). Fix it once and they are all gone.",
       "vram_high": "More than the card can safely hold.",
@@ -1909,6 +1911,29 @@
       "acr": {
         "title": "Advanced Crash Reporter is not installed",
         "body": "Without it, many crashes are missing the name of the file and function. It's free on Nexus (no. 34403)."
+      },
+      "not_arrived": {
+        "title": "{mod} is enabled but did not arrive in the game",
+        "body": "When the game started ({when}), it did not see these files and folders of the mod: {files}. Usually the mod was skipped while deploying, or its files sit in the wrong subfolder. Open the mod in Anvil and check its files."
+      },
+      "partly_arrived": {
+        "title": "{mod} only partly arrived in the game (missing: {count} of {total} parts)"
+      },
+      "not_arrived_more": {
+        "title": "More mods that did not or only partly arrive in the game: {count}",
+        "body": "Also missing in full or in part: {mods}. If there are very many, the game may have run with a different profile than Anvil remembered."
+      },
+      "leftovers": {
+        "title": "Leftovers of old mods in the game folder: {count}",
+        "body": "These folders no longer contain any mod files – usually leftovers of mods that were disabled or removed: {folders}. They normally do no harm."
+      },
+      "no_inventory": {
+        "title": "Could not check whether all mods arrive in the game",
+        "body": "In the last game (profile {profile}), Advanced Crash Reporter wrote no list – usually it is not enabled in that profile. Enable it there and the Crash-Helper compares after the next game."
+      },
+      "inventory_unreadable": {
+        "title": "Could not read the list from Advanced Crash Reporter",
+        "body": "In the last game, ACR wrote a list of the mod files, but in a layout the Crash-Helper does not know – perhaps after an ACR update. So right now it cannot check whether all mods arrive in the game."
       }
     },
     "mods": {
@@ -1994,21 +2019,21 @@
     "settings": {
       "logs_title": "Crash logs",
       "logs_check": "Save the logs after every game",
-      "logs_text": "The game and RED4ext delete old logs after a few starts. After every game, the Crash Helper copies what belongs to that session. The last 30 crashes and 5 clean sessions are kept for comparison. Nothing in the game folder is changed. If this is off, there is no bell after a crash either.",
+      "logs_text": "The game and RED4ext delete old logs after a few starts. After every game, the Crash-Helper copies what belongs to that session. The last 30 crashes and 5 clean sessions are kept for comparison. Nothing in the game folder is changed. If this is off, there is no bell after a crash either.",
       "logs_info": "{crashes} crashes and {clean} clean sessions saved, {mb} MB.",
       "open_folder": "Open folder",
       "vram_title": "Video memory",
       "vram_check": "Record video memory while the game is running",
       "vram_text": "The game only writes video memory into its crash report. Anvil reads it every 5 seconds (AMD and NVIDIA) and remembers the peak value for each session. The game itself is not touched.",
       "look_title": "Appearance",
-      "look_text": "The Crash Helper uses Anvil's design (Cyberpunk, Dark or Light). You can change it in the Anvil settings."
+      "look_text": "The Crash-Helper uses Anvil's design (Cyberpunk, Dark or Light). You can change it in the Anvil settings."
     },
     "report": {
       "title": "Report for a mod author",
       "hint": "Everything at a glance as text. Save or copy it and share it on the mod's Nexus page or in a Discord.",
       "save": "Save …",
       "copy": "Copy",
-      "heading": "Crash Helper (Anvil Organizer) – Report",
+      "heading": "Crash-Helper (Anvil Organizer) – Report",
       "latest": "Last crash",
       "sessions": "Sessions",
       "health": "Health",

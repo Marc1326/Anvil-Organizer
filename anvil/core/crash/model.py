@@ -1,4 +1,4 @@
-"""Datenklassen der Absturz-Hilfe.
+"""Datenklassen des Crash-Helpers.
 
 Texte fuer die Anzeige stehen hier nur als ``Text`` (Schluessel + Werte), damit
 der Kern ohne Sprachdatei testbar bleibt. Das Fenster macht daraus mit ``tr()``
@@ -134,6 +134,9 @@ class Session:
     active_mods: list[str] | None = None   # nur, wenn Anvil das Spiel gestartet hat
     report_only: bool = False   # nur ein Absturzbericht, die Logs sind weg
     game_version: str = ""
+    inventory: object = None    # inventory.Inventory: was das Spiel beim Start sah (ACR)
+    inventory_state: str = ""   # "ok" | "unreadable" | "none" | "" (vor dieser Pruefung gesichert)
+    own_target: list[str] = field(default_factory=list)   # Mods unter Trennern mit eigenem Zielordner
 
     @property
     def duration(self) -> float:

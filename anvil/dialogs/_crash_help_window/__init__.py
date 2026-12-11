@@ -1,1 +1,1 @@
-"""Seiten des Absturz-Hilfe-Fensters."""
+"""Seiten des Crash-Helper-Fensters."""

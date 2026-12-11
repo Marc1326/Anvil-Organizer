@@ -1,4 +1,4 @@
-"""Bausteine der Absturz-Hilfe: Karten, Abzeichen, Ueberschriften.
+"""Bausteine des Crash-Helpers: Karten, Abzeichen, Ueberschriften.
 
 Aussehen kommt aus dem Theme (anvil-modern.qss, Selektoren ``#crash…``).
 Zustandsfarben haengen an der Eigenschaft ``level`` (bad, warn, ok, info).

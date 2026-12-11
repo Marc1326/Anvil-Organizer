@@ -1243,7 +1243,7 @@ QFileDialog QToolButton {
   margin-right: 4px;
   background: transparent; }
 
-/* ── Absturz-Hilfe ─────────────────────────────────────────── */
+/* ── Crash-Helper ─────────────────────────────────────────── */
 
 #crashHelp {
   background: {{bg}}; }
@@ -1283,11 +1283,12 @@ QFileDialog QToolButton {
     margin: 1px 0; }
   #crashNav::item:hover {
     background: {{hov}}; }
+  /* Die rote Flaeche mit schraeger Ecke zeichnet die Zeile selbst */
   #crashNav::item:selected {
-    background: {{accent_soft}};
-    border-left: 3px solid {{accent}}; }
+    background: transparent;
+    border: none; }
+/* Farbe zeichnet die Zeile selbst (Hellrot, auf der roten Flaeche dunkel) */
 #crashNavText {
-  color: {{txt}};
   font-weight: 600;
   font-size: 12px; }
 #crashNavCount {
@@ -1302,6 +1303,9 @@ QFileDialog QToolButton {
   #crashNavCount[level="warn"] {
     color: {{warn}};
     background: {{warn_soft}}; }
+  #crashNavCount[current="true"] {
+    color: {{bad}};
+    background: {{bg}}; }
 #crashSideNote {
   color: {{txt3}};
   font-size: 12px; }
@@ -1408,15 +1412,18 @@ QFileDialog QToolButton {
   font-weight: 600; }
   #crashLinkBtn:hover {
     background: {{accent_soft}}; }
+/* Immer gleich dick: die Breite wird mit dieser Schrift berechnet */
 #crashChip {
   background: {{panel2}};
   color: {{txt2}};
   border: 1px solid {{line}};
   border-radius: 5px;
+  font-weight: 600;
   padding: 4px 10px; }
   #crashChip:checked {
     background: {{accent}};
-    color: {{accent_text}}; }
+    color: {{accent_text}};
+    font-weight: 600; }
 #crashTrace, #crashRow {
   background: transparent; }
 #crashPinList::indicator {

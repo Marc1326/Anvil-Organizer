@@ -1,4 +1,4 @@
-"""Absturz-Hilfe: eigenes Fenster mit Seitenleiste und Seiten.
+"""Crash-Helper: eigenes Fenster mit Seitenleiste und Seiten.
 
 Liest nur, was nach einem Spiel auf der Platte liegt. Veraendert wird nur
 etwas beim Halbieren -- und auch dann erst nach Rueckfrage, mit Sicherung.
@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QPoint, QSize, Qt, QTimer
+from PySide6.QtGui import QColor, QPainter, QPolygon
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
@@ -32,6 +33,7 @@ from anvil.dialogs._crash_help_window.page_mods import ModsPage
 from anvil.dialogs._crash_help_window.page_sessions import SessionsPage
 from anvil.dialogs._crash_help_window.page_settings import ReportPage, SettingsPage
 from anvil.dialogs._crash_help_window.widgets import label
+from anvil.styles.dark_theme import theme_color
 
 PAGES = ("diagnosis", "sessions", "health", "mods", "bisect", "requirements", "settings", "report")
 
@@ -53,16 +55,81 @@ class _Context:
         return any(r["name"] == name for r in self._win._rows)
 
 
-class _NavRow(QWidget):
+def nav_colors() -> tuple[QColor, QColor, QColor]:
+    """(Flaeche, Schrift darauf, Schrift sonst) der Seitenleiste.
+
+    Die Schrift ist ein helles Rot -- auf hellem Grund waere das kaum lesbar,
+    dort bleibt es das Rot des Designs.
+    """
+    bad = QColor(theme_color("bad", "#e0605a"))
+    bg = QColor(theme_color("bg", "#131519"))
+    if bg.lightnessF() > 0.5:
+        return bad, QColor("#ffffff"), bad
+    light = QColor(*(round(c + (255 - c) * 0.4) for c in (bad.red(), bad.green(), bad.blue())))
+    return bad, bg, light
+
+
+class _NavText(QWidget):
+    """Name des Eintrags; die Farbe haengt davon ab, ob er gewaehlt ist."""
+
     def __init__(self, text: str, parent=None):
         super().__init__(parent)
+        self.setObjectName("crashNavText")
+        self._text = text
+        self.current = False
+
+    def text(self) -> str:
+        return self._text
+
+    def sizeHint(self) -> QSize:
+        fm = self.fontMetrics()
+        return QSize(fm.horizontalAdvance(self._text) + 2, fm.height())
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+    def paintEvent(self, _event) -> None:
+        _fill, on_fill, normal = nav_colors()
+        p = QPainter(self)
+        p.setPen(on_fill if self.current else normal)
+        p.drawText(self.rect(), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+                   self._text)
+        p.end()
+
+
+class _NavRow(QWidget):
+    CUT = 10  # schraege Ecke oben rechts beim gewaehlten Eintrag
+
+    def __init__(self, text: str, parent=None):
+        super().__init__(parent)
+        self.current = False
         lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 6, 10, 6)
-        self.text = label(text.upper(), "crashNavText")
+        self.text = _NavText(text.upper())
         self.count = label("", "crashNavCount")
         lay.addWidget(self.text, 1)
         lay.addWidget(self.count)
         self.count.hide()
+
+    def set_current(self, on: bool) -> None:
+        self.current = self.text.current = on
+        self.count.setProperty("current", on)
+        self.count.style().unpolish(self.count)
+        self.count.style().polish(self.count)
+        self.text.update()
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        if self.current:
+            w, h, c = self.width(), self.height(), self.CUT
+            p = QPainter(self)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(nav_colors()[0])
+            p.drawPolygon(QPolygon([QPoint(0, 0), QPoint(w - c, 0), QPoint(w, c),
+                                    QPoint(w, h), QPoint(0, h)]))
+            p.end()
+        super().paintEvent(event)
 
     def set_count(self, value: str, level: str = "") -> None:
         self.count.setText(value)
@@ -127,6 +194,7 @@ class CrashHelpWindow(QDialog):
             self.stack.addWidget(self.pages[key])
         body.addWidget(self.stack, 1)
         self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
+        self.nav.currentRowChanged.connect(self._mark_current)
         self.nav.setCurrentRow(0)
         self.pages["settings"].show_result()
 
@@ -162,7 +230,16 @@ class CrashHelpWindow(QDialog):
         self._scan_btn.setObjectName("crashScanBtn")
         self._scan_btn.clicked.connect(lambda _c=False: self.refresh())
         lay.addWidget(self._scan_btn)
+        # Unter Fenstermanagern ohne Titelleiste gaebe es sonst nur Esc
+        close_btn = QPushButton(tr("button.close"))
+        close_btn.setObjectName("crashCloseBtn")
+        close_btn.clicked.connect(lambda _c=False: self.close())
+        lay.addWidget(close_btn)
         return bezel
+
+    def _mark_current(self, index: int) -> None:
+        for i, key in enumerate(PAGES):
+            self._nav_rows[key].set_current(i == index)
 
     # ── Daten ─────────────────────────────────────────────────────────
 

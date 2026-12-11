@@ -9,7 +9,7 @@ Sitzung. Der Spielordner wird dabei nur gelesen.
 Aufbau::
 
     <Instanz>/.crash_help/
-        settings.json          Einstellungen der Absturz-Hilfe
+        settings.json          Einstellungen des Crash-Helpers
         launches.json          Spielstarts aus Anvil (Profil, aktive Mods, Grafikspeicher)
         seen.json              schon Gesichertes (Ausgedünntes kommt nicht wieder)
         bisect.json            laufendes Halbieren
@@ -18,6 +18,7 @@ Aufbau::
             logs/<Pfad>        Logs dieser Sitzung
             report/<Ordner>/   Absturzbericht des Spiels
             acr/<Datei>        Bericht von Advanced Crash Reporter
+            mod-inventory.txt  was das Spiel beim Start in den Mod-Ordnern sah (ACR)
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
+from anvil.core.crash import inventory as I
 from anvil.core.crash import logs as L
 from anvil.core.crash import reports as R
 
@@ -120,11 +122,14 @@ def save_settings(base: Path, settings: dict) -> None:
 
 # ── Spielstarts aus Anvil ────────────────────────────────────────────
 
-def record_launch(base: Path, when: float, profile: str, active_mods: list[str]) -> None:
+def record_launch(base: Path, when: float, profile: str, active_mods: list[str],
+                  own_target=()) -> None:
+    """*own_target*: Mods unter Trennern mit eigenem Zielordner (landen woanders im Spiel)."""
     data = _read_json(base / "launches.json", [])
     if not isinstance(data, list):
         data = []
-    data.append({"time": when, "profile": profile, "active_mods": list(active_mods)})
+    data.append({"time": when, "profile": profile, "active_mods": list(active_mods),
+                 "own_target": sorted(own_target)})
     _write_json(base / "launches.json", data[-50:])
 
 
@@ -290,12 +295,47 @@ def _archive_one(target: Path, start: float, window_end: float, r4_path: Path, r
         "ended": "clean" if clean else "crash",
         "profile": launch.get("profile", ""),
         "active_mods": launch.get("active_mods"),
+        "own_target": launch.get("own_target"),
         "vram": launch.get("vram"),
         "game_version": game_version,
         "files": files,
         "reports": reports,
         "acr": acr_files,
     }
+
+
+def _copy_inventory(roots: list[Path], target: Path, start: float, end: float) -> str:
+    """Die Liste von ACR mitnehmen, wenn sie beim Start dieser Sitzung entstand.
+
+    "ok", "unreadable" (Datei aus dieser Sitzung, Aufbau unbekannt), "none" (keine
+    Datei oder eine aeltere: ACR lief nicht) oder "" (schon von einem spaeteren Start
+    ueberschrieben -- ob ACR lief, weiss niemand).
+    """
+    path = I.find(roots)
+    if path is None:
+        return "none"
+    inv = I.read(path)
+    try:
+        when_ = inv.captured if inv is not None else path.stat().st_mtime
+    except OSError:
+        return ""
+    if when_ > min(end, start + _FIRST_LOGS):
+        return ""
+    if when_ < start - _START_MATCH:
+        return "none"
+    if inv is None:
+        return "unreadable"
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, target / I.FILE_NAME)
+    except OSError:
+        # keine halbe Kopie liegen lassen -- die saehe spaeter wie ein neuer Aufbau aus
+        try:
+            (target / I.FILE_NAME).unlink(missing_ok=True)
+        except OSError:
+            pass
+        return ""
+    return "ok"
 
 
 def sync(base: Path, roots: list[Path], queue: Path | None, *, running: bool,
@@ -334,6 +374,7 @@ def sync(base: Path, roots: list[Path], queue: Path | None, *, running: bool,
             continue   # das Spiel schreibt noch -- es laeuft, auch wenn Anvil es nicht gestartet hat
         meta = _archive_one(target, start, window_end, path, text, logs, engine, acr_all,
                             launches, game_version, now, [s for s, _rel, _p in r4])
+        meta["inventory"] = _copy_inventory(roots, target, start, window_end)
         _write_json(target / "session.json", meta)
         seen["sessions"].append(stamp)
         seen["reports"].extend(meta["reports"] + [a for a in meta["acr"] if a != "watch-last.txt"])

@@ -31,10 +31,12 @@ class HealthPage(Page):
             card.add(hbox_widget(*head))
             card.add(label(t(f.body), "crashMuted", wrap=True, selectable=True))
             buttons = []
-            if f.mod and self._ctx.has_mod(f.mod):
+            known = not f.mod or self._ctx.has_mod(f.mod)
+            if f.mod and known:
                 buttons.append(link_button(tr("crash.target.show_mod"),
                                            lambda m=f.mod: self._ctx.provider.show_mod(m)))
-            if f.target:
+            # eine Mod, die nicht in der Liste steht, findet man auch auf der Mods-Seite nicht
+            if f.target and (known or f.target != "mods"):
                 buttons.append(link_button(tr(f"crash.target.{f.target.split(':')[0]}"),
                                            lambda tg=f.target: self._ctx.go(tg)))
             if buttons:

@@ -1,4 +1,4 @@
-"""Hauptfenster: Absturz-Hilfe (nur Cyberpunk 2077).
+"""Hauptfenster: Crash-Helper (nur Cyberpunk 2077).
 
 Menue-Eintrag, Sichern der Logs nach jedem Spiel, Glocke bei neuem Absturz,
 Grafikspeicher waehrend des Spiels und das Halbieren. Das Fenster selbst
@@ -15,7 +15,7 @@ from pathlib import Path
 from PySide6.QtCore import QThread, QTimer, Signal
 
 from anvil._mainwindow.helpers import _active_instance_paths, _stop_workers
-from anvil.core.crash import analysis, archive, bisect, reports, sessions
+from anvil.core.crash import analysis, archive, bisect, inventory, reports, sessions
 from anvil.core.crash.locate import ModLocator
 from anvil.core.crash.logs import ACR_PROGRAM
 from anvil.core.crash.vram import VramSampler
@@ -37,6 +37,9 @@ class _ScanInput:
         self.running: bool = kw["running"]
         self.read_game_version = kw["read_game_version"]   # Aufruf im Hintergrund
         self.mod_files: dict[str, list[str]] = kw["mod_files"]
+        self.arrival_files: dict[str, list[str]] = kw.get("arrival_files", {})
+        self.numbered: dict[str, set[str]] = kw.get("numbered", {})
+        self.mods_dir: Path | None = kw.get("mods_dir")
         self.fw_folders: dict[str, Path] = kw["fw_folders"]
         self.mods: list[analysis.ModInfo] = kw["mods"]
         self.fw_versions: dict[str, str] = kw["fw_versions"]
@@ -73,6 +76,23 @@ class _CrashScanWorker(QThread):
             out[name] = files
         return out
 
+    def _install_times(self) -> dict[str, float]:
+        """Installationszeit aller verglichenen Mods (meta.ini) -- auch die, die nur
+        im gespielten, nicht im offenen Profil stehen."""
+        from anvil.core.mod_metadata import read_meta_ini
+        out: dict[str, float] = {}
+        if self._data.mods_dir is None:
+            return out
+        for name in self._data.arrival_files:
+            if self._abort:
+                break
+            raw = read_meta_ini(self._data.mods_dir / name).get("installDate", "")
+            try:
+                out[name] = datetime.fromisoformat(raw).timestamp() if raw else 0.0
+            except (ValueError, OverflowError, OSError):
+                continue
+        return out
+
     def _acr_installed(self, fw_files: dict[str, list[str]]) -> bool:
         d = self._data
         enabled = {m.name for m in d.mods if m.enabled}
@@ -99,7 +119,9 @@ class _CrashScanWorker(QThread):
                 result = analysis.Analyzer(
                     sessions.load_all(d.base), ModLocator(d.mod_files, fw_files), d.mods,
                     acr_installed=self._acr_installed(fw_files),
-                    framework_versions=d.fw_versions, game_version=game_version).run()
+                    framework_versions=d.fw_versions, game_version=game_version,
+                    arrival_files=d.arrival_files, numbered=d.numbered,
+                    install_times=self._install_times()).run()
         except Exception as exc:  # noqa: BLE001 -- ein kaputtes Log darf Anvil nicht stoppen
             print(f"[crash-help] Auswertung fehlgeschlagen: {exc}", flush=True)
         finally:
@@ -107,7 +129,7 @@ class _CrashScanWorker(QThread):
 
 
 class CrashHelpProvider:
-    """Schnittstelle zwischen Absturz-Hilfe-Fenster und Hauptfenster."""
+    """Schnittstelle zwischen Crash-Helper-Fenster und Hauptfenster."""
 
     def __init__(self, window):
         self._w = window
@@ -328,8 +350,35 @@ class _CrashHelpMixin:
                           queue=reports.report_queue(prefix), running=self._crash_help_game_up(),
                           read_game_version=(lambda: reader(roots)) if reader else (lambda: ""),
                           mod_files=mod_files,
+                          arrival_files=self._crash_help_arrival_files(index, rows),
+                          mods_dir=_active_instance_paths(self).mods,
+                          numbered=inventory.numbering(getattr(plugin, "GamePakLoadOrderDirs", ()),
+                                                       getattr(plugin, "GamePakLoadOrderExtensions", ())),
                           fw_folders=fw_folders, mods=mods, fw_versions=fw_versions,
                           archive_now=archive_now, game_ended=game_ended)
+
+    def _crash_help_arrival_files(self, index, rows) -> dict[str, list[str]]:
+        """Dateien aller Mods im Mod-Ordner -- gespielt wird vielleicht ein anderes Profil
+        als das gerade offene. Frameworks liegen in der eigenen Ablage."""
+        if index is None:
+            return {}
+        frameworks = {r["name"] for r in rows if r["framework"]}
+        return {name: [f["rel"] for f in index.get_file_list(name) if isinstance(f, dict) and "rel" in f]
+                for name in index.mod_names() if name not in frameworks}
+
+    def _crash_help_own_target(self, played: Path) -> set[str]:
+        """Mods unter Trennern mit eigenem Zielordner im gespielten Profil."""
+        from anvil.core.mod_list_io import read_profile_modlist
+        from anvil.core.mod_metadata import read_meta_ini
+        mods_dir = _active_instance_paths(self).mods
+        out: set[str] = set()
+        own = False
+        for name in read_profile_modlist(played):
+            if name.endswith("_separator"):
+                own = bool(read_meta_ini(mods_dir / name).get("deploy_path", ""))
+            elif own:
+                out.add(name)
+        return out
 
     def _crash_help_scan(self, callback=None, archive_now: bool = True, notify: bool = False) -> bool:
         """Auswertung im Hintergrund. Nur eine gleichzeitig -- weitere Wuensche warten."""
@@ -429,7 +478,8 @@ class _CrashHelpMixin:
             active = read_active_mods(played)
             if played == self._current_profile_path:
                 active |= set(getattr(self, "_shared_forced", set()))
-            archive.record_launch(base, now, played.name, sorted(active))
+            archive.record_launch(base, now, played.name, sorted(active),
+                                  self._crash_help_own_target(played))
         except Exception as exc:  # noqa: BLE001 -- ohne Protokoll laeuft das Spiel trotzdem
             print(f"[crash-help] Spielstart nicht gemerkt: {exc}", flush=True)
         if archive.load_settings(base).get("vram"):

@@ -1,4 +1,4 @@
-"""Absturz-Hilfe im Hauptfenster: Halbieren schaltet richtig, Glocke nur bei neuem Absturz."""
+"""Crash-Helper im Hauptfenster: Halbieren schaltet richtig, Glocke nur bei neuem Absturz."""
 
 from __future__ import annotations
 
@@ -416,3 +416,42 @@ def test_mod_taken_out_of_the_profile_blocks_the_answer(tmp_path):
     model._rows = [r for r in model._rows if r.folder_name != gone]   # z. B. in anderes Profil verschoben
     assert gone in win._crash_help_bisect_mismatches()
     assert win._crash_help_bisect_record(False, "") != ""
+
+
+def test_launch_remembers_mods_under_separators_with_their_own_target(tmp_path):
+    import json
+    win = _Win(tmp_path, _rows())
+    profiles = win._current_profile_path.parent
+    (profiles / "modlist.txt").write_text("+Frei_separator\n+A\n+Ziel_separator\n+B\n-C\n+Danach_separator\n+D\n")
+    sep = win._current_instance_path / ".mods" / "Ziel_separator"
+    sep.mkdir(parents=True)
+    (sep / "meta.ini").write_text("[General]\ndeploy_path=/irgendwo\n")
+    win._crash_help_game_started()
+    launch = json.loads((archive.base_dir(win._current_instance_path) / "launches.json").read_text())[-1]
+    assert launch["own_target"] == ["B", "C"]
+
+
+def test_arrival_files_cover_every_mod_but_frameworks(tmp_path):
+    win = _Win(tmp_path, _rows())
+    files = {"A": [{"rel": "archive/pc/mod/a.archive"}], "Nur im anderen Profil": [{"rel": "r6/scripts/x"}],
+             "RED4ext": [{"rel": "red4ext/RED4ext.dll"}]}
+    index = SimpleNamespace(get_file_list=lambda n: files.get(n, []), mod_names=lambda: sorted(files))
+    rows = [{"name": "A", "framework": False}, {"name": "RED4ext", "framework": True}]
+    assert win._crash_help_arrival_files(index, rows) == {
+        "A": ["archive/pc/mod/a.archive"], "Nur im anderen Profil": ["r6/scripts/x"]}
+    assert win._crash_help_arrival_files(None, rows) == {}
+
+
+def test_scan_reads_install_times_of_every_compared_mod(tmp_path):
+    from anvil._mainwindow.crash_help import _CrashScanWorker
+    mods = tmp_path / ".mods"
+    for name, date in (("Nur gespielt", "2026-12-11T14:54:28.641635+00:00"), ("Ohne Datum", ""),
+                       ("Kaputt", "gestern")):
+        (mods / name).mkdir(parents=True)
+        (mods / name / "meta.ini").write_text(f"[General]\ninstallDate = {date}\n")
+    data = SimpleNamespace(mods_dir=mods, arrival_files={"Nur gespielt": [], "Ohne Datum": [],
+                                                         "Kaputt": [], "Fehlt": []})
+    times = _CrashScanWorker(data)._install_times()
+    from datetime import datetime
+    assert times == {"Nur gespielt": datetime.fromisoformat("2026-12-11T14:54:28.641635+00:00").timestamp(),
+                     "Ohne Datum": 0.0, "Fehlt": 0.0}

@@ -1711,16 +1711,16 @@
     "merge": "Juntar (adicionar os ficheiros ao mod existente)"
   },
   "crash": {
-    "menu": "Ajuda de travamentos …",
-    "window_title": "Ajuda de travamentos – {game}",
-    "brand": "Ajuda de travamentos",
+    "menu": "Crash-Helper …",
+    "window_title": "Crash-Helper – {game}",
+    "brand": "Crash-Helper",
     "scan_now": "Verificar agora",
     "scanning": "Verificando …",
     "scan_failed": "A verificação falhou (veja o registro)",
     "side_note": "Só lê registros e relatórios. Não altera nada no jogo nem nos mods – exceto durante a Bisseção, e só depois de perguntar.",
     "notify": {
       "title": "O Cyberpunk travou",
-      "body": "A Ajuda de travamentos salvou o travamento. Clique aqui para abri-la."
+      "body": "O Crash-Helper salvou o travamento. Clique aqui para abri-lo."
     },
     "bezel": {
       "game": "Jogo",
@@ -1784,7 +1784,9 @@
       "ruled_out": "descartado",
       "error_spam": "Enxurrada de erros",
       "plugin_failed": "Plugin não carrega",
-      "new": "novo"
+      "new": "novo",
+      "not_arrived": "não chegou",
+      "partly_arrived": "chegou em parte"
     },
     "verdict": {
       "mod": "Travou enquanto o código de “{mod}” estava rodando. Esse é o primeiro suspeito.",
@@ -1833,9 +1835,9 @@
     },
     "diag": {
       "pick": "Travamento:",
-      "scanning": "A Ajuda de travamentos está lendo os registros …",
+      "scanning": "O Crash-Helper está lendo os registros …",
       "no_crash": "Nenhum travamento nas sessões salvas. Muito bem!",
-      "no_sessions": "Ainda não há sessões salvas. Inicie o jogo pelo Anvil – depois de jogar, a Ajuda de travamentos salva os registros.",
+      "no_sessions": "Ainda não há sessões salvas. Inicie o jogo pelo Anvil – depois de jogar, o Crash-Helper salva os registros.",
       "report_only": "só relatório",
       "repeat": "Este mesmo ponto já causou {count} travamentos (primeiro {first}, último {last}). Resolvendo uma vez, todos somem.",
       "vram_high": "Mais do que a placa consegue aguentar com segurança.",
@@ -1909,6 +1911,29 @@
       "acr": {
         "title": "O Advanced Crash Reporter não está instalado",
         "body": "Sem ele, em muitos travamentos falta o nome do arquivo e da função. Ele é gratuito no Nexus (nº 34403)."
+      },
+      "not_arrived": {
+        "title": "{mod} está ativado, mas não chegou ao jogo",
+        "body": "Ao iniciar ({when}), o jogo não viu estes arquivos e pastas do mod: {files}. Normalmente o mod foi ignorado na implantação ou seus arquivos estão na subpasta errada. Abra o mod no Anvil e confira os arquivos."
+      },
+      "partly_arrived": {
+        "title": "{mod} chegou só em parte ao jogo (partes em falta: {count} de {total})"
+      },
+      "not_arrived_more": {
+        "title": "Outros mods que não chegaram ou chegaram só em parte ao jogo: {count}",
+        "body": "Também faltam, no todo ou em parte: {mods}. Se forem muitos, talvez o jogo tenha rodado com outro perfil que não o que o Anvil memorizou."
+      },
+      "leftovers": {
+        "title": "Restos de mods antigos na pasta do jogo: {count}",
+        "body": "Estas pastas não têm mais arquivos de mods – geralmente restos de mods desativados ou removidos: {folders}. Normalmente não atrapalham."
+      },
+      "no_inventory": {
+        "title": "Não foi possível verificar se todos os mods chegam ao jogo",
+        "body": "Na última partida (perfil {profile}), o Advanced Crash Reporter não escreveu nenhuma lista – geralmente ele não está ativado nesse perfil. Ative-o lá e o Crash-Helper vai comparar depois da próxima partida."
+      },
+      "inventory_unreadable": {
+        "title": "Não foi possível ler a lista do Advanced Crash Reporter",
+        "body": "Na última partida, o ACR escreveu uma lista dos arquivos de mods, mas num formato que o Crash-Helper não conhece – talvez após uma atualização do ACR. Por isso, agora não dá para conferir se todos os mods chegam ao jogo."
       }
     },
     "mods": {
@@ -1994,21 +2019,21 @@
     "settings": {
       "logs_title": "Registros de travamento",
       "logs_check": "Salvar os registros após cada jogo",
-      "logs_text": "O jogo e o RED4ext apagam logs antigos depois de algumas inicializações. Depois de cada partida, a Ajuda de travamentos copia o que pertence a essa sessão. Os últimos 30 travamentos e 5 sessões limpas são mantidos para comparação. Nada é alterado na pasta do jogo. Se isto estiver desligado, também não há sino depois de um travamento.",
+      "logs_text": "O jogo e o RED4ext apagam logs antigos depois de algumas inicializações. Depois de cada partida, o Crash-Helper copia o que pertence a essa sessão. Os últimos 30 travamentos e 5 sessões limpas são mantidos para comparação. Nada é alterado na pasta do jogo. Se isto estiver desligado, também não há sino depois de um travamento.",
       "logs_info": "{crashes} travamentos e {clean} sessões limpas salvos, {mb} MB.",
       "open_folder": "Abrir pasta",
       "vram_title": "Memória de vídeo",
       "vram_check": "Registrar a memória de vídeo enquanto o jogo está rodando",
       "vram_text": "O jogo só escreve a memória de vídeo no seu relatório de travamento. O Anvil a lê a cada 5 segundos (AMD e NVIDIA) e guarda o valor máximo de cada sessão. O próprio jogo não é tocado.",
       "look_title": "Aparência",
-      "look_text": "A Ajuda de travamentos usa o visual do Anvil (Cyberpunk, Escuro ou Claro). Você pode mudá-lo nas configurações do Anvil."
+      "look_text": "O Crash-Helper usa o visual do Anvil (Cyberpunk, Escuro ou Claro). Você pode mudá-lo nas configurações do Anvil."
     },
     "report": {
       "title": "Relatório para o autor de um mod",
       "hint": "Tudo de relance, em texto. Salve ou copie e compartilhe na página do mod no Nexus ou em um Discord.",
       "save": "Salvar …",
       "copy": "Copiar",
-      "heading": "Ajuda de travamentos (Anvil Organizer) – Relatório",
+      "heading": "Crash-Helper (Anvil Organizer) – Relatório",
       "latest": "Último travamento",
       "sessions": "Sessões",
       "health": "Saúde",

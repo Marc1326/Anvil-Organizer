@@ -1711,16 +1711,16 @@
     "merge": "Fusionner (ajouter les fichiers au mod existant)"
   },
   "crash": {
-    "menu": "Aide aux plantages …",
-    "window_title": "Aide aux plantages – {game}",
-    "brand": "Aide aux plantages",
+    "menu": "Crash-Helper …",
+    "window_title": "Crash-Helper – {game}",
+    "brand": "Crash-Helper",
     "scan_now": "Vérifier maintenant",
     "scanning": "Vérification …",
     "scan_failed": "La vérification a échoué (voir le journal)",
     "side_note": "Lit uniquement les journaux et les rapports. Ne modifie rien au jeu ni aux mods – sauf pendant la Bissection, et seulement après confirmation.",
     "notify": {
       "title": "Cyberpunk a planté",
-      "body": "L'Aide aux plantages a sauvegardé le plantage. Cliquez ici pour l'ouvrir."
+      "body": "Le Crash-Helper a sauvegardé le plantage. Cliquez ici pour l'ouvrir."
     },
     "bezel": {
       "game": "Jeu",
@@ -1784,7 +1784,9 @@
       "ruled_out": "écarté",
       "error_spam": "Flot d'erreurs",
       "plugin_failed": "Le plugin ne se charge pas",
-      "new": "nouveau"
+      "new": "nouveau",
+      "not_arrived": "non arrivé",
+      "partly_arrived": "arrivé en partie"
     },
     "verdict": {
       "mod": "Plantage pendant l'exécution du code de « {mod} ». C'est le premier suspect.",
@@ -1833,9 +1835,9 @@
     },
     "diag": {
       "pick": "Plantage :",
-      "scanning": "L'Aide aux plantages lit les journaux …",
+      "scanning": "Le Crash-Helper lit les journaux …",
       "no_crash": "Aucun plantage dans les sessions sauvegardées. Très bien !",
-      "no_sessions": "Aucune session sauvegardée pour l'instant. Lancez le jeu via Anvil – après la partie, l'Aide aux plantages sauvegarde les journaux.",
+      "no_sessions": "Aucune session sauvegardée pour l'instant. Lancez le jeu via Anvil – après la partie, le Crash-Helper sauvegarde les journaux.",
       "report_only": "rapport seul",
       "repeat": "Cet endroit précis a déjà causé {count} plantages (premier {first}, dernier {last}). Le corriger une fois les supprime tous.",
       "vram_high": "Plus que ce que la carte peut gérer sans risque.",
@@ -1909,6 +1911,29 @@
       "acr": {
         "title": "Advanced Crash Reporter n'est pas installé",
         "body": "Sans lui, il manque pour beaucoup de plantages le nom du fichier et de la fonction. Il est gratuit sur Nexus (n° 34403)."
+      },
+      "not_arrived": {
+        "title": "{mod} est activé, mais n'est pas arrivé dans le jeu",
+        "body": "Au lancement du jeu ({when}), celui-ci n'a pas vu ces fichiers et dossiers du mod : {files}. En général, le mod a été ignoré lors du déploiement ou ses fichiers se trouvent dans un mauvais sous-dossier. Ouvrez le mod dans Anvil et vérifiez ses fichiers."
+      },
+      "partly_arrived": {
+        "title": "{mod} n'est arrivé qu'en partie dans le jeu (éléments manquants : {count} sur {total})"
+      },
+      "not_arrived_more": {
+        "title": "Autres mods arrivés en partie ou pas du tout dans le jeu : {count}",
+        "body": "Également absents, en tout ou en partie : {mods}. S'il y en a beaucoup, le jeu a peut-être tourné avec un autre profil que celui retenu par Anvil."
+      },
+      "leftovers": {
+        "title": "Restes d'anciens mods dans le dossier du jeu : {count}",
+        "body": "Ces dossiers ne contiennent plus de fichiers de mods – généralement des restes de mods désactivés ou supprimés : {folders}. En général, ils ne gênent pas."
+      },
+      "no_inventory": {
+        "title": "Impossible de vérifier si tous les mods arrivent dans le jeu",
+        "body": "Lors de la dernière partie (profil {profile}), Advanced Crash Reporter n'a écrit aucune liste – en général, il n'est pas activé dans ce profil. Activez-le là-bas et le Crash-Helper comparera après la prochaine partie."
+      },
+      "inventory_unreadable": {
+        "title": "Impossible de lire la liste d'Advanced Crash Reporter",
+        "body": "Lors de la dernière partie, ACR a écrit une liste des fichiers de mods, mais dans un format que le Crash-Helper ne connaît pas – peut-être après une mise à jour d'ACR. Il est donc impossible pour l'instant de vérifier si tous les mods arrivent dans le jeu."
       }
     },
     "mods": {
@@ -1994,21 +2019,21 @@
     "settings": {
       "logs_title": "Journaux de plantage",
       "logs_check": "Sauvegarder les journaux après chaque partie",
-      "logs_text": "Le jeu et RED4ext suppriment les anciens logs après quelques lancements. Après chaque partie, l’Aide aux plantages copie ce qui appartient à cette session. Les 30 derniers plantages et 5 sessions propres sont conservés pour comparer. Rien n’est modifié dans le dossier du jeu. Si c’est désactivé, il n’y a pas non plus de cloche après un plantage.",
+      "logs_text": "Le jeu et RED4ext suppriment les anciens logs après quelques lancements. Après chaque partie, le Crash-Helper copie ce qui appartient à cette session. Les 30 derniers plantages et 5 sessions propres sont conservés pour comparer. Rien n’est modifié dans le dossier du jeu. Si c’est désactivé, il n’y a pas non plus de cloche après un plantage.",
       "logs_info": "{crashes} plantages et {clean} sessions propres sauvegardés, {mb} Mo.",
       "open_folder": "Ouvrir le dossier",
       "vram_title": "Mémoire vidéo",
       "vram_check": "Enregistrer la mémoire vidéo pendant que le jeu tourne",
       "vram_text": "Le jeu n'écrit la mémoire vidéo que dans son rapport de plantage. Anvil la lit toutes les 5 secondes (AMD et NVIDIA) et retient la valeur maximale de chaque session. Le jeu lui-même n'est pas touché.",
       "look_title": "Apparence",
-      "look_text": "L'Aide aux plantages reprend le thème d'Anvil (Cyberpunk, Sombre ou Clair). Vous pouvez le changer dans les paramètres d'Anvil."
+      "look_text": "Le Crash-Helper reprend le thème d'Anvil (Cyberpunk, Sombre ou Clair). Vous pouvez le changer dans les paramètres d'Anvil."
     },
     "report": {
       "title": "Rapport pour l'auteur d'un mod",
       "hint": "Tout en un coup d'œil, sous forme de texte. Enregistrez-le ou copiez-le et partagez-le sur la page Nexus du mod ou sur un Discord.",
       "save": "Enregistrer …",
       "copy": "Copier",
-      "heading": "Aide aux plantages (Anvil Organizer) – Rapport",
+      "heading": "Crash-Helper (Anvil Organizer) – Rapport",
       "latest": "Dernier plantage",
       "sessions": "Sessions",
       "health": "Santé",

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from anvil.core.crash import inventory as I
 from anvil.core.crash import logs as L
 from anvil.core.crash import reports as R
 from anvil.core.crash.archive import sessions_dir
@@ -40,6 +41,13 @@ def load_session(folder: Path) -> Session | None:
     s.vram = _vram(meta.get("vram"))
     s.report_only = bool(meta.get("report_only"))
     s.game_version = str(meta.get("game_version") or "")
+    if (folder / I.FILE_NAME).is_file():
+        s.inventory = I.read(folder / I.FILE_NAME)
+        s.inventory_state = "ok" if s.inventory is not None else "unreadable"
+    elif meta.get("inventory") in ("unreadable", "none"):
+        s.inventory_state = meta["inventory"]
+    own = meta.get("own_target")
+    s.own_target = [str(m) for m in own] if isinstance(own, list) else []
 
     logs_dir = folder / "logs"
     if logs_dir.is_dir():

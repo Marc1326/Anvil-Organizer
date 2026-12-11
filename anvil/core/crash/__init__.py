@@ -1,4 +1,4 @@
-"""Absturz-Hilfe fuer Cyberpunk 2077.
+"""Crash-Helper fuer Cyberpunk 2077.
 
 Liest, was nach einem Spiel auf der Platte liegt (Logs, Absturzberichte des
 Spiels, Berichte von Advanced Crash Reporter), sichert es pro Spielsitzung und

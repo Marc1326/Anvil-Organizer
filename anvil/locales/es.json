@@ -1711,16 +1711,16 @@
     "merge": "Combinar (añadir los archivos al mod existente)"
   },
   "crash": {
-    "menu": "Ayuda de cierres …",
-    "window_title": "Ayuda de cierres – {game}",
-    "brand": "Ayuda de cierres",
+    "menu": "Crash-Helper …",
+    "window_title": "Crash-Helper – {game}",
+    "brand": "Crash-Helper",
     "scan_now": "Comprobar ahora",
     "scanning": "Comprobando …",
     "scan_failed": "La comprobación falló (ver registro)",
     "side_note": "Solo lee registros e informes. No cambia nada del juego ni de los mods, salvo en la Bisección, y solo después de preguntar.",
     "notify": {
       "title": "Cyberpunk se ha cerrado inesperadamente",
-      "body": "La Ayuda de cierres ha guardado el cierre. Haz clic aquí para abrirla."
+      "body": "El Crash-Helper ha guardado el cierre. Haz clic aquí para abrirlo."
     },
     "bezel": {
       "game": "Juego",
@@ -1784,7 +1784,9 @@
       "ruled_out": "descartado",
       "error_spam": "Avalancha de errores",
       "plugin_failed": "El plugin no carga",
-      "new": "nuevo"
+      "new": "nuevo",
+      "not_arrived": "no llegó",
+      "partly_arrived": "llegó en parte"
     },
     "verdict": {
       "mod": "Se cerró mientras se ejecutaba código de «{mod}». Es el primer sospechoso.",
@@ -1833,9 +1835,9 @@
     },
     "diag": {
       "pick": "Cierre:",
-      "scanning": "La Ayuda de cierres está leyendo los registros …",
+      "scanning": "El Crash-Helper está leyendo los registros …",
       "no_crash": "No hay cierres en las sesiones guardadas. ¡Muy bien!",
-      "no_sessions": "Aún no hay sesiones guardadas. Inicia el juego desde Anvil; al terminar, la Ayuda de cierres guardará los registros.",
+      "no_sessions": "Aún no hay sesiones guardadas. Inicia el juego desde Anvil; al terminar, el Crash-Helper guardará los registros.",
       "report_only": "solo informe",
       "repeat": "Este mismo punto ya ha provocado {count} cierres (primero {first}, último {last}). Si lo arreglas, desaparecen todos.",
       "vram_high": "Más de lo que la tarjeta puede manejar con seguridad.",
@@ -1909,6 +1911,29 @@
       "acr": {
         "title": "Advanced Crash Reporter no está instalado",
         "body": "Sin él, en muchos cierres falta el nombre del archivo y de la función. Es gratis en Nexus (n.º 34403)."
+      },
+      "not_arrived": {
+        "title": "{mod} está activado, pero no llegó al juego",
+        "body": "Al iniciar el juego ({when}), este no vio estos archivos y carpetas del mod: {files}. Normalmente el mod se omitió al desplegar o sus archivos están en una subcarpeta incorrecta. Abre el mod en Anvil y revisa sus archivos."
+      },
+      "partly_arrived": {
+        "title": "{mod} solo llegó en parte al juego (partes que faltan: {count} de {total})"
+      },
+      "not_arrived_more": {
+        "title": "Más mods que no llegaron o solo en parte al juego: {count}",
+        "body": "Tampoco llegaron, total o parcialmente: {mods}. Si son muchísimos, quizá el juego se inició con otro perfil distinto del que Anvil recuerda."
+      },
+      "leftovers": {
+        "title": "Restos de mods antiguos en la carpeta del juego: {count}",
+        "body": "Estas carpetas ya no contienen archivos de mods; suelen ser restos de mods desactivados o eliminados: {folders}. Normalmente no molestan."
+      },
+      "no_inventory": {
+        "title": "No se pudo comprobar si todos los mods llegan al juego",
+        "body": "En la última partida (perfil {profile}), Advanced Crash Reporter no escribió ninguna lista; normalmente no está activado en ese perfil. Actívalo allí y el Crash-Helper comparará tras la próxima partida."
+      },
+      "inventory_unreadable": {
+        "title": "No se pudo leer la lista de Advanced Crash Reporter",
+        "body": "En la última partida, ACR escribió una lista de los archivos de mods, pero con un formato que el Crash-Helper no conoce; quizá tras una actualización de ACR. Por eso ahora no se puede comprobar si todos los mods llegan al juego."
       }
     },
     "mods": {
@@ -1994,21 +2019,21 @@
     "settings": {
       "logs_title": "Registros de cierres",
       "logs_check": "Guardar los registros después de cada partida",
-      "logs_text": "El juego y RED4ext borran los logs antiguos tras unos cuantos inicios. Después de cada partida, la Ayuda de cierres copia lo que pertenece a esa sesión. Se guardan los últimos 30 cierres y 5 sesiones limpias para comparar. No se cambia nada en la carpeta del juego. Si esto está desactivado, tampoco suena la campana tras un cierre.",
+      "logs_text": "El juego y RED4ext borran los logs antiguos tras unos cuantos inicios. Después de cada partida, el Crash-Helper copia lo que pertenece a esa sesión. Se guardan los últimos 30 cierres y 5 sesiones limpias para comparar. No se cambia nada en la carpeta del juego. Si esto está desactivado, tampoco suena la campana tras un cierre.",
       "logs_info": "{crashes} cierres y {clean} sesiones limpias guardados, {mb} MB.",
       "open_folder": "Abrir carpeta",
       "vram_title": "Memoria gráfica",
       "vram_check": "Registrar la memoria gráfica mientras el juego está abierto",
       "vram_text": "El juego solo anota la memoria gráfica en su informe de cierre. Anvil la lee cada 5 segundos (AMD y NVIDIA) y guarda el valor máximo de cada sesión. El juego en sí no se toca.",
       "look_title": "Apariencia",
-      "look_text": "La Ayuda de cierres usa el diseño de Anvil (Cyberpunk, Oscuro o Claro). Puedes cambiarlo en los ajustes de Anvil."
+      "look_text": "El Crash-Helper usa el diseño de Anvil (Cyberpunk, Oscuro o Claro). Puedes cambiarlo en los ajustes de Anvil."
     },
     "report": {
       "title": "Informe para el autor de un mod",
       "hint": "Todo de un vistazo como texto. Guárdalo o cópialo y compártelo en la página de Nexus del mod o en un Discord.",
       "save": "Guardar …",
       "copy": "Copiar",
-      "heading": "Ayuda de cierres (Anvil Organizer) – Informe",
+      "heading": "Crash-Helper (Anvil Organizer) – Informe",
       "latest": "Último cierre",
       "sessions": "Sesiones",
       "health": "Salud",
