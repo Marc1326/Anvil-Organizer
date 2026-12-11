@@ -131,5 +131,8 @@ Der Crash-Helper vergleicht diese Liste mit den Mods, die beim Spielstart in Anv
 - [x] Runde 4: Architektur 0, Code 2 kleine Befunde → behoben (halbe Kopie wird gelöscht, Sammelpunkt
       zeigt die Mods-Seite nur mit Mods aus der Liste); alter Name in den Kommentaren des Crash-Helpers
       umbenannt (dark_theme.py und anvil-cyberpunk.qss bewusst nicht angefasst)
-- [ ] Prüfer bis null Befunde
-- [ ] Start-Test mit echtem Fenster unter niri (dabei linken Rand messen), Commit
+- [x] Prüfer bis null Befunde (Code Runde 5, Architektur Runde 6)
+- [x] Alle Tests: 2921 grün; committeter Stand allein geprüft (910 Tests)
+- [x] Fenster echt unter niri geöffnet (Testdaten, 1073 breit): linker Rand, Chips, Suchfeld, Schließen ok
+- [x] Commit 4bb56ff (beta), Wiki fa61ecf – nicht gepusht, kein Flatpak (Marc schaut später)
+- [ ] Marc: im echten Anvil ansehen; nach dem nächsten Spiel Gesundheit → „nicht angekommen“ prüfen
