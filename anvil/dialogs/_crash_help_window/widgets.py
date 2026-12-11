@@ -29,8 +29,8 @@ LEVEL_OF_KIND = {"gpu": "bad", "vram": "bad", "mod": "warn", "engine": "info", "
 
 
 def t(text: Text) -> str:
-    """Kern-Text in der eingestellten Sprache."""
-    return tr(text.key, **text.kwargs())
+    """Kern-Text in der eingestellten Sprache (auch Texte in den Platzhaltern)."""
+    return tr(text.key, **{k: t(v) if isinstance(v, Text) else v for k, v in text.kwargs().items()})
 
 
 def when(ts: float) -> str:

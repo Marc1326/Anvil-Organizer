@@ -1,6 +1,6 @@
 # Plan: Crash-Helper – Frühwarnung („Risse“) und Vorschläge
 
-**Stand:** Plan geschrieben 11.12.2026 – wartet auf Marcs Antworten und GO.
+**Stand:** 11.12.2026 – GO (Empfehlungen 1a, 2a, 3a). Gebaut, Prüfer laufen.
 **Für wen:** Marc, später alle Nutzer (Cyberpunk 2077).
 **Grundlage:** Crash-Helper bis `4bb56ff` (beta).
 
@@ -108,4 +108,24 @@ oft der Dateiname, nicht die Liste – siehe Augen-Mods 12.08.).
 ## Stand
 
 - [x] Gemessen (11.12.), Plan geschrieben
-- [ ] Marcs Antworten + GO
+- [x] GO 11.12. – Marc hat ohne Antworten „go“ gesagt → meine Empfehlungen 1a, 2a, 3a
+- [x] Kern `anvil/core/crash/cracks.py`, Regel `script_conflict`, redscript-Folgezeilen in `logs.problem_lines`
+- [x] Zweite Mod beim Skript-Konflikt (echte Daten: responsive npcs ↔ Enhanced Vehicle System / NIGHT CITY ALIVE)
+- [x] Urteil + Verdächtiger auch vor 120 s (echte Daten: 17:04-Absturz → Hotscenes Add-on, Riss 5 Min. vorher)
+- [x] Gesundheit (Frühwarnung + Dauerrauschen), Markierung „Riss“, Knöpfe mit Rückfrage + Sicherung, Glocke
+- [x] Texte 7 Sprachen, Seitenleisten-Hinweis neu, Wiki (Nutzerseiten + ARCHITEKTUR 6f)
+- [x] Tests `tests/test_crash_help_cracks.py` (29), Gegenproben 17/17 gefangen
+- [x] Prüfer Runde 1: Code 12, Architektur 6 Befunde – alle behoben (Gegenproben 27/27)
+- [ ] Prüfer bis null Befunde, ganze Testsuite, Commit
+
+## Abweichungen vom Plan (bewusst)
+
+- **Pfad-Abgleich (Schritt 2):** Meldungen wie „zenitex_core … doesn't exist“ nennen eine Datei, die
+  es nicht gibt – sie gehört also zu keiner Mod. Zugeordnet wird weiter über `ModLocator` (Dateinamen,
+  Ordner, Log-Quelle); was dort nicht passt, bleibt „Mod unbekannt“ (nie raten).
+- **Skript-Konflikt:** statt „Zur Mod springen (beide)“ mit Hinweis, wer gewinnt: zwei Knöpfe
+  „… ausschalten“ (je Mod) plus „In Anvil zeigen“. Wer gewinnt, steht nicht verlässlich im Log.
+- **Ohne sauberes Spiel davor** gilt nichts als neu (kein Verdacht, keine Glocke), eigener Text.
+- **Voraussetzung einschalten** nur, wenn genau eine Fassung der Nexus-Mod installiert ist.
+  Als nötig gilt jede Notiz mit „requir…“ ohne „optional“ (Autoren schreiben „Hard Requirement“);
+  leere Notizen zählen nicht.

@@ -1717,10 +1717,12 @@
     "scan_now": "Vérifier maintenant",
     "scanning": "Vérification …",
     "scan_failed": "La vérification a échoué (voir le journal)",
-    "side_note": "Lit uniquement les journaux et les rapports. Ne modifie rien au jeu ni aux mods – sauf pendant la Bissection, et seulement après confirmation.",
+    "side_note": "Lit les journaux et les rapports. Ne change quelque chose que si vous appuyez sur un bouton comme « Désactiver » ou « Bissection » – après confirmation et avec une sauvegarde.",
     "notify": {
       "title": "Cyberpunk a planté",
-      "body": "Le Crash-Helper a sauvegardé le plantage. Cliquez ici pour l'ouvrir."
+      "body": "Le Crash-Helper a sauvegardé le plantage. Cliquez ici pour l'ouvrir.",
+      "crack_title": "Alerte précoce : nouvelle fissure",
+      "crack_body": "« {mod} » : {what}. Nouvelles fissures graves : {count}. Cliquez ici pour les voir."
     },
     "bezel": {
       "game": "Jeu",
@@ -1777,7 +1779,9 @@
       "bisect": "Lancer la Bissection",
       "requirements": "Voir les prérequis",
       "nexus": "Ouvrir sur Nexus",
-      "show_mod": "Afficher dans Anvil"
+      "show_mod": "Afficher dans Anvil",
+      "off": "Désactiver « {mod} »",
+      "on": "Activer « {mod} »"
     },
     "flag": {
       "suspect": "suspect",
@@ -1786,7 +1790,8 @@
       "plugin_failed": "Le plugin ne se charge pas",
       "new": "nouveau",
       "not_arrived": "non arrivé",
-      "partly_arrived": "arrivé en partie"
+      "partly_arrived": "arrivé en partie",
+      "crack": "Fissure"
     },
     "verdict": {
       "mod": "Plantage pendant l'exécution du code de « {mod} ». C'est le premier suspect.",
@@ -1797,7 +1802,8 @@
       "unknown": "Le jeu s'est arrêté sans écrire de rapport. Cela arrive souvent au chargement d'une sauvegarde ou lors d'un gel.",
       "report_only": "Seul le rapport de plantage du jeu reste. Les journaux de cette session ont déjà été supprimés.",
       "hang": "Le jeu s’est figé : aucune réponse pendant {seconds} s. Aucun mod ne tournait dans la partie bloquée ; un mod peut quand même être en cause.",
-      "engine_nowhere": "Planté dans le jeu lui-même ; l’endroit exact est inconnu. Aucun mod n’y tournait – un mod peut quand même être en cause, il n’apparaît simplement pas ici."
+      "engine_nowhere": "Planté dans le jeu lui-même ; l’endroit exact est inconnu. Aucun mod n’y tournait – un mod peut quand même être en cause, il n’apparaît simplement pas ici.",
+      "crack": "Aucun rapport ne nomme un mod. Mais « {mod} » a eu une nouvelle fissure dans cette partie : {what} ({count}×, la première {minutes} min avant le plantage). C’est le premier suspect."
     },
     "act": {
       "test_without": {
@@ -1885,20 +1891,9 @@
         "title": "Mémoire vidéo presque pleine lors de {count} plantages",
         "body": "Lors de {count} plantages sur {total}, la mémoire vidéo était occupée à {pct} % ou plus."
       },
-      "plugin": {
-        "title": "Le plugin ne se charge pas : {mod}",
-        "body": "RED4ext signale : {line} – ce que fait ce plugin est désactivé. Le mod a besoin d'une mise à jour pour votre version du jeu."
-      },
       "spam": {
         "title": "{mod} signale {count} fois la même erreur",
         "body": "{line} – une partie du mod ne fonctionne pas. Cherchez une mise à jour."
-      },
-      "missing": {
-        "title": "{mod} : {count} fichiers manquants",
-        "body": "ArchiveXL ne trouve pas {count} fichiers vers lesquels pointe un mod. En général, il manque un prérequis ou le mod est obsolète. Ces parties sont ignorées."
-      },
-      "missing_unknown": {
-        "title": "{count} fichiers manquants (mod inconnu)"
       },
       "baseline": {
         "title": "Comparaison avec {count} parties fermées normalement",
@@ -1934,6 +1929,32 @@
       "inventory_unreadable": {
         "title": "Impossible de lire la liste d'Advanced Crash Reporter",
         "body": "Lors de la dernière partie, ACR a écrit une liste des fichiers de mods, mais dans un format que le Crash-Helper ne connaît pas – peut-être après une mise à jour d'ACR. Il est donc impossible pour l'instant de vérifier si tous les mods arrivent dans le jeu."
+      },
+      "crack": {
+        "title": "Fissure dans « {mod} » : {what}",
+        "body": "Nouvelle depuis la dernière partie propre, {count}× dans le journal. {says}\n\nLigne du journal : {line}"
+      },
+      "crack_old_sharp": {
+        "body": "Était déjà dans le journal de la dernière partie propre ({count}×). Tout s’est bien passé jusqu’ici, mais la fissure est toujours là. {says}\n\nLigne du journal : {line}"
+      },
+      "crack_unknown": {
+        "title": "Fissure, mod inconnu : {what}"
+      },
+      "crack_conflict": {
+        "title": "« {mod} » et « {other} » modifient la même fonction du jeu"
+      },
+      "crack_more": {
+        "title": "{count} autres nouvelles fissures",
+        "body": "Concernés : {mods}"
+      },
+      "crack_old": {
+        "title": "Bruit de fond : {count} anciens messages",
+        "body": "Ces messages apparaissent aussi dans des parties propres. Ils sont sans doute sans danger. Concernés : {mods}"
+      },
+      "crack_nobase": {
+        "body": "Pas encore de partie propre antérieure pour comparer – on ne sait pas encore si la fissure est nouvelle ({count}× dans le journal). {says}\n\nLigne du journal : {line}",
+        "rest": "Pas encore de partie propre antérieure pour comparer. Seule la prochaine partie montrera si ces messages sont sans danger. Concernés : {mods}",
+        "title": "Pas encore comparé : {count} messages"
       }
     },
     "mods": {
@@ -2102,7 +2123,21 @@
         "title": "La carte graphique a lâché",
         "says": "Le pilote graphique signale une erreur. C'est presque toujours dû aux paramètres graphiques (ray tracing, génération d'images) ou à une mémoire vidéo pleine – rarement à un mod.",
         "do": "Baisser les paramètres graphiques pour tester."
+      },
+      "script_conflict": {
+        "title": "Deux mods de scripts modifient le même endroit",
+        "says": "Deux mods remplacent la même fonction du jeu. Un seul des deux fonctionne, l’autre est perdu à cet endroit. Cela peut provoquer des erreurs dans le jeu.",
+        "do": "Désactivez l’un des deux mods, ou vérifiez s’il existe une version qui fonctionne avec l’autre."
       }
+    },
+    "switch": {
+      "title": "Changer le mod",
+      "confirm_off": "Désactiver « {mod} » ?\n\nAnvil fait d’abord une sauvegarde. Vous pouvez annuler avec l’interrupteur dans la liste des mods ou avec « Restaurer la sauvegarde ».",
+      "confirm_on": "Activer « {mod} » ?\n\nAnvil fait d’abord une sauvegarde. Vous pouvez annuler avec l’interrupteur dans la liste des mods ou avec « Restaurer la sauvegarde ».",
+      "err_coupled": "Default est lié à « {profile} » – c’est donc « {profile} » qui est joué. Passez à ce profil pour changer le mod.",
+      "err_bisect": "Une Bissection est en cours. Terminez-la d’abord, sinon tout se mélange.",
+      "err_missing": "« {mod} » n’est pas dans la liste de mods ouverte.",
+      "err_shared": "« {mod} » est partagé depuis Default. Changez-le dans Default."
     }
   }
 }

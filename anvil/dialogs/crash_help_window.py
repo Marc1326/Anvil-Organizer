@@ -1,7 +1,8 @@
 """Crash-Helper: eigenes Fenster mit Seitenleiste und Seiten.
 
 Liest nur, was nach einem Spiel auf der Platte liegt. Veraendert wird nur
-etwas beim Halbieren -- und auch dann erst nach Rueckfrage, mit Sicherung.
+etwas beim Halbieren und ueber die Knoepfe der Fruehwarnung -- immer erst nach
+Rueckfrage, mit Sicherung.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QListWidget,
     QListWidgetItem,
+    QMessageBox,
     QPushButton,
     QStackedWidget,
     QVBoxLayout,
@@ -32,7 +34,7 @@ from anvil.dialogs._crash_help_window.page_health import HealthPage, Requirement
 from anvil.dialogs._crash_help_window.page_mods import ModsPage
 from anvil.dialogs._crash_help_window.page_sessions import SessionsPage
 from anvil.dialogs._crash_help_window.page_settings import ReportPage, SettingsPage
-from anvil.dialogs._crash_help_window.widgets import label
+from anvil.dialogs._crash_help_window.widgets import label, t  # noqa: F401 -- t: fuer das Hauptfenster
 from anvil.styles.dark_theme import theme_color
 
 PAGES = ("diagnosis", "sessions", "health", "mods", "bisect", "requirements", "settings", "report")
@@ -53,6 +55,12 @@ class _Context:
 
     def has_mod(self, name: str) -> bool:
         return any(r["name"] == name for r in self._win._rows)
+
+    def can_switch(self, name: str, on: bool) -> bool:
+        """Steht in der offenen Liste, ist dort schaltbar (Geteiltes schaltet man in Default)
+        und steht noch nicht so."""
+        return any(r["name"] == name and not r["shared"] and not r["framework"] and r["enabled"] != on
+                   for r in self._win._rows)
 
 
 def nav_colors() -> tuple[QColor, QColor, QColor]:
@@ -295,6 +303,19 @@ class CrashHelpWindow(QDialog):
         self.pages["bisect"].show_result(self._result, self._rows)
         self._update_bezel()
 
+    def _switch(self, name: str, on: bool) -> None:
+        title = tr("crash.switch.title")
+        ask = tr("crash.switch.confirm_on" if on else "crash.switch.confirm_off", mod=name)
+        if QMessageBox.question(self, title, ask) != QMessageBox.StandardButton.Yes:
+            return
+        error = self.provider.switch_mod(name, on)
+        if error:
+            QMessageBox.warning(self, title, error)
+            return
+        self.reload_mods()
+        self.pages["health"].show_result(self._result)
+        self.refresh()
+
     def _header(self) -> dict:
         return {tr(f"crash.bezel.{k}"): v.text() for k, v in self._fields.items()}
 
@@ -314,6 +335,9 @@ class CrashHelpWindow(QDialog):
     def go(self, target: str, stamp: str = "") -> None:
         if target.startswith("nexus:"):
             self.provider.open_nexus(target)
+            return
+        if target.startswith(("off:", "on:")):
+            self._switch(target.split(":", 1)[1], target.startswith("on:"))
             return
         if target not in PAGES:
             return

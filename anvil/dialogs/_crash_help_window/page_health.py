@@ -39,6 +39,13 @@ class HealthPage(Page):
             if f.target and (known or f.target != "mods"):
                 buttons.append(link_button(tr(f"crash.target.{f.target.split(':')[0]}"),
                                            lambda tg=f.target: self._ctx.go(tg)))
+            for act in f.actions:
+                kind, _sep, arg = act.partition(":")
+                # Schalten geht nur mit Mods, die in der offenen Liste stehen und dort schaltbar sind
+                if kind in ("off", "on") and not self._ctx.can_switch(arg, kind == "on"):
+                    continue
+                text = tr(f"crash.target.{kind}", mod=arg) if kind in ("off", "on") else tr(f"crash.target.{kind}")
+                buttons.append(link_button(text, lambda a=act: self._ctx.go(a)))
             if buttons:
                 card.add(hbox_widget(*buttons))
             self.content.addWidget(card)

@@ -14,12 +14,13 @@ import time
 from datetime import datetime
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from pathlib import Path
 
-from anvil.core.crash import inventory, knowledge
+from anvil.core.crash import cracks, inventory, knowledge
 from anvil.core.crash.locate import ModLocator, is_game_or_system
 from anvil.core.crash.model import (
     CLEAN, KIND_ENGINE, KIND_GPU, KIND_MOD, KIND_UNKNOWN, KIND_VRAM,
-    Action, Diagnosis, Evidence, Finding, KnowledgeHit, LogLine, Requirement, Result,
+    Action, Crack, Diagnosis, Evidence, Finding, KnowledgeHit, LogLine, Requirement, Result,
     Session, Text,
 )
 
@@ -38,6 +39,8 @@ FLAG_PLUGIN = "plugin_failed"
 FLAG_NEW = "new"
 FLAG_NOT_ARRIVED = "not_arrived"
 FLAG_PARTLY = "partly_arrived"
+FLAG_CRACK = "crack"
+CRACKS_SHOWN = 8         # so viele Risse bekommen einen eigenen Punkt
 
 
 @dataclass
@@ -77,7 +80,10 @@ class Analyzer:
                  game_version: str = "",
                  arrival_files: dict[str, list[str]] | None = None,
                  numbered: dict[str, set[str]] | None = None,
-                 install_times: dict[str, float] | None = None):
+                 install_times: dict[str, float] | None = None,
+                 mods_dir: Path | None = None,
+                 nexus_ids: dict[str, int] | None = None,
+                 requires: dict[str, list[str]] | None = None):
         self.sessions = sorted(sessions, key=lambda s: s.start)
         self.loc = locator
         self.mods = {m.name: m for m in mods}
@@ -89,6 +95,12 @@ class Analyzer:
         self.arrival_files = arrival_files or {}
         self.numbered = numbered or {}
         self.install_times = install_times or {}
+        self.mods_dir = mods_dir
+        self.nexus_ids = nexus_ids or {}
+        # Mod -> installierte Mods, die sie laut Nexus braucht
+        self.requires = requires or {}
+        self._cracks: dict[str, list[Crack]] = {}
+        self._reds_cache: dict = {}
         self.arrivals: list[inventory.Arrival] = []
         self.clean = [s for s in self.sessions if s.ended == CLEAN and not s.report_only]
         self.crashes = [s for s in self.sessions if s.crashed]
@@ -114,6 +126,22 @@ class Analyzer:
         if not module or is_game_or_system(module):
             return ""
         return self.loc.for_module(module)
+
+    def cracks_of(self, s: Session) -> list[Crack]:
+        """Risse eines Spiels, verglichen mit dem letzten sauberen Spiel davor."""
+        if s.stamp not in self._cracks:
+            base = next((c for c in reversed(self.clean) if c.start < s.start and c.lines), None)
+            self._cracks[s.stamp] = cracks.find(s, base, self.mod_of_line)
+        return self._cracks[s.stamp]
+
+    def _find_partners(self, s: Session) -> None:
+        """Zweite Mod der Skript-Konflikte -- liest Skripte, deshalb nur fuer das gezeigte Spiel."""
+        active = set(s.active_mods) if s.active_mods is not None else {
+            n for n, m in self.mods.items() if m.enabled}
+        for c in self.cracks_of(s):
+            if c.rule == "script_conflict" and c.mod and not c.other:
+                c.other = cracks.conflict_partner(c.line, c.mod, self.mods_dir, self.arrival_files,
+                                                  active, self._reds_cache)
 
     def _signature(self, s: Session) -> str:
         if s.acr and not s.acr.snapshot and s.acr.signature:
@@ -174,10 +202,26 @@ class Analyzer:
         if kind in (KIND_UNKNOWN, KIND_ENGINE) and crash_only_mods:
             confidence = max(confidence, 1)
         suspects.extend(crash_only_mods[:3])
+        # Ein neuer starker Riss im selben Spiel zaehlt, auch wenn er laenger her ist
+        sharp = [c for c in self.cracks_of(s) if c.new and c.level == "high" and c.mod]
+        for c in sharp:
+            if c.mod not in suspects:
+                suspects.append(c.mod)
+        if kind in (KIND_UNKNOWN, KIND_ENGINE) and sharp:
+            confidence = max(confidence, 1)
 
-        d = Diagnosis(stamp=s.stamp, kind=kind, verdict=self._verdict(s, kind, suspects, module, offset),
-                      confidence=confidence, suspects=suspects)
-        d.evidence = self._evidence(s, recent)
+        verdict = self._verdict(s, kind, suspects, module, offset)
+        hang = s.acr is not None and not s.acr.snapshot and s.acr.hang_seconds is not None
+        if sharp and kind in (KIND_UNKNOWN, KIND_ENGINE) and not hang:
+            c = sharp[0]
+            # das Urteil nennt sie den ersten Verdaechtigen -- dann steht sie auch vorn
+            suspects.remove(c.mod)
+            suspects.insert(0, c.mod)
+            verdict = Text.of("crash.verdict.crack", mod=c.mod, count=c.count,
+                              minutes=max(0, round((end - c.first_ts) / 60)),
+                              what=Text.of(f"crash.kb.{c.rule}.title"))
+        d = Diagnosis(stamp=s.stamp, kind=kind, verdict=verdict, confidence=confidence, suspects=suspects)
+        d.evidence = self._crack_evidence(s, sharp, recent) + self._evidence(s, recent)
         d.ruled_out = self._ruled_out(s, suspects)
         sig = self._signature(s)
         if sig:
@@ -259,6 +303,18 @@ class Analyzer:
                 ev.append(Evidence(0, "Quest", r.quest.split("/")[-1], "info"))
         return ev
 
+    def _crack_evidence(self, s: Session, sharp: list[Crack], recent: list[LogLine]) -> list[Evidence]:
+        """Starke Risse, die vor dem Beweisfenster lagen -- die zeigt _evidence nicht."""
+        end = s.end or s.start
+        seen = {ln.text for ln in recent}
+        out = []
+        for c in sharp:
+            if c.line in seen:
+                continue
+            text = c.line if c.count == 1 else f"{c.line}  (×{c.count})"
+            out.append(Evidence(round(end - c.first_ts), source_label(c.source), text, "error", mod=c.mod))
+        return out
+
     def _ruled_out(self, s: Session, suspects: list[str]) -> list[str]:
         if not self.baseline:
             return []
@@ -292,7 +348,7 @@ class Analyzer:
     def _knowledge(self, s: Session) -> list[KnowledgeHit]:
         hits: dict[str, KnowledgeHit] = {}
         for ln in s.lines:
-            rule = knowledge.match(ln.source, ln.text)
+            rule = knowledge.match(ln.source, ln.text, ln.level)
             if rule is None:
                 continue
             hit = hits.get(rule.id)
@@ -309,7 +365,7 @@ class Analyzer:
     def _has_rule(self, s: Session, rule_id: str) -> bool:
         if rule_id == "gpu_crash" and s.report and s.report.is_gpu:
             return True
-        return any((r := knowledge.match(ln.source, ln.text)) and r.id == rule_id for ln in s.lines)
+        return any((r := knowledge.match(ln.source, ln.text, ln.level)) and r.id == rule_id for ln in s.lines)
 
     def _actions(self, s: Session, d: Diagnosis) -> list[Action]:
         out: list[Action] = []
@@ -378,6 +434,7 @@ class Analyzer:
                                        total=len(self.crashes), pct=VRAM_HIGH)))
         latest = next((s for s in reversed(self.sessions) if s.lines), None)
         if latest is not None:
+            out.extend(self._early_warning(latest))
             out.extend(self._latest_findings(latest))
         out.extend(self._arrival())
         if self.baseline:
@@ -394,15 +451,67 @@ class Analyzer:
         order = {"high": 0, "medium": 1, "low": 2, "info": 3}
         return sorted(out, key=lambda f: order.get(f.level, 9))
 
+    # ── Frühwarnung ───────────────────────────────────────────────────
+
+    def _early_warning(self, s: Session) -> list[Finding]:
+        self._find_partners(s)
+        found = self.cracks_of(s)
+        fresh = [c for c in found if c.new]
+        # Starkes bleibt einzeln sichtbar, auch wenn es schon frueher da war
+        old_sharp = [c for c in found if not c.new and c.level == "high"]
+        old = [c for c in found if not c.new and c.level != "high"] + old_sharp[CRACKS_SHOWN:]
+        out: list[Finding] = []
+        for c in fresh[:CRACKS_SHOWN] + old_sharp[:CRACKS_SHOWN]:
+            key = ("crash.health.crack.body" if c.new else "crash.health.crack_old_sharp.body"
+                   if c.compared else "crash.health.crack_nobase.body")
+            body = Text.of(key, count=c.count, line=c.line[:300], says=Text.of(f"crash.kb.{c.rule}.says"))
+            out.append(Finding(c.level if c.new else "low", self._crack_title(c), body,
+                               mod=c.mod, actions=self._suggest(c)))
+        rest = fresh[CRACKS_SHOWN:]
+        if rest:
+            out.append(Finding(rest[0].level, Text.of("crash.health.crack_more.title", count=len(rest)),
+                               Text.of("crash.health.crack_more.body",
+                                       mods=", ".join(sorted({c.mod or "?" for c in rest})))))
+        if old:
+            names = sorted({c.mod or "?" for c in old})
+            mods = ", ".join(names[:8]) + (f" (+{len(names) - 8})" if len(names) > 8 else "")
+            compared = all(c.compared for c in old)
+            out.append(Finding("info", Text.of("crash.health.crack_old.title" if compared
+                                               else "crash.health.crack_nobase.title", count=len(old)),
+                               Text.of("crash.health.crack_old.body" if compared
+                                       else "crash.health.crack_nobase.rest", mods=mods)))
+        return out
+
+    @staticmethod
+    def _crack_title(c: Crack) -> Text:
+        what = Text.of(f"crash.kb.{c.rule}.title")
+        if c.other:
+            return Text.of("crash.health.crack_conflict.title", mod=c.mod, other=c.other)
+        if c.mod:
+            return Text.of("crash.health.crack.title", mod=c.mod, what=what)
+        return Text.of("crash.health.crack_unknown.title", what=what)
+
+    def _suggest(self, c: Crack) -> list[str]:
+        """Vorschläge als Knöpfe, je nach Riss."""
+        out: list[str] = []
+        listed = {n for n, m in self.mods.items() if not m.framework}
+        if not c.mod:
+            return ["bisect"]
+        for req in self.requires.get(c.mod, []):
+            if req in self.mods and not self.mods[req].enabled:
+                out.append(f"on:{req}")
+        if c.mod in listed and self.mods[c.mod].enabled and (c.level == "high" or c.other):
+            out.append(f"off:{c.mod}")
+        if c.other and c.other in listed and self.mods[c.other].enabled:
+            out.append(f"off:{c.other}")
+        if c.mod in self.nexus_ids:
+            out.append(f"nexus:{self.nexus_ids[c.mod]}")
+        if c.rule == "plugin_refused":
+            out.append("requirements")
+        return out
+
     def _latest_findings(self, s: Session) -> list[Finding]:
         out: list[Finding] = []
-        plugin_lines = [ln for ln in s.lines if ln.source.lower().startswith("red4ext/logs/red4ext-")
-                        and (r := knowledge.match(ln.source, ln.text)) and r.id == "plugin_refused"]
-        for ln in plugin_lines[:8]:
-            mod = self.loc.for_text(ln.text)
-            out.append(Finding("medium", Text.of("crash.health.plugin.title", mod=mod or "?"),
-                               Text.of("crash.health.plugin.body", line=ln.text[:300]), mod=mod,
-                               target="mods" if mod else ""))
         counts = Counter(ln.key for ln in s.lines)
         first: dict[str, LogLine] = {}
         for ln in s.lines:
@@ -418,18 +527,6 @@ class Analyzer:
                                target="mods" if mod else ""))
             if len(out) >= 12:
                 break
-        missing: dict[str, int] = Counter()
-        for ln in s.lines:
-            rule = knowledge.match(ln.source, ln.text)
-            if rule and rule.id == "resource_missing":
-                missing[self.mod_of_line(ln) or "?"] += 1
-        for mod, n in missing.most_common(5):
-            if mod == "?":
-                out.append(Finding("low", Text.of("crash.health.missing_unknown.title", count=n),
-                                   Text.of("crash.health.missing.body", count=n)))
-            else:
-                out.append(Finding("low", Text.of("crash.health.missing.title", mod=mod, count=n),
-                                   Text.of("crash.health.missing.body", count=n), mod=mod, target="mods"))
         return out
 
     def _arrival(self) -> list[Finding]:
@@ -494,8 +591,10 @@ class Analyzer:
                 continue
             if f.title.key == "crash.health.spam.title":
                 flags[f.mod].add(FLAG_SPAM)
-            elif f.title.key == "crash.health.plugin.title":
-                flags[f.mod].add(FLAG_PLUGIN)
+        last = next((s for s in reversed(self.sessions) if s.lines), None)
+        for c in self.cracks_of(last) if last is not None else []:
+            if c.mod and (c.new or c.level == "high"):
+                flags[c.mod].add(FLAG_PLUGIN if c.rule == "plugin_refused" else FLAG_CRACK)
         for a in self.arrivals:
             flags[a.mod].add(FLAG_NOT_ARRIVED if a.none_arrived else FLAG_PARTLY)
         # neu = seit dem letzten sauberen Spiel vor dem juengsten Absturz
@@ -514,7 +613,7 @@ class Analyzer:
         latest = next((s for s in reversed(self.sessions) if s.lines), None)
         if latest is not None:
             refused = [ln for ln in latest.lines if ln.source.lower().startswith("red4ext/logs/red4ext-")
-                       and (r := knowledge.match(ln.source, ln.text)) and r.id == "plugin_refused"]
+                       and (r := knowledge.match(ln.source, ln.text, ln.level)) and r.id == "plugin_refused"]
             out.append(Requirement("RED4ext-Plugins", "bad" if refused else "ok",
                                    Text.of("crash.req.plugins_bad" if refused else "crash.req.plugins_ok",
                                            count=len(refused))))
@@ -538,6 +637,9 @@ class Analyzer:
         res.health = self.health(res.diagnoses)
         res.requirements = self.requirements()
         res.mod_flags = self.mod_flags(res.diagnoses, res.health)
+        latest = next((s for s in reversed(self.sessions) if s.lines), None)
+        if latest is not None:
+            res.cracks, res.cracks_stamp = self.cracks_of(latest), latest.stamp
         res.clean_baseline = len(self.clean)
         if not res.game_version:
             res.game_version = next((s.game_version for s in reversed(self.sessions) if s.game_version), "")

@@ -1717,10 +1717,12 @@
     "scan_now": "Comprobar ahora",
     "scanning": "Comprobando …",
     "scan_failed": "La comprobación falló (ver registro)",
-    "side_note": "Solo lee registros e informes. No cambia nada del juego ni de los mods, salvo en la Bisección, y solo después de preguntar.",
+    "side_note": "Lee logs e informes. Solo cambia algo cuando pulsas un botón como «Desactivar» o «Bisección», tras preguntar y con copia de seguridad.",
     "notify": {
       "title": "Cyberpunk se ha cerrado inesperadamente",
-      "body": "El Crash-Helper ha guardado el cierre. Haz clic aquí para abrirlo."
+      "body": "El Crash-Helper ha guardado el cierre. Haz clic aquí para abrirlo.",
+      "crack_title": "Alerta temprana: grieta nueva",
+      "crack_body": "«{mod}»: {what}. Grietas fuertes nuevas: {count}. Haz clic aquí para verlas."
     },
     "bezel": {
       "game": "Juego",
@@ -1777,7 +1779,9 @@
       "bisect": "Iniciar Bisección",
       "requirements": "Ver requisitos",
       "nexus": "Abrir en Nexus",
-      "show_mod": "Mostrar en Anvil"
+      "show_mod": "Mostrar en Anvil",
+      "off": "Desactivar «{mod}»",
+      "on": "Activar «{mod}»"
     },
     "flag": {
       "suspect": "sospechoso",
@@ -1786,7 +1790,8 @@
       "plugin_failed": "El plugin no carga",
       "new": "nuevo",
       "not_arrived": "no llegó",
-      "partly_arrived": "llegó en parte"
+      "partly_arrived": "llegó en parte",
+      "crack": "Grieta"
     },
     "verdict": {
       "mod": "Se cerró mientras se ejecutaba código de «{mod}». Es el primer sospechoso.",
@@ -1797,7 +1802,8 @@
       "unknown": "El juego se detuvo sin escribir un informe. Suele pasar al cargar una partida o cuando el juego se congela.",
       "report_only": "Solo queda el informe de cierre del juego. Los registros de esta sesión ya se han borrado.",
       "hang": "El juego se congeló: {seconds} s sin responder. En la parte bloqueada no se ejecutaba ningún mod; aun así, un mod puede ser el culpable.",
-      "engine_nowhere": "Se cerró dentro del propio juego; no se sabe el punto exacto. Ahí no se ejecutaba ningún mod; aun así, un mod puede ser el culpable, solo que no aparece aquí."
+      "engine_nowhere": "Se cerró dentro del propio juego; no se sabe el punto exacto. Ahí no se ejecutaba ningún mod; aun así, un mod puede ser el culpable, solo que no aparece aquí.",
+      "crack": "Ningún informe nombra un mod. Pero «{mod}» tuvo una grieta nueva en esta partida: {what} ({count}×, la primera {minutes} min antes del cierre). Es el primer sospechoso."
     },
     "act": {
       "test_without": {
@@ -1885,20 +1891,9 @@
         "title": "Memoria gráfica casi llena en {count} cierres",
         "body": "En {count} de {total} cierres, la memoria gráfica estaba ocupada al {pct} % o más."
       },
-      "plugin": {
-        "title": "El plugin no carga: {mod}",
-        "body": "RED4ext informa: {line}; lo que hace este plugin está desactivado. El mod necesita una actualización para tu versión del juego."
-      },
       "spam": {
         "title": "{mod} informa {count} veces del mismo error",
         "body": "{line}: una parte del mod no funciona. Busca una actualización."
-      },
-      "missing": {
-        "title": "{mod}: {count} archivos que faltan",
-        "body": "ArchiveXL no encuentra {count} archivos a los que apunta un mod. Normalmente falta un requisito o el mod está desactualizado. Esas partes se omiten."
-      },
-      "missing_unknown": {
-        "title": "{count} archivos que faltan (mod desconocido)"
       },
       "baseline": {
         "title": "Comparación con {count} partidas cerradas con normalidad",
@@ -1934,6 +1929,32 @@
       "inventory_unreadable": {
         "title": "No se pudo leer la lista de Advanced Crash Reporter",
         "body": "En la última partida, ACR escribió una lista de los archivos de mods, pero con un formato que el Crash-Helper no conoce; quizá tras una actualización de ACR. Por eso ahora no se puede comprobar si todos los mods llegan al juego."
+      },
+      "crack": {
+        "title": "Grieta en «{mod}»: {what}",
+        "body": "Nueva desde la última partida limpia, {count}× en el log. {says}\n\nLínea del log: {line}"
+      },
+      "crack_old_sharp": {
+        "body": "Ya estaba en el log de la última partida limpia ({count}×). Hasta ahora todo fue bien, pero la grieta sigue ahí. {says}\n\nLínea del log: {line}"
+      },
+      "crack_unknown": {
+        "title": "Grieta, mod desconocido: {what}"
+      },
+      "crack_conflict": {
+        "title": "«{mod}» y «{other}» cambian la misma función del juego"
+      },
+      "crack_more": {
+        "title": "{count} grietas nuevas más",
+        "body": "Afectados: {mods}"
+      },
+      "crack_old": {
+        "title": "Ruido de fondo: {count} mensajes antiguos",
+        "body": "Estos mensajes también aparecen en partidas limpias. Probablemente son inofensivos. Afectados: {mods}"
+      },
+      "crack_nobase": {
+        "body": "Todavía no hay una partida limpia anterior para comparar: aún no se sabe si la grieta es nueva ({count}× en el log). {says}\n\nLínea del log: {line}",
+        "rest": "Todavía no hay una partida limpia anterior para comparar. Solo la próxima partida mostrará si estos mensajes son inofensivos. Afectados: {mods}",
+        "title": "Aún sin comparar: {count} mensajes"
       }
     },
     "mods": {
@@ -2102,7 +2123,21 @@
         "title": "La tarjeta gráfica se ha rendido",
         "says": "El controlador gráfico informa de un error. Casi siempre se debe a los ajustes gráficos (trazado de rayos, generación de fotogramas) o a la memoria gráfica llena; rara vez a un mod.",
         "do": "Baja los ajustes gráficos para probar."
+      },
+      "script_conflict": {
+        "title": "Dos mods de scripts cambian el mismo sitio",
+        "says": "Dos mods reemplazan la misma función del juego. Solo uno de ellos funciona; el otro se pierde en ese punto. Esto puede causar errores en el juego.",
+        "do": "Desactiva uno de los dos mods o comprueba si hay una versión que funcione junto con el otro."
       }
+    },
+    "switch": {
+      "title": "Cambiar mod",
+      "confirm_off": "¿Desactivar «{mod}»?\n\nAntes, Anvil hace una copia de seguridad. Puedes deshacerlo con el interruptor de la lista de mods o con «Restaurar copia de seguridad».",
+      "confirm_on": "¿Activar «{mod}»?\n\nAntes, Anvil hace una copia de seguridad. Puedes deshacerlo con el interruptor de la lista de mods o con «Restaurar copia de seguridad».",
+      "err_coupled": "Default está vinculado a «{profile}», así que se juega «{profile}». Cambia a ese perfil para cambiar el mod.",
+      "err_bisect": "Hay una Bisección en curso. Termínala primero; si no, todo se mezcla.",
+      "err_missing": "«{mod}» no está en la lista de mods abierta.",
+      "err_shared": "«{mod}» está compartido desde Default. Cámbialo en Default."
     }
   }
 }

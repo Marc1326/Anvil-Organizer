@@ -1717,10 +1717,12 @@
     "scan_now": "Verificar agora",
     "scanning": "Verificando …",
     "scan_failed": "A verificação falhou (veja o registro)",
-    "side_note": "Só lê registros e relatórios. Não altera nada no jogo nem nos mods – exceto durante a Bisseção, e só depois de perguntar.",
+    "side_note": "Lê logs e relatórios. Só muda algo quando você aperta um botão como “Desativar” ou “Bisseção” – depois de perguntar e com backup.",
     "notify": {
       "title": "O Cyberpunk travou",
-      "body": "O Crash-Helper salvou o travamento. Clique aqui para abri-lo."
+      "body": "O Crash-Helper salvou o travamento. Clique aqui para abri-lo.",
+      "crack_title": "Alerta precoce: nova rachadura",
+      "crack_body": "“{mod}”: {what}. Novas rachaduras graves: {count}. Clique aqui para vê-las."
     },
     "bezel": {
       "game": "Jogo",
@@ -1777,7 +1779,9 @@
       "bisect": "Iniciar Bisseção",
       "requirements": "Ver requisitos",
       "nexus": "Abrir no Nexus",
-      "show_mod": "Mostrar no Anvil"
+      "show_mod": "Mostrar no Anvil",
+      "off": "Desativar “{mod}”",
+      "on": "Ativar “{mod}”"
     },
     "flag": {
       "suspect": "suspeito",
@@ -1786,7 +1790,8 @@
       "plugin_failed": "Plugin não carrega",
       "new": "novo",
       "not_arrived": "não chegou",
-      "partly_arrived": "chegou em parte"
+      "partly_arrived": "chegou em parte",
+      "crack": "Rachadura"
     },
     "verdict": {
       "mod": "Travou enquanto o código de “{mod}” estava rodando. Esse é o primeiro suspeito.",
@@ -1797,7 +1802,8 @@
       "unknown": "O jogo parou sem escrever um relatório. Isso costuma acontecer ao carregar um jogo salvo ou quando o jogo congela.",
       "report_only": "Só sobrou o relatório de travamento do jogo. Os registros desta sessão já foram apagados.",
       "hang": "O jogo congelou – {seconds} s sem resposta. Nenhum mod rodava na parte travada; mesmo assim, um mod pode ser o culpado.",
-      "engine_nowhere": "Travou dentro do próprio jogo; o ponto exato é desconhecido. Nenhum mod rodava ali – mesmo assim, um mod pode ser o culpado, só não aparece aqui."
+      "engine_nowhere": "Travou dentro do próprio jogo; o ponto exato é desconhecido. Nenhum mod rodava ali – mesmo assim, um mod pode ser o culpado, só não aparece aqui.",
+      "crack": "Nenhum relatório cita um mod. Mas “{mod}” teve uma rachadura nova nesta partida: {what} ({count}×, a primeira {minutes} min antes do travamento). É o primeiro suspeito."
     },
     "act": {
       "test_without": {
@@ -1885,20 +1891,9 @@
         "title": "Memória de vídeo quase cheia em {count} travamentos",
         "body": "Em {count} de {total} travamentos, a memória de vídeo estava {pct} % ocupada ou mais."
       },
-      "plugin": {
-        "title": "Plugin não carrega: {mod}",
-        "body": "O RED4ext relata: {line} – o que esse plugin faz está desligado. O mod precisa de uma atualização para a versão do seu jogo."
-      },
       "spam": {
         "title": "{mod} relata o mesmo erro {count} vezes",
         "body": "{line} – uma parte do mod não funciona. Procure uma atualização."
-      },
-      "missing": {
-        "title": "{mod}: {count} arquivos faltando",
-        "body": "O ArchiveXL não encontra {count} arquivos para os quais um mod aponta. Geralmente falta um requisito ou o mod está desatualizado. Essas partes são ignoradas."
-      },
-      "missing_unknown": {
-        "title": "{count} arquivos faltando (mod desconhecido)"
       },
       "baseline": {
         "title": "Comparação com {count} partidas fechadas normalmente",
@@ -1934,6 +1929,32 @@
       "inventory_unreadable": {
         "title": "Não foi possível ler a lista do Advanced Crash Reporter",
         "body": "Na última partida, o ACR escreveu uma lista dos arquivos de mods, mas num formato que o Crash-Helper não conhece – talvez após uma atualização do ACR. Por isso, agora não dá para conferir se todos os mods chegam ao jogo."
+      },
+      "crack": {
+        "title": "Rachadura em “{mod}”: {what}",
+        "body": "Nova desde a última partida limpa, {count}× no log. {says}\n\nLinha do log: {line}"
+      },
+      "crack_old_sharp": {
+        "body": "Já estava no log da última partida limpa ({count}×). Até agora correu tudo bem, mas a rachadura continua lá. {says}\n\nLinha do log: {line}"
+      },
+      "crack_unknown": {
+        "title": "Rachadura, mod desconhecido: {what}"
+      },
+      "crack_conflict": {
+        "title": "“{mod}” e “{other}” alteram a mesma função do jogo"
+      },
+      "crack_more": {
+        "title": "Mais {count} rachaduras novas",
+        "body": "Afetados: {mods}"
+      },
+      "crack_old": {
+        "title": "Ruído de fundo: {count} mensagens antigas",
+        "body": "Estas mensagens também aparecem em partidas limpas. Provavelmente são inofensivas. Afetados: {mods}"
+      },
+      "crack_nobase": {
+        "body": "Ainda não há uma partida limpa anterior para comparar – ainda não se sabe se a rachadura é nova ({count}× no log). {says}\n\nLinha do log: {line}",
+        "rest": "Ainda não há uma partida limpa anterior para comparar. Só a próxima partida vai mostrar se estas mensagens são inofensivas. Afetados: {mods}",
+        "title": "Ainda não comparado: {count} mensagens"
       }
     },
     "mods": {
@@ -2102,7 +2123,21 @@
         "title": "A placa de vídeo desistiu",
         "says": "O driver gráfico relata um erro. Isso quase sempre se deve às configurações gráficas (ray tracing, geração de quadros) ou à memória de vídeo cheia – raramente a um mod.",
         "do": "Reduza as configurações gráficas para testar."
+      },
+      "script_conflict": {
+        "title": "Dois mods de script alteram o mesmo ponto",
+        "says": "Dois mods substituem a mesma função do jogo. Só um deles funciona; o outro se perde nesse ponto. Isso pode causar erros no jogo.",
+        "do": "Desative um dos dois mods ou veja se existe uma versão que funcione junto com o outro."
       }
+    },
+    "switch": {
+      "title": "Alternar mod",
+      "confirm_off": "Desativar “{mod}”?\n\nAntes, o Anvil faz um backup. Você pode desfazer com o interruptor na lista de mods ou com “Restaurar backup”.",
+      "confirm_on": "Ativar “{mod}”?\n\nAntes, o Anvil faz um backup. Você pode desfazer com o interruptor na lista de mods ou com “Restaurar backup”.",
+      "err_coupled": "Default está vinculado a “{profile}” – então quem é jogado é “{profile}”. Mude para esse perfil para alterar o mod.",
+      "err_bisect": "Há uma Bisseção em andamento. Termine-a primeiro, senão tudo se mistura.",
+      "err_missing": "“{mod}” não está na lista de mods aberta.",
+      "err_shared": "“{mod}” é compartilhado a partir do Default. Altere-o no Default."
     }
   }
 }

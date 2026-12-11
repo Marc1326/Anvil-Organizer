@@ -451,7 +451,7 @@ def test_scan_reads_install_times_of_every_compared_mod(tmp_path):
         (mods / name / "meta.ini").write_text(f"[General]\ninstallDate = {date}\n")
     data = SimpleNamespace(mods_dir=mods, arrival_files={"Nur gespielt": [], "Ohne Datum": [],
                                                          "Kaputt": [], "Fehlt": []})
-    times = _CrashScanWorker(data)._install_times()
+    times = _CrashScanWorker(data)._mod_meta()[0]
     from datetime import datetime
     assert times == {"Nur gespielt": datetime.fromisoformat("2026-12-11T14:54:28.641635+00:00").timestamp(),
                      "Ohne Datum": 0.0, "Fehlt": 0.0}

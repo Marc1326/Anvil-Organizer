@@ -1717,10 +1717,12 @@
     "scan_now": "Check now",
     "scanning": "Checking …",
     "scan_failed": "Check failed (see log)",
-    "side_note": "Only reads logs and reports. Changes nothing in the game or your mods – except during Bisect, and only after asking.",
+    "side_note": "Reads logs and reports. Only changes something when you press a button like “Turn off” or “Bisect” – after asking, and with a backup.",
     "notify": {
       "title": "Cyberpunk crashed",
-      "body": "The Crash-Helper has saved the crash. Click here to open it."
+      "body": "The Crash-Helper has saved the crash. Click here to open it.",
+      "crack_title": "Early warning: new crack",
+      "crack_body": "“{mod}”: {what}. New strong cracks: {count}. Click here to view them."
     },
     "bezel": {
       "game": "Game",
@@ -1777,7 +1779,9 @@
       "bisect": "Start Bisect",
       "requirements": "View requirements",
       "nexus": "Open on Nexus",
-      "show_mod": "Show in Anvil"
+      "show_mod": "Show in Anvil",
+      "off": "Turn off “{mod}”",
+      "on": "Turn on “{mod}”"
     },
     "flag": {
       "suspect": "suspect",
@@ -1786,7 +1790,8 @@
       "plugin_failed": "Plugin not loading",
       "new": "new",
       "not_arrived": "did not arrive",
-      "partly_arrived": "partly arrived"
+      "partly_arrived": "partly arrived",
+      "crack": "Crack"
     },
     "verdict": {
       "mod": "Crashed while code from “{mod}” was running. That's the first suspect.",
@@ -1797,7 +1802,8 @@
       "unknown": "The game stopped without writing a report. This often happens while loading a save or when the game freezes.",
       "report_only": "Only the game's crash report is left. The logs of this session have already been deleted.",
       "hang": "The game froze – no response for {seconds} s. No mod was running in the stuck part; a mod can still be to blame.",
-      "engine_nowhere": "Crashed inside the game itself; the exact spot is unknown. No mod was running there – a mod can still be to blame, it just doesn’t show up here."
+      "engine_nowhere": "Crashed inside the game itself; the exact spot is unknown. No mod was running there – a mod can still be to blame, it just doesn’t show up here.",
+      "crack": "No report names a mod. But “{mod}” had a new crack in this game: {what} ({count}×, first {minutes} min before the crash). That is the first suspect."
     },
     "act": {
       "test_without": {
@@ -1885,20 +1891,9 @@
         "title": "Video memory almost full in {count} crashes",
         "body": "In {count} of {total} crashes, video memory was {pct} % full or more."
       },
-      "plugin": {
-        "title": "Plugin not loading: {mod}",
-        "body": "RED4ext reports: {line} – whatever this plugin does is switched off. The mod needs an update for your game version."
-      },
       "spam": {
         "title": "{mod} reports the same error {count} times",
         "body": "{line} – part of the mod isn't working. Check for an update."
-      },
-      "missing": {
-        "title": "{mod}: {count} missing files",
-        "body": "ArchiveXL can't find {count} files that a mod points to. Usually a requirement is missing or the mod is outdated. These parts are skipped."
-      },
-      "missing_unknown": {
-        "title": "{count} missing files (mod unknown)"
       },
       "baseline": {
         "title": "Compared with {count} normally closed games",
@@ -1934,6 +1929,32 @@
       "inventory_unreadable": {
         "title": "Could not read the list from Advanced Crash Reporter",
         "body": "In the last game, ACR wrote a list of the mod files, but in a layout the Crash-Helper does not know – perhaps after an ACR update. So right now it cannot check whether all mods arrive in the game."
+      },
+      "crack": {
+        "title": "Crack in “{mod}”: {what}",
+        "body": "New since the last clean game, {count}× in the log. {says}\n\nLog line: {line}"
+      },
+      "crack_old_sharp": {
+        "body": "Was already in the log of the last clean game ({count}×). It went fine so far, but the crack is still there. {says}\n\nLog line: {line}"
+      },
+      "crack_unknown": {
+        "title": "Crack, mod unknown: {what}"
+      },
+      "crack_conflict": {
+        "title": "“{mod}” and “{other}” change the same game function"
+      },
+      "crack_more": {
+        "title": "{count} more new cracks",
+        "body": "Affected: {mods}"
+      },
+      "crack_old": {
+        "title": "Background noise: {count} old messages",
+        "body": "These messages also appear in clean games. They are probably harmless. Affected: {mods}"
+      },
+      "crack_nobase": {
+        "body": "No earlier clean game to compare with yet – whether the crack is new is not known yet ({count}× in the log). {says}\n\nLog line: {line}",
+        "rest": "No earlier clean game to compare with yet. Only the next game shows whether these messages are harmless. Affected: {mods}",
+        "title": "Not compared yet: {count} messages"
       }
     },
     "mods": {
@@ -2102,7 +2123,21 @@
         "title": "The graphics card gave up",
         "says": "The graphics driver reports an error. This is almost always caused by graphics settings (ray tracing, frame generation) or full video memory – rarely by a mod.",
         "do": "Lower graphics settings as a test."
+      },
+      "script_conflict": {
+        "title": "Two script mods change the same spot",
+        "says": "Two mods replace the same function in the game. Only one of them works, the other one is lost at this spot. This can cause errors in the game.",
+        "do": "Turn off one of the two mods, or check whether there is a version that works together with the other one."
       }
+    },
+    "switch": {
+      "title": "Switch mod",
+      "confirm_off": "Turn off “{mod}”?\n\nAnvil makes a backup first. You can undo it with the switch in the mod list or with “Restore backup”.",
+      "confirm_on": "Turn on “{mod}”?\n\nAnvil makes a backup first. You can undo it with the switch in the mod list or with “Restore backup”.",
+      "err_coupled": "Default is linked to “{profile}” – so “{profile}” is what gets played. Switch to it to change the mod.",
+      "err_bisect": "A Bisect is running. Finish it first, otherwise things get mixed up.",
+      "err_missing": "“{mod}” is not in the open mod list.",
+      "err_shared": "“{mod}” is shared from Default. Switch it in Default."
     }
   }
 }

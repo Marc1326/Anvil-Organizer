@@ -40,6 +40,8 @@ class _ScanInput:
         self.arrival_files: dict[str, list[str]] = kw.get("arrival_files", {})
         self.numbered: dict[str, set[str]] = kw.get("numbered", {})
         self.mods_dir: Path | None = kw.get("mods_dir")
+        self.requirements_file: Path | None = kw.get("requirements_file")
+        self.nexus_domain: str = kw.get("nexus_domain", "")
         self.fw_folders: dict[str, Path] = kw["fw_folders"]
         self.mods: list[analysis.ModInfo] = kw["mods"]
         self.fw_versions: dict[str, str] = kw["fw_versions"]
@@ -76,21 +78,51 @@ class _CrashScanWorker(QThread):
             out[name] = files
         return out
 
-    def _install_times(self) -> dict[str, float]:
-        """Installationszeit aller verglichenen Mods (meta.ini) -- auch die, die nur
-        im gespielten, nicht im offenen Profil stehen."""
+    def _mod_meta(self) -> tuple[dict[str, float], dict[str, int]]:
+        """Installationszeit und Nexus-Nummer aller verglichenen Mods (meta.ini) --
+        auch die, die nur im gespielten, nicht im offenen Profil stehen."""
         from anvil.core.mod_metadata import read_meta_ini
-        out: dict[str, float] = {}
+        times: dict[str, float] = {}
+        ids: dict[str, int] = {}
         if self._data.mods_dir is None:
-            return out
+            return times, ids
         for name in self._data.arrival_files:
             if self._abort:
                 break
-            raw = read_meta_ini(self._data.mods_dir / name).get("installDate", "")
+            meta = read_meta_ini(self._data.mods_dir / name)
+            raw = meta.get("installDate", "")
             try:
-                out[name] = datetime.fromisoformat(raw).timestamp() if raw else 0.0
+                times[name] = datetime.fromisoformat(raw).timestamp() if raw else 0.0
             except (ValueError, OverflowError, OSError):
-                continue
+                pass
+            mod_id = str(meta.get("modid", "")).strip()
+            if mod_id.isdigit() and int(mod_id) > 0:
+                ids[name] = int(mod_id)
+        return times, ids
+
+    def _requires(self, ids: dict[str, int]) -> dict[str, list[str]]:
+        """Mod -> installierte Mods, die sie laut Nexus zwingend braucht (gespeicherte Abfragen)."""
+        from anvil.core import nexus_requirements
+        path, domain = self._data.requirements_file, self._data.nexus_domain
+        if path is None or not domain or not ids:
+            return {}
+        variants: dict[int, list[str]] = {}
+        for name, mod_id in ids.items():
+            variants.setdefault(mod_id, []).append(name)
+        # mehrere installierte Fassungen einer Nexus-Mod: welche gemeint ist, weiss man nicht
+        by_id = {i: names[0] for i, names in variants.items() if len(names) == 1}
+        out: dict[str, list[str]] = {}
+        for name, mod_id in ids.items():
+            try:
+                cached = nexus_requirements.load_cache(path, domain, mod_id) or []
+            except (AttributeError, TypeError, ValueError):   # Datei hat eine fremde Form
+                return {}
+            # Autoren schreiben „Required“, „Hard Requirement“ … -- nur „optional“ zaehlt nicht
+            need = [by_id[r.mod_id] for r in cached
+                    if "requir" in r.notes.lower() and "optional" not in r.notes.lower()
+                    and r.mod_id in by_id and by_id[r.mod_id] != name]
+            if need:
+                out[name] = need
         return out
 
     def _acr_installed(self, fw_files: dict[str, list[str]]) -> bool:
@@ -116,12 +148,14 @@ class _CrashScanWorker(QThread):
                                    game_ended=d.game_ended)
             if not self._abort:
                 fw_files = self._fw_files()
+                times, ids = self._mod_meta()
                 result = analysis.Analyzer(
                     sessions.load_all(d.base), ModLocator(d.mod_files, fw_files), d.mods,
                     acr_installed=self._acr_installed(fw_files),
                     framework_versions=d.fw_versions, game_version=game_version,
                     arrival_files=d.arrival_files, numbered=d.numbered,
-                    install_times=self._install_times()).run()
+                    install_times=times, mods_dir=d.mods_dir, nexus_ids=ids,
+                    requires=self._requires(ids)).run()
         except Exception as exc:  # noqa: BLE001 -- ein kaputtes Log darf Anvil nicht stoppen
             print(f"[crash-help] Auswertung fehlgeschlagen: {exc}", flush=True)
         finally:
@@ -194,6 +228,10 @@ class CrashHelpProvider:
 
     def show_mod(self, name: str) -> None:
         self._w._crash_help_select_mod(name)
+
+    def switch_mod(self, name: str, on: bool) -> str:
+        """Vorschlag aus der Frühwarnung: eine Mod an/aus, vorher Sicherung. Fehlertext oder ""."""
+        return self._w._crash_help_switch(name, on)
 
     # ── Halbieren ─────────────────────────────────────────────────────
 
@@ -352,6 +390,8 @@ class _CrashHelpMixin:
                           mod_files=mod_files,
                           arrival_files=self._crash_help_arrival_files(index, rows),
                           mods_dir=_active_instance_paths(self).mods,
+                          requirements_file=inst / "nexus_requirements.json" if inst else None,
+                          nexus_domain=getattr(plugin, "GameNexusName", "") or getattr(plugin, "GameShortName", ""),
                           numbered=inventory.numbering(getattr(plugin, "GamePakLoadOrderDirs", ()),
                                                        getattr(plugin, "GamePakLoadOrderExtensions", ())),
                           fw_folders=fw_folders, mods=mods, fw_versions=fw_versions,
@@ -443,7 +483,8 @@ class _CrashHelpMixin:
         self._crash_help_ring(result, new, worker.notify)
 
     def _crash_help_ring(self, result, new, notify: bool) -> None:
-        """Glocke bei neuem Absturz -- nach dem Spiel immer, sonst nur ohne offenes Fenster."""
+        """Glocke bei neuem Absturz oder neuem starkem Riss -- nach dem Spiel immer, sonst nur
+        ohne offenes Fenster."""
         if result is None or not new:
             return
         win = getattr(self, "_crash_help_window", None)
@@ -452,10 +493,23 @@ class _CrashHelpMixin:
         # nur das letzte Spiel zaehlt -- beim ersten Sichern kommen auch alte Abstuerze herein
         played = [s for s in result.sessions if not s.report_only]
         last = max(played, key=lambda s: s.start, default=None)
-        if last is None or last.stamp not in set(new) or not last.crashed:
+        if last is None or last.stamp not in set(new):
+            return
+        from anvil.dialogs.crash_help_window import t
+        if not last.crashed:
+            # Frühwarnung: nur ein neuer starker Riss im gerade beendeten Spiel
+            sharp = [c for c in result.cracks if c.new and c.level == "high"] \
+                if result.cracks_stamp == last.stamp else []
+            if sharp:
+                c = sharp[0]
+                self._notification_center.add(
+                    "warning", tr("crash.notify.crack_title"),
+                    tr("crash.notify.crack_body", mod=c.mod or "?",
+                       what=tr(f"crash.kb.{c.rule}.title"), count=len(sharp)),
+                    action=self._on_crash_help)
             return
         diag = result.diagnoses.get(last.stamp)
-        detail = tr(diag.verdict.key, **diag.verdict.kwargs()) if diag is not None else ""
+        detail = t(diag.verdict) if diag is not None else ""
         self._notification_center.add("error", tr("crash.notify.title"),
                                       detail or tr("crash.notify.body"), action=self._on_crash_help)
 
@@ -549,6 +603,29 @@ class _CrashHelpMixin:
             self._ctx_enable_selected(off, False)
         if on:
             self._ctx_enable_selected(on, True)
+
+    def _crash_help_switch(self, name: str, on: bool) -> str:
+        if self._current_profile_path is None or self._current_instance_path is None:
+            return tr("crash.bisect.err_no_profile")
+        played = self._crash_help_played_profile()
+        # Gespielt wird das gekoppelte Profil -- hier zu schalten, kaeme im Spiel nicht an
+        if played is not None and played != self._current_profile_path:
+            return tr("crash.switch.err_coupled", profile=played.name)
+        if self._crash_help_game_up():
+            return tr("crash.bisect.err_running")
+        if bisect.load(archive.base_dir(self._current_instance_path)) is not None:
+            return tr("crash.switch.err_bisect")
+        if name not in self._crash_help_rows_by_name():
+            return tr("crash.switch.err_missing", mod=name)
+        if name in getattr(self, "_shared_forced", set()):
+            return tr("crash.switch.err_shared", mod=name)
+        model = self._mod_list_view.source_model()
+        if model._rows[self._crash_help_rows_by_name()[name]].enabled == on:
+            return ""   # steht schon so -- keine Sicherung noetig
+        if (err := self._crash_help_backup()):
+            return err
+        self._crash_help_apply({name: on})
+        return ""
 
     def _crash_help_played_profile(self) -> Path | None:
         try:

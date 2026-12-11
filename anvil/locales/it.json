@@ -1717,10 +1717,12 @@
     "scan_now": "Controlla ora",
     "scanning": "Controllo in corso …",
     "scan_failed": "Controllo non riuscito (vedi registro)",
-    "side_note": "Legge solo log e rapporti. Non cambia nulla nel gioco o nelle mod – tranne durante la Bisezione, e solo dopo averti chiesto.",
+    "side_note": "Legge log e rapporti. Cambia qualcosa solo quando premi un pulsante come «Disattiva» o «Bisezione», dopo una domanda e con un backup.",
     "notify": {
       "title": "Cyberpunk è andato in crash",
-      "body": "Il Crash-Helper ha salvato il crash. Clicca qui per aprirlo."
+      "body": "Il Crash-Helper ha salvato il crash. Clicca qui per aprirlo.",
+      "crack_title": "Allerta precoce: nuova crepa",
+      "crack_body": "«{mod}»: {what}. Nuove crepe gravi: {count}. Clicca qui per vederle."
     },
     "bezel": {
       "game": "Gioco",
@@ -1777,7 +1779,9 @@
       "bisect": "Avvia Bisezione",
       "requirements": "Vedi requisiti",
       "nexus": "Apri su Nexus",
-      "show_mod": "Mostra in Anvil"
+      "show_mod": "Mostra in Anvil",
+      "off": "Disattiva «{mod}»",
+      "on": "Attiva «{mod}»"
     },
     "flag": {
       "suspect": "sospetta",
@@ -1786,7 +1790,8 @@
       "plugin_failed": "Il plugin non si carica",
       "new": "nuova",
       "not_arrived": "non arrivata",
-      "partly_arrived": "arrivata in parte"
+      "partly_arrived": "arrivata in parte",
+      "crack": "Crepa"
     },
     "verdict": {
       "mod": "Crash mentre era in esecuzione il codice di «{mod}». È il primo sospettato.",
@@ -1797,7 +1802,8 @@
       "unknown": "Il gioco si è fermato senza scrivere un rapporto. Succede spesso durante il caricamento di un salvataggio o quando il gioco si blocca.",
       "report_only": "È rimasto solo il rapporto di crash del gioco. I log di questa sessione sono già stati eliminati.",
       "hang": "Il gioco si è bloccato: nessuna risposta per {seconds} s. Nella parte bloccata non girava nessuna mod; una mod può comunque essere la causa.",
-      "engine_nowhere": "Crash dentro il gioco stesso; il punto esatto è sconosciuto. Lì non girava nessuna mod: una mod può comunque essere la causa, solo che qui non si vede."
+      "engine_nowhere": "Crash dentro il gioco stesso; il punto esatto è sconosciuto. Lì non girava nessuna mod: una mod può comunque essere la causa, solo che qui non si vede.",
+      "crack": "Nessun rapporto nomina una mod. Ma «{mod}» ha avuto una nuova crepa in questa partita: {what} ({count}×, la prima {minutes} min prima del crash). È il primo sospettato."
     },
     "act": {
       "test_without": {
@@ -1885,20 +1891,9 @@
         "title": "Memoria video quasi piena in {count} crash",
         "body": "In {count} crash su {total} la memoria video era occupata al {pct} % o più."
       },
-      "plugin": {
-        "title": "Il plugin non si carica: {mod}",
-        "body": "RED4ext segnala: {line} – ciò che fa questo plugin è disattivato. La mod ha bisogno di un aggiornamento per la tua versione del gioco."
-      },
       "spam": {
         "title": "{mod} segnala {count} volte lo stesso errore",
         "body": "{line} – una parte della mod non funziona. Cerca un aggiornamento."
-      },
-      "missing": {
-        "title": "{mod}: {count} file mancanti",
-        "body": "ArchiveXL non trova {count} file a cui punta una mod. Di solito manca un requisito oppure la mod è obsoleta. Queste parti vengono saltate."
-      },
-      "missing_unknown": {
-        "title": "{count} file mancanti (mod sconosciuta)"
       },
       "baseline": {
         "title": "Confronto con {count} partite chiuse normalmente",
@@ -1934,6 +1929,32 @@
       "inventory_unreadable": {
         "title": "Impossibile leggere la lista di Advanced Crash Reporter",
         "body": "Nell'ultima partita ACR ha scritto una lista dei file delle mod, ma in un formato che il Crash-Helper non conosce – forse dopo un aggiornamento di ACR. Per ora non si può quindi verificare se tutte le mod arrivano nel gioco."
+      },
+      "crack": {
+        "title": "Crepa in «{mod}»: {what}",
+        "body": "Nuova rispetto all’ultima partita pulita, {count}× nel log. {says}\n\nRiga del log: {line}"
+      },
+      "crack_old_sharp": {
+        "body": "Era già nel log dell’ultima partita pulita ({count}×). Finora è andato tutto bene, ma la crepa c’è ancora. {says}\n\nRiga del log: {line}"
+      },
+      "crack_unknown": {
+        "title": "Crepa, mod sconosciuta: {what}"
+      },
+      "crack_conflict": {
+        "title": "«{mod}» e «{other}» modificano la stessa funzione del gioco"
+      },
+      "crack_more": {
+        "title": "Altre {count} crepe nuove",
+        "body": "Coinvolte: {mods}"
+      },
+      "crack_old": {
+        "title": "Rumore di fondo: {count} messaggi vecchi",
+        "body": "Questi messaggi compaiono anche nelle partite pulite. Probabilmente sono innocui. Coinvolte: {mods}"
+      },
+      "crack_nobase": {
+        "body": "Non c’è ancora una partita pulita precedente per il confronto: non si sa ancora se la crepa è nuova ({count}× nel log). {says}\n\nRiga del log: {line}",
+        "rest": "Non c’è ancora una partita pulita precedente per il confronto. Solo la prossima partita mostrerà se questi messaggi sono innocui. Coinvolte: {mods}",
+        "title": "Non ancora confrontati: {count} messaggi"
       }
     },
     "mods": {
@@ -2102,7 +2123,21 @@
         "title": "La scheda video si è arresa",
         "says": "Il driver grafico segnala un errore. Quasi sempre dipende dalle impostazioni grafiche (ray tracing, generazione di fotogrammi) o dalla memoria video piena – raramente da una mod.",
         "do": "Abbassa le impostazioni grafiche per prova."
+      },
+      "script_conflict": {
+        "title": "Due mod di script modificano lo stesso punto",
+        "says": "Due mod sostituiscono la stessa funzione del gioco. Ne funziona solo una, l’altra in quel punto va persa. Questo può causare errori nel gioco.",
+        "do": "Disattiva una delle due mod, oppure controlla se esiste una versione che funziona insieme all’altra."
       }
+    },
+    "switch": {
+      "title": "Cambia mod",
+      "confirm_off": "Disattivare «{mod}»?\n\nPrima Anvil fa un backup. Puoi annullare con l’interruttore nella lista delle mod o con «Ripristina backup».",
+      "confirm_on": "Attivare «{mod}»?\n\nPrima Anvil fa un backup. Puoi annullare con l’interruttore nella lista delle mod o con «Ripristina backup».",
+      "err_coupled": "Default è collegato a «{profile}» – quindi si gioca «{profile}». Passa a quel profilo per cambiare la mod.",
+      "err_bisect": "È in corso una Bisezione. Terminala prima, altrimenti si fa confusione.",
+      "err_missing": "«{mod}» non è nella lista delle mod aperta.",
+      "err_shared": "«{mod}» è condivisa da Default. Cambiala in Default."
     }
   }
 }

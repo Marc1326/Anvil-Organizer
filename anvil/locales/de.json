@@ -1717,10 +1717,12 @@
     "scan_now": "Jetzt prüfen",
     "scanning": "Prüfe …",
     "scan_failed": "Prüfung fehlgeschlagen (siehe Protokoll)",
-    "side_note": "Liest nur Logs und Berichte. Ändert nichts an Spiel oder Mods – außer beim Halbieren, und nur nach Rückfrage.",
+    "side_note": "Liest Logs und Berichte. Ändert nur etwas, wenn du einen Knopf wie „Ausschalten“ oder „Halbieren“ drückst – nach Rückfrage und mit Sicherung.",
     "notify": {
       "title": "Cyberpunk ist abgestürzt",
-      "body": "Der Crash-Helper hat den Absturz gesichert. Klicke hier, um ihn zu öffnen."
+      "body": "Der Crash-Helper hat den Absturz gesichert. Klicke hier, um ihn zu öffnen.",
+      "crack_title": "Frühwarnung: neuer Riss",
+      "crack_body": "„{mod}“: {what}. Neue starke Risse: {count}. Klicke hier, um sie anzusehen."
     },
     "bezel": {
       "game": "Spiel",
@@ -1777,7 +1779,9 @@
       "bisect": "Halbieren starten",
       "requirements": "Voraussetzungen ansehen",
       "nexus": "Auf Nexus öffnen",
-      "show_mod": "In Anvil zeigen"
+      "show_mod": "In Anvil zeigen",
+      "off": "„{mod}“ ausschalten",
+      "on": "„{mod}“ einschalten"
     },
     "flag": {
       "suspect": "verdächtig",
@@ -1786,7 +1790,8 @@
       "plugin_failed": "Plugin lädt nicht",
       "new": "neu",
       "not_arrived": "nicht angekommen",
-      "partly_arrived": "teilweise angekommen"
+      "partly_arrived": "teilweise angekommen",
+      "crack": "Riss"
     },
     "verdict": {
       "mod": "Abgestürzt, während Code von „{mod}“ lief. Das ist der erste Verdächtige.",
@@ -1797,7 +1802,8 @@
       "unknown": "Das Spiel hat aufgehört, ohne einen Bericht zu schreiben. Das passiert oft beim Laden eines Spielstands oder beim Einfrieren.",
       "report_only": "Nur der Absturzbericht des Spiels ist übrig. Die Logs dieser Sitzung sind schon gelöscht.",
       "hang": "Das Spiel ist eingefroren – {seconds} s lang keine Antwort. An der hängenden Stelle lief keine Mod; eine Mod kann trotzdem schuld sein.",
-      "engine_nowhere": "Abgestürzt im Spiel selbst, die genaue Stelle ist unbekannt. Keine Mod lief dort – eine Mod kann trotzdem schuld sein, sie zeigt sich hier nur nicht."
+      "engine_nowhere": "Abgestürzt im Spiel selbst, die genaue Stelle ist unbekannt. Keine Mod lief dort – eine Mod kann trotzdem schuld sein, sie zeigt sich hier nur nicht.",
+      "crack": "Kein Bericht nennt eine Mod. Aber „{mod}“ hatte in diesem Spiel einen neuen Riss: {what} ({count}×, zuerst {minutes} Min. vor dem Absturz). Das ist der erste Verdächtige."
     },
     "act": {
       "test_without": {
@@ -1885,20 +1891,9 @@
         "title": "Grafikspeicher bei {count} Abstürzen fast voll",
         "body": "Bei {count} von {total} Abstürzen war der Grafikspeicher zu {pct} % oder mehr belegt."
       },
-      "plugin": {
-        "title": "Plugin lädt nicht: {mod}",
-        "body": "RED4ext meldet: {line} – was dieses Plugin tut, ist abgeschaltet. Die Mod braucht ein Update für deine Spielversion."
-      },
       "spam": {
         "title": "{mod} meldet {count}-mal denselben Fehler",
         "body": "{line} – ein Teil der Mod funktioniert nicht. Nach einem Update sehen."
-      },
-      "missing": {
-        "title": "{mod}: {count} fehlende Dateien",
-        "body": "ArchiveXL findet {count} Dateien nicht, auf die eine Mod zeigt. Meist fehlt eine Voraussetzung oder die Mod ist veraltet. Diese Teile werden übersprungen."
-      },
-      "missing_unknown": {
-        "title": "{count} fehlende Dateien (Mod unbekannt)"
       },
       "baseline": {
         "title": "Vergleich mit {count} normal beendeten Spielen",
@@ -1934,6 +1929,32 @@
       "inventory_unreadable": {
         "title": "Die Liste von Advanced Crash Reporter ließ sich nicht lesen",
         "body": "ACR hat beim letzten Spiel eine Liste der Mod-Dateien geschrieben, aber in einem Aufbau, den der Crash-Helper nicht kennt – vielleicht nach einem ACR-Update. Ob alle Mods im Spiel ankommen, lässt sich deshalb gerade nicht prüfen."
+      },
+      "crack": {
+        "title": "Riss bei „{mod}“: {what}",
+        "body": "Neu seit dem letzten sauberen Spiel, {count}× im Log. {says}\n\nLogzeile: {line}"
+      },
+      "crack_old_sharp": {
+        "body": "Stand schon im letzten sauberen Spiel im Log ({count}×). Bisher ging es gut, aber der Riss ist noch da. {says}\n\nLogzeile: {line}"
+      },
+      "crack_unknown": {
+        "title": "Riss, Mod unbekannt: {what}"
+      },
+      "crack_conflict": {
+        "title": "„{mod}“ und „{other}“ ändern dieselbe Spielfunktion"
+      },
+      "crack_more": {
+        "title": "{count} weitere neue Risse",
+        "body": "Betroffen: {mods}"
+      },
+      "crack_old": {
+        "title": "Dauerrauschen: {count} alte Meldungen",
+        "body": "Diese Meldungen stehen auch in sauberen Spielen. Sie sind wohl harmlos. Betroffen: {mods}"
+      },
+      "crack_nobase": {
+        "body": "Noch kein früheres sauberes Spiel zum Vergleichen – ob der Riss neu ist, weiß man noch nicht ({count}× im Log). {says}\n\nLogzeile: {line}",
+        "rest": "Noch kein früheres sauberes Spiel zum Vergleichen. Ob diese Meldungen harmlos sind, zeigt erst das nächste Spiel. Betroffen: {mods}",
+        "title": "Noch nicht verglichen: {count} Meldungen"
       }
     },
     "mods": {
@@ -2102,7 +2123,21 @@
         "title": "Die Grafikkarte hat aufgegeben",
         "says": "Der Grafiktreiber meldet einen Fehler. Das liegt fast immer an Grafik-Einstellungen (Raytracing, Frame Generation) oder vollem Grafikspeicher – selten an einer Mod.",
         "do": "Grafik-Einstellungen testweise senken."
+      },
+      "script_conflict": {
+        "title": "Zwei Skript-Mods ändern dieselbe Stelle",
+        "says": "Zwei Mods ersetzen dieselbe Funktion im Spiel. Nur eine davon wirkt, die andere geht an dieser Stelle verloren. Das kann im Spiel Fehler machen.",
+        "do": "Eine der beiden Mods ausschalten oder nachsehen, ob es eine Version gibt, die mit der anderen zusammen geht."
       }
+    },
+    "switch": {
+      "title": "Mod schalten",
+      "confirm_off": "„{mod}“ ausschalten?\n\nVorher macht Anvil eine Sicherung. Zurück geht es mit dem Schalter in der Mod-Liste oder über „Sicherung wiederherstellen“.",
+      "confirm_on": "„{mod}“ einschalten?\n\nVorher macht Anvil eine Sicherung. Zurück geht es mit dem Schalter in der Mod-Liste oder über „Sicherung wiederherstellen“.",
+      "err_coupled": "Default ist mit „{profile}“ gekoppelt – gespielt wird also „{profile}“. Wechsle dorthin, um die Mod zu schalten.",
+      "err_bisect": "Gerade läuft ein Halbieren. Beende es zuerst, sonst kommt es durcheinander.",
+      "err_missing": "„{mod}“ steht nicht in der offenen Mod-Liste.",
+      "err_shared": "„{mod}“ ist aus Default geteilt. Schalte sie in Default."
     }
   }
 }

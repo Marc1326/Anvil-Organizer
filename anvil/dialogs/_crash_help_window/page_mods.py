@@ -7,14 +7,14 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QButtonGroup, QHeaderView, QLineEdit, QPushButton, QTreeWidget, QTreeWidgetItem
 
 from anvil.core.crash.analysis import (
-    FLAG_NEW, FLAG_NOT_ARRIVED, FLAG_PARTLY, FLAG_PLUGIN, FLAG_RULED_OUT, FLAG_SPAM, FLAG_SUSPECT,
+    FLAG_CRACK, FLAG_NEW, FLAG_NOT_ARRIVED, FLAG_PARTLY, FLAG_PLUGIN, FLAG_RULED_OUT, FLAG_SPAM, FLAG_SUSPECT,
 )
 from anvil.core.crash.model import Result
 from anvil.core.translator import tr
 from anvil.dialogs._crash_help_window.widgets import Page, hbox_widget, label, when
 from anvil.styles.dark_theme import theme_color
 
-_FLAG_ROLE = {FLAG_SUSPECT: "bad", FLAG_NOT_ARRIVED: "warn", FLAG_PARTLY: "warn", FLAG_PLUGIN: "warn",
+_FLAG_ROLE = {FLAG_SUSPECT: "bad", FLAG_CRACK: "warn", FLAG_NOT_ARRIVED: "warn", FLAG_PARTLY: "warn", FLAG_PLUGIN: "warn",
               FLAG_SPAM: "warn", FLAG_NEW: "accent", FLAG_RULED_OUT: "txt3"}
 _FILTERS = ("all", "enabled", "disabled", "flagged", "ruled_out")
 
@@ -104,7 +104,7 @@ class ModsPage(Page):
             item.setData(0, Qt.ItemDataRole.UserRole, r["name"])
             item.setForeground(2, QColor(theme_color("ok" if on else "txt3", "#888888")))
             if flags:
-                order = (FLAG_SUSPECT, FLAG_NOT_ARRIVED, FLAG_PARTLY, FLAG_PLUGIN, FLAG_SPAM,
+                order = (FLAG_SUSPECT, FLAG_CRACK, FLAG_NOT_ARRIVED, FLAG_PARTLY, FLAG_PLUGIN, FLAG_SPAM,
                          FLAG_NEW, FLAG_RULED_OUT)
                 worst = next((f for f in order if f in flags), "")
                 item.setForeground(4, QColor(theme_color(_FLAG_ROLE.get(worst, "txt2"), "#888888")))

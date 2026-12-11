@@ -217,17 +217,33 @@ def lines_in_window(text: str, start: float, end: float | None,
 
 
 def problem_lines(rel: str, dated: list[tuple[float, str]]) -> list[LogLine]:
-    """Nur Fehler und Warnungen, mit Vergleichsschluessel."""
+    """Nur Fehler und Warnungen, mit Vergleichsschluessel.
+
+    redscript schreibt die eigentliche Meldung in die Zeilen nach „At <Datei>:“ --
+    die gehoeren zur Meldung davor.
+    """
     kind = source_kind(rel)
+    redscript = rel.lower().startswith("r6/logs/redscript")
     out: list[LogLine] = []
+    open_msg = False
     for ts, raw in dated:
-        lvl = level_of(raw)
+        lvl = level_of(raw) if not redscript or _REDSCRIPT_TS.match(raw) else ""
+        if redscript and not lvl:
+            if _REDSCRIPT_TS.match(raw):
+                open_msg = False
+            elif open_msg and out and len(out[-1].text) < 500:
+                last = out[-1]
+                text = f"{last.text} {raw.strip()}"[:500]
+                out[-1] = LogLine(last.ts, rel, last.level, text, f"{kind}|{normalize(text)}")
+            continue
         if not lvl:
             continue
         msg = message_of(raw)
         if not msg:
+            open_msg = False
             continue
         out.append(LogLine(ts, rel, lvl, msg[:500], f"{kind}|{normalize(msg)}"))
+        open_msg = True
     return out
 
 

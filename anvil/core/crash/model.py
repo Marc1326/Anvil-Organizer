@@ -197,6 +197,23 @@ class Finding:
     body: Text
     mod: str = ""
     target: str = ""
+    # Vorschläge als Knöpfe: "off:<Mod>", "on:<Mod>", "nexus:<id>", "bisect", "requirements"
+    actions: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Crack:
+    """Fehlerart einer Mod in einem Spiel (Frühwarnung)."""
+    rule: str                   # Regel aus knowledge
+    level: str                  # "high" | "medium" | "low"
+    mod: str                    # "" = nicht zuzuordnen
+    count: int
+    first_ts: float
+    line: str
+    source: str
+    new: bool                   # im letzten sauberen Spiel davor nicht da
+    other: str = ""             # zweite Mod (zwei Skripte ersetzen dieselbe Funktion)
+    compared: bool = True       # False: es gab kein sauberes Spiel davor -- „neu“ ist unbekannt
 
 
 @dataclass
@@ -217,6 +234,8 @@ class Result:
     scanned_at: float = 0.0
     gpu_name: str = ""
     game_version: str = ""
+    cracks: list[Crack] = field(default_factory=list)   # des letzten Spiels mit Logs
+    cracks_stamp: str = ""
 
     def latest_crash(self) -> Diagnosis | None:
         for s in reversed(self.sessions):

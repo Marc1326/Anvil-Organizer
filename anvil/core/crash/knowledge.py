@@ -17,6 +17,7 @@ class Rule:
     id: str
     pattern: re.Pattern
     source: str = ""        # Teil des Log-Pfads, in dem die Regel gilt ("" = ueberall)
+    errors_only: bool = False   # Warnungen zaehlen nicht (die Stufe steht nicht mehr im Text)
 
 
 RULES: tuple[Rule, ...] = (
@@ -33,8 +34,10 @@ RULES: tuple[Rule, ...] = (
          source="/archivexl/"),
     Rule("tweak_error", re.compile(r"(?:can't|cannot|failed|unknown|not found|doesn't exist)", re.I),
          source="/tweakxl/"),
-    Rule("script_error", re.compile(r"^(?!.*\bWARN).*(?:error|failed)", re.I),
+    Rule("script_conflict", re.compile(r"overwrites a previous annotation", re.I),
          source="r6/logs/redscript"),
+    Rule("script_error", re.compile(r"^(?!.*\bWARN).*(?:error|failed)", re.I),
+         source="r6/logs/redscript", errors_only=True),
     Rule("class_missing", re.compile(r"(?:redscript class missing|class .{1,60} (?:not found|missing)"
                                      r"|codeware (?:is )?(?:not|missing))", re.I)),
     Rule("cet_mod_load", re.compile(r"(?:error loading mod|failed to load mod|error while loading)", re.I),
@@ -45,10 +48,12 @@ RULES: tuple[Rule, ...] = (
 )
 
 
-def match(source: str, text: str) -> Rule | None:
+def match(source: str, text: str, level: str = "") -> Rule | None:
     low_src = source.lower()
     for rule in RULES:
         if rule.source and rule.source not in low_src:
+            continue
+        if rule.errors_only and level == "warn":
             continue
         if rule.pattern.search(text):
             return rule
