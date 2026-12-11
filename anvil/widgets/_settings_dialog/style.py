@@ -26,10 +26,12 @@ from anvil.styles.dark_theme import (
     MODERN_THEME_DARK,
     MODERN_THEME_LIGHT,
     MODERN_THEME_CYBER,
+    MODERN_THEME_RED,
     MODERN_ACCENTS,
     MODERN_CYBER_PAIRS,
     MODERN_CYBER_DARK_PAIRS,
 )
+from anvil.styles import cyber_red
 from anvil.core.translator import tr
 
 
@@ -72,6 +74,37 @@ def _cyber_preview_pixmap(pair: str) -> QPixmap:
     p.drawRect(12, 44, 46, 12)
     p.end()
     return pix
+
+
+def _red_preview_pixmap(variant: str) -> QPixmap:
+    """Miniatur der Cyber-Red-Karte in den Farben der Variante."""
+    c = cyber_red.variant_colors(variant)
+    w, h = 222, 67
+    pix = QPixmap(w, h)
+    pix.fill(QColor(cyber_red.BASE["bg"]))
+    p = QPainter(pix)
+    p.fillRect(0, 0, w, 2, QColor(c["frame"]))
+    p.fillRect(12, 13, int(w * 0.35), 7, QColor(c["title"]))
+    p.fillRect(12, 28, int(w * 0.5), 7, QColor(cyber_red.BASE["line"]))
+    p.fillRect(int(w * 0.62), 6, 1, h - 12, QColor(c["divider"]))
+    p.setPen(QColor(c["button"]))
+    p.drawRect(12, 44, 46, 12)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.fillRect(66, 44, 46, 13, QColor(c["start"]))
+    p.end()
+    return pix
+
+
+def _variant_icon(variant: str) -> QIcon:
+    """Drei Streifen: Titel, Knöpfe, Start der Variante."""
+    c = cyber_red.variant_colors(variant)
+    pix = QPixmap(27, 27)
+    pix.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pix)
+    for i, role in enumerate(("title", "button", "start")):
+        p.fillRect(0, i * 9, 27, 8, QColor(c[role]))
+    p.end()
+    return QIcon(pix)
 
 
 def _pair_icon(pair: str) -> QIcon:
@@ -121,6 +154,9 @@ class _StyleTabMixin:
         saved_theme = settings.value("style/theme", default_theme())
         saved_accent, saved_density = style_prefs(settings)
         saved_pair = pair_pref(settings)
+        saved_variant = cyber_red.variant_pref(settings)
+        self._previous_variant = saved_variant
+        self._selected_variant = saved_variant
         self._previous_theme = saved_theme
         self._previous_accent = saved_accent
         self._previous_density = saved_density
@@ -134,7 +170,7 @@ class _StyleTabMixin:
         self._selected_design = (
             saved_theme if is_modern_theme(saved_theme) else MODERN_THEME_DARK)
 
-        # ── Design (Dunkel/Hell/Cyberpunk, Akzent/Farbpaar, Dichte) ──
+        # ── Design (Dunkel/Hell/Cyberpunk/Cyber-Red, Akzent/Farbpaar, Dichte) ──
         design_grp = QGroupBox(tr("settings.design"))
         design_layout = QVBoxLayout(design_grp)
 
@@ -147,19 +183,23 @@ class _StyleTabMixin:
         self._btn_design_light.setText(tr("settings.design_light"))
         self._btn_design_cyber = QToolButton()
         self._btn_design_cyber.setText(tr("settings.design_cyberpunk"))
+        self._btn_design_red = QToolButton()
+        self._btn_design_red.setText(tr("settings.design_cyber_red"))
         self._btn_design_dark.setIcon(QIcon(_design_preview_pixmap(True)))
         self._btn_design_light.setIcon(QIcon(_design_preview_pixmap(False)))
         self._design_buttons = {
             MODERN_THEME_DARK: self._btn_design_dark,
             MODERN_THEME_LIGHT: self._btn_design_light,
             MODERN_THEME_CYBER: self._btn_design_cyber,
+            MODERN_THEME_RED: self._btn_design_red,
         }
         for name, btn in self._design_buttons.items():
             btn.setObjectName("designCard")
             btn.setToolButtonStyle(
                 Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-            btn.setIconSize(QSize(222, 67))
-            btn.setFixedSize(252, 126)
+            # vier Karten müssen auch bei ~1050 px Dialogbreite nebeneinander passen
+            btn.setIconSize(QSize(196, 59))
+            btn.setFixedSize(232, 120)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.setCheckable(True)
             btn.clicked.connect(
@@ -168,7 +208,8 @@ class _StyleTabMixin:
         variant_row.addStretch()
         design_layout.addLayout(variant_row)
 
-        # Dunkel/Hell: Akzentfarbe — Cyberpunk: Farbpaar (je nur eine sichtbar)
+        # Dunkel/Hell: Akzentfarbe — Cyberpunk: Farbpaar — Cyber-Red: Variante
+        # (je nur eine sichtbar)
         design_layout.addSpacing(6)
         self._accent_row, accent_row = self._color_row(
             tr("settings.accent_color"))
@@ -218,6 +259,24 @@ class _StyleTabMixin:
         pair_row.addStretch()
         dark_row.addStretch()
 
+        # Cyber-Red: sechs Varianten (wer welche Farbe trägt)
+        self._variant_row, variant_btn_row = self._color_row(
+            tr("settings.red_variant"))
+        design_layout.addWidget(self._variant_row)
+        self._variant_buttons: dict = {}
+        for key in cyber_red.VARIANTS:
+            btn = _BoldSafeButton(" " + tr(f"settings.red_{key}"))
+            btn.setCheckable(True)
+            btn.setObjectName("accentCard")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setIconSize(QSize(27, 27))
+            btn.setIcon(_variant_icon(key))
+            btn.clicked.connect(
+                lambda checked=False, k=key: self._on_variant_clicked(k))
+            self._variant_buttons[key] = btn
+            variant_btn_row.addWidget(btn)
+        variant_btn_row.addStretch()
+
         density_row = QHBoxLayout()
         hdr = QLabel(tr("settings.row_density").upper())
         hdr.setObjectName("sectionMiniHeader")
@@ -255,6 +314,8 @@ class _StyleTabMixin:
             btn.setChecked(k == saved_accent)
         for k, btn in self._pair_buttons.items():
             btn.setChecked(k == saved_pair)
+        for k, btn in self._variant_buttons.items():
+            btn.setChecked(k == saved_variant)
         for k, btn in self._density_buttons.items():
             btn.setChecked(k == saved_density)
 
@@ -279,7 +340,7 @@ class _StyleTabMixin:
         lay.addLayout(row)
         return block, row
 
-    # ── Design (Anvil Dunkel/Hell/Cyberpunk) ───────────────────
+    # ── Design (Anvil Dunkel/Hell/Cyberpunk/Cyber-Red) ─────────
     def _selected_modern_theme(self) -> str:
         return self._selected_design or MODERN_THEME_DARK
 
@@ -320,6 +381,16 @@ class _StyleTabMixin:
         if changed:
             self._schedule_preview()
 
+    def _on_variant_clicked(self, variant_key: str) -> None:
+        changed = variant_key != self._selected_variant
+        self._selected_variant = variant_key
+        for key, btn in self._variant_buttons.items():
+            btn.setChecked(key == variant_key)
+        self._btn_design_red.setIcon(
+            QIcon(_red_preview_pixmap(variant_key)))
+        if changed:
+            self._schedule_preview()
+
     def _on_density_clicked(self, density_key: str) -> None:
         changed = density_key != self._selected_density
         self._selected_density = density_key
@@ -330,14 +401,18 @@ class _StyleTabMixin:
 
     def _update_accent_icons(self) -> None:
         """Farb-Punkte der Akzent-Buttons passend zur gewählten Variante;
-        bei Cyberpunk statt der Akzentfarben die Farbpaare zeigen."""
+        bei Cyberpunk die Farbpaare, bei Cyber-Red die Varianten zeigen."""
         theme = self._selected_modern_theme()
         cyber = theme == MODERN_THEME_CYBER
-        self._accent_row.setVisible(not cyber)
+        red = theme == MODERN_THEME_RED
+        self._accent_row.setVisible(not cyber and not red)
         self._pair_row.setVisible(cyber)
+        self._variant_row.setVisible(red)
         self._btn_design_cyber.setIcon(
             QIcon(_cyber_preview_pixmap(self._selected_pair)))
-        if cyber:
+        self._btn_design_red.setIcon(
+            QIcon(_red_preview_pixmap(self._selected_variant)))
+        if cyber or red:
             return
         for key, btn in self._accent_buttons.items():
             # Vorlage: 22px-Farbkreis
@@ -358,7 +433,8 @@ class _StyleTabMixin:
         apply_theme(app, self._selected_modern_theme(),
                     accent=self._selected_accent,
                     density=self._selected_density,
-                    pair=self._selected_pair)
+                    pair=self._selected_pair,
+                    variant=self._selected_variant)
         # Bäume cachen Zeilenhöhen — NUR bei geänderter Dichte relayouten,
         # sonst wird jeder Farbwechsel unnötig teuer
         last = getattr(self, "_last_preview_density", None)

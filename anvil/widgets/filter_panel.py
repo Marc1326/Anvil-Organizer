@@ -77,6 +77,7 @@ class FilterPanel(QWidget):
 
         # ── Content area ──────────────────────────────────────────
         self._content_widget = QWidget()
+        self._content_widget.setObjectName("filterPanelBody")
         self._content_widget.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
         content_layout = QVBoxLayout(self._content_widget)
         content_layout.setContentsMargins(4, 4, 4, 4)

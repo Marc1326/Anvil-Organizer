@@ -51,7 +51,7 @@ def _regel(qss: str, selektor: str) -> list[str]:
 def test_cyberpunk_ist_ein_modernes_design():
     assert CYBER == "Anvil Cyberpunk"
     assert dark_theme.is_modern_theme(CYBER)
-    assert dark_theme.MODERN_THEMES == [MODERN_THEME_DARK, MODERN_THEME_LIGHT, CYBER]
+    assert dark_theme.MODERN_THEMES[:3] == [MODERN_THEME_DARK, MODERN_THEME_LIGHT, CYBER]
 
 
 def test_migration_laesst_cyberpunk_stehen(tmp_path):

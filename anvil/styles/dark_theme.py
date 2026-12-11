@@ -1,4 +1,4 @@
-"""Theme-System — Anvil Dunkel/Hell/Cyberpunk aus dem Token-Template laden."""
+"""Theme-System — Anvil Dunkel/Hell/Cyberpunk/Cyber-Red aus dem Token-Template laden."""
 
 from __future__ import annotations
 
@@ -68,7 +68,12 @@ MODERN_THEME_LIGHT = "Anvil Hell"
 # Gespeichert als „Anvil Cyberpunk“: „Cyberpunk“ hieß ein altes klassisches
 # Theme, das migrate_theme_settings() weiter auf Anvil Dunkel umstellt.
 MODERN_THEME_CYBER = "Anvil Cyberpunk"
-MODERN_THEMES = [MODERN_THEME_DARK, MODERN_THEME_LIGHT, MODERN_THEME_CYBER]
+# Aufbau und Ecken wie Cyberpunk, Farben aus cyber_red.py
+MODERN_THEME_RED = "Anvil Cyber-Red"
+MODERN_THEMES = [MODERN_THEME_DARK, MODERN_THEME_LIGHT, MODERN_THEME_CYBER,
+                 MODERN_THEME_RED]
+# Designs mit dem Aufbau aus Kästen und eckigen Ecken
+BOX_THEMES = (MODERN_THEME_CYBER, MODERN_THEME_RED)
 MODERN_DEFAULT_ACCENT = "teal"
 MODERN_DEFAULT_DENSITY = "compact"
 
@@ -242,14 +247,52 @@ def _cyber_palette(pair: str | None) -> dict[str, str]:
     return base
 
 
+def _red_palette(variant: str | None) -> dict[str, str]:
+    """Cyber-Red: Grundfarben plus r_<rolle>-Tokens der Variante."""
+    from anvil.styles import cyber_red
+
+    roles = cyber_red.variant_roles(variant)
+    farbe = cyber_red.variant_colors(variant)
+    base = dict(cyber_red.BASE)
+    # accent trägt die Schalter: auch Paint-Code (Mod-Liste, Glas) malt damit
+    main = farbe["switch"]
+    base["accent"] = main
+    base["accent_soft"] = _rgba(main, 0.14)
+    base["accent_hover"] = _shade(main, 0.25)
+    base["accent_pressed"] = _shade(main, -0.25)
+    base["accent_text"] = cyber_red.dark_text(roles["switch"])
+    base["accent2"] = farbe["shared"]
+    base["accent2_soft"] = _rgba(farbe["shared"], 0.14)
+    base["hov"] = _rgba(farbe["select"], 0.07)
+    # Ausgewählte Zeilen neutral hell: die Fläche in der Auswahl-Farbe wäre in
+    # Klassik/Rot/Matt kaum von „aus Default geteilt“ (shared) zu unterscheiden
+    base["row_select"] = _rgba(cyber_red.COLORS["white"], 0.12)
+    base["button2"] = farbe["button2"]
+    base["button2_soft"] = _rgba(farbe["button2"], 0.14)
+    base["square"] = "1"
+    base["mono"] = "1"
+    _add_soft(base)
+    for role, name in roles.items():
+        c = farbe[role]
+        base[f"r_{role}"] = c
+        base[f"r_{role}_soft"] = _rgba(c, 0.14)
+        base[f"r_{role}_hover"] = _shade(c, 0.25)
+        base[f"r_{role}_text"] = cyber_red.dark_text(name)
+    return base
+
+
 def modern_palette(name: str, accent: str | None = None,
-                   pair: str | None = None) -> dict[str, str]:
+                   pair: str | None = None,
+                   variant: str | None = None) -> dict[str, str]:
     """Vollständige Token-Palette eines modernen Themes inkl. Akzent.
 
-    Cyberpunk nimmt statt *accent* das Farbpaar *pair*.
+    Cyberpunk nimmt statt *accent* das Farbpaar *pair*, Cyber-Red die
+    Variante *variant*.
     """
     if name == MODERN_THEME_CYBER:
         return _cyber_palette(pair)
+    if name == MODERN_THEME_RED:
+        return _red_palette(variant)
     base = dict(MODERN_BASE[name])
     acc_map = MODERN_ACCENTS.get(accent or "", MODERN_ACCENTS[MODERN_DEFAULT_ACCENT])
     accent_hex, accent_soft = acc_map[name]
@@ -305,15 +348,16 @@ def _replace_tokens(content: str, tokens: dict[str, str]) -> str:
 
 
 _ICON_DIRS = {MODERN_THEME_DARK: "dark", MODERN_THEME_LIGHT: "light",
-              MODERN_THEME_CYBER: "cyberpunk"}
+              MODERN_THEME_CYBER: "cyberpunk", MODERN_THEME_RED: "cyber-red"}
 
 
 def _load_modern_theme(name: str, accent: str | None, density: str | None,
-                       pair: str | None = None) -> str:
+                       pair: str | None = None,
+                       variant: str | None = None) -> str:
     """Lädt das Modern-Template und ersetzt alle {{token}}-Platzhalter."""
     global _current_palette
     template = _STYLES_DIR / "modern" / "anvil-modern.qss"
-    palette = modern_palette(name, accent, pair)
+    palette = modern_palette(name, accent, pair, variant)
     icons_dir = _STYLES_DIR / "modern" / _ICON_DIRS[name]
     tokens = dict(palette)
     tokens["row_height"] = MODERN_ROW_HEIGHTS.get(
@@ -333,7 +377,7 @@ def _load_modern_theme(name: str, accent: str | None, density: str | None,
     if boxes_active() and layout.is_file():
         raw += "\n" + layout.read_text(encoding="utf-8")
     content = _replace_tokens(raw, tokens)
-    if name == MODERN_THEME_CYBER:
+    if name in BOX_THEMES:
         # Zusatz-QSS hinten anhängen: gleiche Selektoren gewinnen dort
         extra = _STYLES_DIR / "modern" / "anvil-cyberpunk.qss"
         content = _square(content)
@@ -345,6 +389,17 @@ def _load_modern_theme(name: str, accent: str | None, density: str | None,
         if boxes_active() and extra_layout.is_file():
             content += "\n" + _replace_tokens(
                 extra_layout.read_text(encoding="utf-8"), tokens)
+    if name == MODERN_THEME_RED:
+        # Rollen-Farben der Variante zuletzt: überschreibt die Cyberpunk-Regeln.
+        # Die Kästen-Datei wie bei Cyberpunk nur im Aufbau mit Kästen.
+        files = ["anvil-cyber-red.qss"]
+        if boxes_active():
+            files.append("anvil-cyber-red-layout.qss")
+        for file_name in files:
+            red = _STYLES_DIR / "modern" / file_name
+            if red.is_file():
+                content += "\n" + _replace_tokens(
+                    red.read_text(encoding="utf-8"), tokens)
     return content
 
 
@@ -354,25 +409,27 @@ def get_styles_dir() -> Path:
 
 
 def load_theme(name: str, accent: str | None = None,
-               density: str | None = None, pair: str | None = None) -> str:
+               density: str | None = None, pair: str | None = None,
+               variant: str | None = None) -> str:
     """Lädt ein Design und gibt das QSS zurück.
 
     Unbekannte Namen werden zu „Anvil Dunkel“.
     """
     if not is_modern_theme(name):
         name = _DEFAULT_THEME
-    return _load_modern_theme(name, accent, density, pair)
+    return _load_modern_theme(name, accent, density, pair, variant)
 
 
 def apply_theme(target, theme_name: str,
                 accent: str | None = None, density: str | None = None,
-                pair: str | None = None) -> str:
+                pair: str | None = None, variant: str | None = None) -> str:
     """Lädt das Theme und setzt es zentral auf ``target``.
 
     ``target`` ist die QApplication ODER das MainWindow — beide haben setStyleSheet.
     Gibt das gesetzte QSS zurück.
     """
-    qss = load_theme(theme_name, accent=accent, density=density, pair=pair)
+    qss = load_theme(theme_name, accent=accent, density=density, pair=pair,
+                     variant=variant)
     target.setStyleSheet(qss)
     _apply_link_color()
     return qss

@@ -12,6 +12,7 @@ from PySide6.QtGui import QAction, QActionGroup, QKeySequence
 from anvil.core.subprocess_env import host_open_url
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.core.resource_path import get_anvil_base
+from anvil.styles.cyber_red import variant_pref
 from anvil.styles.dark_theme import (
     apply_theme, default_theme, pair_pref, style_prefs, themed_icon,
 )
@@ -384,7 +385,8 @@ class _MenusMixin:
             accent, density = style_prefs(self._settings())
             apply_theme(QApplication.instance(), saved_theme,
                         accent=accent, density=density,
-                        pair=pair_pref(self._settings()))
+                        pair=pair_pref(self._settings()),
+                        variant=variant_pref(self._settings()))
             # Altes Fenster-Stylesheet entfernen — es würde das App-QSS überdecken
             self.setStyleSheet("")
             # Ansichts-Einstellungen neu anwenden

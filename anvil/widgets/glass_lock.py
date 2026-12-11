@@ -49,8 +49,8 @@ def _mix(a: QColor, b: QColor, t: float) -> QColor:
 
 def veil_color() -> QColor:
     """Farbe des Schleiers: auf dunklem Design die (hellere) Fläche, auf
-    hellem ein Hauch dunkler als der Hintergrund; im Cyberpunk-Design mit
-    etwas Leuchtfarbe."""
+    hellem ein Hauch dunkler als der Hintergrund; in den eckigen Designs
+    (Cyberpunk, Cyber-Red) mit etwas Leuchtfarbe."""
     bg = theme_color("bg", "#131519")
     if _is_light(bg):
         tint = _mix(QColor(bg), QColor(theme_color("txt", "#1b1d22")), 0.10)

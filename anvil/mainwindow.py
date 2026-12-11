@@ -1,8 +1,8 @@
 """Hauptfenster: Werkzeugleiste, Aufbau je nach Design, Statusleiste.
 
 Anvil Dunkel/Hell: gewohnter Aufbau mit Menüleiste, Profil-Reiter und
-Spiel-Seitenleiste (layout_classic.py). Anvil Cyberpunk: Aufbau mit Kästen
-nach Entwurf A (layout.py). Gewählt wird beim Start nach dem gespeicherten
+Spiel-Seitenleiste (layout_classic.py). Anvil Cyberpunk und Cyber-Red: Aufbau
+mit Kästen nach Entwurf A (layout.py). Gewählt wird beim Start nach dem gespeicherten
 Design.
 """
 
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication, QMainWindow
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIcon
 
+from anvil.styles.cyber_red import variant_pref
 from anvil.styles.dark_theme import (
     apply_theme, default_theme, migrate_theme_settings, pair_pref, style_prefs,
 )
@@ -151,7 +152,8 @@ class MainWindow(
         accent, density = style_prefs(self._settings())
         apply_theme(QApplication.instance(), saved_theme,
                     accent=accent, density=density,
-                    pair=pair_pref(self._settings()))
+                    pair=pair_pref(self._settings()),
+                    variant=variant_pref(self._settings()))
 
         # ── Plugin-System ─────────────────────────────────────────────
         self.plugin_loader = PluginLoader()

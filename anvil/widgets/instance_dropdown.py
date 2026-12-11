@@ -357,7 +357,7 @@ class CenteredSlot(QWidget):
 class InstanceDropdown(QWidget):
     """Dropdown-Knopf mit aktiver Instanz; Popup zum Wechseln."""
 
-    # Cyberpunk: kuerzer -- unten nur das Profil, lange Namen mit „…“;
+    # Cyberpunk/Cyber-Red (eckig): kuerzer -- unten nur das Profil, lange Namen mit „…“;
     # alles ausgeschrieben im Tooltip
     CYBER_WIDTH = 260
 
@@ -454,7 +454,7 @@ class InstanceDropdown(QWidget):
         return theme_color("square", "") == "1"
 
     def set_normal_min_width(self, width: int) -> None:
-        """Mindestbreite ausserhalb von Cyberpunk (je nach Aufbau)."""
+        """Mindestbreite ausserhalb der eckigen Designs (je nach Aufbau)."""
         self._normal_min = width
         self.apply_theme_metrics()
 

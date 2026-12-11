@@ -1,0 +1,74 @@
+/* Anvil Cyber-Red — nur im Aufbau mit Kästen, nach anvil-cyber-red.qss angehängt
+   (wie anvil-cyberpunk-layout.qss). Rollen-Tokens: anvil/styles/cyber_red.py. */
+
+/* ── Kästen: Kante und Titel ───────────────────────────────── */
+
+#panelBox, #filterStrip {
+  border-top: 2px solid {{r_frame}}; }
+
+#panelBoxTitle {
+  color: {{r_title}}; }
+
+/* ── Check-in ──────────────────────────────────────────────── */
+
+#startButton {
+  background: {{r_start}};
+  color: {{r_start_text}};
+  border: 0; }
+  #startButton:hover, #startButton:pressed {
+    background: {{r_start_hover}};
+    color: {{r_start_text}}; }
+
+/* ── Menü-Knöpfe ☰ und ? ───────────────────────────────────── */
+
+#mainMenuBtn, #helpMenuBtn {
+  color: {{r_menu}}; }
+
+/* ── Aktives Profil ────────────────────────────────────────── */
+
+#profileCard[active="true"] {
+  background: {{r_profile_soft}};
+  border: 1px solid {{r_profile}}; }
+
+#profileCardBadge {
+  color: {{r_badge}}; }
+
+#profileActionLink {
+  color: {{r_button}}; }
+  #profileActionLink:hover {
+    color: {{r_button_hover}}; }
+
+#profileInlineInput {
+  border: 1px solid {{r_profile}}; }
+
+/* ── Trennlinien zwischen den Kästen (Mitte des Splitter-Griffs);
+      beim Überfahren und Ziehen wird die Linie breiter ── */
+
+QSplitter#mainSplitter::handle:horizontal,
+QSplitter#layoutTopSplitter::handle:horizontal {
+  background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+    stop:0 transparent, stop:0.33 transparent, stop:0.34 {{r_divider}},
+    stop:0.66 {{r_divider}}, stop:0.67 transparent, stop:1 transparent); }
+  QSplitter#mainSplitter::handle:horizontal:hover,
+  QSplitter#mainSplitter::handle:horizontal:pressed,
+  QSplitter#layoutTopSplitter::handle:horizontal:hover,
+  QSplitter#layoutTopSplitter::handle:horizontal:pressed {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+      stop:0 transparent, stop:0.16 transparent, stop:0.17 {{r_divider}},
+      stop:0.83 {{r_divider}}, stop:0.84 transparent, stop:1 transparent); }
+
+QSplitter#layoutVSplitter::handle:vertical {
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+    stop:0 transparent, stop:0.33 transparent, stop:0.34 {{r_divider}},
+    stop:0.66 {{r_divider}}, stop:0.67 transparent, stop:1 transparent); }
+  QSplitter#layoutVSplitter::handle:vertical:hover,
+  QSplitter#layoutVSplitter::handle:vertical:pressed {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+      stop:0 transparent, stop:0.16 transparent, stop:0.17 {{r_divider}},
+      stop:0.83 {{r_divider}}, stop:0.84 transparent, stop:1 transparent); }
+
+/* Zwischen Filter-Leiste und Mod-Liste liegt nur der feste Filter-Splitter (ohne
+   Namen, Griff in {{line}}, nie gelb, sonst zwei Linien): dort malt die Leiste die Linie, neben dem offenen Filter-Panel dessen Inhalt (FilterPanel selbst malt
+   kein QSS). Zugeklappt ist der Inhalt versteckt, die Linie verschwindet mit ihm. */
+#filterStrip, #filterPanelBody {
+  border-right: 2px solid {{r_divider}}; }

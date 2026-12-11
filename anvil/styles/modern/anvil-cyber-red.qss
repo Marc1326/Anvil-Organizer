@@ -1,0 +1,153 @@
+/* Anvil Cyber-Red — wird nach den Cyberpunk-Dateien angehängt, die Regeln
+   nur für den Aufbau mit Kästen stehen in anvil-cyber-red-layout.qss.
+   Jede Variante gibt den Rollen eigene Farben (anvil/styles/cyber_red.py,
+   Tokens r_<rolle> aus dark_theme._red_palette). Schalter laufen über accent,
+   Zweitknöpfe über button2, „aus Default geteilt“ über accent2. */
+
+/* ── Titel ─────────────────────────────────────────────────── */
+
+QHeaderView::section {
+  color: {{r_title}}; }
+  QHeaderView::section:hover {
+    color: {{r_title_hover}}; }
+
+QGroupBox::title, #settingsTabs QGroupBox::title,
+#sectionMiniHeader, #sectionBarLabel, #crashEyebrow {
+  color: {{r_title}}; }
+
+/* ── Rahmen ────────────────────────────────────────────────── */
+
+#sectionBar {
+  border-left: 3px solid {{r_frame}}; }
+
+QMenu {
+  border: 1px solid {{r_frame}}; }
+
+QToolTip, #toast {
+  border: 1px solid {{r_frame}}; }
+
+/* ── Knöpfe ────────────────────────────────────────────────── */
+
+QPushButton, QToolButton {
+  color: {{r_button}};
+  border: 1px solid {{r_button}}; }
+  QPushButton:hover, QToolButton:hover {
+    background: {{r_button_soft}};
+    color: {{r_button_hover}};
+    border-color: {{r_button_hover}}; }
+  QPushButton:pressed, QToolButton:pressed {
+    background: {{r_button_soft}}; }
+  QPushButton:checked, QToolButton:checked {
+    background: {{r_button_soft}};
+    color: {{r_button}};
+    border: 1px solid {{r_button}}; }
+  QPushButton:disabled, QToolButton:disabled {
+    background: transparent;
+    color: {{txt3}};
+    border: 1px solid {{line}}; }
+
+QToolBar QToolButton {
+  color: {{txt2}}; }
+  QToolBar QToolButton:hover, QToolBar QToolButton:pressed {
+    background: {{r_button_soft}};
+    color: {{r_button}}; }
+
+QTabBar QToolButton {
+  border: 1px solid {{line}}; }
+
+#installModBtn, #createBtn, #switchBtn, #setOkBtn, QMessageBox QPushButton:default {
+  background: {{r_button_soft}};
+  color: {{r_button}};
+  border: 1px solid {{r_button}}; }
+  #installModBtn:hover, #createBtn:hover, #switchBtn:hover, #setOkBtn:hover,
+  #createBtn:pressed, #switchBtn:pressed, #setOkBtn:pressed {
+    background: {{r_button}};
+    color: {{r_button_text}}; }
+#updateAllDialog #setOkBtn:disabled {
+  background: {{panel2}};
+  color: {{txt3}};
+  border-color: {{line}}; }
+
+#instNewBtn, #catEditLink {
+  color: {{r_button}};
+  border: none; }
+  #catEditLink:hover {
+    color: {{r_button_hover}}; }
+
+/* Zweitknöpfe wieder in button2 (die Regel für alle Knöpfe oben ist neuer) */
+#setCancelBtn, #okBtn, #wizCancelBtn, #instActionBtn, #titleThemeBtn, #titleNotifBtn,
+#filterResetBtn, #filterManageBtn, #filterNexusLoadBtn, QMessageBox QPushButton,
+#modHeadBtn, #modFilterBtn {
+  background: transparent;
+  color: {{button2}};
+  border: 1px solid {{button2}}; }
+  #setCancelBtn:hover, #okBtn:hover, #wizCancelBtn:hover, #instActionBtn:hover,
+  #titleThemeBtn:hover, #titleNotifBtn:hover, #filterResetBtn:hover,
+  #filterManageBtn:hover, #filterNexusLoadBtn:hover, QMessageBox QPushButton:hover,
+  #modHeadBtn:hover, #modFilterBtn:hover, #modFilterBtn:checked {
+    background: {{button2_soft}};
+    color: {{button2}};
+    border-color: {{button2}}; }
+
+#instManagerBtn, #exploreBtn, #coverSwatch, #instCloseBtn, #instResetBtn {
+  border: none; }
+
+
+/* ── Zahlen ────────────────────────────────────────────────── */
+
+#activeCount {
+  color: {{r_count}}; }
+
+#toolbarActiveValue {
+  color: {{r_count}};
+  border: 1px solid {{r_count}}; }
+
+#fomodBadge {
+  background: {{r_count_soft}};
+  color: {{r_count}}; }
+
+/* ── Auswahl ───────────────────────────────────────────────── */
+
+QAbstractItemView::branch:selected, QAbstractItemView::item:selected {
+  background: {{row_select}};
+  color: {{txt}}; }
+
+QMenu::item:selected {
+  background: {{r_select_soft}};
+  color: {{r_select}}; }
+
+QMenuBar::item:selected {
+  color: {{r_select}}; }
+
+QLineEdit:hover, QLineEdit:focus, QComboBox:hover, QComboBox:on {
+  border: 1px solid {{r_select}}; }
+
+#instanceDropdown:hover {
+  border-color: {{r_select}}; }
+
+QTabBar::tab:selected,
+#settingsTabs QTabBar::tab:selected, #settingsDlg QTabBar::tab:selected {
+  background: {{r_select_soft}};
+  color: {{r_select}};
+  border: 1px solid {{r_select}}; }
+
+#settingRow:hover {
+  border: 1px solid {{r_select}}; }
+
+#designCard:checked, #accentCard:checked {
+  border: 2px solid {{r_select}}; }
+
+#filterChip:checked {
+  background: {{r_select_soft}};
+  color: {{r_select}};
+  border-color: {{r_select}}; }
+
+/* ── Start der Absturz-Prüfung (Check-in: anvil-cyber-red-layout.qss) ── */
+
+#crashScanBtn, #crashPrimary {
+  background: {{r_start}};
+  color: {{r_start_text}};
+  border: 0; }
+  #crashScanBtn:hover, #crashPrimary:hover {
+    background: {{r_start_hover}};
+    color: {{r_start_text}}; }

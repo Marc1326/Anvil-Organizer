@@ -1061,7 +1061,7 @@ QFileDialog QToolButton {
   font-size: 14px; }
 
 #settingsDlg #designCard {
-  min-width: 222px;
+  min-width: 196px;
   min-height: 96px;
   padding: 13px;
   font-size: 14px; }

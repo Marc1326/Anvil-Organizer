@@ -1,4 +1,4 @@
-"""Hauptfenster: Aufbau mit Kästen (Entwurf A, Design Anvil Cyberpunk).
+"""Hauptfenster: Aufbau mit Kästen (Entwurf A, Designs Anvil Cyberpunk und Cyber-Red).
 
     ┌ Downloads · Spielstände · Daten · Plugins ┐┌ Frameworks ┐
     ├ Profile ┐┌Filter┐┌ Mods ────────────────────┐┌ Mod-Details ┐

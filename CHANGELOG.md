@@ -25,6 +25,7 @@
 - **Subseparators:** one more level inside a separator, like a subfolder (“Clothing” → “Shoes”, “Pants”). Right-click → All mods → Create subseparator (above the selected mod, at the end of a selected separator's block, or at the end of the list). Subseparators are drawn indented and in italics, their mods a bit further in. They can be collapsed, dragged (their mods come along), renamed, colored and picked in “Move to separator”. Everything a separator does still applies to the whole block, including the mods in its subseparators (sharing from Default, target folder, profile owner). Not available for Baldur's Gate 3.
 - **Default for a new profile:** the first time a newly created profile is linked to Default, a window asks which Default mods it should get. You can copy the choice from another profile, start empty or pick mods one by one. Cancel keeps everything as it is. A backup of the profile lists is made first.
 - **Menus are easier to read:** a thin line under every entry and a stronger line between groups.
+- **New design “Cyber-Red”:** warm black and red with red, teal, yellow and white, in the panel layout of Cyberpunk. Six variants decide which part gets which color (Classic, Red, Teal, Calm, Yellow, Matte); thin yellow lines separate the panels. Settings → Style.
 
 ## [2.0.1] — 2026-12-08
 

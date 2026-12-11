@@ -1,0 +1,401 @@
+"""Viertes Design „Anvil Cyber-Red“: sechs Varianten, Aufbau mit Kästen."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QSettings
+from PySide6.QtWidgets import QApplication
+
+from anvil.styles import cyber_red, dark_theme
+from anvil.styles.dark_theme import (
+    MODERN_THEME_CYBER,
+    MODERN_THEME_DARK,
+    MODERN_THEME_LIGHT,
+    MODERN_THEME_RED as RED,
+)
+from anvil.styles.layout_mode import (
+    LAYOUT_BOXES, LAYOUT_CLASSIC, layout_for_theme, set_active_layout,
+)
+
+SPRACHEN = ("de", "en", "es", "fr", "it", "pt", "ru")
+LOCALES = Path(__file__).parents[1] / "anvil" / "locales"
+MODERN = Path(__file__).parents[1] / "anvil" / "styles" / "modern"
+
+
+@pytest.fixture(scope="module")
+def app():
+    return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture(autouse=True)
+def _zurueck_auf_dunkel():
+    yield
+    set_active_layout(LAYOUT_CLASSIC)
+    dark_theme.load_theme(MODERN_THEME_DARK)
+
+
+def _einstellungen(tmp_path) -> QSettings:
+    return QSettings(str(tmp_path / "AnvilOrganizer.conf"), QSettings.Format.IniFormat)
+
+
+def _regeln(qss: str, selektor: str) -> list[str]:
+    ohne = re.sub(r"/\*.*?\*/", "", qss, flags=re.S)
+    return [rumpf for kopf, rumpf in re.findall(r"([^{}]+)\{([^}]*)\}", ohne)
+            if selektor in (teil.strip() for teil in kopf.split(","))]
+
+
+def _letzte_farbe(qss: str, selektor: str, eigenschaft: str) -> str:
+    """Wert, den Qt am Ende nimmt: die letzte Regel mit dieser Eigenschaft."""
+    wert = ""
+    for rumpf in _regeln(qss, selektor):
+        for zeile in rumpf.split(";"):
+            name, _, rest = zeile.partition(":")
+            if name.strip() == eigenschaft:
+                wert = rest.strip()
+    return wert
+
+
+# ── Name, Liste, Aufbau ────────────────────────────────────────────
+
+def test_cyber_red_ist_ein_modernes_design():
+    assert RED == "Anvil Cyber-Red"
+    assert dark_theme.is_modern_theme(RED)
+    assert dark_theme.MODERN_THEMES[-1] == RED
+
+
+def test_migration_laesst_cyber_red_stehen(tmp_path):
+    s = _einstellungen(tmp_path)
+    s.setValue("style/theme", RED)
+    dark_theme.migrate_theme_settings(s)
+    assert s.value("style/theme") == RED
+
+
+def test_aufbau_mit_kaesten():
+    assert layout_for_theme(RED) == LAYOUT_BOXES
+    assert layout_for_theme(MODERN_THEME_CYBER) == LAYOUT_BOXES
+    assert layout_for_theme(MODERN_THEME_DARK) == LAYOUT_CLASSIC
+
+
+# ── Varianten ──────────────────────────────────────────────────────
+
+def test_sechs_varianten_mit_allen_rollen():
+    assert list(cyber_red.VARIANTS) == [
+        "classic", "red", "teal", "calm", "yellow", "matte"]
+    for rollen in cyber_red.VARIANTS.values():
+        assert set(rollen) == set(cyber_red.ROLES)
+        assert set(rollen.values()) <= set(cyber_red.COLORS)
+
+
+@pytest.mark.parametrize("variante", list(cyber_red.VARIANTS))
+def test_jede_variante_ersetzt_alle_platzhalter(variante):
+    qss = dark_theme.load_theme(RED, variant=variante)
+    assert qss
+    assert "{{" not in qss and "}}" not in qss
+    pal = dark_theme.current_palette()
+    farben = cyber_red.variant_colors(variante)
+    assert pal["accent"] == farben["switch"]
+    assert pal["button2"] == farben["button2"]
+    assert pal["square"] == "1"
+    assert dark_theme.theme_radius(7) == 0
+
+
+@pytest.mark.parametrize("variante", list(cyber_red.VARIANTS))
+def test_rollen_gewinnen_gegen_cyberpunk(variante):
+    """Die Rollen-Dateien hängen hinten: ihre Farben setzen sich durch."""
+    set_active_layout(LAYOUT_BOXES)
+    qss = dark_theme.load_theme(RED, variant=variante)
+    f = cyber_red.variant_colors(variante)
+    assert _letzte_farbe(qss, "#panelBoxTitle", "color") == f["title"]
+    assert _letzte_farbe(qss, "#panelBox", "border-top") == f"2px solid {f['frame']}"
+    assert _letzte_farbe(qss, "QPushButton", "color") == f["button"]
+    assert _letzte_farbe(qss, "#modHeadBtn", "color") == f["button2"]
+    assert _letzte_farbe(qss, "#startButton", "background") == f["start"]
+    assert _letzte_farbe(qss, "#toolbarActiveValue", "color") == f["count"]
+    assert _letzte_farbe(qss, "QTabBar::tab:selected", "color") == f["select"]
+    assert _letzte_farbe(qss, "#mainMenuBtn", "color") == f["menu"]
+    assert _letzte_farbe(qss, "#profileCard[active=\"true\"]", "border") == \
+        f"1px solid {f['profile']}"
+    assert _letzte_farbe(qss, "#profileCardBadge", "color") == f["badge"]
+    assert _letzte_farbe(qss, "#profileActionLink", "color") == f["button"]
+    assert _letzte_farbe(qss, "#catEditLink:hover", "color") == \
+        dark_theme.current_palette()["r_button_hover"]
+    assert f["divider"] in _letzte_farbe(
+        qss, "QSplitter#mainSplitter::handle:horizontal", "background")
+
+
+def test_b_rot_alle_knoepfe_tuerkis_profil_gelb():
+    f = cyber_red.variant_colors("red")
+    assert f["button"] == f["button2"] == cyber_red.COLORS["teal"]
+    assert f["profile"] == f["badge"] == cyber_red.COLORS["yellow"]
+
+
+@pytest.mark.parametrize("variante", list(cyber_red.VARIANTS))
+def test_geteilt_nie_wie_ok_warnung_oder_schrift(variante):
+    """„Aus Default geteilt“ darf nicht wie Konflikt, Fehler oder Text aussehen."""
+    dark_theme.load_theme(RED, variant=variante)
+    pal = dark_theme.current_palette()
+    assert pal["accent2"] not in {pal["ok"], pal["warn"], pal["txt"], pal["txt2"]}
+    # Auswahl-Fläche nie in der Farbe von „geteilt“
+    farbe = pal["accent2"].lstrip("#")
+    rgb = ",".join(str(int(farbe[i:i + 2], 16)) for i in (0, 2, 4))
+    assert rgb not in pal["row_select"]
+    qss = dark_theme.load_theme(RED, variant=variante)
+    assert _letzte_farbe(qss, "QAbstractItemView::item:selected", "background") == \
+        pal["row_select"]
+
+
+def test_kasten_regeln_nur_im_aufbau_mit_kaesten():
+    """Wie bei Cyberpunk: im gewohnten Aufbau (bis zum Neustart) keine
+    Kästen-Regeln, also keine gelbe Linie und kein umgefärbter Start-Knopf."""
+    gelb = cyber_red.COLORS["yellow"]  # Start-Farbe der Variante „teal“
+    set_active_layout(LAYOUT_CLASSIC)
+    qss = dark_theme.load_theme(RED, variant="teal")
+    assert "#panelBox {" not in qss
+    assert "stop:0.34" not in qss
+    assert _letzte_farbe(qss, "#startButton", "background") != gelb
+    set_active_layout(LAYOUT_BOXES)
+    qss = dark_theme.load_theme(RED, variant="teal")
+    assert "#panelBox {" in qss
+    assert "stop:0.34" in qss
+    assert _letzte_farbe(qss, "#startButton", "background") == gelb
+    linie = f"2px solid {cyber_red.COLORS['yellow']}"
+    assert _letzte_farbe(qss, "#filterStrip", "border-right") == linie
+    assert _letzte_farbe(qss, "#filterPanelBody", "border-right") == linie
+    # Splitter-Griffe nur dort gelb, wo ein echter Splitter zwischen Kästen liegt
+    # (auch kein Griff ohne Namen, sonst zwei Linien neben dem zugeklappten Filter-Panel)
+    gelbe_griffe = set()
+    ohne_kommentare = re.sub(r"/\*.*?\*/", "", qss, flags=re.S)
+    for sel, block in re.findall(r"([^{}]*)\{([^}]*)\}", ohne_kommentare):
+        if gelb not in block:
+            continue
+        for teil in sel.split(","):
+            teil = teil.strip()
+            if "::handle" not in teil or teil.startswith(("QScrollBar", "QSlider")):
+                continue
+            treffer = re.fullmatch(r"QSplitter#(\w+)::handle(:\w+)*", teil)
+            assert treffer, teil
+            gelbe_griffe.add(treffer.group(1))
+    assert gelbe_griffe == {"mainSplitter", "layoutTopSplitter", "layoutVSplitter"}
+
+
+def test_gelbe_trennlinien_bei_allen():
+    for variante in cyber_red.VARIANTS:
+        assert cyber_red.VARIANTS[variante]["divider"] == "yellow"
+
+
+def test_unbekannte_variante_wird_klassik(tmp_path):
+    s = _einstellungen(tmp_path)
+    assert cyber_red.variant_pref(s) == "classic"
+    s.setValue(cyber_red.SETTINGS_KEY, "yellow")
+    assert cyber_red.variant_pref(s) == "yellow"
+    s.setValue(cyber_red.SETTINGS_KEY, "quatsch")
+    assert cyber_red.variant_pref(s) == "classic"
+    dark_theme.load_theme(RED, variant="quatsch")
+    assert dark_theme.current_palette()["accent"] == \
+        cyber_red.variant_colors("classic")["switch"]
+
+
+def test_cyberpunk_bleibt_unberuehrt():
+    qss = dark_theme.load_theme(MODERN_THEME_CYBER, pair="neon")
+    assert "r_title" not in qss
+    assert "#profileInlineInput" not in "".join(
+        k for k in re.findall(r"([^{}]+)\{", qss) if "r_profile" in k)
+    assert "r_title" not in dark_theme.current_palette()
+    assert cyber_red.COLORS["red"] not in qss
+
+
+def test_symbole_in_eigenem_ordner():
+    dark_theme.load_theme(RED)
+    for name in ("check.svg", "down.svg", "switch-on.svg", "switch-off.svg",
+                 "switch-on-lg.svg", "switch-off-lg.svg"):
+        assert (MODERN / "cyber-red" / name).is_file(), name
+    assert "modern/cyber-red" in dark_theme.load_theme(RED)
+
+
+# ── Texte ──────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("sprache", SPRACHEN)
+def test_texte_in_allen_sprachen(sprache):
+    daten = json.loads((LOCALES / f"{sprache}.json").read_text(encoding="utf-8"))
+    s = daten["settings"]
+    assert s["design_cyber_red"] == "Cyber-Red"
+    for key in ["red_variant", *(f"red_{v}" for v in cyber_red.VARIANTS)]:
+        assert s[key].strip(), key
+    assert "Anvil Cyber-Red" in daten["layout_switch"]["text_boxes_red"]
+
+
+# ── Einstellungen ──────────────────────────────────────────────────
+
+class _InstanceManager:
+    def __init__(self, root):
+        self._root = root
+        (root / "Test").mkdir(parents=True, exist_ok=True)
+
+    def current_instance(self):
+        return "Test"
+
+    def load_instance(self, _name):
+        return {}
+
+    def save_instance(self, _name, _data):
+        pass
+
+    def instances_path(self):
+        return self._root
+
+
+@pytest.fixture
+def dialog(app, monkeypatch, tmp_path):
+    from anvil.widgets.settings_dialog import SettingsDialog
+    pfad = tmp_path / "settings.ini"
+    monkeypatch.setattr(SettingsDialog, "_settings", staticmethod(
+        lambda: QSettings(str(pfad), QSettings.Format.IniFormat)))
+    monkeypatch.setattr(SettingsDialog, "load_api_key", staticmethod(lambda: ""))
+    monkeypatch.setattr("anvil.core.overlay_deployer.environment_problems",
+                        lambda _u, _g: [])
+    vorher = app.styleSheet()
+    dlg = SettingsDialog(instance_manager=_InstanceManager(tmp_path / "inst"))
+    yield dlg
+    dlg.deleteLater()
+    app.setStyleSheet(vorher)
+
+
+def test_vierte_karte_und_varianten_nur_bei_cyber_red(dialog):
+    assert RED in dialog._design_buttons
+    assert set(dialog._variant_buttons) == set(cyber_red.VARIANTS)
+    dialog._btn_design_red.click()
+    assert not dialog._variant_row.isHidden()
+    assert dialog._pair_row.isHidden() and dialog._accent_row.isHidden()
+    dialog._btn_design_cyber.click()
+    assert dialog._variant_row.isHidden() and not dialog._pair_row.isHidden()
+    dialog._btn_design_light.click()
+    assert dialog._variant_row.isHidden() and not dialog._accent_row.isHidden()
+
+
+def test_variante_wird_gespeichert(dialog):
+    dialog._btn_design_red.click()
+    dialog._variant_buttons["yellow"].click()
+    assert dialog._variant_buttons["yellow"].isChecked()
+    assert not dialog._variant_buttons["classic"].isChecked()
+    dialog._preview_theme()
+    assert dark_theme.current_palette()["accent"] == cyber_red.COLORS["yellow"]
+    dialog.accept()
+    s = dialog._settings()
+    assert s.value("style/theme") == RED
+    assert s.value(cyber_red.SETTINGS_KEY) == "yellow"
+
+
+def test_abbrechen_nimmt_vorschau_zurueck(dialog, app):
+    dark_theme.apply_theme(app, MODERN_THEME_LIGHT)
+    dialog._previous_theme = MODERN_THEME_LIGHT
+    dialog._btn_design_red.click()
+    dialog._variant_buttons["teal"].click()
+    dialog._preview_theme()
+    assert dark_theme.current_palette()["accent"] == cyber_red.COLORS["teal"]
+    dialog.reject()
+    assert "r_title" not in dark_theme.current_palette()
+
+
+# ── Hell-Knopf oben ────────────────────────────────────────────────
+
+def test_hell_knopf_geht_von_cyber_red_nach_hell(app, tmp_path):
+    from anvil._mainwindow.notifications import _NotificationsMixin
+
+    class _Fenster(_NotificationsMixin):
+        def __init__(self, s):
+            self._s = s
+            self._classic_layout = True
+            self.instance_manager = type(
+                "_Inst", (), {"current_instance": staticmethod(lambda: "")})()
+
+        def _settings(self):
+            return self._s
+
+        def setStyleSheet(self, _qss):
+            pass
+
+        def _restore_view_settings(self):
+            pass
+
+        def _update_title_theme_btn(self):
+            pass
+
+        def _offer_layout_restart(self):
+            pass
+
+    s = _einstellungen(tmp_path)
+    s.setValue("style/theme", RED)
+    vorher = app.styleSheet()
+    try:
+        _Fenster(s)._on_title_theme_toggle()
+    finally:
+        app.setStyleSheet(vorher)
+    assert s.value("style/theme") == MODERN_THEME_LIGHT
+
+
+# ── Neustart-Hinweis ───────────────────────────────────────────────
+
+def test_offener_neustart_hinweis_nennt_das_neue_design(app, tmp_path):
+    from anvil._mainwindow.layout_switch import _LayoutSwitchMixin
+    from anvil.core.translator import tr
+    from PySide6.QtWidgets import QWidget
+
+    class _Fenster(QWidget, _LayoutSwitchMixin):
+        def __init__(self, s):
+            super().__init__()
+            self._s = s
+            self._layout_mode = LAYOUT_CLASSIC
+
+        def _settings(self):
+            return self._s
+
+    s = _einstellungen(tmp_path)
+    fenster = _Fenster(s)
+    try:
+        s.setValue("style/theme", MODERN_THEME_CYBER)
+        fenster._offer_layout_restart()
+        box = fenster._layout_restart_box
+        assert box.text() == tr("layout_switch.text_boxes")
+        s.setValue("style/theme", RED)
+        fenster._offer_layout_restart()
+        assert fenster._layout_restart_box is box
+        assert box.text() == tr("layout_switch.text_boxes_red")
+        box.close()
+    finally:
+        fenster.deleteLater()
+
+
+def test_vier_design_karten_passen_in_schmale_dialoge(dialog):
+    """Auf 1366er Bildschirmen mit 125 % ist der Dialog nur ~1050 px breit."""
+    gruppe = dialog._btn_design_red.parentWidget()
+    assert gruppe.minimumSizeHint().width() <= 1010
+
+
+def test_offenes_filter_panel_malt_die_gelbe_linie(app):
+    """Die Linie muss wirklich gemalt werden, nicht nur im QSS stehen."""
+    from anvil.widgets.filter_panel import FilterPanel
+
+    set_active_layout(LAYOUT_BOXES)
+    panel = FilterPanel()
+    vorher = app.styleSheet()
+    app.setStyleSheet(dark_theme.load_theme(RED, variant="classic"))
+    try:
+        panel.set_open(True)
+        panel.resize(224, 300)
+        panel.show()
+        app.processEvents()
+        bild = panel.grab().toImage()
+        gelb = cyber_red.COLORS["yellow"].lower()
+        rechts = bild.pixelColor(bild.width() - 1, bild.height() // 2).name()
+        assert rechts == gelb
+        panel.set_open(False)
+        app.processEvents()
+        assert not panel._content_widget.isVisible()
+    finally:
+        panel.close()
+        panel.deleteLater()
+        app.setStyleSheet(vorher)

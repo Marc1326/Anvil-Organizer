@@ -1,0 +1,81 @@
+"""Design „Anvil Cyber-Red“: warmes Schwarz-Rot mit Rot, Türkis, Gelb und Weiß.
+
+Aufbau und eckige Ecken wie Anvil Cyberpunk. Statt eines Farbpaars gibt es
+sechs Varianten, die jedem Teil des Fensters (Titel, Rahmen, Knöpfe, …)
+eine eigene Farbe geben. Die Rollen setzt anvil-cyber-red.qss.
+"""
+
+from __future__ import annotations
+
+# Leuchtend und matt; die Grundfarben kommen aus der Crash-Doctor-Vorlage
+COLORS: dict[str, str] = {
+    "red": "#ff5c5c", "red_m": "#ca626e",
+    "teal": "#60f5ff", "teal_m": "#4fa9b8",
+    "yellow": "#f2e600", "yellow_m": "#c9a92a",
+    "white": "#f3eae8", "white_m": "#b8a0a5",
+}
+
+# Dunkle Schrift auf vollen Flächen der jeweiligen Farbe
+_DARK_TEXT: dict[str, str] = {
+    "red": "#2f0002", "teal": "#02181b", "yellow": "#272000", "white": "#140c11",
+}
+
+BASE: dict[str, str] = {
+    "bg": "#09090b", "panel": "#140c11", "panel2": "#1a1016",
+    "chrome": "#060508", "line": "#2c2227",
+    "txt": "#f3eae8", "txt2": "#b8a0a5", "txt3": "#70494d",
+    "ok": COLORS["teal"], "warn": COLORS["yellow"], "bad": COLORS["red"],
+}
+
+# shared = Kennfarbe „aus Default geteilt“ (nie ok/warn/Schrift, sonst
+# verwechselbar mit Konflikt, Fehler oder normalem Text); badge = „AKTIV“
+ROLES = ("title", "frame", "switch", "button", "button2", "start",
+         "count", "select", "menu", "profile", "badge", "shared", "divider")
+
+# Welche Farbe jede Rolle trägt
+VARIANTS: dict[str, dict[str, str]] = {
+    "classic": dict(badge="teal", shared="red", title="teal", frame="red", switch="teal", button="white",
+                    button2="white_m", start="red", count="yellow",
+                    select="red", menu="red", profile="red", divider="yellow"),
+    "red": dict(badge="yellow", shared="red", title="red", frame="red", switch="red", button="teal",
+                button2="teal", start="red", count="teal", select="red",
+                menu="red", profile="yellow", divider="yellow"),
+    "teal": dict(badge="teal", shared="red", title="teal", frame="teal", switch="teal", button="teal",
+                 button2="red", start="yellow", count="yellow", select="teal",
+                 menu="teal", profile="teal", divider="yellow"),
+    "calm": dict(badge="teal", shared="red", title="white_m", frame="white_m", switch="teal",
+                 button="white", button2="white_m", start="red",
+                 count="yellow", select="white", menu="white",
+                 profile="white", divider="yellow"),
+    "yellow": dict(badge="teal", shared="red", title="yellow", frame="yellow", switch="yellow",
+                   button="teal", button2="red", start="yellow", count="teal",
+                   select="yellow", menu="yellow", profile="yellow",
+                   divider="yellow"),
+    "matte": dict(badge="teal", shared="red_m", title="teal_m", frame="red_m", switch="teal_m",
+                  button="white_m", button2="white_m", start="red_m",
+                  count="yellow_m", select="red_m", menu="red_m",
+                  profile="red_m", divider="yellow"),
+}
+DEFAULT_VARIANT = "classic"
+SETTINGS_KEY = "style/red_variant"
+
+
+def variant_pref(settings) -> str:
+    """Liest die Cyber-Red-Variante aus QSettings — mit Default."""
+    v = settings.value(SETTINGS_KEY, DEFAULT_VARIANT, type=str)
+    return v if v in VARIANTS else DEFAULT_VARIANT
+
+
+def variant_colors(variant: str | None) -> dict[str, str]:
+    """Rolle → Farbe (#rrggbb) der Variante."""
+    return {role: COLORS[name] for role, name in variant_roles(variant).items()}
+
+
+def dark_text(name: str) -> str:
+    """Dunkle Schrift für volle Flächen in der Farbe *name*."""
+    return _DARK_TEXT[name.removesuffix("_m")]
+
+
+def variant_roles(variant: str | None) -> dict[str, str]:
+    """Rolle → Farbname (Schlüssel in COLORS) der Variante."""
+    return VARIANTS.get(variant or "", VARIANTS[DEFAULT_VARIANT])

@@ -11,7 +11,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import default_theme
+from anvil.styles.dark_theme import MODERN_THEME_RED, default_theme
 from anvil.styles.layout_mode import LAYOUT_BOXES, layout_for_theme
 
 
@@ -26,14 +26,21 @@ class _LayoutSwitchMixin:
                 box.close()
                 self._layout_restart_box = None
             return
+        if wanted != LAYOUT_BOXES:
+            key = "layout_switch.text_classic"
+        elif theme == MODERN_THEME_RED:
+            key = "layout_switch.text_boxes_red"
+        else:
+            key = "layout_switch.text_boxes"
         if box is not None and box.isVisible():
+            # Zwischen Cyberpunk und Cyber-Red gewechselt: Namen nachziehen
+            box.setText(tr(key))
             return
         box = QMessageBox(self)
         box.setObjectName("layoutRestartBox")
         box.setIcon(QMessageBox.Icon.Information)
         box.setWindowTitle(tr("layout_switch.title"))
-        box.setText(tr("layout_switch.text_boxes" if wanted == LAYOUT_BOXES
-                       else "layout_switch.text_classic"))
+        box.setText(tr(key))
         restart_btn = box.addButton(
             tr("layout_switch.restart_now"), QMessageBox.ButtonRole.AcceptRole)
         box.addButton(tr("layout_switch.later"), QMessageBox.ButtonRole.RejectRole)

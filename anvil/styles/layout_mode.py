@@ -1,8 +1,8 @@
 """Welcher Aufbau des Hauptfensters zu welchem Design gehört.
 
 Anvil Dunkel und Anvil Hell behalten den gewohnten Aufbau (Menüleiste,
-Profil-Reiter, Spiel-Seitenleiste rechts). Anvil Cyberpunk hat den Aufbau
-mit Kästen (Profil-Karten, Mod-Details rechts). Die Farben wechseln live,
+Profil-Reiter, Spiel-Seitenleiste rechts). Anvil Cyberpunk und Anvil
+Cyber-Red haben den Aufbau mit Kästen (Profil-Karten, Mod-Details rechts). Die Farben wechseln live,
 der Aufbau nur beim Start.
 """
 
@@ -16,8 +16,8 @@ _active = LAYOUT_CLASSIC
 
 
 def layout_for_theme(theme: str) -> str:
-    from anvil.styles.dark_theme import MODERN_THEME_CYBER
-    return LAYOUT_BOXES if theme == MODERN_THEME_CYBER else LAYOUT_CLASSIC
+    from anvil.styles.dark_theme import BOX_THEMES
+    return LAYOUT_BOXES if theme in BOX_THEMES else LAYOUT_CLASSIC
 
 
 def set_active_layout(layout: str) -> None:
