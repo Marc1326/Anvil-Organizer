@@ -123,8 +123,6 @@ def test_rollen_gewinnen_gegen_cyberpunk(variante):
     assert _letzte_farbe(qss, "#profileActionLink", "color") == f["button"]
     assert _letzte_farbe(qss, "#catEditLink:hover", "color") == \
         dark_theme.current_palette()["r_button_hover"]
-    assert f["divider"] in _letzte_farbe(
-        qss, "QSplitter#mainSplitter::handle:horizontal", "background")
 
 
 def test_b_rot_alle_knoepfe_tuerkis_profil_gelb():
@@ -157,11 +155,13 @@ def test_kasten_regeln_nur_im_aufbau_mit_kaesten():
     assert "#panelBox {" not in qss
     assert "stop:0.34" not in qss
     assert _letzte_farbe(qss, "#startButton", "background") != gelb
+    assert "stop:0.34" not in dark_theme.load_theme(RED, variant="red")
     set_active_layout(LAYOUT_BOXES)
     qss = dark_theme.load_theme(RED, variant="teal")
     assert "#panelBox {" in qss
-    assert "stop:0.34" in qss
     assert _letzte_farbe(qss, "#startButton", "background") == gelb
+    qss = dark_theme.load_theme(RED, variant="red")  # nur B hat die Linien
+    assert "stop:0.34" in qss
     linie = f"2px solid {cyber_red.COLORS['yellow']}"
     assert _letzte_farbe(qss, "#filterStrip", "border-right") == linie
     assert _letzte_farbe(qss, "#filterPanelBody", "border-right") == linie
@@ -180,11 +180,6 @@ def test_kasten_regeln_nur_im_aufbau_mit_kaesten():
             assert treffer, teil
             gelbe_griffe.add(treffer.group(1))
     assert gelbe_griffe == {"mainSplitter", "layoutTopSplitter", "layoutVSplitter"}
-
-
-def test_gelbe_trennlinien_bei_allen():
-    for variante in cyber_red.VARIANTS:
-        assert cyber_red.VARIANTS[variante]["divider"] == "yellow"
 
 
 def test_unbekannte_variante_wird_klassik(tmp_path):
@@ -382,7 +377,7 @@ def test_offenes_filter_panel_malt_die_gelbe_linie(app):
     set_active_layout(LAYOUT_BOXES)
     panel = FilterPanel()
     vorher = app.styleSheet()
-    app.setStyleSheet(dark_theme.load_theme(RED, variant="classic"))
+    app.setStyleSheet(dark_theme.load_theme(RED, variant="red"))  # nur B hat Linien
     try:
         panel.set_open(True)
         panel.resize(224, 300)
@@ -392,6 +387,12 @@ def test_offenes_filter_panel_malt_die_gelbe_linie(app):
         gelb = cyber_red.COLORS["yellow"].lower()
         rechts = bild.pixelColor(bild.width() - 1, bild.height() // 2).name()
         assert rechts == gelb
+        app.setStyleSheet(dark_theme.load_theme(RED, variant="classic"))
+        app.processEvents()
+        bild = panel.grab().toImage()
+        assert bild.pixelColor(bild.width() - 1, bild.height() // 2).name() != gelb
+        app.setStyleSheet(dark_theme.load_theme(RED, variant="red"))
+        app.processEvents()
         panel.set_open(False)
         app.processEvents()
         assert not panel._content_widget.isVisible()
@@ -399,3 +400,21 @@ def test_offenes_filter_panel_malt_die_gelbe_linie(app):
         panel.close()
         panel.deleteLater()
         app.setStyleSheet(vorher)
+
+
+@pytest.mark.parametrize("variante", list(cyber_red.VARIANTS))
+def test_gelbe_linien_nur_bei_b(variante):
+    """Marc: die gelben Trennlinien gehören nur zu Vorlage B („Rot“);
+    wechselt man die Vorlage, verschwinden sie (Kästen-Aufbau)."""
+    set_active_layout(LAYOUT_BOXES)
+    qss = dark_theme.load_theme(RED, variant=variante)
+    gelb = cyber_red.COLORS["yellow"]
+    griff = _letzte_farbe(qss, "QSplitter#mainSplitter::handle:horizontal", "background")
+    leiste = _letzte_farbe(qss, "#filterStrip", "border-right")
+    if variante == "red":
+        assert gelb in griff
+        assert leiste == f"2px solid {gelb}"
+    else:
+        assert gelb not in (griff or "")
+        assert gelb not in (leiste or "")
+        assert "#filterPanelBody" not in qss

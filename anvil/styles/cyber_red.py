@@ -30,32 +30,34 @@ BASE: dict[str, str] = {
 # shared = Kennfarbe „aus Default geteilt“ (nie ok/warn/Schrift, sonst
 # verwechselbar mit Konflikt, Fehler oder normalem Text); badge = „AKTIV“
 ROLES = ("title", "frame", "switch", "button", "button2", "start",
-         "count", "select", "menu", "profile", "badge", "shared", "divider")
+         "count", "select", "menu", "profile", "badge", "shared")
 
 # Welche Farbe jede Rolle trägt
 VARIANTS: dict[str, dict[str, str]] = {
     "classic": dict(badge="teal", shared="red", title="teal", frame="red", switch="teal", button="white",
                     button2="white_m", start="red", count="yellow",
-                    select="red", menu="red", profile="red", divider="yellow"),
+                    select="red", menu="red", profile="red"),
     "red": dict(badge="yellow", shared="red", title="red", frame="red", switch="red", button="teal",
                 button2="teal", start="red", count="teal", select="red",
-                menu="red", profile="yellow", divider="yellow"),
+                menu="red", profile="yellow"),
     "teal": dict(badge="teal", shared="red", title="teal", frame="teal", switch="teal", button="teal",
                  button2="red", start="yellow", count="yellow", select="teal",
-                 menu="teal", profile="teal", divider="yellow"),
+                 menu="teal", profile="teal"),
     "calm": dict(badge="teal", shared="red", title="white_m", frame="white_m", switch="teal",
                  button="white", button2="white_m", start="red",
                  count="yellow", select="white", menu="white",
-                 profile="white", divider="yellow"),
+                 profile="white"),
     "yellow": dict(badge="teal", shared="red", title="yellow", frame="yellow", switch="yellow",
                    button="teal", button2="red", start="yellow", count="teal",
-                   select="yellow", menu="yellow", profile="yellow",
-                   divider="yellow"),
+                   select="yellow", menu="yellow", profile="yellow"),
     "matte": dict(badge="teal", shared="red_m", title="teal_m", frame="red_m", switch="teal_m",
                   button="white_m", button2="white_m", start="red_m",
                   count="yellow_m", select="red_m", menu="red_m",
-                  profile="red_m", divider="yellow"),
+                  profile="red_m"),
 }
+# Gelbe Trennlinien zwischen den Kästen gibt es nur bei B („Rot“);
+# die anderen zeigen die Trennung wie Cyberpunk
+LINES: dict[str, str] = {"red": "yellow"}
 DEFAULT_VARIANT = "classic"
 SETTINGS_KEY = "style/red_variant"
 
@@ -74,6 +76,12 @@ def variant_colors(variant: str | None) -> dict[str, str]:
 def dark_text(name: str) -> str:
     """Dunkle Schrift für volle Flächen in der Farbe *name*."""
     return _DARK_TEXT[name.removesuffix("_m")]
+
+
+def variant_lines(variant: str | None) -> str | None:
+    """Farbe (#rrggbb) der Trennlinien zwischen den Kästen, oder None."""
+    name = LINES.get(variant if variant in VARIANTS else DEFAULT_VARIANT)
+    return COLORS[name] if name else None
 
 
 def variant_roles(variant: str | None) -> dict[str, str]:

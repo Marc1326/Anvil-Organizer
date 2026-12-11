@@ -13,7 +13,9 @@ Vorlagen (echte Anvil-Bilder): `docs/vorlagen-theme/0-uebersicht-verteilung.png`
 1. Alle sechs Vorlagen kommen rein.
 2. B: alle Knöpfe türkis, keiner weiß; aktives Profil gelb (Rahmen + „AKTIV“).
 3. Gelbe Trennlinien zwischen den Bereichen (oben/unten, Downloads/Frameworks, Profile/Leiste,
-   Leiste/Mods, Mods/Details) — bei **allen sechs**.
+   Leiste/Mods, Mods/Details) — **nur bei B („Rot“)**. Korrektur 11.12. abends: „bei allen sechs“ war
+   ein Missverständnis; Marc sah beim Vorlagen-Wechsel das Gelb stehen bleiben. Die anderen fünf
+   trennen wie Cyberpunk (dunkle Lücken, meine Empfehlung a).
 
 ## Die sechs Verteilungen
 
@@ -33,10 +35,10 @@ Warnung gelb `#f2e600`, Fehler rot `#ff5c5c`. Matt: Rot `#ca626e`, Türkis `#4fa
 ## So baue ich es
 - `cyber_red.py`: Grundfarben und Tabelle der sechs Varianten; `dark_theme.py`: Design `MODERN_THEME_RED`, `_red_palette()`.
   Jede Verteilung liefert eigene Farb-Namen pro Rolle (Titel, Rahmen, Schalter, Knopf, Zweitknopf,
-  Start, Zahl, Auswahl, Menü, Trennlinie, Profil).
+  Start, Zahl, Auswahl, Menü, Profil); Trennlinien nur bei B (`LINES`).
 - Es nimmt den **Kästen-Aufbau und die eckigen Ecken von Cyberpunk** mit (wie in den Vorlagen).
-  Dazu kommen `anvil-cyber-red.qss` (Rollen-Farben) und `anvil-cyber-red-layout.qss` (nur Kästen-Aufbau),
-  die hinten angehängt werden. **Cyberpunk selbst bleibt unverändert.**
+  Dazu kommen `anvil-cyber-red.qss` (Rollen-Farben), `anvil-cyber-red-layout.qss` (nur Kästen-Aufbau) und
+  `anvil-cyber-red-lines.qss` (nur Kästen-Aufbau und B), die hinten angehängt werden. **Cyberpunk selbst bleibt unverändert.**
 - Eigener Symbol-Ordner `anvil/styles/modern/cyber-red/` (Häkchen, Schalter, Pfeil in passenden Farben).
 - Einstellungen → Design: vierter Knopf; darunter die sechs Verteilungen mit kleinem Farbbild
   (wie heute die Cyberpunk-Farbpaare). Gespeichert als eigene Einstellung (`style/red_variant`).
@@ -82,5 +84,8 @@ Warnung gelb `#f2e600`, Fehler rot `#ff5c5c`. Matt: Rot `#ca626e`, Türkis `#4fa
 - [x] Ganze Sammlung: 3053 grün, 3 übersprungen (ohne die 3×2 Kopplungs-Tests, die bei laufendem
   Spiel hängen — siehe oben; vorher ohne Spiel grün)
 - [x] Commit
-- [ ] Flatpak bauen (erst, wenn Marc nicht spielt), Praxistest durch Marc
+- [x] Flatpak gebaut (11.12.)
+- [x] Gelb nur bei B: gebaut (`LINES`, `variant_lines()`, eigene Datei `anvil-cyber-red-lines.qss`),
+  Test `test_gelbe_linien_nur_bei_b` (vorher 5 rot); Prüfer 3 Textbefunde → behoben, Commit, Flatpak neu
+- [ ] Praxistest durch Marc
 - [ ] Vorschlag (eigener Bugfix, Marc fragen): Hauptfenster-Tests vom echten „Spiel läuft?“ trennen

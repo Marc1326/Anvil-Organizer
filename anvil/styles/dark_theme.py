@@ -278,6 +278,7 @@ def _red_palette(variant: str | None) -> dict[str, str]:
         base[f"r_{role}_soft"] = _rgba(c, 0.14)
         base[f"r_{role}_hover"] = _shade(c, 0.25)
         base[f"r_{role}_text"] = cyber_red.dark_text(name)
+    base["r_divider"] = cyber_red.variant_lines(variant) or base["line"]
     return base
 
 
@@ -390,11 +391,15 @@ def _load_modern_theme(name: str, accent: str | None, density: str | None,
             content += "\n" + _replace_tokens(
                 extra_layout.read_text(encoding="utf-8"), tokens)
     if name == MODERN_THEME_RED:
+        from anvil.styles import cyber_red
         # Rollen-Farben der Variante zuletzt: überschreibt die Cyberpunk-Regeln.
-        # Die Kästen-Datei wie bei Cyberpunk nur im Aufbau mit Kästen.
+        # Die Kästen-Datei wie bei Cyberpunk nur im Aufbau mit Kästen,
+        # die Trennlinien nur bei Varianten, die welche haben (B).
         files = ["anvil-cyber-red.qss"]
         if boxes_active():
             files.append("anvil-cyber-red-layout.qss")
+            if cyber_red.variant_lines(variant):
+                files.append("anvil-cyber-red-lines.qss")
         for file_name in files:
             red = _STYLES_DIR / "modern" / file_name
             if red.is_file():

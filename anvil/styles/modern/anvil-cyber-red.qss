@@ -1,5 +1,6 @@
 /* Anvil Cyber-Red — wird nach den Cyberpunk-Dateien angehängt, die Regeln
-   nur für den Aufbau mit Kästen stehen in anvil-cyber-red-layout.qss.
+   nur für den Aufbau mit Kästen stehen in anvil-cyber-red-layout.qss, die Trennlinien
+   (nur B) in anvil-cyber-red-lines.qss.
    Jede Variante gibt den Rollen eigene Farben (anvil/styles/cyber_red.py,
    Tokens r_<rolle> aus dark_theme._red_palette). Schalter laufen über accent,
    Zweitknöpfe über button2, „aus Default geteilt“ über accent2. */

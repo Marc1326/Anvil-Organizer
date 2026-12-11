@@ -86,7 +86,8 @@ def _red_preview_pixmap(variant: str) -> QPixmap:
     p.fillRect(0, 0, w, 2, QColor(c["frame"]))
     p.fillRect(12, 13, int(w * 0.35), 7, QColor(c["title"]))
     p.fillRect(12, 28, int(w * 0.5), 7, QColor(cyber_red.BASE["line"]))
-    p.fillRect(int(w * 0.62), 6, 1, h - 12, QColor(c["divider"]))
+    linie = cyber_red.variant_lines(variant) or cyber_red.BASE["line"]
+    p.fillRect(int(w * 0.62), 6, 1, h - 12, QColor(linie))
     p.setPen(QColor(c["button"]))
     p.drawRect(12, 44, 46, 12)
     p.setPen(Qt.PenStyle.NoPen)
