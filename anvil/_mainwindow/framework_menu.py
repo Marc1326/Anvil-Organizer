@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QMessageBox,
     QDialog,
+    QFileDialog,
     QMenu,
     QTextEdit,
     QDialogButtonBox,
@@ -19,7 +20,7 @@ from PySide6.QtWidgets import (
 from anvil.core.subprocess_env import host_open_path, host_open_url
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.core.case_paths import CaseIndex
-from anvil.core.mod_installer import ModInstaller, SUPPORTED_EXTENSIONS
+from anvil.core.mod_installer import ModInstaller, SUPPORTED_EXTENSIONS, is_installable_archive
 from anvil.core import framework_state, framework_store
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import _active_instance_paths
@@ -83,10 +84,14 @@ class _FrameworkMenuMixin:
         """Rechtsklick auf die freie Fläche neben den Frameworks."""
         menu = QMenu(self)
         act_relock = self._fw_add_relock(menu)
+        act_install = menu.addAction(tr("context.install_framework"))
+        menu.addSeparator()
         act = menu.addAction(tr("context.fw_check_update"))
         act.setEnabled(self._fw_can_check_updates())
         gewaehlt = menu.exec(global_pos)
-        if gewaehlt is act:
+        if gewaehlt is act_install:
+            self._fw_install_from_file()
+        elif gewaehlt is act:
             self._fw_updates_check(quiet=False)
         elif act_relock is not None and gewaehlt is act_relock:
             self._relock_game()
@@ -110,6 +115,7 @@ class _FrameworkMenuMixin:
         installed = fw_data.get("installed", False)
         critical = bool(fw_data.get("is_critical", False))
 
+        act_install = menu.addAction(tr("context.install_framework"))
         act_reinstall = menu.addAction(tr("context.reinstall_framework"))
         act_uninstall = menu.addAction(tr("context.uninstall_framework"))
         act_uninstall.setEnabled(installed)
@@ -153,6 +159,8 @@ class _FrameworkMenuMixin:
             self._fw_updates_check(quiet=False)
         elif act_get_update is not None and chosen == act_get_update:
             self._fw_update_get(fw_data)
+        elif chosen == act_install:
+            self._fw_install_from_file()
         elif chosen == act_reinstall:
             self._fw_reinstall(name)
         elif chosen == act_uninstall:
@@ -174,6 +182,38 @@ class _FrameworkMenuMixin:
                                     target_dir = candidate
                             break
                 host_open_path(str(target_dir))
+
+    def _fw_install_from_file(self) -> None:
+        """Rechtsklick „Framework installieren…“: Archiv wählen, dann wie beim Hineinziehen."""
+        if not self._current_instance_path or not self._current_plugin:
+            return
+        if self._refuse_while_game_runs(tr("dialog.install_framework_title")):
+            return
+        start = self._current_downloads_path
+        if not start or not start.is_dir():
+            start = Path.home()
+        muster = " ".join(f"*{e}" for e in sorted(SUPPORTED_EXTENSIONS))
+        # Nexus-Downloads heißen oft nur nach ihrer UUID, ohne Endung
+        files, _ = QFileDialog.getOpenFileNames(
+            self,
+            tr("dialog.install_framework_title"),
+            str(start),
+            f"{tr('dialog.install_framework_filter')} ({muster});;{tr('proton_tools.all_files')}",
+        )
+        if not files:
+            return
+        # Das Spiel kann gestartet sein, während das Fenster offen war
+        if self._refuse_while_game_runs(tr("dialog.install_framework_title")):
+            return
+        archive = [f for f in files if is_installable_archive(f)]
+        abgelehnt = [Path(f).name for f in files if f not in archive]
+        if abgelehnt:
+            QMessageBox.warning(
+                self, tr("dialog.install_framework_title"),
+                tr("dialog.install_framework_no_archive", names="\n".join(abgelehnt)),
+            )
+        if archive:
+            self._on_fw_archives_dropped(archive)
 
     def _fw_reinstall(self, fw_name: str) -> None:
         """Reinstall a framework from its archive in the downloads directory."""

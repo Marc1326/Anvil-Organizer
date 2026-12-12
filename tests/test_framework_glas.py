@@ -130,7 +130,8 @@ fenster._on_unlock_clicked()
 fenster._on_fw_context_menu(fenster.mapToGlobal(fenster.rect().center()), daten)
 ergebnis["spiel_zeile"] = [gesehen[1][0], gesperrt()]
 """, design="Anvil Cyberpunk")
-    assert ergebnis["leer"] == ["Auf Updates prüfen"]
+    assert ergebnis["leer"] == ["Framework installieren...", "", "Auf Updates prüfen"]
+    assert ergebnis["zeile"][0] == "Framework installieren..."
     assert "Wieder sperren" not in ergebnis["zeile"]
     assert "Auf Updates prüfen" in ergebnis["zeile"]
     assert ergebnis["spiel_leer"] == ["Wieder sperren", [True, True]]
@@ -258,3 +259,79 @@ ergebnis["danach"] = [fenster._game_running, fenster._lock_overlay.wanted(), ges
 """, design="Anvil Cyberpunk")
     assert ergebnis["angeboten"] is True
     assert ergebnis["danach"] == [False, False, [False, False]]
+
+
+@pytest.mark.parametrize("wo", ["leer", "zeile"])
+def test_framework_installieren_aus_datei(hauptfenster_prozess, wo):
+    # Rechtsklick „Framework installieren…“: Datei wählen, dann wie beim Hineinziehen
+    ergebnis = hauptfenster_prozess(_START + """
+from PySide6.QtWidgets import QMenu
+import anvil._mainwindow.framework_menu as fm
+daten = {} if %r == "leer" else {"name": "RED4ext", "installed": True, "active": True}
+class Waehlen(QMenu):
+    def exec(self, *a, **k):
+        return next(x for x in self.actions() if x.text() == "Framework installieren...")
+fm.QMenu = Waehlen
+gefragt, abgelegt = [], []
+antwort = [["/tmp/red4ext_1.29.zip"]]
+spiel_startet = [False]
+class Dialog:
+    @staticmethod
+    def getOpenFileNames(parent, titel, start, filter_):
+        gefragt.append([titel, filter_, start])
+        if spiel_startet[0]:
+            fenster._game_running = True
+        return antwort[0], ""
+fm.QFileDialog = Dialog
+fenster._on_fw_archives_dropped = lambda pfade: abgelegt.append(list(pfade))
+fenster._on_fw_context_menu(fenster.mapToGlobal(fenster.rect().center()), daten)
+ergebnis["gefragt"] = gefragt[:]
+ergebnis["abgelegt"] = abgelegt[:]
+from pathlib import Path
+dl = Path(fenster.instance_manager.instances_path()) / "Test" / ".downloads"
+dl.mkdir(parents=True, exist_ok=True)
+fenster._current_downloads_path = dl
+gefragt.clear(); abgelegt.clear()
+fenster._on_fw_context_menu(fenster.mapToGlobal(fenster.rect().center()), daten)
+ergebnis["download_start"] = [gefragt[0][2] == str(dl), abgelegt[:]]
+fenster._current_downloads_path = None
+gefragt.clear()
+# Abbrechen: nichts passiert
+antwort[0] = []
+fenster._on_fw_context_menu(fenster.mapToGlobal(fenster.rect().center()), daten)
+ergebnis["nach_abbruch"] = abgelegt[:]
+ergebnis["home_start"] = gefragt[0][2] == str(Path.home())
+# Keine Archive: Hinweis statt still nichts
+from PySide6.QtWidgets import QMessageBox
+warnungen = []
+QMessageBox.warning = staticmethod(lambda *a, **k: warnungen.append(a[2]))
+notiz = dl / "notiz.txt"
+notiz.write_text("kein Archiv")
+antwort[0] = [str(notiz), "/tmp/red4ext_1.29.zip"]
+abgelegt.clear()
+fenster._on_fw_context_menu(fenster.mapToGlobal(fenster.rect().center()), daten)
+ergebnis["gemischt"] = [abgelegt[:], ["notiz.txt" in w and w.startswith("Diese Dateien sind keine Archive") for w in warnungen]]
+# Spiel startet, während das Dateifenster offen ist
+warnungen.clear(); abgelegt.clear()
+antwort[0] = ["/tmp/red4ext_1.29.zip"]
+spiel_startet[0] = True
+fenster._on_fw_context_menu(fenster.mapToGlobal(fenster.rect().center()), daten)
+ergebnis["spiel_waehrend"] = [abgelegt[:], len(warnungen)]
+spiel_startet[0] = False
+fenster._game_running = False
+# Spiel läuft: nicht installieren, kein Dateifenster
+gefragt.clear()
+antwort[0] = ["/tmp/red4ext_1.29.zip"]
+fenster._game_running = True
+fenster._on_fw_context_menu(fenster.mapToGlobal(fenster.rect().center()), daten)
+ergebnis["spiel"] = [gefragt[:], abgelegt[:]]
+""" % wo, design="Anvil Cyberpunk")
+    assert ergebnis["gefragt"][0][:2] == ["Framework installieren",
+                                          "Archive (*.7z *.rar *.zip);;Alle Dateien (*)"]
+    assert ergebnis["abgelegt"] == [["/tmp/red4ext_1.29.zip"]]
+    assert ergebnis["download_start"] == [True, [["/tmp/red4ext_1.29.zip"]]]
+    assert ergebnis["nach_abbruch"] == [["/tmp/red4ext_1.29.zip"]]
+    assert ergebnis["home_start"] is True
+    assert ergebnis["gemischt"] == [[["/tmp/red4ext_1.29.zip"]], [True]]
+    assert ergebnis["spiel_waehrend"] == [[], 1]
+    assert ergebnis["spiel"] == [[], []]
