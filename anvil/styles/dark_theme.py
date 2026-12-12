@@ -123,20 +123,37 @@ MODERN_ACCENTS: dict[str, dict[str, tuple[str, str]]] = {
     },
 }
 
-# Cyberpunk: Farbpaar (Hauptfarbe, Zweitfarbe) statt einzelner Akzentfarbe
+# Cyberpunk: Farbpaar (Hauptfarbe, Zweitfarbe) statt einzelner Akzentfarbe.
+# Jede Farbe gibt es leuchtend und matt; die matte steht in den Einstellungen
+# unter ihrer leuchtenden Schwester (Nacht ist das matte Neon).
 MODERN_CYBER_PAIRS: dict[str, tuple[str, str]] = {
     "neon": ("#00e5ff", "#ff2bd6"),
     "classic": ("#fcee0a", "#00e5ff"),
     "matrix": ("#39ff6a", "#00e5ff"),
     "blood": ("#ff2a4f", "#00e5ff"),
     "violet": ("#b26bff", "#00e5ff"),
-    # gedämpft: Nacht, Glut, Tiefsee
+    "ember_bright": ("#ff8a1f", "#00e5ff"),
+    "deepsea_bright": ("#4d8dff", "#00e5c8"),
+    # matt (gedämpft, lesbar wie Nacht/Glut/Tiefsee)
     "night": ("#1a9aa6", "#d257aa"),
+    "classic_m": ("#a38c28", "#1a9aa6"),
+    "matrix_m": ("#3ea357", "#1a9aa6"),
+    "blood_m": ("#da5c5c", "#1a9aa6"),
+    "violet_m": ("#9e78d8", "#1a9aa6"),
     "ember": ("#d9762b", "#1d96a2"),
     "deepsea": ("#5585e8", "#1a9a8a"),
 }
-MODERN_CYBER_DARK_PAIRS = ("night", "ember", "deepsea")
+MODERN_CYBER_DARK_PAIRS = ("night", "classic_m", "matrix_m", "blood_m", "violet_m",
+                           "ember", "deepsea")
+MODERN_CYBER_BRIGHT_PAIRS = tuple(k for k in MODERN_CYBER_PAIRS
+                                  if k not in MODERN_CYBER_DARK_PAIRS)
 MODERN_DEFAULT_PAIR = "neon"
+
+
+def pair_label_key(pair: str) -> str:
+    """Name in den Sprachdateien: die Schwestern heißen gleich (settings.pair_<name>)."""
+    return pair.removesuffix("_m").removesuffix("_bright")
+
 
 # Zeilendichte der Mod-Liste (Handoff: Kompakt 26 px, Komfortabel 32 px).
 MODERN_ROW_HEIGHTS: dict[str, str] = {"compact": "26", "comfy": "32"}
@@ -265,7 +282,7 @@ def _red_palette(variant: str | None) -> dict[str, str]:
     base["accent2_soft"] = _rgba(farbe["shared"], 0.14)
     base["hov"] = _rgba(farbe["select"], 0.07)
     # Ausgewählte Zeilen neutral hell: die Fläche in der Auswahl-Farbe wäre in
-    # Klassik/Rot/Matt kaum von „aus Default geteilt“ (shared) zu unterscheiden
+    # Klassik und Rot (leuchtend wie matt) kaum von „aus Default geteilt“ (shared) zu unterscheiden
     base["row_select"] = _rgba(cyber_red.COLORS["white"], 0.12)
     base["button2"] = farbe["button2"]
     base["button2_soft"] = _rgba(farbe["button2"], 0.14)
@@ -394,7 +411,7 @@ def _load_modern_theme(name: str, accent: str | None, density: str | None,
         from anvil.styles import cyber_red
         # Rollen-Farben der Variante zuletzt: überschreibt die Cyberpunk-Regeln.
         # Die Kästen-Datei wie bei Cyberpunk nur im Aufbau mit Kästen,
-        # die Trennlinien nur bei Varianten, die welche haben (B).
+        # die Trennlinien nur bei Varianten, die welche haben (B leuchtend und matt).
         files = ["anvil-cyber-red.qss"]
         if boxes_active():
             files.append("anvil-cyber-red-layout.qss")

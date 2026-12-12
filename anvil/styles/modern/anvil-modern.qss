@@ -1070,6 +1070,9 @@ QFileDialog QToolButton {
   padding: 9px 16px;
   min-height: 27px;
   font-size: 14px; }
+  /* Farbpaare/Varianten: sieben nebeneinander (leuchtend + matt) */
+  #settingsDlg #accentCard[twin="true"] {
+    padding: 9px 8px; }
 
 #settingsDlg #densBtn {
   padding: 7px 20px;

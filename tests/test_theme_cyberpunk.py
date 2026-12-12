@@ -91,8 +91,9 @@ def test_jedes_farbpaar_ersetzt_alle_platzhalter(paar):
 
 
 def test_farbpaare_wie_besprochen():
-    assert list(MODERN_CYBER_PAIRS) == ["neon", "classic", "matrix", "blood", "violet",
-                                        "night", "ember", "deepsea"]
+    assert list(MODERN_CYBER_PAIRS) == [
+        "neon", "classic", "matrix", "blood", "violet", "ember_bright", "deepsea_bright",
+        "night", "classic_m", "matrix_m", "blood_m", "violet_m", "ember", "deepsea"]
     tuerkis = MODERN_CYBER_PAIRS["neon"][0]
     assert MODERN_CYBER_PAIRS["neon"][1] == "#ff2bd6"  # Magenta
     for paar in ("classic", "matrix", "blood", "violet"):
@@ -529,3 +530,51 @@ def test_meldung_nimmt_die_farben_des_designs(app, design):
     toast = Toast(eltern, "ArchiveXL aktualisiert", duration=10)
     assert toast.objectName() == "toast"
     eltern.deleteLater()
+
+
+def test_jedes_paar_hat_eine_schwester_in_der_anderen_reihe():
+    """Leuchtend oben, matt darunter — gleicher Name, gleiche Spalte (Marc, 12.12.)."""
+    hell, matt = dark_theme.MODERN_CYBER_BRIGHT_PAIRS, dark_theme.MODERN_CYBER_DARK_PAIRS
+    assert len(hell) == len(matt) == 7
+    assert set(hell) | set(matt) == set(MODERN_CYBER_PAIRS)
+    namen = [dark_theme.pair_label_key(k) for k in hell]
+    assert namen == ["neon", "classic", "matrix", "blood", "violet", "ember", "deepsea"]
+    # Nacht ist das matte Neon, sonst heißen die Schwestern gleich
+    assert [dark_theme.pair_label_key(k) for k in matt] == ["night", *namen[1:]]
+    for oben, unten in zip(hell, matt):
+        assert MODERN_CYBER_PAIRS[oben] != MODERN_CYBER_PAIRS[unten]
+
+
+def test_matte_paare_unter_den_leuchtenden(dialog):
+    bauen, _ = dialog
+    dlg = bauen()
+    raster = dlg._pair_grid
+    for spalte, (oben, unten) in enumerate(zip(dark_theme.MODERN_CYBER_BRIGHT_PAIRS,
+                                               dark_theme.MODERN_CYBER_DARK_PAIRS), start=1):
+        assert raster.getItemPosition(raster.indexOf(dlg._pair_buttons[oben]))[:2] == (0, spalte)
+        assert raster.getItemPosition(raster.indexOf(dlg._pair_buttons[unten]))[:2] == (1, spalte)
+
+
+def _hell_und_saettigung(farbe: str) -> tuple[float, float]:
+    import colorsys
+
+    def kanal(c: float) -> float:
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (int(farbe[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    hell = 0.2126 * kanal(r) + 0.7152 * kanal(g) + 0.0722 * kanal(b)
+    return hell, colorsys.rgb_to_hsv(r, g, b)[1]
+
+
+def test_matt_ist_gedaempfter_als_die_schwester():
+    """Matt = weniger satt und nicht heller als die leuchtende Schwester."""
+    for oben, unten in zip(dark_theme.MODERN_CYBER_BRIGHT_PAIRS,
+                           dark_theme.MODERN_CYBER_DARK_PAIRS):
+        h_oben, s_oben = _hell_und_saettigung(MODERN_CYBER_PAIRS[oben][0])
+        h_unten, s_unten = _hell_und_saettigung(MODERN_CYBER_PAIRS[unten][0])
+        assert h_unten <= h_oben and s_unten < s_oben, (oben, unten)
+
+
+def test_keine_hauptfarbe_ist_pink():
+    """Die Hauptfarbe trägt die Hauptknöpfe — dort nie Pink (Marc)."""
+    for paar, (haupt, _zweit) in MODERN_CYBER_PAIRS.items():
+        assert not dark_theme._is_pink(haupt), paar

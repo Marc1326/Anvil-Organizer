@@ -15,13 +15,17 @@ from anvil.styles.dark_theme import MODERN_CYBER_PAIRS, MODERN_THEME_CYBER as CY
 
 SPRACHEN = ("de", "en", "es", "fr", "it", "pt", "ru")
 LOCALES = Path(__file__).parents[1] / "anvil" / "locales"
-DUNKEL = ("night", "ember", "deepsea")
+# matt: Nacht, Glut, Tiefsee und seit 12.12. die matten Schwestern der leuchtenden
+DUNKEL = ("night", "classic_m", "matrix_m", "blood_m", "violet_m", "ember", "deepsea")
 ALT = {
     "neon": ("#00e5ff", "#ff2bd6"),
     "classic": ("#fcee0a", "#00e5ff"),
     "matrix": ("#39ff6a", "#00e5ff"),
     "blood": ("#ff2a4f", "#00e5ff"),
     "violet": ("#b26bff", "#00e5ff"),
+    "night": ("#1a9aa6", "#d257aa"),
+    "ember": ("#d9762b", "#1d96a2"),
+    "deepsea": ("#5585e8", "#1a9a8a"),
 }
 
 
@@ -40,8 +44,7 @@ def _hell(farbe: str) -> float:
 
 # ── Farbpaare ──────────────────────────────────────────────────────
 
-def test_drei_dunkle_paare_dazu_alte_unveraendert():
-    assert list(MODERN_CYBER_PAIRS) == [*ALT, *DUNKEL]
+def test_matte_paare_dazu_alte_unveraendert():
     for key, werte in ALT.items():
         assert MODERN_CYBER_PAIRS[key] == werte
     assert dark_theme.MODERN_CYBER_DARK_PAIRS == DUNKEL
@@ -84,8 +87,9 @@ def test_pair_pref_kennt_dunkle_paare(tmp_path):
 def test_namen_in_allen_sprachen():
     for sprache in SPRACHEN:
         daten = json.loads((LOCALES / f"{sprache}.json").read_text(encoding="utf-8"))
-        for key in DUNKEL:
-            assert daten["settings"].get(f"pair_{key}"), f"{sprache}: pair_{key}"
+        for key in MODERN_CYBER_PAIRS:
+            name = dark_theme.pair_label_key(key)
+            assert daten["settings"].get(f"pair_{name}"), f"{sprache}: pair_{name}"
 
 
 # ── Einstellungsdialog ─────────────────────────────────────────────
@@ -211,7 +215,7 @@ def test_dunkle_paare_in_eigener_zeile(dialog, app):
     dialog._btn_design_cyber.click()
     dialog._preview_theme()
     app.processEvents()
-    hell_y = {dialog._pair_buttons[k].y() for k in ALT}
+    hell_y = {dialog._pair_buttons[k].y() for k in dark_theme.MODERN_CYBER_BRIGHT_PAIRS}
     dunkel_y = {dialog._pair_buttons[k].y() for k in DUNKEL}
     assert len(hell_y) == 1 and len(dunkel_y) == 1
     assert dunkel_y.pop() > hell_y.pop()

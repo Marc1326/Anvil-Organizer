@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QLabel,
     QToolButton,
+    QGridLayout,
 )
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPixmap, QPainter
 from PySide6.QtCore import Qt, QTimer, QSize
@@ -30,6 +31,8 @@ from anvil.styles.dark_theme import (
     MODERN_ACCENTS,
     MODERN_CYBER_PAIRS,
     MODERN_CYBER_DARK_PAIRS,
+    MODERN_CYBER_BRIGHT_PAIRS,
+    pair_label_key,
 )
 from anvil.styles import cyber_red
 from anvil.core.translator import tr
@@ -236,47 +239,32 @@ class _StyleTabMixin:
             accent_row.addWidget(btn)
         accent_row.addStretch()
 
-        self._pair_row, pair_row = self._color_row(tr("settings.color_pair"))
+        # Cyberpunk: Farbpaare, Cyber-Red: Varianten — je eine Reihe
+        # „Leuchtend“ und „Matt“, die matte Schwester unter der leuchtenden
+        self._pair_row, self._pair_grid = self._twin_rows(tr("settings.color_pair"))
         design_layout.addWidget(self._pair_row)
         self._pair_buttons: dict = {}
-        # gedämpfte Paare in eigener Zeile unter den leuchtenden
-        dark_row = QHBoxLayout()
-        dark_row.setSpacing(10)
-        self._pair_row.layout().addLayout(dark_row)
-        for key in MODERN_CYBER_PAIRS:
-            btn = _BoldSafeButton(" " + tr(f"settings.pair_{key}"))
-            btn.setCheckable(True)
-            btn.setObjectName("accentCard")
-            btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.setIconSize(QSize(27, 27))
-            btn.setIcon(_pair_icon(key))
-            btn.clicked.connect(
-                lambda checked=False, k=key: self._on_pair_clicked(k))
-            self._pair_buttons[key] = btn
-            if key in MODERN_CYBER_DARK_PAIRS:
-                dark_row.addWidget(btn)
-            else:
-                pair_row.addWidget(btn)
-        pair_row.addStretch()
-        dark_row.addStretch()
+        for reihe, keys in enumerate((MODERN_CYBER_BRIGHT_PAIRS, MODERN_CYBER_DARK_PAIRS)):
+            for spalte, key in enumerate(keys, start=1):
+                btn = self._color_card(tr(f"settings.pair_{pair_label_key(key)}"),
+                                       _pair_icon(key))
+                btn.clicked.connect(
+                    lambda checked=False, k=key: self._on_pair_clicked(k))
+                self._pair_buttons[key] = btn
+                self._pair_grid.addWidget(btn, reihe, spalte)
 
-        # Cyber-Red: sechs Varianten (wer welche Farbe trägt)
-        self._variant_row, variant_btn_row = self._color_row(
-            tr("settings.red_variant"))
+        self._variant_row, self._variant_grid = self._twin_rows(tr("settings.red_variant"))
         design_layout.addWidget(self._variant_row)
         self._variant_buttons: dict = {}
-        for key in cyber_red.VARIANTS:
-            btn = _BoldSafeButton(" " + tr(f"settings.red_{key}"))
-            btn.setCheckable(True)
-            btn.setObjectName("accentCard")
-            btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.setIconSize(QSize(27, 27))
-            btn.setIcon(_variant_icon(key))
-            btn.clicked.connect(
-                lambda checked=False, k=key: self._on_variant_clicked(k))
-            self._variant_buttons[key] = btn
-            variant_btn_row.addWidget(btn)
-        variant_btn_row.addStretch()
+        hell = [k for k in cyber_red.VARIANTS if k not in cyber_red.MATTE_VARIANTS]
+        for reihe, keys in enumerate((hell, cyber_red.MATTE_VARIANTS)):
+            for spalte, key in enumerate(keys, start=1):
+                btn = self._color_card(tr(f"settings.red_{cyber_red.label_key(key)}"),
+                                       _variant_icon(key))
+                btn.clicked.connect(
+                    lambda checked=False, k=key: self._on_variant_clicked(k))
+                self._variant_buttons[key] = btn
+                self._variant_grid.addWidget(btn, reihe, spalte)
 
         density_row = QHBoxLayout()
         hdr = QLabel(tr("settings.row_density").upper())
@@ -340,6 +328,36 @@ class _StyleTabMixin:
         row.setSpacing(10)
         lay.addLayout(row)
         return block, row
+
+    @staticmethod
+    def _twin_rows(title: str) -> tuple[QWidget, QGridLayout]:
+        """Überschrift + zwei Knopfreihen „Leuchtend“/„Matt“ (Spalte 0 = Name der Reihe)."""
+        block = QWidget()
+        lay = QVBoxLayout(block)
+        lay.setContentsMargins(0, 0, 0, 0)
+        hdr = QLabel(title.upper())
+        hdr.setObjectName("sectionMiniHeader")
+        lay.addWidget(hdr)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(6)
+        grid.setVerticalSpacing(8)
+        for reihe, key in enumerate(("settings.row_bright", "settings.row_matte")):
+            grid.addWidget(QLabel(tr(key)), reihe, 0)
+        grid.setColumnStretch(99, 1)
+        lay.addLayout(grid)
+        return block, grid
+
+    @staticmethod
+    def _color_card(text: str, icon: QIcon) -> QPushButton:
+        btn = _BoldSafeButton(" " + text)
+        btn.setCheckable(True)
+        btn.setObjectName("accentCard")
+        # sieben Knöpfe nebeneinander: schmaler als die Akzent-Karten
+        btn.setProperty("twin", True)
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn.setIconSize(QSize(22, 22))
+        btn.setIcon(icon)
+        return btn
 
     # ── Design (Anvil Dunkel/Hell/Cyberpunk/Cyber-Red) ─────────
     def _selected_modern_theme(self) -> str:

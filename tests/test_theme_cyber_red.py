@@ -1,4 +1,4 @@
-"""Viertes Design „Anvil Cyber-Red“: sechs Varianten, Aufbau mit Kästen."""
+"""Viertes Design „Anvil Cyber-Red“: fünf Varianten, je leuchtend und matt, Aufbau mit Kästen."""
 
 from __future__ import annotations
 
@@ -82,9 +82,21 @@ def test_aufbau_mit_kaesten():
 
 # ── Varianten ──────────────────────────────────────────────────────
 
-def test_sechs_varianten_mit_allen_rollen():
-    assert list(cyber_red.VARIANTS) == [
-        "classic", "red", "teal", "calm", "yellow", "matte"]
+def test_jede_variante_leuchtend_und_matt():
+    hell = ["classic", "red", "teal", "calm", "yellow"]
+    assert list(cyber_red.VARIANTS) == [*hell, *(f"{k}_m" for k in hell)]
+    assert cyber_red.MATTE_VARIANTS == tuple(f"{k}_m" for k in hell)
+    for key in hell:
+        matt = cyber_red.VARIANTS[f"{key}_m"]
+        for rolle, name in cyber_red.VARIANTS[key].items():
+            # matt = dieselbe Farbe gedämpft, nur „AKTIV“ bleibt leuchtend
+            erwartet = name if rolle == "badge" or name.endswith("_m") else name + "_m"
+            assert matt[rolle] == erwartet, (key, rolle)
+    # Klassik matt ist genau die frühere Variante „Matt“
+    assert cyber_red.VARIANTS["classic_m"] == dict(
+        badge="teal", shared="red_m", title="teal_m", frame="red_m", switch="teal_m",
+        button="white_m", button2="white_m", start="red_m", count="yellow_m",
+        select="red_m", menu="red_m", profile="red_m")
     for rollen in cyber_red.VARIANTS.values():
         assert set(rollen) == set(cyber_red.ROLES)
         assert set(rollen.values()) <= set(cyber_red.COLORS)
@@ -182,6 +194,12 @@ def test_kasten_regeln_nur_im_aufbau_mit_kaesten():
     assert gelbe_griffe == {"mainSplitter", "layoutTopSplitter", "layoutVSplitter"}
 
 
+def test_alte_variante_matt_wird_klassik_matt(tmp_path):
+    s = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
+    s.setValue(cyber_red.SETTINGS_KEY, "matte")
+    assert cyber_red.variant_pref(s) == "classic_m"
+
+
 def test_unbekannte_variante_wird_klassik(tmp_path):
     s = _einstellungen(tmp_path)
     assert cyber_red.variant_pref(s) == "classic"
@@ -218,8 +236,10 @@ def test_texte_in_allen_sprachen(sprache):
     daten = json.loads((LOCALES / f"{sprache}.json").read_text(encoding="utf-8"))
     s = daten["settings"]
     assert s["design_cyber_red"] == "Cyber-Red"
-    for key in ["red_variant", *(f"red_{v}" for v in cyber_red.VARIANTS)]:
+    for key in ["red_variant", "row_bright", "row_matte",
+                *(f"red_{cyber_red.label_key(v)}" for v in cyber_red.VARIANTS)]:
         assert s[key].strip(), key
+    assert "red_matte" not in s
     assert "Anvil Cyber-Red" in daten["layout_switch"]["text_boxes_red"]
 
 
@@ -411,10 +431,51 @@ def test_gelbe_linien_nur_bei_b(variante):
     gelb = cyber_red.COLORS["yellow"]
     griff = _letzte_farbe(qss, "QSplitter#mainSplitter::handle:horizontal", "background")
     leiste = _letzte_farbe(qss, "#filterStrip", "border-right")
-    if variante == "red":
-        assert gelb in griff
-        assert leiste == f"2px solid {gelb}"
+    if variante in ("red", "red_m"):  # B leuchtend und matt
+        farbe = cyber_red.variant_lines(variante)
+        assert farbe == cyber_red.COLORS["yellow" if variante == "red" else "yellow_m"]
+        assert farbe in griff
+        assert leiste == f"2px solid {farbe}"
     else:
         assert gelb not in (griff or "")
         assert gelb not in (leiste or "")
         assert "#filterPanelBody" not in qss
+
+
+def test_matte_variante_unter_ihrer_leuchtenden(dialog):
+    """Zwei Reihen „Leuchtend“/„Matt“, die matte Schwester steht genau darunter."""
+    raster = dialog._variant_grid
+    for key in cyber_red.MATTE_VARIANTS:
+        oben = raster.getItemPosition(raster.indexOf(dialog._variant_buttons[key[:-2]]))
+        unten = raster.getItemPosition(raster.indexOf(dialog._variant_buttons[key]))
+        assert (oben[0], unten[0]) == (0, 1) and oben[1] == unten[1], key
+        assert dialog._variant_buttons[key].text() == dialog._variant_buttons[key[:-2]].text()
+
+
+@pytest.mark.parametrize("sprache", SPRACHEN)
+def test_farbreihen_passen_in_jeder_sprache(app, monkeypatch, tmp_path, sprache):
+    """Farbpaare (7 je Reihe) und Varianten (5 je Reihe) passen in jeder Sprache in den
+    ~1050 px schmalen Dialog (1366er Bildschirm, 125 %); 1000 px lassen Platz für den Rand."""
+    from anvil.core.translator import Translator
+    from anvil.styles.dark_theme import MODERN_THEME_CYBER
+    from anvil.widgets.settings_dialog import SettingsDialog
+    pfad = tmp_path / "settings.ini"
+    monkeypatch.setattr(SettingsDialog, "_settings", staticmethod(
+        lambda: QSettings(str(pfad), QSettings.Format.IniFormat)))
+    monkeypatch.setattr(SettingsDialog, "load_api_key", staticmethod(lambda: ""))
+    monkeypatch.setattr("anvil.core.overlay_deployer.environment_problems",
+                        lambda _u, _g: [])
+    uebersetzer = Translator.instance()
+    sprache_vorher = uebersetzer.current_language
+    vorher = app.styleSheet()
+    uebersetzer.load(sprache)
+    try:
+        for design in (MODERN_THEME_CYBER, RED):
+            app.setStyleSheet(dark_theme.load_theme(design))
+            dlg = SettingsDialog(instance_manager=_InstanceManager(tmp_path / "inst"))
+            for reihe in (dlg._pair_row, dlg._variant_row):
+                assert reihe.minimumSizeHint().width() <= 1000, (design, sprache)
+            dlg.deleteLater()
+    finally:
+        uebersetzer.load(sprache_vorher)
+        app.setStyleSheet(vorher)

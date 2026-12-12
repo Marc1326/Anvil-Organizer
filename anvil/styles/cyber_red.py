@@ -1,8 +1,8 @@
 """Design „Anvil Cyber-Red“: warmes Schwarz-Rot mit Rot, Türkis, Gelb und Weiß.
 
 Aufbau und eckige Ecken wie Anvil Cyberpunk. Statt eines Farbpaars gibt es
-sechs Varianten, die jedem Teil des Fensters (Titel, Rahmen, Knöpfe, …)
-eine eigene Farbe geben. Die Rollen setzt anvil-cyber-red.qss.
+fünf Varianten, je leuchtend und matt, die jedem Teil des Fensters (Titel,
+Rahmen, Knöpfe, …) eine eigene Farbe geben. Die Rollen setzt anvil-cyber-red.qss.
 """
 
 from __future__ import annotations
@@ -32,8 +32,9 @@ BASE: dict[str, str] = {
 ROLES = ("title", "frame", "switch", "button", "button2", "start",
          "count", "select", "menu", "profile", "badge", "shared")
 
-# Welche Farbe jede Rolle trägt
-VARIANTS: dict[str, dict[str, str]] = {
+# Welche Farbe jede Rolle trägt (leuchtend); die matte Schwester „<name>_m“
+# nimmt für jede Rolle die matte Farbe, nur „AKTIV“ bleibt leuchtend
+_BRIGHT: dict[str, dict[str, str]] = {
     "classic": dict(badge="teal", shared="red", title="teal", frame="red", switch="teal", button="white",
                     button2="white_m", start="red", count="yellow",
                     select="red", menu="red", profile="red"),
@@ -50,14 +51,23 @@ VARIANTS: dict[str, dict[str, str]] = {
     "yellow": dict(badge="teal", shared="red", title="yellow", frame="yellow", switch="yellow",
                    button="teal", button2="red", start="yellow", count="teal",
                    select="yellow", menu="yellow", profile="yellow"),
-    "matte": dict(badge="teal", shared="red_m", title="teal_m", frame="red_m", switch="teal_m",
-                  button="white_m", button2="white_m", start="red_m",
-                  count="yellow_m", select="red_m", menu="red_m",
-                  profile="red_m"),
 }
-# Gelbe Trennlinien zwischen den Kästen gibt es nur bei B („Rot“);
+
+
+def _matt(rollen: dict[str, str]) -> dict[str, str]:
+    return {rolle: name if rolle == "badge" or name.endswith("_m") else name + "_m"
+            for rolle, name in rollen.items()}
+
+
+VARIANTS: dict[str, dict[str, str]] = {
+    **_BRIGHT, **{f"{key}_m": _matt(rollen) for key, rollen in _BRIGHT.items()}}
+MATTE_VARIANTS = tuple(k for k in VARIANTS if k.endswith("_m"))
+# Früher eigene Variante „Matt“ — das ist heute Klassik matt
+_OLD_NAMES = {"matte": "classic_m"}
+
+# Gelbe Trennlinien zwischen den Kästen gibt es nur bei B („Rot“, leuchtend und matt);
 # die anderen zeigen die Trennung wie Cyberpunk
-LINES: dict[str, str] = {"red": "yellow"}
+LINES: dict[str, str] = {"red": "yellow", "red_m": "yellow_m"}
 DEFAULT_VARIANT = "classic"
 SETTINGS_KEY = "style/red_variant"
 
@@ -65,7 +75,13 @@ SETTINGS_KEY = "style/red_variant"
 def variant_pref(settings) -> str:
     """Liest die Cyber-Red-Variante aus QSettings — mit Default."""
     v = settings.value(SETTINGS_KEY, DEFAULT_VARIANT, type=str)
+    v = _OLD_NAMES.get(v, v)
     return v if v in VARIANTS else DEFAULT_VARIANT
+
+
+def label_key(variant: str) -> str:
+    """Name in den Sprachdateien: die Schwestern heißen gleich (settings.red_<name>)."""
+    return variant.removesuffix("_m")
 
 
 def variant_colors(variant: str | None) -> dict[str, str]:

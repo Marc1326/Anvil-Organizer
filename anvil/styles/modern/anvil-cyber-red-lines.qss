@@ -1,5 +1,5 @@
 /* Anvil Cyber-Red — Trennlinien, nur im Aufbau mit Kästen und nur bei Varianten
-   mit Linien (cyber_red.LINES, bisher B „Rot“), nach anvil-cyber-red-layout.qss. */
+   mit Linien (cyber_red.LINES: B „Rot“, leuchtend und matt), nach anvil-cyber-red-layout.qss. */
 
 /* ── Trennlinien zwischen den Kästen (Mitte des Splitter-Griffs);
       beim Überfahren und Ziehen wird die Linie breiter ── */
