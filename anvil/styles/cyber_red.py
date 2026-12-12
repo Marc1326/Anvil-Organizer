@@ -61,13 +61,15 @@ def _matt(rollen: dict[str, str]) -> dict[str, str]:
 
 VARIANTS: dict[str, dict[str, str]] = {
     **_BRIGHT, **{f"{key}_m": _matt(rollen) for key, rollen in _BRIGHT.items()}}
+# Rot matt ganz ohne Gelb (Marc, 12.12.): aktives Profil und „AKTIV“ türkis
+VARIANTS["red_m"].update(profile="teal_m", badge="teal")
 MATTE_VARIANTS = tuple(k for k in VARIANTS if k.endswith("_m"))
 # Früher eigene Variante „Matt“ — das ist heute Klassik matt
 _OLD_NAMES = {"matte": "classic_m"}
 
-# Gelbe Trennlinien zwischen den Kästen gibt es nur bei B („Rot“, leuchtend und matt);
-# die anderen zeigen die Trennung wie Cyberpunk
-LINES: dict[str, str] = {"red": "yellow", "red_m": "yellow_m"}
+# Gelbe Trennlinien zwischen den Kästen gibt es nur beim leuchtenden B („Rot“);
+# die anderen (auch Rot matt) zeigen die Trennung wie Cyberpunk
+LINES: dict[str, str] = {"red": "yellow"}
 
 # Profilnamen hellrot wie die Listen im Spielmenü — nur bei Klassik, Rot und Gelb
 # (leuchtend und matt), sonst Schriftfarbe. Das aktive Profil ist türkis.

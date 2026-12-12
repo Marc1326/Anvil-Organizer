@@ -91,6 +91,9 @@ def test_jede_variante_leuchtend_und_matt():
         for rolle, name in cyber_red.VARIANTS[key].items():
             # matt = dieselbe Farbe gedämpft, nur „AKTIV“ bleibt leuchtend
             erwartet = name if rolle == "badge" or name.endswith("_m") else name + "_m"
+            # Ausnahme Rot matt: ganz ohne Gelb, aktives Profil türkis (Marc, 12.12.)
+            if key == "red" and rolle in ("badge", "profile"):
+                erwartet = {"badge": "teal", "profile": "teal_m"}[rolle]
             assert matt[rolle] == erwartet, (key, rolle)
     # Klassik matt ist genau die frühere Variante „Matt“
     assert cyber_red.VARIANTS["classic_m"] == dict(
@@ -435,14 +438,16 @@ def test_gelbe_linien_nur_bei_b(variante):
     gelb = cyber_red.COLORS["yellow"]
     griff = _letzte_farbe(qss, "QSplitter#mainSplitter::handle:horizontal", "background")
     leiste = _letzte_farbe(qss, "#filterStrip", "border-right")
-    if variante in ("red", "red_m"):  # B leuchtend und matt
+    if variante == "red":  # nur B leuchtend (Rot matt ganz ohne Gelb, Marc 12.12.)
         farbe = cyber_red.variant_lines(variante)
-        assert farbe == cyber_red.COLORS["yellow" if variante == "red" else "yellow_m"]
+        assert farbe == gelb
         assert farbe in griff
         assert leiste == f"2px solid {farbe}"
     else:
-        assert gelb not in (griff or "")
-        assert gelb not in (leiste or "")
+        assert cyber_red.variant_lines(variante) is None
+        for g in (gelb, cyber_red.COLORS["yellow_m"]):
+            assert g not in (griff or "")
+            assert g not in (leiste or "")
         assert "#filterPanelBody" not in qss
 
 
@@ -557,3 +562,22 @@ def test_profilnamen_grau_wenn_gesperrt(app, variante):
         huelle.deleteLater()
     finally:
         app.setStyleSheet(vorher)
+
+
+def test_rot_matt_ganz_ohne_gelb(monkeypatch):
+    """Marc, 12.12.: beim matten Rot kein Gelb — keine Linien, kein gelber Rahmen am
+    aktiven Profil, kein gelbes „AKTIV“ (Gelb nur noch als Warn-/Update-Zeichen)."""
+    rollen = cyber_red.variant_roles("red_m")
+    assert not [r for r, name in rollen.items() if name.startswith("yellow")]
+    assert cyber_red.variant_lines("red_m") is None
+    # Warnfarbe umfärben: was dann noch gelb ist (hex, rgba oder Hover-Ton), ist kein Warnzeichen
+    monkeypatch.setitem(cyber_red.BASE, "warn", "#123456")
+    set_active_layout(LAYOUT_BOXES)
+    qss = re.sub(r"/\*.*?\*/", "", dark_theme.load_theme(RED, variant="red_m"), flags=re.S)
+    tokens = dark_theme.current_palette()
+    gelb = {v.lower() for k, v in tokens.items() if isinstance(v, str)
+            and any(g in v.lower() for g in ("#f2e600", "#c9a92a", "242,230,0", "201,169,42"))}
+    assert not gelb, gelb
+    for farbe in (cyber_red.COLORS["yellow"], cyber_red.COLORS["yellow_m"]):
+        for teil in (farbe, ",".join(str(int(farbe[i:i + 2], 16)) for i in (1, 3, 5))):
+            assert teil not in qss.lower().replace(" ", ""), teil

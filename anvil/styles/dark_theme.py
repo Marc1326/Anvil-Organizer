@@ -412,7 +412,7 @@ def _load_modern_theme(name: str, accent: str | None, density: str | None,
         from anvil.styles import cyber_red
         # Rollen-Farben der Variante zuletzt: überschreibt die Cyberpunk-Regeln.
         # Die Kästen-Datei wie bei Cyberpunk nur im Aufbau mit Kästen,
-        # die Trennlinien nur bei Varianten, die welche haben (B leuchtend und matt).
+        # die Trennlinien nur bei Varianten, die welche haben (nur B leuchtend).
         files = ["anvil-cyber-red.qss"]
         if boxes_active():
             files.append("anvil-cyber-red-layout.qss")

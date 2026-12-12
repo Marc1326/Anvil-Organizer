@@ -33,7 +33,7 @@ Heute: Klassik, Rot, Türkis, Ruhig, Gelb (leuchtend) + Matt (= Klassik in matte
 | Leuchtend | Matt |
 |---|---|
 | Klassik | Klassik (= heutiges „Matt“) |
-| Rot (B, mit gelben Linien) | Rot **neu** (Linien matt-gelb) |
+| Rot (B, mit gelben Linien) | Rot **neu** (ganz ohne Gelb: keine Linien, aktives Profil türkis — Marc 12.12.) |
 | Türkis | Türkis **neu** |
 | Ruhig | Ruhig **neu** |
 | Gelb | Gelb **neu** |
@@ -67,7 +67,7 @@ Heute: Klassik, Rot, Türkis, Ruhig, Gelb (leuchtend) + Matt (= Klassik in matte
   (Zweitfarbe Petrol `#1a9aa6`); neue leuchtende: Glut `#ff8a1f`, Tiefsee `#4d8dff` (+ Türkis).
   Matte erfüllen die Lesbarkeit von Nacht/Glut/Tiefsee (Helligkeit < 0,3, Kontrast ≥ 4,5).
 - [x] Cyber-Red: 5 + 5 Varianten, matte aus der leuchtenden abgeleitet (`_matt()`, „AKTIV“ bleibt
-  leuchtend); `matte` → `classic_m` beim Lesen; Rot matt hat matt-gelbe Linien.
+  leuchtend); `matte` → `classic_m` beim Lesen; Rot matt ist ganz ohne Gelb (Nachtrag 12.12., Marc).
 - [x] Einstellungen: zwei Reihen „Leuchtend“/„Matt“ im Raster, Schwester genau darunter; Knöpfe
   schmaler (`#accentCard[twin="true"]`), passt in allen 7 Sprachen (Russisch 969 px ≤ 1000).
 - [x] Sprachen: `settings.row_bright`, `settings.row_matte` neu, `settings.red_matte` entfernt.
