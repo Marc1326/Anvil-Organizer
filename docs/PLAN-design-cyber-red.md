@@ -1,6 +1,6 @@
 # Plan: neues Design „Anvil Cyber-Red“ (nach dem Crash-Doctor-Bild)
 
-Stand: 11.12.2026 — **fertig, committet; Flatpak + Praxistest offen**
+Stand: 11.12.2026 — **fertig, committet, Flatpak gebaut, von Marc getestet (12.12.)**
 
 ## Ziel
 Ein viertes Design neben Dunkel, Hell und Cyberpunk. Die Farben kommen aus Marcs Bild „CRASH DOCTOR“
@@ -87,5 +87,8 @@ Warnung gelb `#f2e600`, Fehler rot `#ff5c5c`. Matt: Rot `#ca626e`, Türkis `#4fa
 - [x] Flatpak gebaut (11.12.)
 - [x] Gelb nur bei B: gebaut (`LINES`, `variant_lines()`, eigene Datei `anvil-cyber-red-lines.qss`),
   Test `test_gelbe_linien_nur_bei_b` (vorher 5 rot); Prüfer 3 Textbefunde → behoben, Commit, Flatpak neu
-- [ ] Praxistest durch Marc
+- [x] Marcs Meldungen 11.12. abends (gelbe Linien bleiben, Farbwechsel ~10 s): am 12.12. nach
+  erneutem Test bei Marc weg — alles ok, Wechsel schneller, Farben wechseln. Vermutlich lief vorher
+  noch das alte Flatpak. Kein weiterer Code nötig.
+- [x] Praxistest durch Marc (12.12.): Designs und Varianten ok
 - [ ] Vorschlag (eigener Bugfix, Marc fragen): Hauptfenster-Tests vom echten „Spiel läuft?“ trennen
