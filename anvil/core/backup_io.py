@@ -35,18 +35,19 @@ _FRAMEWORKS = "framework_state.json"
 _FW_LISTE = framework_store.LIST_NAME
 _PLUGINS = "plugins.txt"
 _OWNERS = "mod_owners.json"
-_PROFILE_FILES = (_PLUGINS, "groups.json", "shared_mods.json", _OWNERS)
+_PROFILE_FILES = (_PLUGINS, "groups.json", "shared_mods.json", _OWNERS, "wardrobe.json")
 _MOD_FILES = ("meta.ini", "fomod_choices.json")
 _INSTANCE_FILES = ("categories.json", "properties.json")
 # Was die jeweilige Lese-Funktion erwartet -- alles andere verwirft sie
 _JSON_TYPEN = {
     _ACTIVE: list, "groups.json": dict, "fomod_choices.json": dict,
-    "shared_mods.json": dict, "mod_owners.json": dict,
+    "shared_mods.json": dict, "mod_owners.json": dict, "wardrobe.json": dict,
     "categories.json": list, "properties.json": list, _FRAMEWORKS: dict,
 }
 # Bei diesen Dateien wird ein Symlink nicht beschrieben
 _NICHT_DURCH_LINKS = {_PLUGINS, "groups.json", "fomod_choices.json",
-                      "properties.json", "shared_mods.json", "mod_owners.json"}
+                      "properties.json", "shared_mods.json", "mod_owners.json",
+                      "wardrobe.json"}
 
 
 @dataclass

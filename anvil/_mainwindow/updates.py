@@ -666,7 +666,12 @@ class _UpdatesMixin:
 
     def _ctx_update_skip(self, row: int, skip: bool = True) -> None:
         entry = self._entry_for_row(row)
-        if entry is None or (skip and not entry.newest_version):
+        if entry is not None:
+            self._update_skip_entry(entry, skip)
+
+    def _update_skip_entry(self, entry, skip: bool = True) -> None:
+        """Version überspringen bzw. wieder anbieten (Mod-Liste und Kleiderschrank)."""
+        if skip and not entry.newest_version:
             return
         from anvil.core.mod_metadata import write_meta_ini
         write_meta_ini(entry.install_path,

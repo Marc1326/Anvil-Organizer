@@ -61,22 +61,32 @@ class _SectionsMixin:
         if container.isHidden() or self._section_bar(container).collapsed:
             return
         h = self._splitter.sizes()[self._splitter.indexOf(container)]
-        if h <= _TREE_MIN_VISIBLE:
+        if h <= self._min_visible(container):
             # Offen, aber ohne sichtbare Zeile hilft niemandem
             self._section_bar(container).set_collapsed(True)
             self._close_section(container)
         elif merken:
             self._open_heights[container] = h
 
+    def _min_visible(self, container) -> int:
+        """Höhe, bei der im Bereich keine Zeile zu sehen ist (der Kleiderschrank
+        hat über der Liste noch eine Zeile mit Knöpfen)."""
+        mehr = getattr(container, "min_visible", None)
+        return mehr(_TREE_MIN_VISIBLE) if mehr is not None else _TREE_MIN_VISIBLE
+
     def _lower_sections(self):
         bereiche = [(self._ps_container, self._ps_label, self._ps_tree),
-                    (self._fw_container, self._fw_label, self._fw_tree)]
+                    (self._fw_container, self._fw_label, self._fw_tree),
+                    (self._wr_container, self._wr_container.bar,
+                     self._wr_container.content)]
         # Ein Bereich im eigenen Kasten gehoert nicht mehr zum Splitter
         return tuple(b for b in bereiche if self._splitter.indexOf(b[0]) >= 0)
 
     def _section_bar(self, container):
         if container is self._ps_container:
             return self._ps_label
+        if container is self._wr_container:
+            return self._wr_container.bar
         return self._fw_label
 
     def _on_section_toggled(self, container, offen: bool) -> None:
@@ -113,12 +123,12 @@ class _SectionsMixin:
             j = self._splitter.indexOf(bereich)
             if fehlt <= 0 or j == i or leiste.collapsed or bereich.isHidden():
                 continue
-            weg = min(fehlt, max(0, groessen[j] - _TREE_MIN_VISIBLE - 1))
+            weg = min(fehlt, max(0, groessen[j] - self._min_visible(bereich) - 1))
             groessen[j] -= weg
             fehlt -= weg
         if fehlt > 0:
             groessen[i] -= fehlt
-        if groessen[i] <= _TREE_MIN_VISIBLE:
+        if groessen[i] <= self._min_visible(container):
             return False
         groessen[0] = gesamt - sum(groessen[1:])
         self._splitter.setSizes(groessen)
@@ -150,12 +160,13 @@ class _SectionsMixin:
             self._eingerichtet.add(bereich)
             if leiste.collapsed:
                 continue
+            # Startwert, aber nie so klein, dass keine Zeile zu sehen ist
+            start = max(_SECTION_AUTO_HEIGHT, self._min_visible(bereich) + 40)
             if neu:
-                self._open_section(bereich, _SECTION_AUTO_HEIGHT)
+                self._open_section(bereich, start)
             elif self._splitter.sizes()[
-                    self._splitter.indexOf(bereich)] <= _TREE_MIN_VISIBLE:
-                self._open_section(bereich, self._open_heights.get(
-                    bereich, _SECTION_AUTO_HEIGHT))
+                    self._splitter.indexOf(bereich)] <= self._min_visible(bereich):
+                self._open_section(bereich, self._open_heights.get(bereich, start))
         self._update_lower_trees()
 
     def _on_lower_splitter_moved(self, _pos: int = 0, _index: int = 0) -> None:
@@ -167,11 +178,11 @@ class _SectionsMixin:
         for bereich, leiste, liste in self._lower_sections():
             # Versteckte Bereiche haben keine echte Hoehe
             if not leiste.collapsed and not bereich.isHidden():
-                liste.setVisible(bereich.height() > _TREE_MIN_VISIBLE)
+                liste.setVisible(bereich.height() > self._min_visible(bereich))
 
     def eventFilter(self, obj, event) -> bool:
         art = event.type()
-        if obj in (self._ps_container, self._fw_container):
+        if obj in (self._ps_container, self._fw_container, self._wr_container):
             if art == QEvent.Type.Resize:
                 # Auch beim Groesser-/Kleinerwerden des Fensters
                 self._update_lower_trees()

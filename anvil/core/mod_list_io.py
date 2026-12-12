@@ -561,6 +561,8 @@ def rename_mod_globally(
     from anvil.core import mod_owners, shared_mods
     shared_mods.rename_mod(profiles_dir, old_name, new_name)
     mod_owners.rename_mod(profiles_dir, old_name, new_name)
+    from anvil.core import wardrobe
+    wardrobe.rename_separator(profiles_dir, old_name, new_name)
 
 
 def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
@@ -589,6 +591,8 @@ def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
     from anvil.core import mod_owners, shared_mods
     shared_mods.remove_mod(profiles_dir, mod_name)
     mod_owners.remove_mod(profiles_dir, mod_name)
+    from anvil.core import wardrobe
+    wardrobe.remove_separator(profiles_dir, mod_name)
 
 
 def merge_hidden_order(

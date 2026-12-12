@@ -303,6 +303,7 @@ class _ViewStateMixin:
         self._updates_stop()
         self._fw_updates_stop()
         self._crash_help_stop(wait=True)
+        self._wardrobe_stop(wait=True)
         self._purge_on_close()
         self._save_ui_state()
         super().closeEvent(event)

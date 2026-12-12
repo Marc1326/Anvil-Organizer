@@ -16,7 +16,7 @@ from anvil.core.profile_settings import (
     rename_owner,
     switch_profile_settings,
 )
-from anvil.core import mod_owners, shared_mods
+from anvil.core import mod_owners, shared_mods, wardrobe
 from anvil.core.mod_list_io import (
     read_profile_modlist, write_active_mods, write_profile_modlist,
 )
@@ -86,6 +86,7 @@ class _ProfilesMixin:
         shared_mods.remove_profile(profiles_dir, name)
         # Beim ersten Koppeln fragt das Fenster „Default fuer neues Profil“
         shared_mods.mark_fresh(profiles_dir, name)
+        wardrobe.remove_profile(profiles_dir, name)
         mod_owners.remove_profile(profiles_dir, name)
         self._coupling_profile_deleted(name)
         # Das neue Profil beginnt leer: Reihenfolge wie Default, keine Mod an.
@@ -163,6 +164,8 @@ class _ProfilesMixin:
         # Ziele eines frueheren Profils gleichen Namens nicht erben
         shared_mods.remove_profile(profiles_dir, new_name)
         shared_mods.rename_profile(profiles_dir, old_name, new_name)
+        wardrobe.remove_profile(profiles_dir, new_name)
+        wardrobe.rename_profile(profiles_dir, old_name, new_name)
         mod_owners.rename_profile(profiles_dir, old_name, new_name)
         self._crash_help_profile_renamed(old_name, new_name)
 
@@ -410,6 +413,7 @@ class _ProfilesMixin:
                 return
 
         shared_mods.remove_profile(profiles_dir, name)
+        wardrobe.remove_profile(profiles_dir, name)
         self._coupling_profile_deleted(name)
         if war_gekoppelt:
             # Default startete dieses Profil -- es muss aus dem Spiel

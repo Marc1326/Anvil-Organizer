@@ -354,7 +354,7 @@ def _fenster(tmp_path: Path, entries=()):
         _update_rest_mark=lambda _o: None,
     )
     for name in ("_update_target_for", "_update_take_old", "_update_restore_old",
-                 "_ctx_update_skip", "_on_updates_done", "_updates_report",
+                 "_ctx_update_skip", "_update_skip_entry", "_on_updates_done", "_updates_report",
                  "_updates_count", "_updates_check", "_update_mod_requests_prune",
                  "_update_mod_request_add", "_update_after_success", "_updates_mark_touched",
                  "_updates_after_install", "_update_install_later", "_update_choose",

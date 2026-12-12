@@ -263,6 +263,8 @@ class _SharedModsMixin:
         # Bei getrennten Profilen zuerst zuordnen (neu installiert, noch nie
         # sortiert) -- sonst teilt und schaltet der Abgleich nach alter Lage
         self._adopt_new_mods()
+        # Kleiderschrank: passende Kleidung für den Körper des Profils eintragen
+        self._wardrobe_auto()
         if self._sync_shared_mods():
             # Reihenfolge oder An/Aus hat sich geaendert -- die Anzeige folgt
             reihenfolge = {id(e): i for i, e in enumerate(self._current_mod_entries)}
@@ -300,6 +302,7 @@ class _SharedModsMixin:
         ]
         visible = self._split_shared(visible)
         visible = self._split_presets(self._current_plugin, visible)
+        visible = self._split_wardrobe(visible)
         conflict_data = self._compute_conflict_data()
         rows = self._mark_shared_rows(
             [mod_entry_to_row(e, conflict_data, self._group_manager)

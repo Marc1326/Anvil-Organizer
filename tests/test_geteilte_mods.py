@@ -289,6 +289,7 @@ class _Fenster:
     _sync_shared_mods = _MW._sync_shared_mods
     _after_own_toggle = _MW._after_own_toggle
     _split_shared = _MW._split_shared
+    _wardrobe_auto = lambda self: None   # noqa: E731 -- Kleiderschrank hat eigene Tests
     _default_order = _MW._default_order
     _follow_order_on_disk = _MW._follow_order_on_disk
     _store_new_folders = _MW._store_new_folders

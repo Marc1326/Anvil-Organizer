@@ -1,0 +1,161 @@
+"""Mod-Liste: Bereich „Kleiderschrank“ (Kleidung für mehrere Körper)."""
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QBrush, QColor
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QCheckBox,
+    QHBoxLayout,
+    QHeaderView,
+    QPushButton,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from anvil.core.translator import tr
+from anvil.styles.dark_theme import theme_color
+from anvil.widgets.collapsible_bar import CollapsibleSectionBar
+from anvil.widgets._mod_list.common import _SECTION_BAR_HEIGHT
+
+FOLDER_ROLE = Qt.ItemDataRole.UserRole + 1
+GROUP_ROLE = Qt.ItemDataRole.UserRole + 2
+UPDATE_ROLE = Qt.ItemDataRole.UserRole + 3
+COL_NAME, COL_VERSION, COL_BODIES, COL_FIT = range(4)
+
+
+class WardrobePane(QWidget):
+    """Leiste + Liste. Füllt das Hauptfenster über ``show_data``."""
+
+    show_all_toggled = Signal(bool)
+    rescan_requested = Signal()
+    context_requested = Signal(list, object)     # (Ordnernamen, globale Position)
+    update_clicked = Signal(str)                 # Update-Symbol angeklickt (Ordnername)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        self.content = QWidget(self)
+        self.bar = CollapsibleSectionBar(
+            tr("wardrobe.title"), "wardrobe", self.content,
+            container=self, default_collapsed=True,
+            bar_height=_SECTION_BAR_HEIGHT,
+        )
+        self.bar.set_count(0)
+        layout.addWidget(self.bar)
+        layout.addWidget(self.content, 1)
+
+        inhalt = QVBoxLayout(self.content)
+        inhalt.setContentsMargins(4, 4, 4, 0)
+        inhalt.setSpacing(4)
+        zeile = QHBoxLayout()
+        zeile.setSpacing(4)
+        zeile.addStretch(1)
+        self.show_all = QCheckBox(tr("wardrobe.show_all"))
+        self.show_all.toggled.connect(self.show_all_toggled)
+        zeile.addWidget(self.show_all)
+        self.rescan = QPushButton(tr("wardrobe.rescan"))
+        self.rescan.setToolTip(tr("wardrobe.rescan_tip"))
+        self.rescan.clicked.connect(lambda _checked=False: self.rescan_requested.emit())
+        zeile.addWidget(self.rescan)
+        inhalt.addLayout(zeile)
+
+        self.tree = QTreeWidget(self.content)
+        self.tree.setHeaderLabels([
+            tr("label.name"), tr("label.header_version"),
+            tr("wardrobe.column_bodies"), tr("wardrobe.column_fit")])
+        self.tree.setRootIsDecorated(True)
+        self.tree.setAlternatingRowColors(True)
+        self.tree.setUniformRowHeights(True)
+        self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.tree.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.tree.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.tree.customContextMenuRequested.connect(self._on_context)
+        self.tree.itemClicked.connect(self._on_item_clicked)
+        kopf = self.tree.header()
+        kopf.setStretchLastSection(False)
+        kopf.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        kopf.setSectionResizeMode(COL_NAME, QHeaderView.ResizeMode.Stretch)
+        self.tree.setColumnWidth(COL_VERSION, 110)
+        self.tree.setColumnWidth(COL_BODIES, 220)
+        self.tree.setColumnWidth(COL_FIT, 160)
+        inhalt.addWidget(self.tree, 1)
+
+        self.setMinimumHeight(_SECTION_BAR_HEIGHT)
+        self.setVisible(False)
+
+    # ── Füllen ───────────────────────────────────────────────────────
+
+    def min_visible(self, base: int) -> int:
+        """Ab dieser Höhe ist unter der Zeile „Alle zeigen“ noch eine Mod zu sehen."""
+        # Erst hier messen: beim Bauen ist das Design noch nicht angewendet
+        zeile = max(self.show_all.sizeHint().height(), self.rescan.sizeHint().height())
+        return base + zeile + self.content.layout().spacing() + 4
+
+    def show_data(self, groups: list[tuple[str, list[dict]]], status: str = "") -> None:
+        """*groups*: (Trenner, Zeilen) mit Zeilen {"folder", "name", "version",
+        "update": Tooltip oder "", "bodies", "fit": True/False/None, "fit_text"}."""
+        zu = {self.tree.topLevelItem(i).data(0, GROUP_ROLE)
+              for i in range(self.tree.topLevelItemCount())
+              if not self.tree.topLevelItem(i).isExpanded()}
+        self.tree.clear()
+        gut = QBrush(QColor(theme_color("ok", "#4caf50")))
+        schlecht = QBrush(QColor(theme_color("bad", "#e05555")))
+        leise = QBrush(QColor(theme_color("txt3", "#9e9e9e")))
+        from anvil.models.mod_list_model import _update_icon
+        anzahl = 0
+        for trenner, zeilen in groups:
+            kopf = QTreeWidgetItem([f"{trenner} ({len(zeilen)})", "", "", ""])
+            kopf.setData(0, GROUP_ROLE, trenner)
+            schrift = kopf.font(0)
+            schrift.setBold(True)
+            kopf.setFont(0, schrift)
+            kopf.setFlags(Qt.ItemFlag.ItemIsEnabled)
+            self.tree.addTopLevelItem(kopf)
+            for z in zeilen:
+                item = QTreeWidgetItem([z["name"], z.get("version", ""), z["bodies"], z["fit_text"]])
+                item.setData(0, FOLDER_ROLE, z["folder"])
+                item.setToolTip(COL_NAME, z["folder"])
+                item.setToolTip(COL_BODIES, z.get("bodies_tip", ""))
+                if z.get("update"):
+                    # Wie in der Mod-Liste: Symbol in der Versionsspalte, Klick holt das Update
+                    item.setIcon(COL_VERSION, _update_icon())
+                    item.setToolTip(COL_VERSION, z["update"])
+                    item.setData(0, UPDATE_ROLE, True)
+                if z["fit"] is True:
+                    item.setForeground(COL_FIT, gut)
+                elif z["fit"] is False:
+                    for spalte in range(4):
+                        item.setForeground(spalte, schlecht)
+                else:
+                    item.setForeground(COL_FIT, leise)
+                kopf.addChild(item)
+                anzahl += 1
+            kopf.setExpanded(trenner not in zu)
+        self.bar.set_count(anzahl)
+        self.bar.set_status(status)
+
+    def set_busy(self, busy: bool) -> None:
+        self.rescan.setEnabled(not busy)
+
+    # ── Ereignisse ───────────────────────────────────────────────────
+
+    def _on_item_clicked(self, item, column: int) -> None:
+        if column == COL_VERSION and item.data(0, UPDATE_ROLE):
+            self.update_clicked.emit(item.data(0, FOLDER_ROLE))
+
+    def _on_context(self, pos) -> None:
+        ordner = []
+        for item in self.tree.selectedItems():
+            f = item.data(0, FOLDER_ROLE)
+            if f:
+                ordner.append(f)
+        unter = self.tree.itemAt(pos)
+        if unter is not None and unter.data(0, FOLDER_ROLE) and unter.data(0, FOLDER_ROLE) not in ordner:
+            ordner = [unter.data(0, FOLDER_ROLE)]
+        self.context_requested.emit(ordner, self.tree.viewport().mapToGlobal(pos))

@@ -476,6 +476,7 @@ class _ModContextMenuMixin:
         act_reset_color = None
         act_set_deploy_path = None
         act_reset_deploy_path = None
+        act_wardrobe = None
         _sep_entry = None
         if single and _ctx_entry:
             _sep_entry = _ctx_entry
@@ -494,6 +495,11 @@ class _ModContextMenuMixin:
                 act_set_deploy_path = menu.addAction(tr("context.set_deploy_path"))
                 if _sep_entry.deploy_path:
                     act_reset_deploy_path = menu.addAction(tr("context.reset_deploy_path"))
+                if self._wardrobe_can_mark(_sep_entry):
+                    menu.addSeparator()
+                    act_wardrobe = menu.addAction(tr("wardrobe.mark_separator"))
+                    act_wardrobe.setCheckable(True)
+                    act_wardrobe.setChecked(self._wardrobe_is_marked(_sep_entry.name))
 
         # ── Execute ───────────────────────────────────────────────
         chosen = menu.exec(global_pos)
@@ -602,6 +608,8 @@ class _ModContextMenuMixin:
             self._ctx_set_deploy_path(selected_rows[0])
         elif chosen is not None and chosen == act_reset_deploy_path and act_reset_deploy_path:
             self._ctx_reset_deploy_path(selected_rows[0])
+        elif act_wardrobe is not None and chosen == act_wardrobe:
+            self._wardrobe_mark(_sep_entry.name, act_wardrobe.isChecked())
         elif act_create_group is not None and chosen == act_create_group:
             self._ctx_create_group(selected_rows)
         elif act_dissolve_group is not None and chosen == act_dissolve_group:

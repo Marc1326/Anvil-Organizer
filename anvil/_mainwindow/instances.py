@@ -201,6 +201,7 @@ class _InstancesMixin:
         self._fw_updates_stop(wait=False)
         self._crash_help_stop(wait=False, keep_vram=(
             self._current_instance_path is not None and self._current_instance_path.name == next_instance))
+        self._wardrobe_instance_changed()
         self._fw_update_requests.clear()
         self._fw_update_mod_requests.clear()
         # REDmod-Prozess abbrechen falls aktiv
@@ -599,6 +600,7 @@ class _InstancesMixin:
         # eigenen Bereich.
         visible_entries = self._split_shared(visible_entries)
         visible_entries = self._split_presets(plugin, visible_entries)
+        visible_entries = self._split_wardrobe(visible_entries)
         # Erst jetzt: der Abgleich mit Default kann Mods eingeschaltet haben
         conflict_data = self._compute_conflict_data()
         mod_rows = self._mark_shared_rows(

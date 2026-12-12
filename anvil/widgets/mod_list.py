@@ -55,6 +55,7 @@ from anvil.widgets._mod_list.tree import _DropFrameworkTree, _DropTreeView  # no
 from anvil.widgets._mod_list.sections import _SectionsMixin
 from anvil.widgets._mod_list.columns import _ColumnsMixin
 from anvil.widgets._mod_list.extras import _ExtrasMixin
+from anvil.widgets._mod_list.wardrobe import WardrobePane
 
 
 class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
@@ -261,11 +262,15 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         self._splitter.addWidget(self._tree)
         self._splitter.addWidget(ps_container)
         self._splitter.addWidget(fw_container)
+        # Kleiderschrank (Cyberpunk): ganz unten, das Hauptfenster blendet ihn ein
+        self._wr_container = WardrobePane()
+        self._splitter.addWidget(self._wr_container)
         # Waechst das Fenster, bekommt nur die Mod-Liste den Platz dazu --
         # die Bereiche darunter behalten ihre Hoehe
         self._splitter.setStretchFactor(0, 1)
         self._splitter.setStretchFactor(1, 0)
         self._splitter.setStretchFactor(2, 0)
+        self._splitter.setStretchFactor(3, 0)
         self._splitter.setChildrenCollapsible(False)
         self._splitter.splitterMoved.connect(self._on_lower_splitter_moved)
         # Die Leiste ist der Griff: festhalten und ziehen macht den
@@ -276,6 +281,12 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         self._fw_label.dragged.connect(
             lambda versatz: self._drag_section(fw_container, versatz))
         self._ps_label.drag_finished.connect(self._end_section_drag)
+        wr = self._wr_container
+        # Update-Symbol im Kleiderschrank: dasselbe wie in der Liste
+        wr.update_clicked.connect(self.update_clicked)
+        wr.bar.dragged.connect(lambda versatz: self._drag_section(wr, versatz))
+        wr.bar.drag_finished.connect(self._end_section_drag)
+        wr.bar.toggled.connect(lambda offen: self._on_section_toggled(wr, offen))
         self._fw_label.drag_finished.connect(self._end_section_drag)
         self._open_heights: dict[QWidget, int] = {}
         self._drag_container = None
@@ -292,7 +303,8 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         self._fw_container = fw_container
         ps_container.installEventFilter(self)
         fw_container.installEventFilter(self)
-        for griff in (1, 2):
+        wr.installEventFilter(self)
+        for griff in range(1, self._splitter.count()):
             self._splitter.handle(griff).installEventFilter(self)
         layout.addWidget(self._splitter)
 
@@ -314,6 +326,10 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         self._fw_label.setVisible(False)
         self._fw_tree.setVisible(True)
         return container
+
+    @property
+    def wardrobe(self) -> WardrobePane:
+        return self._wr_container
 
     def source_model(self) -> ModListModel:
         """Return the underlying ModListModel."""
