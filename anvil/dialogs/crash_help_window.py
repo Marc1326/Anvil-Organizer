@@ -32,12 +32,13 @@ from anvil.dialogs._crash_help_window.page_bisect import BisectPage
 from anvil.dialogs._crash_help_window.page_diagnosis import DiagnosisPage
 from anvil.dialogs._crash_help_window.page_health import HealthPage, RequirementsPage
 from anvil.dialogs._crash_help_window.page_mods import ModsPage
+from anvil.dialogs._crash_help_window.page_order import OrderPage
 from anvil.dialogs._crash_help_window.page_sessions import SessionsPage
 from anvil.dialogs._crash_help_window.page_settings import ReportPage, SettingsPage
 from anvil.dialogs._crash_help_window.widgets import label, t  # noqa: F401 -- t: fuer das Hauptfenster
 from anvil.styles.dark_theme import theme_color
 
-PAGES = ("diagnosis", "sessions", "health", "mods", "bisect", "requirements", "settings", "report")
+PAGES = ("diagnosis", "sessions", "health", "mods", "order", "bisect", "requirements", "settings", "report")
 
 
 class _Context:
@@ -55,6 +56,16 @@ class _Context:
 
     def has_mod(self, name: str) -> bool:
         return any(r["name"] == name for r in self._win._rows)
+
+    def label_of(self, name: str) -> str:
+        return next((r["label"] for r in self._win._rows if r["name"] == name), name)
+
+    def move(self, moves: list[tuple[str, str]]) -> None:
+        self._win.move_mods(moves)
+
+    def open_url(self, url: str) -> None:
+        from anvil.core.subprocess_env import host_open_url
+        host_open_url(url, self._win)
 
     def can_switch(self, name: str, on: bool) -> bool:
         """Steht in der offenen Liste, ist dort schaltbar (Geteiltes schaltet man in Default)
@@ -195,7 +206,7 @@ class CrashHelpWindow(QDialog):
         self.stack = QStackedWidget()
         self.pages = {
             "diagnosis": DiagnosisPage(ctx), "sessions": SessionsPage(ctx), "health": HealthPage(ctx),
-            "mods": ModsPage(ctx), "bisect": BisectPage(ctx), "requirements": RequirementsPage(ctx),
+            "mods": ModsPage(ctx), "order": OrderPage(ctx), "bisect": BisectPage(ctx), "requirements": RequirementsPage(ctx),
             "settings": SettingsPage(ctx), "report": ReportPage(ctx),
         }
         for key in PAGES:
@@ -282,6 +293,7 @@ class CrashHelpWindow(QDialog):
         self.pages["sessions"].show_result(result)
         self.pages["health"].show_result(result)
         self.pages["mods"].show_result(result, self._rows)
+        self.pages["order"].show_result(result)
         self.pages["bisect"].show_result(result, self._rows)
         self.pages["requirements"].show_result(result)
         self.pages["settings"].show_result(result)
@@ -294,12 +306,16 @@ class CrashHelpWindow(QDialog):
         self._nav_rows["sessions"].set_count(str(len(result.sessions)))
         self._nav_rows["health"].set_count(str(len(result.health)), "bad" if high else "")
         self._nav_rows["mods"].set_count(str(flagged), "warn" if flagged else "")
+        strong = [f for f in result.order if f.group != "hint"]
+        self._nav_rows["order"].set_count(str(len(strong)) if strong else "",
+                                          "bad" if any(f.level == "high" for f in strong) else "warn")
         self._nav_rows["diagnosis"].set_count(str(crashes) if crashes else "", "bad" if crashes else "")
         self._nav_rows["bisect"].set_count(tr("crash.bisect.on") if state else "", "warn" if state else "")
 
     def reload_mods(self) -> None:
         self._rows = self.provider.mods()
         self.pages["mods"].show_result(self._result, self._rows)
+        self.pages["order"].show_result(self._result)
         self.pages["bisect"].show_result(self._result, self._rows)
         self._update_bezel()
 
@@ -315,6 +331,21 @@ class CrashHelpWindow(QDialog):
         self.reload_mods()
         self.pages["health"].show_result(self._result)
         self.refresh()
+
+    def move_mods(self, moves: list[tuple[str, str]]) -> None:
+        """Richtig sortieren: erst fragen, dann (mit Sicherung) verschieben und neu prüfen."""
+        title = tr("crash.order.move_title")
+        names = {r["name"]: r["label"] for r in self._rows}
+        lines = "\n".join(tr("crash.order.move_line", a=names.get(a, a), b=names.get(b, b)) for a, b in moves)
+        if QMessageBox.question(self, title, tr("crash.order.move_confirm", lines=lines)) \
+                != QMessageBox.StandardButton.Yes:
+            return
+        # auch bei einer Meldung kann ein Teil schon verschoben sein
+        error = self.provider.move_mods(moves)
+        self.reload_mods()
+        self.refresh()
+        if error:
+            QMessageBox.warning(self, title, error)
 
     def _header(self) -> dict:
         return {tr(f"crash.bezel.{k}"): v.text() for k, v in self._fields.items()}

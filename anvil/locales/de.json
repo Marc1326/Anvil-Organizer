@@ -1739,7 +1739,9 @@
       "title": "Cyberpunk ist abgestürzt",
       "body": "Der Crash-Helper hat den Absturz gesichert. Klicke hier, um ihn zu öffnen.",
       "crack_title": "Frühwarnung: neuer Riss",
-      "crack_body": "„{mod}“: {what}. Neue starke Risse: {count}. Klicke hier, um sie anzusehen."
+      "crack_body": "„{mod}“: {what}. Neue starke Risse: {count}. Klicke hier, um sie anzusehen.",
+      "order_title": "Crash-Helper: Mods stehen falsch",
+      "order_body": "{count} neue Probleme mit der Reihenfolge oder zu vielen Mods. Klicke hier, um sie anzusehen."
     },
     "bezel": {
       "game": "Spiel",
@@ -1758,7 +1760,8 @@
       "bisect": "Halbieren",
       "requirements": "Voraussetzungen",
       "settings": "Einstellungen",
-      "report": "Bericht"
+      "report": "Bericht",
+      "order": "Reihenfolge"
     },
     "common": {
       "length_unknown": "Dauer unbekannt",
@@ -1798,7 +1801,8 @@
       "nexus": "Auf Nexus öffnen",
       "show_mod": "In Anvil zeigen",
       "off": "„{mod}“ ausschalten",
-      "on": "„{mod}“ einschalten"
+      "on": "„{mod}“ einschalten",
+      "order": "Zur Reihenfolge"
     },
     "flag": {
       "suspect": "verdächtig",
@@ -2155,6 +2159,106 @@
       "err_bisect": "Gerade läuft ein Halbieren. Beende es zuerst, sonst kommt es durcheinander.",
       "err_missing": "„{mod}“ steht nicht in der offenen Mod-Liste.",
       "err_shared": "„{mod}“ ist aus Default geteilt. Schalte sie in Default."
+    },
+    "order": {
+      "title": "Reihenfolge · {count} Probleme",
+      "intro": "Hier prüft der Crash-Helper die eingeschalteten Mods im offenen Profil. Er sucht Mods in der falschen Reihenfolge und zu viele Mods für dieselbe Sache. Er kennt nur die Regeln, die eingebaut sind – keine Funde heißt also nicht, dass sicher alles stimmt. In Anvil gewinnt die Mod, die weiter oben steht. Archive, die von Hand im Spielordner liegen, sieht er nicht.",
+      "filter_all": "Alle",
+      "filter_order": "Reihenfolge",
+      "filter_too_many": "Zu viel",
+      "filter_hint": "Hinweise",
+      "sort_all": "Alle richtig sortieren ({count})",
+      "sort_one": "Richtig sortieren",
+      "game_running": "Das Spiel läuft. Sortieren und Ausschalten geht erst, wenn es zu ist.",
+      "empty": "Hier gibt es nichts zu melden.",
+      "group_order": "Reihenfolge",
+      "group_too_many": "Zu viel",
+      "group_hint": "Hinweis",
+      "see": "Was du siehst: {what}",
+      "why": "Warum: {text}",
+      "fix": "So ist es richtig: {text}",
+      "area_head": "Kopf unsichtbar, verzerrt oder mit falscher Haut",
+      "area_eyes": "Augen sehen normal aus statt in deinen Farben",
+      "area_body": "Körper falsch, verzerrt oder Kleidung schneidet durch",
+      "area_feet": "Füße fehlen, sind doppelt oder stecken im Schuh",
+      "area_other": "Teile einer Mod fehlen im Spiel oder sehen falsch aus",
+      "fix_move": "„{a}“ muss über „{b}“ stehen. Der Knopf schiebt sie direkt darüber.",
+      "fix_names": "„{a}“ muss gegen „{b}“ gewinnen, aber der Platz in der Liste hilft hier nicht: Bei einer der beiden bleibt der Archivname fest („Dateinamen nicht ändern“). Schalte das dort aus, dann zählt der Platz wieder – aber nur, wenn die Mod ihren Namen nicht braucht (manche, z. B. CET NPC Body Tweaks, brauchen ihn).",
+      "fix_redmod": "„{a}“ muss gegen „{b}“ gewinnen, aber eine der beiden ist ein REDmod. REDmod-Archive laden nach allen anderen, für sie zählt der Platz in der Liste nicht. Nimm von dieser Mod die normale Fassung ohne REDmod, wenn es eine gibt.",
+      "separator_change": "Die Mod landet dabei unter dem Trenner „{separator}“.",
+      "separator_leave": "Die Mod verlässt dabei den Trenner „{separator}“ und steht danach ohne Trenner.",
+      "source": "Quelle der Regel",
+      "move_title": "Richtig sortieren",
+      "move_line": "„{a}“ kommt direkt über „{b}“",
+      "move_confirm": "Anvil verschiebt:\n\n{lines}\n\nVorher macht Anvil eine Sicherung. Zurück geht es über „Sicherung wiederherstellen“.",
+      "err_shared": "„{mod}“ ist aus Default geteilt. Ihre Reihenfolge kommt aus Default – verschiebe sie dort.",
+      "err_group": "„{mod}“ gehört zur Gruppe „{group}“. Gruppen bitte von Hand als Ganzes ziehen.",
+      "health_title": "Reihenfolge: {count} Probleme bei den Mods",
+      "health_body": "Manche Mods stehen falsch oder sind zu viel. Die Seite „Reihenfolge“ erklärt, was los ist, und sortiert auf Knopfdruck.",
+      "duplicate": {
+        "title": "Dieselbe Mod ist doppelt an",
+        "why": "{mods} sind dieselbe Mod unter verschiedenen Namen. Im Spiel kommt nur eine an, die andere stört nur.",
+        "fix": "Lass eine an und schalte die anderen aus."
+      },
+      "same_files": {
+        "title": "Mehrere Mods ersetzen genau dieselben Dateien",
+        "why": "{mods} ersetzen genau dieselben Spieldateien. Im Spiel kommt nur „{winner}“ an – die anderen wirken gar nicht.",
+        "fix": "Entscheide dich für eine und schalte die anderen aus."
+      },
+      "variants": {
+        "title": "Mehrere Varianten derselben Mod sind an",
+        "why": "{mods} sind Varianten derselben Mod. Gedacht ist: eine davon. Zusammen ersetzen sie dieselben Dateien, und es mischt sich.",
+        "fix": "Lass nur die Variante an, die du willst."
+      },
+      "two_bodies": {
+        "title": "Zwei Körper-Mods sind an",
+        "why": "{mods} sind Körper-Mods. Es darf nur ein Körper an sein. Sichtbar ist gerade „{winner}“ – Kleidung lädt dann aber oft das Gegenstück für den anderen Körper.",
+        "fix": "Lass nur einen Körper an und schalte die anderen aus."
+      },
+      "feet_twice": {
+        "title": "Zwei Fuß-Mods sind an",
+        "why": "{mods} machen dasselbe: Füße für Schuhe umschalten. Zusammen kommen sie sich in die Quere.",
+        "fix": "Lass nur eine davon an."
+      },
+      "feet_with_body": {
+        "title": "Fuß-Mod und Körper-Mod zusammen",
+        "why": "„{a}“ ist für den normalen Körper. „{b}“ bringt das Umschalten der Füße schon mit. Beide ersetzen dieselben Fuß-Dateien.",
+        "fix": "Schalte „{a}“ aus. Der Körper macht das selbst."
+      },
+      "known_order": {
+        "title": "Diese Mod muss vor der anderen laden",
+        "why": "Laut Mod-Autor muss „{a}“ gegen „{b}“ gewinnen. Gerade gewinnt „{b}“."
+      },
+      "patch_order": {
+        "title": "Ein Patch verliert gegen sein Original",
+        "why": "„{a}“ ist ein Patch, Zusatz oder Ersatzteil für „{b}“ und soll deren Dateien ersetzen. Gerade gewinnt aber „{b}“."
+      },
+      "eyes_order": {
+        "title": "Eine andere Mod schlägt Unique Eyes",
+        "why": "„{b}“ liefert auch die Augen-Datei des Kopfes und gewinnt gegen „{a}“. Dann kommen die Augenfarben von Unique Eyes nicht an."
+      },
+      "paired_order": {
+        "title": "Teile kommen von zwei verschiedenen Mods",
+        "why": "Modell und Form gehören zusammen. „{a}“ liefert beides, aber „{b}“ gewinnt eines davon. Dann passt es nicht zusammen."
+      },
+      "hidden": {
+        "title": "Eine Mod wirkt gar nicht",
+        "why": "Alles, was „{a}“ mitbringt, wird von „{b}“ überdeckt. Im Spiel kommt von „{a}“ nichts an.",
+        "fix": "Brauchst du „{a}“ nicht, schalte sie aus. Willst du „{a}“ sehen, muss sie über „{b}“ stehen.",
+        "fix_names": "Nach oben schieben hilft hier nicht: Bei „{a}“ oder „{b}“ bleibt der Archivname fest („Dateinamen nicht ändern“ oder REDmod), darum entscheidet der Platz in der Liste nicht. Wenn du „{a}“ nicht brauchst, schalte sie aus.",
+        "fix_off": "Wenn du „{a}“ nicht brauchst, schalte sie aus. Nach oben schieben hilft hier nicht – eine andere Regel will „{b}“ oben.",
+        "fix_same": "„{a}“ und „{b}“ haben ein Archiv mit demselben Namen. Im Spiel liegt nur eins davon – nach oben schieben würde nur „{b}“ verdecken. Wenn du „{a}“ nicht brauchst, schalte sie aus."
+      },
+      "body_mismatch": {
+        "title": "Kleidung für einen anderen Körper",
+        "why": "Sichtbar ist der Körper „{body}“. Diese Mods sind laut Name für einen anderen Körper gemacht: {mods}.",
+        "fix": "Nimm die Fassung für „{body}“, wenn es eine gibt. Sonst kann die Kleidung schweben oder durchschneiden."
+      },
+      "eye_depth": {
+        "title": "Eye Depth Fix ist nicht mehr nötig",
+        "why": "„{a}“ war für alte Spielversionen. Ab Version 2.5 ist sie laut Modding-Wiki unnötig. Du hast {version}.",
+        "fix": "Du kannst „{a}“ ausschalten."
+      }
     }
   },
   "default_intro": {

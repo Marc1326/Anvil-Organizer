@@ -1739,7 +1739,9 @@
       "title": "O Cyberpunk travou",
       "body": "O Crash-Helper salvou o travamento. Clique aqui para abri-lo.",
       "crack_title": "Alerta precoce: nova rachadura",
-      "crack_body": "“{mod}”: {what}. Novas rachaduras graves: {count}. Clique aqui para vê-las."
+      "crack_body": "“{mod}”: {what}. Novas rachaduras graves: {count}. Clique aqui para vê-las.",
+      "order_title": "Crash-Helper: mods no lugar errado",
+      "order_body": "{count} novos problemas com a ordem de carregamento ou mods a mais. Clique aqui para ver."
     },
     "bezel": {
       "game": "Jogo",
@@ -1758,7 +1760,8 @@
       "bisect": "Bisseção",
       "requirements": "Requisitos",
       "settings": "Configurações",
-      "report": "Relatório"
+      "report": "Relatório",
+      "order": "Ordem de carregamento"
     },
     "common": {
       "length_unknown": "Duração desconhecida",
@@ -1798,7 +1801,8 @@
       "nexus": "Abrir no Nexus",
       "show_mod": "Mostrar no Anvil",
       "off": "Desativar “{mod}”",
-      "on": "Ativar “{mod}”"
+      "on": "Ativar “{mod}”",
+      "order": "Ver a ordem de carregamento"
     },
     "flag": {
       "suspect": "suspeito",
@@ -2155,6 +2159,106 @@
       "err_bisect": "Há uma Bisseção em andamento. Termine-a primeiro, senão tudo se mistura.",
       "err_missing": "“{mod}” não está na lista de mods aberta.",
       "err_shared": "“{mod}” é compartilhado a partir do Default. Altere-o no Default."
+    },
+    "order": {
+      "title": "Ordem de carregamento · {count} problemas",
+      "intro": "Aqui o Crash-Helper verifica os mods ativados do perfil aberto. Ele procura mods na ordem errada e mods a mais para a mesma coisa. Só conhece as regras que tem embutidas: não encontrar nada não quer dizer que esteja tudo certo. No Anvil ganha o mod que está mais acima. Ele não vê arquivos colocados à mão na pasta do jogo.",
+      "filter_all": "Todos",
+      "filter_order": "Ordem",
+      "filter_too_many": "A mais",
+      "filter_hint": "Dicas",
+      "sort_all": "Corrigir toda a ordem ({count})",
+      "sort_one": "Corrigir a ordem",
+      "game_running": "O jogo está rodando. Ordenar e desativar só funciona depois de fechá-lo.",
+      "empty": "Nada a mostrar aqui.",
+      "group_order": "Ordem",
+      "group_too_many": "A mais",
+      "group_hint": "Dica",
+      "see": "O que você vê: {what}",
+      "why": "Por quê: {text}",
+      "fix": "Como deve ser: {text}",
+      "area_head": "Cabeça invisível, deformada ou com a pele errada",
+      "area_eyes": "Os olhos parecem normais em vez de terem as suas cores",
+      "area_body": "Corpo errado ou deformado, ou roupa atravessando o corpo",
+      "area_feet": "Pés faltando, duplicados ou enfiados no sapato",
+      "area_other": "Partes de um mod faltam no jogo ou parecem erradas",
+      "fix_move": "“{a}” tem que ficar acima de “{b}”. O botão coloca logo acima.",
+      "fix_names": "“{a}” tem que ganhar de “{b}”, mas o lugar na lista não ajuda aqui: um dos dois mantém o nome do arquivo (“Não alterar os nomes de ficheiro”). Desative isso ali e o lugar volta a contar, mas só se o mod não precisar do nome (alguns precisam, por exemplo CET NPC Body Tweaks).",
+      "fix_redmod": "“{a}” tem que ganhar de “{b}”, mas um dos dois é um REDmod. Arquivos REDmod carregam depois de todos os outros; para eles o lugar na lista não conta. Use a versão normal desse mod sem REDmod, se existir.",
+      "separator_change": "O mod fica embaixo do separador “{separator}”.",
+      "separator_leave": "O mod sai do separador “{separator}” e fica fora de qualquer separador.",
+      "source": "Fonte da regra",
+      "move_title": "Corrigir a ordem",
+      "move_line": "“{a}” fica logo acima de “{b}”",
+      "move_confirm": "O Anvil vai mover:\n\n{lines}\n\nAntes, o Anvil faz um backup. Você pode desfazer com “Restaurar backup”.",
+      "err_shared": "“{mod}” é compartilhado a partir do Default. A ordem vem do Default: mova-o lá.",
+      "err_group": "“{mod}” pertence ao grupo “{group}”. Arraste os grupos inteiros à mão.",
+      "health_title": "Ordem de carregamento: {count} problemas com mods",
+      "health_body": "Alguns mods estão no lugar errado ou estão a mais. A página “Ordem de carregamento” explica o que acontece e ordena com um clique.",
+      "duplicate": {
+        "title": "O mesmo mod está ativado duas vezes",
+        "why": "{mods} são o mesmo mod com nomes diferentes. Só um chega ao jogo, o outro só atrapalha.",
+        "fix": "Deixe um ativado e desative os outros."
+      },
+      "same_files": {
+        "title": "Vários mods substituem exatamente os mesmos arquivos",
+        "why": "{mods} substituem exatamente os mesmos arquivos do jogo. Só “{winner}” chega ao jogo; os outros não fazem nada.",
+        "fix": "Escolha um e desative os outros."
+      },
+      "variants": {
+        "title": "Várias variantes do mesmo mod estão ativadas",
+        "why": "{mods} são variantes do mesmo mod. A ideia é usar só uma. Juntas elas substituem os mesmos arquivos e se misturam.",
+        "fix": "Deixe só a variante que você quer."
+      },
+      "two_bodies": {
+        "title": "Dois mods de corpo estão ativados",
+        "why": "{mods} são mods de corpo. Só pode haver um corpo ativado. Agora aparece “{winner}”, mas a roupa muitas vezes carrega a versão para o outro corpo.",
+        "fix": "Deixe só um corpo e desative os outros."
+      },
+      "feet_twice": {
+        "title": "Dois mods de pés estão ativados",
+        "why": "{mods} fazem a mesma coisa: trocar os pés para os sapatos. Juntos eles se atrapalham.",
+        "fix": "Deixe só um deles."
+      },
+      "feet_with_body": {
+        "title": "Mod de pés junto com um mod de corpo",
+        "why": "“{a}” é para o corpo normal. “{b}” já traz a troca de pés. Os dois substituem os mesmos arquivos dos pés.",
+        "fix": "Desative “{a}”. O corpo faz isso sozinho."
+      },
+      "known_order": {
+        "title": "Este mod tem que carregar antes do outro",
+        "why": "Segundo o autor do mod, “{a}” tem que ganhar de “{b}”. Agora ganha “{b}”."
+      },
+      "patch_order": {
+        "title": "Um patch perde para o seu original",
+        "why": "“{a}” é um patch, extra ou substituto para “{b}” e deve substituir os arquivos dele. Agora ganha “{b}”."
+      },
+      "eyes_order": {
+        "title": "Outro mod ganha do Unique Eyes",
+        "why": "“{b}” também traz o arquivo dos olhos da cabeça e ganha de “{a}”. Assim as cores do Unique Eyes não aparecem."
+      },
+      "paired_order": {
+        "title": "As peças vêm de dois mods diferentes",
+        "why": "Malha e forma andam juntas. “{a}” traz as duas, mas “{b}” ganha uma delas. Assim elas não encaixam."
+      },
+      "hidden": {
+        "title": "Um mod não faz nada",
+        "why": "Tudo o que “{a}” traz fica coberto por “{b}”. Nada de “{a}” chega ao jogo.",
+        "fix": "Se você não precisa de “{a}”, desative-o. Se quer ver “{a}”, ele tem que ficar acima de “{b}”.",
+        "fix_names": "Mover não ajuda aqui: “{a}” ou “{b}” mantém o nome do arquivo (“Não alterar os nomes de ficheiro” ou REDmod), então o lugar na lista não decide. Se você não precisa de “{a}”, desative-o.",
+        "fix_off": "Se você não precisa de “{a}”, desative-o. Subir não ajuda aqui: outra regra quer “{b}” em cima.",
+        "fix_same": "“{a}” e “{b}” têm um arquivo com o mesmo nome. Só um deles fica no jogo: mover para cima só esconderia “{b}”. Se você não precisa de “{a}”, desative-o."
+      },
+      "body_mismatch": {
+        "title": "Roupa para outro corpo",
+        "why": "O corpo visível é “{body}”. Pelo nome, estes mods são feitos para outro corpo: {mods}.",
+        "fix": "Use a versão para “{body}”, se existir. Caso contrário, a roupa pode flutuar ou atravessar o corpo."
+      },
+      "eye_depth": {
+        "title": "O Eye Depth Fix não é mais necessário",
+        "why": "“{a}” era para versões antigas do jogo. A partir da versão 2.5 ele não é mais necessário, segundo a wiki de modding. Você tem a {version}.",
+        "fix": "Você pode desativar “{a}”."
+      }
     }
   },
   "default_intro": {

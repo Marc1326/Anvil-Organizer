@@ -1274,7 +1274,7 @@ QFileDialog QToolButton {
   padding: 7px 16px; }
   #crashScanBtn:hover, #crashPrimary:hover {
     background: {{accent_hover}}; }
-  #crashScanBtn:disabled {
+  #crashScanBtn:disabled, #crashPrimary:disabled {
     background: {{panel2}};
     color: {{txt3}}; }
 #crashSide {
@@ -1417,6 +1417,8 @@ QFileDialog QToolButton {
   font-weight: 600; }
   #crashLinkBtn:hover {
     background: {{accent_soft}}; }
+  #crashLinkBtn:disabled {
+    color: {{txt3}}; }
 /* Immer gleich dick: die Breite wird mit dieser Schrift berechnet */
 #crashChip {
   background: {{panel2}};

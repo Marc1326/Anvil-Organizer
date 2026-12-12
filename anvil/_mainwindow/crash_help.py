@@ -15,7 +15,7 @@ from pathlib import Path
 from PySide6.QtCore import QThread, QTimer, Signal
 
 from anvil._mainwindow.helpers import _active_instance_paths, _stop_workers
-from anvil.core.crash import analysis, archive, bisect, inventory, reports, sessions
+from anvil.core.crash import analysis, archive, bisect, inventory, order_check, reports, sessions
 from anvil.core.crash.locate import ModLocator
 from anvil.core.crash.logs import ACR_PROGRAM
 from anvil.core.crash.vram import VramSampler
@@ -47,6 +47,7 @@ class _ScanInput:
         self.fw_versions: dict[str, str] = kw["fw_versions"]
         self.archive_now: bool = kw.get("archive_now", True)
         self.game_ended: bool = kw.get("game_ended", False)
+        self.order_mods: list = kw.get("order_mods", [])   # order_check.OrderMod des offenen Profils
 
 
 class _CrashScanWorker(QThread):
@@ -156,6 +157,9 @@ class _CrashScanWorker(QThread):
                     arrival_files=d.arrival_files, numbered=d.numbered,
                     install_times=times, mods_dir=d.mods_dir, nexus_ids=ids,
                     requires=self._requires(ids)).run()
+                result.order = order_check.run(d.order_mods, d.mods_dir, game_version)
+                if (hint := order_check.health(result.order)) is not None:
+                    result.health.append(hint)
         except Exception as exc:  # noqa: BLE001 -- ein kaputtes Log darf Anvil nicht stoppen
             print(f"[crash-help] Auswertung fehlgeschlagen: {exc}", flush=True)
         finally:
@@ -232,6 +236,16 @@ class CrashHelpProvider:
     def switch_mod(self, name: str, on: bool) -> str:
         """Vorschlag aus der Frühwarnung: eine Mod an/aus, vorher Sicherung. Fehlertext oder ""."""
         return self._w._crash_help_switch(name, on)
+
+    def move_mods(self, moves: list[tuple[str, str]]) -> str:
+        """Richtig sortieren: (Mod, direkt darüber) -- vorher Sicherung. Fehlertext oder ""."""
+        return self._w._crash_help_move(moves)
+
+    def game_running(self) -> bool:
+        return self._w._crash_help_game_up()
+
+    def separator_of(self, name: str) -> str:
+        return self._w._crash_help_separator_of(name)
 
     # ── Halbieren ─────────────────────────────────────────────────────
 
@@ -395,7 +409,8 @@ class _CrashHelpMixin:
                           numbered=inventory.numbering(getattr(plugin, "GamePakLoadOrderDirs", ()),
                                                        getattr(plugin, "GamePakLoadOrderExtensions", ())),
                           fw_folders=fw_folders, mods=mods, fw_versions=fw_versions,
-                          archive_now=archive_now, game_ended=game_ended)
+                          archive_now=archive_now, game_ended=game_ended,
+                          order_mods=self._crash_help_order_mods())
 
     def _crash_help_arrival_files(self, index, rows) -> dict[str, list[str]]:
         """Dateien aller Mods im Mod-Ordner -- gespielt wird vielleicht ein anderes Profil
@@ -481,6 +496,7 @@ class _CrashHelpMixin:
             except RuntimeError:
                 pass   # Fenster schon zu
         self._crash_help_ring(result, new, worker.notify)
+        self._crash_help_order_ring(result)
 
     def _crash_help_ring(self, result, new, notify: bool) -> None:
         """Glocke bei neuem Absturz oder neuem starkem Riss -- nach dem Spiel immer, sonst nur

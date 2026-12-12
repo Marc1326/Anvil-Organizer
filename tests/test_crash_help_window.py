@@ -45,6 +45,8 @@ class _Provider:
         self.state = None
         self.shown = []
         self.result = _result()
+        self.moved = []
+        self.running = False
 
     def base(self):
         return None
@@ -103,6 +105,16 @@ class _Provider:
 
     def bisect_mismatches(self):
         return []
+
+    def game_running(self):
+        return self.running
+
+    def separator_of(self, name):
+        return ""
+
+    def move_mods(self, moves):
+        self.moved.append(list(moves))
+        return ""
 
 
 def test_window_builds_every_page():

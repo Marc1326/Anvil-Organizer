@@ -217,6 +217,26 @@ class Crack:
 
 
 @dataclass
+class OrderFinding:
+    """Fund des Reihenfolge-Checks: falsche Reihenfolge, zu viele Mods oder ein Hinweis."""
+    kind: str                   # Regel, auch Teil der Sprachschluessel crash.order.<kind>.*
+    group: str                  # "order" | "too_many" | "hint"
+    level: str                  # "high" | "medium" | "low" | "info"
+    area: str                   # "head" | "eyes" | "body" | "feet" | "other"
+    mods: list[str]
+    why: Text
+    fix: Text
+    move: tuple[str, str] | None = None   # (Mod, soll direkt darüber: Mod)
+    off: list[str] = field(default_factory=list)   # Kandidaten zum Ausschalten
+    source: str = ""            # Quelle der Regel
+
+    @property
+    def key(self) -> str:
+        """Gleicher Fund = gleicher Schlüssel (für die Glocke)."""
+        return f"{self.kind}:" + "|".join(sorted(self.mods))
+
+
+@dataclass
 class Requirement:
     name: str
     status: str                 # "ok" | "warn" | "bad" | "info"
@@ -236,6 +256,7 @@ class Result:
     game_version: str = ""
     cracks: list[Crack] = field(default_factory=list)   # des letzten Spiels mit Logs
     cracks_stamp: str = ""
+    order: list[OrderFinding] = field(default_factory=list)   # Reihenfolge-Check des offenen Profils
 
     def latest_crash(self) -> Diagnosis | None:
         for s in reversed(self.sessions):

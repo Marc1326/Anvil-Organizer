@@ -1739,7 +1739,9 @@
       "title": "Cyberpunk crashed",
       "body": "The Crash-Helper has saved the crash. Click here to open it.",
       "crack_title": "Early warning: new crack",
-      "crack_body": "“{mod}”: {what}. New strong cracks: {count}. Click here to view them."
+      "crack_body": "“{mod}”: {what}. New strong cracks: {count}. Click here to view them.",
+      "order_title": "Crash-Helper: mods in the wrong place",
+      "order_body": "{count} new problems with the load order or too many mods. Click here to see them."
     },
     "bezel": {
       "game": "Game",
@@ -1758,7 +1760,8 @@
       "bisect": "Bisect",
       "requirements": "Requirements",
       "settings": "Settings",
-      "report": "Report"
+      "report": "Report",
+      "order": "Load order"
     },
     "common": {
       "length_unknown": "Length unknown",
@@ -1798,7 +1801,8 @@
       "nexus": "Open on Nexus",
       "show_mod": "Show in Anvil",
       "off": "Turn off “{mod}”",
-      "on": "Turn on “{mod}”"
+      "on": "Turn on “{mod}”",
+      "order": "Go to load order"
     },
     "flag": {
       "suspect": "suspect",
@@ -2155,6 +2159,106 @@
       "err_bisect": "A Bisect is running. Finish it first, otherwise things get mixed up.",
       "err_missing": "“{mod}” is not in the open mod list.",
       "err_shared": "“{mod}” is shared from Default. Switch it in Default."
+    },
+    "order": {
+      "title": "Load order · {count} problems",
+      "intro": "Here the Crash-Helper checks the enabled mods of the open profile. It looks for mods in the wrong order and for too many mods doing the same thing. It only knows the rules built into it – no findings does not mean everything is surely right. In Anvil, the mod higher up in the list wins. Archives placed in the game folder by hand are not checked.",
+      "filter_all": "All",
+      "filter_order": "Order",
+      "filter_too_many": "Too many",
+      "filter_hint": "Hints",
+      "sort_all": "Fix all ({count})",
+      "sort_one": "Fix order",
+      "game_running": "The game is running. Sorting and switching off only work once it is closed.",
+      "empty": "Nothing to report here.",
+      "group_order": "Order",
+      "group_too_many": "Too many",
+      "group_hint": "Hint",
+      "see": "What you see: {what}",
+      "why": "Why: {text}",
+      "fix": "How it should be: {text}",
+      "area_head": "Head invisible, distorted or with the wrong skin",
+      "area_eyes": "Eyes look vanilla instead of your colors",
+      "area_body": "Wrong or distorted body, or clothes clipping through",
+      "area_feet": "Feet missing, doubled or stuck inside shoes",
+      "area_other": "Parts of a mod are missing in game or look wrong",
+      "fix_move": "“{a}” must be above “{b}”. The button moves it right above.",
+      "fix_names": "“{a}” has to win against “{b}”, but the place in the list does not help here: one of them keeps its archive name (“Keep file names”). Turn that off there and the place counts again – but only if the mod does not need its name (some do, e.g. CET NPC Body Tweaks).",
+      "fix_redmod": "“{a}” has to win against “{b}”, but one of them is a REDmod. REDmod archives load after all others, the place in the list does not count for them. Use the normal version of that mod without REDmod, if there is one.",
+      "separator_change": "The mod ends up under the separator “{separator}”.",
+      "separator_leave": "The mod leaves the separator “{separator}” and is then outside any separator.",
+      "source": "Source of the rule",
+      "move_title": "Fix order",
+      "move_line": "“{a}” goes right above “{b}”",
+      "move_confirm": "Anvil will move:\n\n{lines}\n\nAnvil makes a backup first. You can go back with “Restore backup”.",
+      "err_shared": "“{mod}” is shared from Default. Its order comes from Default – move it there.",
+      "err_group": "“{mod}” belongs to the group “{group}”. Please drag groups as a whole by hand.",
+      "health_title": "Load order: {count} problems with mods",
+      "health_body": "Some mods are in the wrong place or are too many. The “Load order” page explains what is going on and sorts with one click.",
+      "duplicate": {
+        "title": "The same mod is enabled twice",
+        "why": "{mods} are the same mod under different names. Only one arrives in the game, the other just gets in the way.",
+        "fix": "Keep one enabled and switch the others off."
+      },
+      "same_files": {
+        "title": "Several mods replace exactly the same files",
+        "why": "{mods} replace exactly the same game files. Only “{winner}” arrives in the game – the others have no effect at all.",
+        "fix": "Pick one and switch the others off."
+      },
+      "variants": {
+        "title": "Several variants of the same mod are enabled",
+        "why": "{mods} are variants of the same mod. Only one of them is meant to be used. Together they replace the same files and get mixed up.",
+        "fix": "Keep only the variant you want."
+      },
+      "two_bodies": {
+        "title": "Two body mods are enabled",
+        "why": "{mods} are body mods. Only one body may be enabled. Right now “{winner}” is visible – but clothes often load the version for the other body.",
+        "fix": "Keep only one body and switch the others off."
+      },
+      "feet_twice": {
+        "title": "Two feet mods are enabled",
+        "why": "{mods} do the same thing: switch feet for shoes. Together they get in each other's way.",
+        "fix": "Keep only one of them."
+      },
+      "feet_with_body": {
+        "title": "Feet mod together with a body mod",
+        "why": "“{a}” is meant for the vanilla body. “{b}” already brings the feet switching. Both replace the same feet files.",
+        "fix": "Switch “{a}” off. The body does it by itself."
+      },
+      "known_order": {
+        "title": "This mod must load before the other",
+        "why": "According to the mod author, “{a}” must win against “{b}”. Right now “{b}” wins."
+      },
+      "patch_order": {
+        "title": "A patch loses against its original",
+        "why": "“{a}” is a patch, add-on or replacer for “{b}” and is meant to replace its files. Right now “{b}” wins."
+      },
+      "eyes_order": {
+        "title": "Another mod beats Unique Eyes",
+        "why": "“{b}” also brings the head's eye file and wins against “{a}”. Then the Unique Eyes colors do not arrive."
+      },
+      "paired_order": {
+        "title": "Parts come from two different mods",
+        "why": "Mesh and shape belong together. “{a}” brings both, but “{b}” wins one of them. Then they do not fit."
+      },
+      "hidden": {
+        "title": "A mod has no effect at all",
+        "why": "Everything “{a}” brings is covered by “{b}”. Nothing of “{a}” arrives in the game.",
+        "fix": "If you don't need “{a}”, switch it off. If you want to see “{a}”, it must be above “{b}”.",
+        "fix_names": "Moving it does not help here: “{a}” or “{b}” keeps its archive name (“Keep file names” or REDmod), so the place in the list does not decide. If you don't need “{a}”, turn it off.",
+        "fix_off": "If you don't need “{a}”, switch it off. Moving it up does not help here – another rule wants “{b}” on top.",
+        "fix_same": "“{a}” and “{b}” have an archive with the same name. Only one of them ends up in the game – moving it up would only hide “{b}”. If you don't need “{a}”, turn it off."
+      },
+      "body_mismatch": {
+        "title": "Clothes for a different body",
+        "why": "The visible body is “{body}”. By their names, these mods are made for a different body: {mods}.",
+        "fix": "Use the version for “{body}” if there is one. Otherwise clothes may float or clip through."
+      },
+      "eye_depth": {
+        "title": "Eye Depth Fix is no longer needed",
+        "why": "“{a}” was for old game versions. From version 2.5 on it is not needed, says the modding wiki. You have {version}.",
+        "fix": "You can switch “{a}” off."
+      }
     }
   },
   "default_intro": {
