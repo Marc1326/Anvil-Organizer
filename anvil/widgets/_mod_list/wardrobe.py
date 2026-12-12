@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QPushButton,
+    QStyledItemDelegate,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -18,12 +19,40 @@ from PySide6.QtWidgets import (
 from anvil.core.translator import tr
 from anvil.styles.dark_theme import theme_color
 from anvil.widgets.collapsible_bar import CollapsibleSectionBar
-from anvil.widgets._mod_list.common import _SECTION_BAR_HEIGHT
+from anvil.widgets._mod_list.common import _SECTION_BAR_HEIGHT, _check_col_width
+from anvil.widgets._mod_list.delegates import CheckboxDelegate
 
-FOLDER_ROLE = Qt.ItemDataRole.UserRole + 1
-GROUP_ROLE = Qt.ItemDataRole.UserRole + 2
-UPDATE_ROLE = Qt.ItemDataRole.UserRole + 3
-COL_NAME, COL_VERSION, COL_BODIES, COL_FIT = range(4)
+# Eigene Nummern: die Rollen der Mod-Liste (Trenner, Ordner …) liest auch der Schalter
+FOLDER_ROLE = Qt.ItemDataRole.UserRole + 101
+GROUP_ROLE = Qt.ItemDataRole.UserRole + 102
+UPDATE_ROLE = Qt.ItemDataRole.UserRole + 103
+COL_CHECK, COL_NAME, COL_VERSION, COL_BODIES, COL_FIT = range(5)
+
+
+class _SwitchDelegate(CheckboxDelegate):
+    """Schiebeschalter wie in der Mod-Liste -- nur in Zeilen, die man schalten
+    kann. Gruppen-Köpfe (über alle Spalten) und Kleidung, die nicht im Profil
+    liegt, zeichnen sich wie sonst."""
+
+    @staticmethod
+    def _switchable(index) -> bool:
+        return index.data(Qt.ItemDataRole.CheckStateRole) is not None
+
+    def paint(self, painter, option, index):
+        if self._switchable(index):
+            super().paint(painter, option, index)
+        else:
+            QStyledItemDelegate.paint(self, painter, option, index)
+
+    def sizeHint(self, option, index):
+        if self._switchable(index):
+            return super().sizeHint(option, index)
+        return QStyledItemDelegate.sizeHint(self, option, index)
+
+    def editorEvent(self, event, model, option, index):
+        if self._switchable(index):
+            return super().editorEvent(event, model, option, index)
+        return False
 
 
 class WardrobePane(QWidget):
@@ -73,8 +102,11 @@ class WardrobePane(QWidget):
 
         self.tree = QTreeWidget(self.content)
         self.tree.setHeaderLabels([
+            "",  # Schaltspalte wie in der Mod-Liste
             tr("label.name"), tr("label.header_version"),
             tr("wardrobe.column_bodies"), tr("wardrobe.column_fit")])
+        self._switch = _SwitchDelegate(self.tree, show_grip=False)
+        self.tree.setItemDelegateForColumn(COL_CHECK, self._switch)
         self.tree.setRootIsDecorated(True)
         self.tree.setAlternatingRowColors(True)
         self.tree.setUniformRowHeights(True)
@@ -88,7 +120,11 @@ class WardrobePane(QWidget):
         kopf = self.tree.header()
         kopf.setStretchLastSection(False)
         kopf.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        kopf.setSectionResizeMode(COL_CHECK, QHeaderView.ResizeMode.Fixed)
         kopf.setSectionResizeMode(COL_NAME, QHeaderView.ResizeMode.Stretch)
+        # In dieser Spalte liegen auch der Pfeil der Gruppe und die Einrückung
+        self.tree.setColumnWidth(COL_CHECK, _check_col_width(with_grip=False)
+                                 + 2 * self.tree.indentation())
         self.tree.setColumnWidth(COL_VERSION, 110)
         self.tree.setColumnWidth(COL_BODIES, 220)
         self.tree.setColumnWidth(COL_FIT, 160)
@@ -123,15 +159,16 @@ class WardrobePane(QWidget):
         from anvil.models.mod_list_model import _update_icon
         anzahl = 0
         for trenner, zeilen in groups:
-            kopf = QTreeWidgetItem([f"{trenner} ({len(zeilen)})", "", "", ""])
+            kopf = QTreeWidgetItem([f"{trenner} ({len(zeilen)})", "", "", "", ""])
             kopf.setData(0, GROUP_ROLE, trenner)
             schrift = kopf.font(0)
             schrift.setBold(True)
             kopf.setFont(0, schrift)
             kopf.setFlags(Qt.ItemFlag.ItemIsEnabled)
             self.tree.addTopLevelItem(kopf)
+            kopf.setFirstColumnSpanned(True)
             for z in zeilen:
-                item = QTreeWidgetItem([z["name"], z.get("version", ""), z["bodies"], z["fit_text"]])
+                item = QTreeWidgetItem(["", z["name"], z.get("version", ""), z["bodies"], z["fit_text"]])
                 item.setData(0, FOLDER_ROLE, z["folder"])
                 item.setToolTip(COL_NAME, z["folder"])
                 item.setToolTip(COL_BODIES, z.get("bodies_tip", ""))
@@ -140,16 +177,18 @@ class WardrobePane(QWidget):
                     item.setIcon(COL_VERSION, _update_icon())
                     item.setToolTip(COL_VERSION, z["update"])
                     item.setData(0, UPDATE_ROLE, True)
-                if z.get("check") is not None:
+                if z.get("check") is None:
+                    item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
+                else:
                     item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-                    item.setCheckState(COL_NAME, Qt.CheckState.Checked if z["check"]
+                    item.setCheckState(COL_CHECK, Qt.CheckState.Checked if z["check"]
                                        else Qt.CheckState.Unchecked)
                 if z["fit"] is False:
-                    for spalte in range(4):
+                    for spalte in range(COL_NAME, COL_FIT + 1):
                         item.setForeground(spalte, schlecht)
                 elif not z.get("here", True):
                     # Liegt nicht in diesem Profil („Alle zeigen“)
-                    for spalte in range(4):
+                    for spalte in range(COL_NAME, COL_FIT + 1):
                         item.setForeground(spalte, leise)
                 elif z["fit"] is True:
                     item.setForeground(COL_FIT, gut)
@@ -172,12 +211,12 @@ class WardrobePane(QWidget):
             self.update_clicked.emit(item.data(0, FOLDER_ROLE))
 
     def _on_item_changed(self, item, column: int) -> None:
-        if self._filling or column != COL_NAME or not item.data(0, FOLDER_ROLE):
+        if self._filling or column != COL_CHECK or not item.data(0, FOLDER_ROLE):
             return
-        if not item.flags() & Qt.ItemFlag.ItemIsUserCheckable:
+        if item.data(COL_CHECK, Qt.ItemDataRole.CheckStateRole) is None:
             return
         self.mod_toggled.emit(item.data(0, FOLDER_ROLE),
-                              item.checkState(COL_NAME) == Qt.CheckState.Checked)
+                              item.checkState(COL_CHECK) == Qt.CheckState.Checked)
 
     def _on_context(self, pos) -> None:
         ordner = []

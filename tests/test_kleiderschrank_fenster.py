@@ -53,6 +53,7 @@ fenster.switch_instance("Test")
 fenster._on_profile_changed("Default")
 app.processEvents()
 pane = fenster._mod_list_view.wardrobe
+from anvil.widgets._mod_list.wardrobe import FOLDER_ROLE
 import time
 def warten():
     ende = time.monotonic() + 20
@@ -67,13 +68,13 @@ def baum():
     aus = {}
     for i in range(pane.tree.topLevelItemCount()):
         kopf = pane.tree.topLevelItem(i)
-        aus[kopf.text(0)] = [[kopf.child(j).text(c) for c in (0, 2, 3)] for j in range(kopf.childCount())]
+        aus[kopf.text(0)] = [[kopf.child(j).text(c) for c in (1, 3, 4)] for j in range(kopf.childCount())]
     return aus
 def item(name):
     for i in range(pane.tree.topLevelItemCount()):
         kopf = pane.tree.topLevelItem(i)
         for j in range(kopf.childCount()):
-            if kopf.child(j).data(0, 257) == name:
+            if kopf.child(j).data(0, FOLDER_ROLE) == name:
                 return kopf.child(j)
 def an(p):
     return sorted(n for n in json.loads((prof / p / "active_mods.json").read_text())
@@ -275,18 +276,18 @@ app.processEvents()
 geholt = []
 fenster._update_get_entry = lambda e: geholt.append(e.name)
 kleid, jacke = item("Kleid A"), item("Jacke B")
-ergebnis["spalten"] = [pane.tree.headerItem().text(c) for c in range(4)]
-ergebnis["version"] = [kleid.text(1), not kleid.icon(1).isNull(), "2.0" in kleid.toolTip(1)]
-ergebnis["jacke_ohne"] = jacke.icon(1).isNull()
-pane._on_item_clicked(jacke, 1)
-pane._on_item_clicked(kleid, 0)
+ergebnis["spalten"] = [pane.tree.headerItem().text(c) for c in range(5)]
+ergebnis["version"] = [kleid.text(2), not kleid.icon(2).isNull(), "2.0" in kleid.toolTip(2)]
+ergebnis["jacke_ohne"] = jacke.icon(2).isNull()
+pane._on_item_clicked(jacke, 2)
 pane._on_item_clicked(kleid, 1)
+pane._on_item_clicked(kleid, 2)
 ergebnis["geholt"] = list(geholt)
 menu = QMenu()
 fenster._wardrobe_update_menu(menu, "Kleid A")
 ergebnis["menue"] = [a.text() for a in menu.actions() if a.text()]
 """)
-    assert ergebnis["spalten"] == ["Name", "Version", "Körper", "Passt"]
+    assert ergebnis["spalten"] == ["", "Name", "Version", "Körper", "Passt"]
     assert ergebnis["version"] == ["1.0", True, True]
     assert ergebnis["jacke_ohne"] is True
     # Nur der Klick auf das Symbol holt das Update
@@ -482,3 +483,41 @@ ergebnis["besitzer"] = mod_owners.load_owners(prof).get("Kleiderschrank_separato
 """)
     assert "Kleiderschrank_separator" not in ergebnis["ziele"]
     assert ergebnis["besitzer"] == "Default"
+
+
+def test_schiebe_schalter_wie_in_der_mod_liste(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_INSTANZ + """
+from PySide6.QtCore import QPoint
+from PySide6.QtTest import QTest
+from anvil.widgets._mod_list.delegates import CheckboxDelegate
+hineinlegen()
+fenster._on_profile_changed("eve")
+pane.show_all.setChecked(True)
+fenster.resize(1400, 1000)
+fenster.show()
+pane.bar.expand()
+app.processEvents()
+ergebnis["delegate"] = isinstance(pane.tree.itemDelegateForColumn(0), CheckboxDelegate)
+kopf = pane.tree.topLevelItem(0)
+ergebnis["kopf_ueber_alles"] = kopf.isFirstColumnSpanned()
+rock = item("Rock C")
+ergebnis["rock_ohne_schalter"] = not (rock.flags() & Qt.ItemFlag.ItemIsUserCheckable)
+# Klick auf den Schalter von Jacke B schaltet sie in eve aus
+jacke = item("Jacke B")
+rect = pane.tree.visualItemRect(jacke)
+punkt = QPoint(rect.x() + 25, rect.center().y())   # Mitte des Schalters
+QTest.mouseClick(pane.tree.viewport(), Qt.MouseButton.LeftButton, pos=punkt)
+app.processEvents()
+ergebnis["eve"] = an("eve")
+# Klick in die Schaltspalte von Rock C (liegt nicht in eve) tut nichts
+rect = pane.tree.visualItemRect(item("Rock C"))
+punkt = QPoint(rect.x() + 25, rect.center().y())   # Mitte des Schalters
+QTest.mouseClick(pane.tree.viewport(), Qt.MouseButton.LeftButton, pos=punkt)
+app.processEvents()
+ergebnis["eve_danach"] = an("eve")
+ergebnis["passt"] = pane.tree.columnWidth(0) - rect.x() >= 46
+pane.tree.grab()   # Zeichnen darf nicht abstürzen
+""")
+    assert ergebnis == {"delegate": True, "kopf_ueber_alles": True, "rock_ohne_schalter": True,
+                        "eve": ["Kleid A", "Pistole"], "eve_danach": ["Kleid A", "Pistole"],
+                        "passt": True}
