@@ -68,6 +68,11 @@ _OLD_NAMES = {"matte": "classic_m"}
 # Gelbe Trennlinien zwischen den Kästen gibt es nur bei B („Rot“, leuchtend und matt);
 # die anderen zeigen die Trennung wie Cyberpunk
 LINES: dict[str, str] = {"red": "yellow", "red_m": "yellow_m"}
+
+# Profilnamen hellrot wie die Listen im Spielmenü — nur bei Klassik, Rot und Gelb
+# (leuchtend und matt), sonst Schriftfarbe. Das aktive Profil ist türkis.
+PROFILE_NAMES: dict[str, str] = {
+    key + suffix: "red" + suffix for key in ("classic", "red", "yellow") for suffix in ("", "_m")}
 DEFAULT_VARIANT = "classic"
 SETTINGS_KEY = "style/red_variant"
 
@@ -98,6 +103,14 @@ def variant_lines(variant: str | None) -> str | None:
     """Farbe (#rrggbb) der Trennlinien zwischen den Kästen, oder None."""
     name = LINES.get(variant if variant in VARIANTS else DEFAULT_VARIANT)
     return COLORS[name] if name else None
+
+
+def profile_name_colors(variant: str | None) -> tuple[str, str]:
+    """Farben (#rrggbb) der Profilnamen: (normal, aktiv)."""
+    variant = variant if variant in VARIANTS else DEFAULT_VARIANT
+    matt = "_m" if variant in MATTE_VARIANTS else ""
+    name = PROFILE_NAMES.get(variant)
+    return (COLORS[name] if name else BASE["txt"]), COLORS["teal" + matt]
 
 
 def variant_roles(variant: str | None) -> dict[str, str]:

@@ -78,8 +78,10 @@ class ProfileCard(QFrame):
         self._badge.setVisible(active and not self._badge_off)
         if self.property("active") != active:
             self.setProperty("active", active)
-            self.style().unpolish(self)
-            self.style().polish(self)
+            # der Name hängt im QSS am Zustand der Karte (Cyber-Red: aktiv türkis)
+            for widget in (self, self._name_lbl):
+                widget.style().unpolish(widget)
+                widget.style().polish(widget)
 
     def isChecked(self) -> bool:  # noqa: N802 - wie beim Reiter
         return bool(self.property("active"))

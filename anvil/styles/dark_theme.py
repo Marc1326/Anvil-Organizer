@@ -296,6 +296,7 @@ def _red_palette(variant: str | None) -> dict[str, str]:
         base[f"r_{role}_hover"] = _shade(c, 0.25)
         base[f"r_{role}_text"] = cyber_red.dark_text(name)
     base["r_divider"] = cyber_red.variant_lines(variant) or base["line"]
+    base["r_profile_name"], base["r_profile_name_on"] = cyber_red.profile_name_colors(variant)
     return base
 
 

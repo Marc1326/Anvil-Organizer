@@ -30,6 +30,15 @@
   background: {{r_profile_soft}};
   border: 1px solid {{r_profile}}; }
 
+#profileCardName {
+  color: {{r_profile_name}}; }
+  #profileCard[active="true"] #profileCardName {
+    color: {{r_profile_name_on}}; }
+  /* gesperrt (Spiel läuft): grau wie alles andere, nicht anklickbar aussehen */
+  #profileCardName:disabled,
+  #profileCard[active="true"] #profileCardName:disabled {
+    color: {{txt3}}; }
+
 #profileCardBadge {
   color: {{r_badge}}; }
 

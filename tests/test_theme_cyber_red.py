@@ -132,6 +132,10 @@ def test_rollen_gewinnen_gegen_cyberpunk(variante):
     assert _letzte_farbe(qss, "#profileCard[active=\"true\"]", "border") == \
         f"1px solid {f['profile']}"
     assert _letzte_farbe(qss, "#profileCardBadge", "color") == f["badge"]
+    normal, aktiv = cyber_red.profile_name_colors(variante)
+    assert _letzte_farbe(qss, "#profileCardName", "color") == normal
+    assert _letzte_farbe(qss, "#profileCard[active=\"true\"] #profileCardName", "color") == aktiv
+    assert "{{" not in qss
     assert _letzte_farbe(qss, "#profileActionLink", "color") == f["button"]
     assert _letzte_farbe(qss, "#catEditLink:hover", "color") == \
         dark_theme.current_palette()["r_button_hover"]
@@ -478,4 +482,78 @@ def test_farbreihen_passen_in_jeder_sprache(app, monkeypatch, tmp_path, sprache)
             dlg.deleteLater()
     finally:
         uebersetzer.load(sprache_vorher)
+        app.setStyleSheet(vorher)
+
+
+@pytest.mark.parametrize("variant", list(cyber_red.VARIANTS))
+def test_profilnamen_hellrot_nur_bei_klassik_rot_gelb(variant):
+    """Wie die Listen im Spielmenü (Marc, 12.12.): hellrot bei Klassik/Rot/Gelb,
+    sonst Schriftfarbe; das aktive Profil türkis — matt jeweils matt."""
+    normal, aktiv = cyber_red.profile_name_colors(variant)
+    matt = variant in cyber_red.MATTE_VARIANTS
+    if variant.removesuffix("_m") in ("classic", "red", "yellow"):
+        assert normal == cyber_red.COLORS["red_m" if matt else "red"]
+    else:
+        assert normal == cyber_red.BASE["txt"]
+    assert aktiv == cyber_red.COLORS["teal_m" if matt else "teal"]
+    # lesbar auf der Karte und auf der getönten Fläche des aktiven Profils
+    palette = dark_theme._red_palette(variant)
+    farbe = cyber_red.variant_colors(variant)
+    assert dark_theme._contrast(normal, palette["panel2"]) >= 4.5
+    assert dark_theme._contrast(aktiv, dark_theme._mix(palette["panel2"], farbe["profile"], 0.14)) >= 4.5
+
+
+def test_aktiver_profilname_wird_tuerkis(app):
+    """Der Name folgt dem Wechsel der aktiven Karte (Name wird neu poliert)."""
+    from PySide6.QtGui import QPalette
+    from anvil.widgets._profile_cards.widgets import ProfileCard
+    vorher = app.styleSheet()
+    app.setStyleSheet("#profileCardName { color: #ff0000; }"
+                      " #profileCard[active=\"true\"] #profileCardName { color: #00ff00; }")
+    try:
+        karte = ProfileCard("ebb")
+        karte.show()
+        name = karte._name_lbl
+        assert name.palette().color(QPalette.ColorRole.WindowText).name() == "#ff0000"
+        karte.set_active(True)
+        assert name.palette().color(QPalette.ColorRole.WindowText).name() == "#00ff00"
+        karte.set_active(False)
+        assert name.palette().color(QPalette.ColorRole.WindowText).name() == "#ff0000"
+        karte.deleteLater()
+    finally:
+        app.setStyleSheet(vorher)
+
+
+def test_profilnamen_regel_nur_bei_cyber_red_mit_kaesten():
+    set_active_layout(LAYOUT_BOXES)
+    assert "#profileCardName:disabled" not in dark_theme.load_theme(dark_theme.MODERN_THEME_CYBER)
+    set_active_layout(LAYOUT_CLASSIC)
+    assert _letzte_farbe(dark_theme.load_theme(RED, variant="red"), "#profileCardName", "color") == ""
+
+
+@pytest.mark.parametrize("variante", ["red", "calm_m"])
+def test_profilnamen_grau_wenn_gesperrt(app, variante):
+    """Spiel läuft → Bereich gesperrt: Namen grau wie überall, nicht hellrot/türkis."""
+    from PySide6.QtGui import QPalette
+    from PySide6.QtWidgets import QWidget, QVBoxLayout
+    from anvil.widgets._profile_cards.widgets import ProfileCard
+    set_active_layout(LAYOUT_BOXES)
+    vorher = app.styleSheet()
+    app.setStyleSheet(dark_theme.load_theme(RED, variant=variante))
+    try:
+        huelle = QWidget()
+        QVBoxLayout(huelle)
+        karten = [ProfileCard("a", huelle), ProfileCard("b", huelle)]
+        for karte in karten:
+            huelle.layout().addWidget(karte)
+        karten[1].set_active(True)
+        huelle.show()
+        farbe = lambda k: k._name_lbl.palette().color(QPalette.ColorRole.WindowText).name()
+        normal, aktiv = cyber_red.profile_name_colors(variante)
+        assert (farbe(karten[0]), farbe(karten[1])) == (normal, aktiv)
+        huelle.setEnabled(False)
+        grau = dark_theme.current_palette()["txt3"]
+        assert farbe(karten[0]) == farbe(karten[1]) == grau
+        huelle.deleteLater()
+    finally:
         app.setStyleSheet(vorher)
