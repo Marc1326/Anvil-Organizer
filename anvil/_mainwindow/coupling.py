@@ -119,6 +119,9 @@ class _CouplingMixin:
         zeigen = [n for i, n in enumerate(order)
                   if not (n in exclude and (i + 1 == len(order)
                                             or shared_mods.is_separator(order[i + 1])))]
+        # Der Trenner des Kleiderschranks wird nie geteilt
+        kleiderschrank = self._wardrobe_separator()
+        zeigen = [n for n in zeigen if n != kleiderschrank]
         labels = {e.name: e.display_name or separator_label(e.name) for e in self._current_mod_entries}
         # „So wie jetzt“ steht immer oben: Enter aendert nichts
         templates = [(tr("default_intro.current"), default_intro.template_on(data, ziel, order, exclude))]

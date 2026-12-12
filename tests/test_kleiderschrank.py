@@ -153,134 +153,93 @@ def test_profil_koerper_oberste_koerper_mod(tmp_path):
     holen = archive.get
     assert W.detect_profile_body(mods, ["Kleid", "Hyst EBB", "EVE BODY"], holen) == "ebb"
     assert W.detect_profile_body(mods, ["EVE BODY", "Hyst EBB"], holen) == "eve"
-    # Keine Körper-Mod: der Name des Profils
-    assert W.detect_profile_body(mods, ["Kleid"], holen, "solo") == "solo"
-    assert W.detect_profile_body(mods, ["Kleid"], holen, "Collection") == ""
-    assert W.detect_profile_body(mods, [], holen, "Default") == ""
+    # Keine Körper-Mod: kein Körper -- auch nicht über den Namen des Profils
+    assert W.detect_profile_body(mods, ["Kleid"], holen) == ""
+    assert W.detect_profile_body(mods, [], holen) == ""
 
 
 # ── Einstellungen ────────────────────────────────────────────────────
 
 def test_einstellungen_speichern_umbenennen(tmp_path):
     prof = tmp_path / ".profiles"
-    assert W.load_settings(prof) == {"separators": [], "profile_bodies": {}}
-    W.save_settings(prof, {"separators": ["Kleider_separator"],
-                           "profile_bodies": {"ebb": "ebbrb", "x": ""}})
-    W.rename_separator(prof, "Kleider_separator", "Röcke_separator")
+    assert W.load_settings(prof) == {"separator": "", "groups": [], "mods": {},
+                                     "pins": {}, "profile_bodies": {}}
+    s = W.load_settings(prof)
+    s["separator"] = "Kleiderschrank_separator"
+    W.add_mods(s, ["Kleid A", "Rock"], "Kleider")
+    W.add_mods(s, ["Jacke B"], "Jacken")
+    s["pins"] = {"Kleid A": {"ebb": True, "x": False}}
+    s["profile_bodies"] = {"ebb": "ebbrb", "x": ""}
+    W.save_settings(prof, s)
+    W.rename_mod(prof, "Kleid A", "Kleid A2")
     W.rename_profile(prof, "ebb", "EBB neu")
     W.remove_profile(prof, "x")
-    assert W.load_settings(prof) == {"separators": ["Röcke_separator"],
-                                     "profile_bodies": {"EBB neu": "ebbrb"}}
+    W.remove_mod(prof, "Rock")
+    assert W.load_settings(prof) == {
+        "separator": "Kleiderschrank_separator", "groups": ["Kleider", "Jacken"],
+        "mods": {"Kleid A2": "Kleider", "Jacke B": "Jacken"},
+        "pins": {"Kleid A2": {"EBB neu": True}}, "profile_bodies": {"EBB neu": "ebbrb"}}
+    assert W.ordered_mods(W.load_settings(prof)) == [
+        ("Kleider", "Kleid A2"), ("Jacken", "Jacke B")]
+    # Leere Gruppen fallen weg, Herausnehmen nimmt auch die Wahl von Hand mit
+    s = W.load_settings(prof)
+    W.take_out(s, ["Kleid A2"])
+    W.save_settings(prof, s)
+    assert W.load_settings(prof)["groups"] == ["Jacken"]
+    assert W.load_settings(prof)["pins"] == {}
 
 
 def test_kaputte_einstellungen_brechen_nichts(tmp_path):
     prof = tmp_path / ".profiles"
     (prof / "Default").mkdir(parents=True)
-    (prof / "Default" / W.WARDROBE_FILE).write_text(
-        json.dumps({"separators": [1, "a_separator"], "profile_bodies": {"p": "quatsch", "q": "eve"}}))
-    assert W.load_settings(prof) == {"separators": ["a_separator"], "profile_bodies": {"q": "eve"}}
+    (prof / "Default" / W.WARDROBE_FILE).write_text(json.dumps({
+        "separator": "kein Trenner", "groups": [1, "A"], "mods": {"m": "B", "n": 3},
+        "pins": {"m": {"ebb": "ja", "eve": False}, "fremd": {"ebb": True}},
+        "profile_bodies": {"p": "quatsch", "q": "eve"}}))
+    assert W.load_settings(prof) == {
+        "separator": "", "groups": ["A", "B"], "mods": {"m": "B"},
+        "pins": {"m": {"eve": False}}, "profile_bodies": {"q": "eve"}}
     (prof / "Default" / W.WARDROBE_FILE).write_text("{kaputt")
-    assert W.load_settings(prof) == {"separators": [], "profile_bodies": {}}
+    assert W.load_settings(prof)["mods"] == {}
 
 
-# ── Welche Mods gehören dazu ─────────────────────────────────────────
+# ── Wohin eine Kleidung gehört ───────────────────────────────────────
 
-ORDER = [
-    "Körper_separator", "EBB",
-    "Kleidung_separator", "Kleid A", "Jacken_subseparator", "Jacke B",
-    "Waffen_separator", "Pistole",
-]
+KOERPER = {"ebb": "ebb", "eve": "eve", "Vanilla": "vhd", "leer": ""}
 
 
-def test_mods_unter_kleidungs_trennern():
-    assert W.wardrobe_mods(ORDER, ["Kleidung_separator"]) == [
-        ("Kleidung_separator", "Kleid A"), ("Kleidung_separator", "Jacke B")]
-    assert W.hidden_names(ORDER, ["Kleidung_separator"]) == {
-        "Kleidung_separator", "Kleid A", "Jacken_subseparator", "Jacke B"}
-    assert W.wardrobe_mods(ORDER, []) == []
-    # Was einem anderen Profil gehört, bleibt dort
-    assert W.wardrobe_mods(ORDER, ["Kleidung_separator"], exclude={"Jacke B"}) == [
-        ("Kleidung_separator", "Kleid A")]
-    assert W.hidden_names(ORDER, ["Kleidung_separator"], exclude={"Jacke B"}) == {
-        "Kleidung_separator", "Kleid A", "Jacken_subseparator"}
+def test_passende_profile():
+    # Für mehrere Körper: in alle passenden Profile
+    assert W.targets({"ebb", "eve"}, True, KOERPER, {"ebb"}) == {"ebb", "eve"}
+    # Für einen Körper: nur dorthin -- auch, wenn sie woanders installiert wurde
+    assert W.targets({"eve"}, True, KOERPER, {"ebb"}) == {"eve"}
+    # VTK Vanilla HD trägt Vanilla-Kleidung
+    assert W.targets({"vanilla"}, True, KOERPER, {"ebb"}) == {"Vanilla"}
 
 
-# ── Umschalten über die geteilten Mods ───────────────────────────────
-
-def test_passende_kleidung_kommt_ins_profil():
-    data = shared_mods.SharedMods()
-    geaendert = W.apply_targets(
-        data, ORDER, {"Kleid A": {"ebb", "solo"}, "Jacke B": {"eve"}},
-        {"ebb": "ebb", "solo": "solo", "eve": "eve", "Default": "vanilla", "leer": ""})
-    assert geaendert
-    assert data.mods == {"Kleid A": ["ebb", "solo"], "Jacke B": ["eve"]}
-    assert data.exceptions == {}
-    # Noch einmal: nichts mehr zu tun
-    assert not W.apply_targets(
-        data, ORDER, {"Kleid A": {"ebb", "solo"}, "Jacke B": {"eve"}},
-        {"ebb": "ebb", "solo": "solo", "eve": "eve"})
+def test_ohne_passendes_profil_bleibt_sie_wo_sie_ist():
+    assert W.targets({"solo"}, True, KOERPER, {"ebb"}) == {"ebb"}
+    # Nichts erkannt / noch nicht geprüft
+    assert W.targets(set(), True, KOERPER, {"ebb", "eve"}) == {"ebb", "eve"}
+    assert W.targets({"ebb"}, False, KOERPER, {"eve"}) == {"eve"}
 
 
-def test_ueber_den_trenner_geteilt_ausnahme_statt_eintrag():
-    data = shared_mods.SharedMods(separators={"Kleidung_separator": ["ebb", "solo", "Vanilla"]})
-    W.apply_targets(data, ORDER, {"Kleid A": {"ebb"}},
-                    {"ebb": "ebb", "solo": "solo", "Vanilla": ""})
-    # ebb passt (kommt schon über den Trenner), solo nicht -> Ausnahme,
-    # Vanilla hat keinen Körper -> bleibt wie es ist
-    assert data.mods == {}
-    assert data.exceptions == {"Kleid A": ["solo"]}
-    assert shared_mods.shared_names(data, "solo", ORDER) == [
-        "Kleidung_separator", "Jacken_subseparator", "Jacke B"]
-    assert "Kleid A" in shared_mods.shared_names(data, "Vanilla", ORDER)
-    # Körper von solo geändert: Ausnahme fällt wieder weg
-    W.apply_targets(data, ORDER, {"Kleid A": {"ebb"}}, {"ebb": "ebb", "solo": "ebb"})
-    assert data.exceptions == {}
+def test_von_hand_gilt_immer():
+    assert W.targets({"ebb"}, True, KOERPER, {"ebb"}, {"eve": True}) == {"ebb", "eve"}
+    assert W.targets({"ebb", "eve"}, True, KOERPER, {"ebb"}, {"eve": False}) == {"ebb"}
+    # Leer wird es nie
+    assert W.targets({"ebb"}, True, KOERPER, {"ebb"}, {"ebb": False}) == {"ebb"}
+    # Profile, die es nicht gibt, zählen nicht
+    assert W.targets({"ebb"}, True, KOERPER, {"ebb"}, {"weg": True}) == {"ebb"}
 
 
-def test_nicht_mehr_passend_geht_wieder_raus():
-    data = shared_mods.SharedMods(mods={"Kleid A": ["ebb", "eve"]})
-    W.apply_targets(data, ORDER, {"Kleid A": {"ebb"}}, {"ebb": "ebb", "eve": "eve"})
-    assert data.mods == {"Kleid A": ["ebb"]}
-
-
-def test_unerkannte_kleidung_bleibt_wie_sie_ist():
-    data = shared_mods.SharedMods(mods={"Kleid A": ["eve"]})
-    assert not W.apply_targets(data, ORDER, {"Kleid A": set()}, {"ebb": "ebb", "eve": "eve"})
-    assert data.mods == {"Kleid A": ["eve"]}
-
-
-def test_ausgenommene_mods_werden_nicht_angefasst():
-    data = shared_mods.SharedMods()
-    assert not W.apply_targets(data, ORDER, {"Kleid A": {"ebb"}}, {"ebb": "ebb"},
-                               exclude={"Kleid A"})
-    assert data.mods == {}
-
-
-def test_sync_schaltet_im_profil_an_und_aus(tmp_path):
-    prof = tmp_path / ".profiles"
-    for p in ("Default", "ebb", "eve"):
-        (prof / p).mkdir(parents=True)
-    (prof / "Default/active_mods.json").write_text(json.dumps(["Kleid A", "Jacke B"]))
-    (prof / "ebb/active_mods.json").write_text(json.dumps(["EBB"]))
-    (prof / "eve/active_mods.json").write_text(json.dumps([]))
-    for p in ("Default", "ebb", "eve"):
-        (prof / p / "modlist.txt").write_text("".join(f"+{n}\n" for n in ORDER))
-    data = shared_mods.load_shared(prof)
-    W.apply_targets(data, ORDER, {"Kleid A": {"ebb", "eve"}, "Jacke B": {"eve"}},
-                    {"ebb": "ebb", "eve": "eve"})
-    shared_mods.save_shared(prof, data)
-    shared_mods.sync_profiles(prof, ORDER)
-    an = lambda p: {n for n in json.loads((prof / p / "active_mods.json").read_text())
-                    if not n.endswith("_subseparator")}
-    assert an("ebb") == {"EBB", "Kleid A"}
-    assert an("eve") == {"Kleid A", "Jacke B"}
-    # eve-Körper weg -> Kleid A bleibt, Jacke B nicht mehr (passt nicht zu ebb)
-    data = shared_mods.load_shared(prof)
-    W.apply_targets(data, ORDER, {"Kleid A": {"ebb", "eve"}, "Jacke B": {"eve"}},
-                    {"ebb": "ebb", "eve": "ebb"})
-    shared_mods.save_shared(prof, data)
-    shared_mods.sync_profiles(prof, ORDER)
-    assert an("eve") == {"Kleid A"}
+def test_block_ganz_unten():
+    order = ["A_separator", "a", "Kleid", "Kleiderschrank_separator", "b", "Jacke"]
+    assert W.normalize_order(order, "Kleiderschrank_separator", ["Jacke", "Kleid", "fehlt"]) == [
+        "A_separator", "a", "b", "Kleiderschrank_separator", "Jacke", "Kleid"]
+    # Schon richtig: bleibt gleich
+    fertig = W.normalize_order(order, "Kleiderschrank_separator", ["Jacke", "Kleid"])
+    assert W.normalize_order(fertig, "Kleiderschrank_separator", ["Jacke", "Kleid"]) == fertig
 
 
 def test_passt():
@@ -293,13 +252,6 @@ def test_passt():
     assert W.fits("vanilla", {"vhd"}) is False
 
 
-def test_vanilla_hd_profil_bekommt_vanilla_kleidung():
-    data = shared_mods.SharedMods()
-    W.apply_targets(data, ORDER, {"Kleid A": {"vanilla"}, "Jacke B": {"ebb"}},
-                    {"Vanilla": "vhd", "ebb": "ebb"})
-    assert data.mods == {"Kleid A": ["Vanilla"], "Jacke B": ["ebb"]}
-
-
 def test_sicherung_bringt_den_kleiderschrank_zurueck(tmp_path):
     from anvil.core.backup_io import create_backup_zip, restore_backup_zip
     inst = tmp_path / "inst"
@@ -307,22 +259,16 @@ def test_sicherung_bringt_den_kleiderschrank_zurueck(tmp_path):
     (prof / "Default").mkdir(parents=True)
     (prof / "Default" / "active_mods.json").write_text("[]")
     mods.mkdir()
-    W.save_settings(prof, {"separators": ["Kleidung_separator"], "profile_bodies": {"ebb": "ebbp"}})
+    s = W.load_settings(prof)
+    W.add_mods(s, ["Kleid"], "Kleider")
+    s["profile_bodies"] = {"ebb": "ebbp"}
+    W.save_settings(prof, s)
+    vorher = W.load_settings(prof)
     zip_pfad = tmp_path / "backup_2026_12_12_00_00_00.zip"
     create_backup_zip(zip_pfad, inst, prof, mods)
-    W.save_settings(prof, {"separators": [], "profile_bodies": {}})
+    W.save_settings(prof, W._empty())
     restore_backup_zip(zip_pfad, inst, prof, mods)
-    assert W.load_settings(prof) == {"separators": ["Kleidung_separator"],
-                                     "profile_bodies": {"ebb": "ebbp"}}
-
-
-def test_trenner_bleibt_ueber_einer_sichtbaren_mod():
-    order = ["Oben_separator", "o1", "Kleidung_separator", "Kleid A", "Jacken_subseparator",
-             "Jacke B", "Waffen_separator", "w1"]
-    weg = W.hidden_names(order, ["Kleidung_separator"], exclude={"Jacke B"})
-    assert W.keep_headers(order, weg) == {"Kleid A"}
-    weg = W.hidden_names(order, ["Kleidung_separator"])
-    assert W.keep_headers(order, weg) == weg
+    assert W.load_settings(prof) == vorher
 
 
 def test_rb_neben_ohne_endung_ist_nicht_vanilla():

@@ -1,39 +1,24 @@
-"""Kleiderschrank (Cyberpunk): Kleidung für mehrere Körper.
+"""Kleiderschrank (Cyberpunk): Kleidung passend zum Körper jedes Profils.
 
-Die Kleidung liegt in Default unter Trennern, die als „Hier liegt Kleidung“
-markiert sind. Jedes Profil steht für einen Körper. Beim Wechsel ins Profil
-bekommt es über die geteilten Mods die Kleidung, die zu seinem Körper passt;
-die übrige geht dort aus. In den Profilen steht die Kleidung nicht in der Mod-Liste,
-sondern im Bereich darunter; in Default bleibt sie auch in der Liste.
+Jedes Profil steht für einen Körper. Kleidung im Kleiderschrank ist eine Mod
+in mehreren Profilen -- in allen, deren Körper passt. In den Mod-Listen steht
+sie nicht, nur im Bereich „Kleiderschrank“; geschaltet wird sie dort.
+Abgleichen, Hineinlegen und Herausnehmen: ``wardrobe_sync.py``.
 """
 
 from __future__ import annotations
 
-import copy
-
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QThread, QTimer, Signal
 from PySide6.QtWidgets import QMenu
 
-from anvil.core import shared_mods
+from anvil.core import mod_owners, shared_mods
 from anvil.core import wardrobe as W
 from anvil.core import wardrobe_scan as S
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
-from anvil.core.subseparators import SEP_SUFFIX
 from anvil.core.translator import tr
-from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _active_instance_paths
 
 GAME = "cyberpunk2077"
-
-
-_NAMEN_JE_ZEILE = 10
-
-
-def _teile(namen) -> list[str]:
-    """Alle Namen, auf Log-Zeilen verteilt."""
-    liste = sorted(namen)
-    return [", ".join(liste[i:i + _NAMEN_JE_ZEILE])
-            for i in range(0, len(liste), _NAMEN_JE_ZEILE)]
 
 
 class _WardrobeScan(QThread):
@@ -65,24 +50,35 @@ class _WardrobeMixin:
     # ── Grundlagen ───────────────────────────────────────────────────
 
     def _wardrobe_game(self) -> bool:
+        """Cyberpunk, Profile getrennt, in den Einstellungen nicht abgeschaltet.
+
+        Nur bei getrennten Profilen: Kleidung ist eine Mod in mehreren Profilen.
+        """
         plugin = self._current_plugin
-        # Nur bei getrennten Profilen: dort gehört die Kleidung Default und kommt
-        # nur über das Teilen in ein Profil -- und Ziehen in der Liste lässt
-        # ausgeblendete Blöcke an ihrem Platz (apply_visible_move)
-        return (plugin is not None and getattr(plugin, "GameShortName", "") == GAME
-                and self._shared_available() and self._separation_on())
+        if (plugin is None or getattr(plugin, "GameShortName", "") != GAME
+                or not getattr(plugin, "GameModsInSeveralProfiles", False)
+                or not self._shared_available() or not self._separation_on()):
+            return False
+        idata = self.instance_manager.load_instance(self._current_instance_path.name) or {}
+        return str(idata.get("use_wardrobe", "true")).strip().lower() in ("true", "1")
 
     def _wardrobe_settings(self) -> dict:
         return W.load_settings(_active_instance_paths(self).profiles)
 
     def _wardrobe_on(self) -> bool:
-        return self._wardrobe_game() and bool(self._wardrobe_settings()["separators"])
+        return self._wardrobe_game()
 
-    def _wardrobe_mods(self, settings: dict | None = None) -> list[tuple[str, str]]:
-        """Kleidung, die Default gehört (Mods anderer Profile bleiben dort)."""
-        settings = settings or self._wardrobe_settings()
-        return W.wardrobe_mods(self._shared_order(), settings["separators"],
-                               self._shared_exclude())
+    def _wardrobe_separator(self) -> str:
+        """Der ausgeblendete Trenner des Kleiderschranks ("" wenn aus)."""
+        if not self._wardrobe_on():
+            return ""
+        return self._wardrobe_settings()["separator"]
+
+    def _wardrobe_here(self) -> str:
+        """Das gewählte Profil ("" in Default)."""
+        if self._in_default_profile() or self._current_profile_path is None:
+            return ""
+        return self._current_profile_path.name
 
     def _wardrobe_connect(self) -> None:
         pane = self._mod_list_view.wardrobe
@@ -92,13 +88,14 @@ class _WardrobeMixin:
         pane.show_all_toggled.connect(lambda _on: self._wardrobe_fill())
         pane.rescan_requested.connect(lambda: self._wardrobe_scan(force=True))
         pane.context_requested.connect(self._wardrobe_context)
+        pane.mod_toggled.connect(self._wardrobe_toggle_mod)
 
     # ── Aus der Mod-Liste nehmen ─────────────────────────────────────
 
     def _split_wardrobe(self, visible_entries: list) -> list:
-        """In den Profilen wandert die Kleidung samt Trennern in den Bereich.
+        """Kleidung und ihr Trenner stehen in keiner Liste, nur im Bereich.
 
-        Die Einträge bleiben in ``_current_mod_entries`` (Reihenfolge, Ausrollen).
+        Die Einträge bleiben in ``_current_mod_entries`` (Reihenfolge, Schalter).
         """
         pane = getattr(self._mod_list_view, "wardrobe", None)
         if pane is None:
@@ -108,72 +105,38 @@ class _WardrobeMixin:
             return visible_entries
         self._wardrobe_connect()
         pane.setVisible(True)
-        if not self._in_default_profile():
-            weg = W.hidden_names(self._shared_order(), self._wardrobe_settings()["separators"],
-                                 self._shared_exclude())
-            # Steht unter einem Kleidungs-Trenner noch eine eigene Mod des Profils,
-            # bleibt der Trenner stehen (Trenner vor ihren Mods)
-            weg = W.keep_headers([e.name for e in visible_entries], weg)
-            visible_entries = [e for e in visible_entries if e.name not in weg]
+        s = self._wardrobe_settings()
+        weg = set(s["mods"]) | ({s["separator"]} if s["separator"] else set())
+        visible_entries = [e for e in visible_entries if e.name not in weg]
         self._wardrobe_fill()
         return visible_entries
 
     # ── Körper ───────────────────────────────────────────────────────
 
+    def _wardrobe_profiles(self) -> list[str]:
+        return [p for p in self._get_profile_list() if p != shared_mods.DEFAULT_PROFILE]
+
     def _wardrobe_profile_bodies(self, settings: dict | None = None,
                                  only=None) -> dict[str, str]:
-        """{Profil: Körper} -- von Hand gesetzt, sonst erkannt. Default nie.
+        """{Profil: Körper oder ""} -- von Hand gesetzt, sonst erkannt. Default nie.
         *only*: nur diese Profile."""
         settings = settings or self._wardrobe_settings()
         paths = _active_instance_paths(self)
         index = getattr(self, "_mod_index", None)
         holen = index.get_archives if index is not None else (lambda _n: {})
         koerper: dict[str, str] = {}
-        for p in self._get_profile_list():
-            if p == shared_mods.DEFAULT_PROFILE or (only is not None and p not in only):
+        for p in self._wardrobe_profiles():
+            if only is not None and p not in only:
                 continue
             if p in settings["profile_bodies"]:
                 koerper[p] = settings["profile_bodies"][p]
                 continue
             ordner = paths.profiles / p
             an = read_active_mods(ordner)
-            reihe = [n for n in read_profile_modlist(ordner, paths.profiles) if n in an]
-            koerper[p] = W.detect_profile_body(paths.mods, reihe, holen, p)
+            reihe = [n for n in read_profile_modlist(ordner, paths.profiles)
+                     if n in an and n not in settings["mods"]]
+            koerper[p] = W.detect_profile_body(paths.mods, reihe, holen)
         return koerper
-
-    def _wardrobe_mod_bodies(self, mods) -> dict[str, tuple[set[str], str]]:
-        mods_dir = _active_instance_paths(self).mods
-        ergebnis = {}
-        for _sep, name in mods:
-            tags, quelle, _sig = W.read_cached(mods_dir / name)
-            ergebnis[name] = (tags, quelle)
-        return ergebnis
-
-    # ── Abgleich planen ──────────────────────────────────────────────
-
-    def _wardrobe_plan(self, koerper: dict[str, str] | None = None):
-        """(neue geteilte Liste, {Profil: (dazu, weg)})."""
-        profiles_dir = _active_instance_paths(self).profiles
-        order = self._shared_order()
-        exclude = self._shared_exclude()
-        mods = self._wardrobe_mods()
-        if koerper is None:
-            koerper = self._wardrobe_profile_bodies()
-        bodies = {n: t for n, (t, _q) in self._wardrobe_mod_bodies(mods).items()}
-        alt = shared_mods.load_shared(profiles_dir)
-        neu = copy.deepcopy(alt)
-        W.apply_targets(neu, order, bodies, koerper, exclude)
-        aenderung = {}
-        for p, body in koerper.items():
-            if not body:
-                continue
-            vorher = {n for n in shared_mods.shared_names(alt, p, order, exclude)
-                      if not shared_mods.is_separator(n)}
-            nachher = {n for n in shared_mods.shared_names(neu, p, order, exclude)
-                       if not shared_mods.is_separator(n)}
-            if vorher != nachher:
-                aenderung[p] = (nachher - vorher, vorher - nachher)
-        return neu, aenderung
 
     # ── Anzeigen ─────────────────────────────────────────────────────
 
@@ -181,61 +144,109 @@ class _WardrobeMixin:
         pane = self._mod_list_view.wardrobe
         if not self._wardrobe_on():
             return
-        settings = self._wardrobe_settings()
-        mods = self._wardrobe_mods(settings)
-        profil = self._shared_profile()
-        in_default = self._in_default_profile()
-        koerper = self._wardrobe_profile_bodies(settings, None if in_default else [profil])
-        bodies = self._wardrobe_mod_bodies(mods)
-        body = "" if in_default else koerper.get(profil, "")
-        an = ({e.name for e in self._current_mod_entries if e.enabled and not e.is_foreign}
-              | set(getattr(self, "_shared_forced", set())))
-        alle = pane.show_all.isChecked()
-        anzeige = {e.name: (e.display_name or e.name) for e in self._current_mod_entries}
-        eintraege = {e.name: e for e in self._current_mod_entries if not e.is_foreign}
         from anvil.models.mod_list_model import _update_tooltip, mod_entry_to_row
+        s = self._wardrobe_settings()
+        paths = _active_instance_paths(self)
+        owners = mod_owners.load_owners(paths.profiles)
+        also = mod_owners.load_also(paths.profiles, owners)
+        profil = self._wardrobe_here()
+        koerper = self._wardrobe_profile_bodies(s, [profil] if profil else [])
+        body = koerper.get(profil, "")
+        an = {e.name for e in self._current_mod_entries if e.enabled and not e.is_foreign}
+        alle = not profil or pane.show_all.isChecked()
+        eintraege = {e.name: e for e in self._current_mod_entries if not e.is_foreign}
+        quellen = {W.SOURCE_ARCHIVE: tr("wardrobe.src_archive"),
+                   W.SOURCE_NAME: tr("wardrobe.src_name"),
+                   W.SOURCE_NAME_ONLY: tr("wardrobe.src_name_only"),
+                   W.SOURCE_MANUAL: tr("wardrobe.src_manual")}
 
         gruppen: dict[str, list[dict]] = {}
-        for sep, name in mods:
-            if not alle and name not in an:
+        for gruppe, name in W.ordered_mods(s):
+            if not (paths.mods / name).is_dir():
                 continue
-            tags, quelle = bodies[name]
-            if in_default:
-                ziele = [p for p, b in koerper.items() if W.fits(b, tags)]
-                fit, fit_text = None, ", ".join(ziele) or "–"
-            else:
+            hier = bool(profil) and mod_owners.owns(name, profil, owners, also)
+            if not alle and not hier:
+                continue
+            tags, quelle, _sig = W.read_cached(paths.mods / name)
+            if profil:
                 fit = W.fits(body, tags)
                 fit_text = {True: tr("wardrobe.fits"), False: tr("wardrobe.fits_not"),
                             None: tr("wardrobe.fits_unknown")}[fit]
+                pin = s["pins"].get(name, {}).get(profil)
+                if pin is not None:
+                    fit_text += " · " + tr("wardrobe.pin_yes" if pin else "wardrobe.pin_no")
+            else:
+                liegt = (sorted(mod_owners.profiles_of(name, owners, also))
+                         if name in owners else [])
+                fit, fit_text = None, ", ".join(liegt) or "–"
             text = ", ".join(W.BODIES[t] for t in W.BODIES if t in tags)
             if not quelle:
                 text = tr("wardrobe.not_scanned")
             elif not text:
                 text = "?"
-            hinweis = {W.SOURCE_ARCHIVE: tr("wardrobe.src_archive"),
-                       W.SOURCE_NAME: tr("wardrobe.src_name"),
-                       W.SOURCE_NAME_ONLY: tr("wardrobe.src_name_only"),
-                       W.SOURCE_MANUAL: tr("wardrobe.src_manual")}.get(quelle, "")
-            sep_name = anzeige.get(sep, sep)
-            if sep_name.endswith(SEP_SUFFIX):
-                sep_name = sep_name[:-len(SEP_SUFFIX)]
             e = eintraege.get(name)
             neu = mod_entry_to_row(e).update_info if e is not None else ()
-            gruppen.setdefault(sep_name, []).append({
-                "folder": name, "name": anzeige.get(name, name),
+            gruppen.setdefault(gruppe, []).append({
+                "folder": name, "name": (e.display_name or e.name) if e is not None else name,
                 "version": (e.version or "") if e is not None else "",
                 "update": (_update_tooltip(neu) + "\n" + tr("tooltip.update_click")) if neu else "",
-                "bodies": text, "bodies_tip": hinweis, "fit": fit, "fit_text": fit_text})
+                "check": (name in an) if hier else None,
+                "here": hier or not profil,
+                "bodies": text, "bodies_tip": quellen.get(quelle, ""),
+                "fit": fit, "fit_text": fit_text})
 
         status = ""
         if getattr(self, "_wr_worker", None) is not None:
             status = tr("wardrobe.scanning")
-        elif not in_default:
+        elif profil:
             status = (tr("wardrobe.body_status", body=W.BODIES[body]) if body
                       else tr("wardrobe.no_body"))
-        pane.show_data(list(gruppen.items()), status)
+        pane.show_data(list(gruppen.items()), status,
+                       hint="" if s["mods"] else tr("wardrobe.empty_hint"))
         pane.set_busy(getattr(self, "_wr_worker", None) is not None)
         self._wardrobe_scan()
+
+    def _wardrobe_toggle_mod(self, name: str, on: bool) -> None:
+        """Haken im Bereich = Schalter der Mod in diesem Profil."""
+        profil = self._wardrobe_here()
+        if not profil:
+            return
+        e = next((x for x in self._current_mod_entries
+                  if x.name == name and not x.is_foreign), None)
+        if e is None or e.enabled == on:
+            return
+        e.enabled = on
+        self._write_current_modlist()
+        self._after_own_toggle([name], on)
+        self._update_active_count()
+        self._refresh_profile_counts()
+        self._schedule_redeploy()
+        # Wie beim Schalter in der Liste: Konfliktspalte neu
+        model = self._mod_list_view.source_model()
+        konflikte = self._compute_conflict_data()
+        for zeile in model._rows:
+            zeile.conflicts = konflikte.get(zeile.folder_name, "")
+        if model.rowCount():
+            model.dataChanged.emit(
+                model.index(0, 0),
+                model.index(model.rowCount() - 1, model.columnCount() - 1))
+
+    def _wardrobe_after_toggle(self, names) -> None:
+        """Körper-Mod geschaltet: der Körper des Profils kann sich ändern --
+        neu aufbauen (erkennt den Körper und gleicht ab)."""
+        if not self._wardrobe_on():
+            return
+        index = getattr(self, "_mod_index", None)
+        if index is None:
+            return
+        from anvil.core.crash.order_rules import BODY_MESH
+        kleidung = self._wardrobe_settings()["mods"]
+        for n in names:
+            if n in kleidung:
+                continue
+            if any(BODY_MESH["f"] in h for h in (index.get_archives(n) or {}).values()):
+                QTimer.singleShot(0, self._refresh_shared_view)
+                return
 
     # ── Erkennen (im Hintergrund) ────────────────────────────────────
 
@@ -257,7 +268,7 @@ class _WardrobeMixin:
         tool = self._wr_tool
         versucht = self._wardrobe_tried()
         namen = []
-        for _sep, name in self._wardrobe_mods():
+        for name in self._wardrobe_settings()["mods"]:
             if not (mods_dir / name).is_dir():
                 continue
             if force:
@@ -291,7 +302,7 @@ class _WardrobeMixin:
             return
         S.store(mods_dir, ergebnis)
         self._mod_list_view.wardrobe.set_busy(False)
-        # Neu erkannte Kleidung gleich ins Profil
+        # Neu erkannte Kleidung gleich verteilen
         self._refresh_shared_view()
 
     def _wardrobe_stop(self, wait: bool = False) -> None:
@@ -302,74 +313,6 @@ class _WardrobeMixin:
         worker.stop()
         if wait:
             worker.wait(8000)
-
-    # ── Automatisch abgleichen ───────────────────────────────────────
-
-    def _wardrobe_auto(self) -> None:
-        """Vor dem Abgleich der geteilten Mods (``_split_shared``): Kleidung des
-        gewählten Profils -- in Default des gekoppelten -- an seinen Körper anpassen.
-
-        Gespeichert wird nur die Liste der geteilten Mods; ein- und ausgeschaltet
-        wird danach im normalen Abgleich. Vor der ersten Änderung je Sitzung eine
-        Sicherung, alles steht im Log.
-        """
-        if not self._wardrobe_on():
-            return
-        if self._in_default_profile():
-            gekoppelt = self._coupled_profile()
-            ziele = [gekoppelt] if gekoppelt else []
-        else:
-            ziele = [self._shared_profile()]
-        koerper = {p: b for p, b in self._wardrobe_profile_bodies(only=ziele).items() if b}
-        if not koerper:
-            return
-        neu, aenderung = self._wardrobe_plan(koerper)
-        if not aenderung:
-            return
-        if self._game_running or self._game_panel.is_game_running():
-            # Während des Spiels nichts umschalten -- beim nächsten Wechsel
-            if not getattr(self, "_wr_game_logged", False):
-                self._wr_game_logged = True
-                self._log_panel.add_log("warning", tr("wardrobe.game_running"))
-            return
-        self._wr_game_logged = False
-        if getattr(self, "_wr_backup_for", None) != self._current_instance_path:
-            fehler = self._wardrobe_backup()
-            if fehler:
-                self._log_panel.add_log("warning", tr("wardrobe.backup_failed", error=fehler))
-                return
-            self._wr_backup_for = self._current_instance_path
-        if not shared_mods.save_shared(_active_instance_paths(self).profiles, neu):
-            self._log_panel.add_log("warning", tr("toast.shared_save_failed"))
-            return
-        for p, (dazu, weg) in sorted(aenderung.items()):
-            body = W.BODIES.get(koerper[p], koerper[p])
-            self._log_panel.add_log("info", tr(
-                "wardrobe.auto_log", profile=p, body=body, added=len(dazu), removed=len(weg)))
-            for schluessel, namen in (("wardrobe.auto_on", dazu), ("wardrobe.auto_off", weg)):
-                for teil in _teile(namen):
-                    self._log_panel.add_log("info", tr(schluessel, names=teil))
-            print(f"[WARDROBE] {p} ({koerper[p]}): +{sorted(dazu)} -{sorted(weg)}", flush=True)
-            Toast(self, tr("wardrobe.auto_toast", profile=p, added=len(dazu), removed=len(weg)))
-        # Liegt das Deployment dauerhaft im Spiel, muss der Wechsel dort ankommen
-        self._schedule_redeploy()
-
-    def _wardrobe_backup(self) -> str:
-        """Normale Sicherung (backup_….zip, über „Sicherung wiederherstellen“ zurück).
-        Ohne Aufräumen: alte Sicherungen bleiben. Fehlertext oder ""."""
-        from datetime import datetime
-        from anvil.core.backup_io import create_backup_zip
-        paths = _active_instance_paths(self)
-        ziel = paths.backups / f"backup_{datetime.now():%Y_%m_%d_%H_%M_%S}.zip"
-        try:
-            paths.backups.mkdir(parents=True, exist_ok=True)
-            if not ziel.exists():
-                create_backup_zip(ziel, self._current_instance_path, paths.profiles, paths.mods)
-        except Exception as exc:  # noqa: BLE001 -- zipfile wirft auch ValueError
-            ziel.unlink(missing_ok=True)
-            return str(exc)
-        print(f"[WARDROBE] backup: {ziel}", flush=True)
-        return ""
 
     def _wardrobe_instance_changed(self) -> None:
         """Instanz gewechselt: Prüfung der alten beenden, neu anfangen."""
@@ -416,6 +359,8 @@ class _WardrobeMixin:
     def _wardrobe_context(self, ordner: list, pos) -> None:
         menu = QMenu(self)
         mods_dir = _active_instance_paths(self).mods
+        profil = self._wardrobe_here()
+        s = self._wardrobe_settings()
         if len(ordner) == 1:
             self._wardrobe_update_menu(menu, ordner[0])
         if ordner:
@@ -432,12 +377,44 @@ class _WardrobeMixin:
                     lambda an, t=tag: self._wardrobe_toggle_body(ordner, t, an))
             neu = menu.addAction(tr("wardrobe.body_redetect"))
             neu.triggered.connect(lambda _c=False: self._wardrobe_redetect(ordner))
-        if not self._in_default_profile():
+            menu.addSeparator()
+            jetzt = {s["mods"].get(n) for n in ordner}
+            self._wardrobe_group_menu(
+                menu.addMenu(tr("wardrobe.change_group")), ordner,
+                next(iter(jetzt)) if len(jetzt) == 1 else None)
+            if profil:
+                self._wardrobe_pin_menu(menu, ordner, profil, s)
+            raus = menu.addAction(tr("wardrobe.take_out", count=len(ordner)))
+            raus.triggered.connect(lambda _c=False: self._wardrobe_take_out(ordner))
+        if profil:
             if ordner:
                 menu.addSeparator()
-            self._wardrobe_body_menu(menu, self._shared_profile())
+            self._wardrobe_body_menu(menu, profil)
         if not menu.isEmpty():
             menu.exec(pos)
+
+    def _wardrobe_group_menu(self, menu: QMenu, names: list, current: str | None) -> None:
+        """Gruppen zur Wahl + „Neue Gruppe …“ -- legt *names* hinein."""
+        for gruppe in self._wardrobe_settings()["groups"]:
+            a = menu.addAction(gruppe)
+            a.setCheckable(True)
+            a.setChecked(gruppe == current)
+            a.triggered.connect(lambda _c=False, g=gruppe: self._wardrobe_put_in(names, g))
+        if not menu.isEmpty():
+            menu.addSeparator()
+        menu.addAction(tr("wardrobe.new_group")).triggered.connect(
+            lambda _c=False: self._wardrobe_put_in_new_group(names))
+
+    def _wardrobe_pin_menu(self, menu: QMenu, ordner: list, profil: str, s: dict) -> None:
+        unter = menu.addMenu(tr("wardrobe.in_profile", profile=profil))
+        jetzt = {s["pins"].get(n, {}).get(profil) for n in ordner}
+        for wert, key in ((None, "wardrobe.pin_auto"), (True, "wardrobe.pin_yes"),
+                          (False, "wardrobe.pin_no")):
+            a = unter.addAction(tr(key))
+            a.setCheckable(True)
+            a.setChecked(jetzt == {wert})
+            a.triggered.connect(
+                lambda _c=False, w=wert: self._wardrobe_set_pin(ordner, profil, w))
 
     def _wardrobe_update_menu(self, menu: QMenu, ordner: str) -> None:
         """Wie in der Mod-Liste: Update holen, Version überspringen, wieder anbieten."""
@@ -486,26 +463,48 @@ class _WardrobeMixin:
             self._wardrobe_tried().pop(name, None)
         self._wardrobe_fill()
 
-    # ── Trenner markieren (Default) ──────────────────────────────────
+    # ── Rechtsklick in der Mod-Liste ─────────────────────────────────
 
-    def _wardrobe_can_mark(self, entry) -> bool:
-        return (entry is not None and entry.is_separator
-                and not getattr(entry, "is_subseparator", False)
-                and self._wardrobe_game() and self._in_default_profile())
+    def _wardrobe_candidates(self, entries: list) -> list[str]:
+        """Was von *entries* hier in den Kleiderschrank darf: Mods (keine Trenner,
+        Frameworks, fremden), die dieses Profil hat -- in Default die von Default."""
+        paths = _active_instance_paths(self)
+        owners = mod_owners.load_owners(paths.profiles)
+        also = mod_owners.load_also(paths.profiles, owners)
+        profil = self._wardrobe_here()
+        drin = set(self._wardrobe_settings()["mods"])
+        geteilt = getattr(self, "_shared_namen", set())
+        namen = []
+        for e in entries:
+            if (e is None or e.is_separator or getattr(e, "is_subseparator", False)
+                    or e.is_foreign or e.is_direct_install or e.name in drin
+                    or not W.is_wardrobe_candidate(e.name)):
+                continue
+            if profil:
+                if not (mod_owners.owns(e.name, profil, owners, also)
+                        or (e.name not in owners and e.name in geteilt)):
+                    continue
+            elif e.name in owners:
+                continue
+            namen.append(e.name)
+        return namen
 
-    def _wardrobe_is_marked(self, name: str) -> bool:
-        return name in self._wardrobe_settings()["separators"]
-
-    def _wardrobe_mark(self, name: str, an: bool) -> None:
-        profiles_dir = _active_instance_paths(self).profiles
-        s = W.load_settings(profiles_dir)
-        seps = [x for x in s["separators"] if x != name]
-        if an:
-            seps.append(name)
-        s["separators"] = seps
-        if not W.save_settings(profiles_dir, s):
-            Toast(self, tr("toast.shared_save_failed"))
+    def _wardrobe_list_menu(self, menu: QMenu, rows: list[int]) -> None:
+        """Einträge im Rechtsklick der Mod-Liste."""
+        if not self._wardrobe_on():
             return
-        if an:
-            self._mod_list_view.wardrobe.bar.expand()
-        self._refresh_shared_view()
+        entries = [self._entry_for_row(r) for r in rows]
+        namen = self._wardrobe_candidates(entries)
+        trenner = None
+        if (len(entries) == 1 and entries[0] is not None and entries[0].is_separator
+                and not getattr(entries[0], "is_subseparator", False)):
+            trenner = entries[0].name
+        if not namen and trenner is None:
+            return
+        menu.addSeparator()
+        if namen:
+            self._wardrobe_group_menu(
+                menu.addMenu(tr("wardrobe.put_in", count=len(namen))), namen, None)
+        if trenner is not None:
+            menu.addAction(tr("wardrobe.put_all")).triggered.connect(
+                lambda _c=False: self._wardrobe_put_separator(trenner))

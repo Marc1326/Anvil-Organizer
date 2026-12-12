@@ -1,4 +1,4 @@
-"""Mod-Liste: Bereich „Kleiderschrank“ (Kleidung für mehrere Körper)."""
+"""Mod-Liste: Bereich „Kleiderschrank“ (Kleidung passend zum Körper der Profile)."""
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QBrush, QColor
@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
     QHeaderView,
+    QLabel,
     QPushButton,
     QTreeWidget,
     QTreeWidgetItem,
@@ -32,6 +33,7 @@ class WardrobePane(QWidget):
     rescan_requested = Signal()
     context_requested = Signal(list, object)     # (Ordnernamen, globale Position)
     update_clicked = Signal(str)                 # Update-Symbol angeklickt (Ordnername)
+    mod_toggled = Signal(str, bool)              # Haken: Mod in diesem Profil an/aus
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -63,6 +65,11 @@ class WardrobePane(QWidget):
         self.rescan.clicked.connect(lambda _checked=False: self.rescan_requested.emit())
         zeile.addWidget(self.rescan)
         inhalt.addLayout(zeile)
+        self.hint = QLabel(self.content)
+        self.hint.setWordWrap(True)
+        self.hint.setVisible(False)
+        inhalt.addWidget(self.hint)
+        self._filling = False
 
         self.tree = QTreeWidget(self.content)
         self.tree.setHeaderLabels([
@@ -77,6 +84,7 @@ class WardrobePane(QWidget):
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self._on_context)
         self.tree.itemClicked.connect(self._on_item_clicked)
+        self.tree.itemChanged.connect(self._on_item_changed)
         kopf = self.tree.header()
         kopf.setStretchLastSection(False)
         kopf.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
@@ -97,12 +105,17 @@ class WardrobePane(QWidget):
         zeile = max(self.show_all.sizeHint().height(), self.rescan.sizeHint().height())
         return base + zeile + self.content.layout().spacing() + 4
 
-    def show_data(self, groups: list[tuple[str, list[dict]]], status: str = "") -> None:
-        """*groups*: (Trenner, Zeilen) mit Zeilen {"folder", "name", "version",
-        "update": Tooltip oder "", "bodies", "fit": True/False/None, "fit_text"}."""
+    def show_data(self, groups: list[tuple[str, list[dict]]], status: str = "",
+                  hint: str = "") -> None:
+        """*groups*: (Gruppe, Zeilen) mit Zeilen {"folder", "name", "version",
+        "update": Tooltip oder "", "check": an/aus oder None (kein Haken),
+        "here": liegt im Profil, "bodies", "fit": True/False/None, "fit_text"}."""
+        self.hint.setText(hint)
+        self.hint.setVisible(bool(hint))
         zu = {self.tree.topLevelItem(i).data(0, GROUP_ROLE)
               for i in range(self.tree.topLevelItemCount())
               if not self.tree.topLevelItem(i).isExpanded()}
+        self._filling = True
         self.tree.clear()
         gut = QBrush(QColor(theme_color("ok", "#4caf50")))
         schlecht = QBrush(QColor(theme_color("bad", "#e05555")))
@@ -127,16 +140,25 @@ class WardrobePane(QWidget):
                     item.setIcon(COL_VERSION, _update_icon())
                     item.setToolTip(COL_VERSION, z["update"])
                     item.setData(0, UPDATE_ROLE, True)
-                if z["fit"] is True:
-                    item.setForeground(COL_FIT, gut)
-                elif z["fit"] is False:
+                if z.get("check") is not None:
+                    item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                    item.setCheckState(COL_NAME, Qt.CheckState.Checked if z["check"]
+                                       else Qt.CheckState.Unchecked)
+                if z["fit"] is False:
                     for spalte in range(4):
                         item.setForeground(spalte, schlecht)
+                elif not z.get("here", True):
+                    # Liegt nicht in diesem Profil („Alle zeigen“)
+                    for spalte in range(4):
+                        item.setForeground(spalte, leise)
+                elif z["fit"] is True:
+                    item.setForeground(COL_FIT, gut)
                 else:
                     item.setForeground(COL_FIT, leise)
                 kopf.addChild(item)
                 anzahl += 1
             kopf.setExpanded(trenner not in zu)
+        self._filling = False
         self.bar.set_count(anzahl)
         self.bar.set_status(status)
 
@@ -148,6 +170,14 @@ class WardrobePane(QWidget):
     def _on_item_clicked(self, item, column: int) -> None:
         if column == COL_VERSION and item.data(0, UPDATE_ROLE):
             self.update_clicked.emit(item.data(0, FOLDER_ROLE))
+
+    def _on_item_changed(self, item, column: int) -> None:
+        if self._filling or column != COL_NAME or not item.data(0, FOLDER_ROLE):
+            return
+        if not item.flags() & Qt.ItemFlag.ItemIsUserCheckable:
+            return
+        self.mod_toggled.emit(item.data(0, FOLDER_ROLE),
+                              item.checkState(COL_NAME) == Qt.CheckState.Checked)
 
     def _on_context(self, pos) -> None:
         ordner = []

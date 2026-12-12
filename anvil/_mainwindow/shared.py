@@ -42,6 +42,7 @@ class _SharedModsMixin:
         """
         if not self._shared_available() or self._current_profile_path is None:
             return
+        self._wardrobe_after_toggle(names)
         if self._in_default_profile():
             self._sync_shared_mods()
             return

@@ -1,15 +1,20 @@
 """Kleiderschrank: welche Kleidung auf welchen Körper passt (Cyberpunk).
 
-Kleidung für mehrere Körper liegt in Default unter Trennern, die als
-„Hier liegt Kleidung“ markiert sind. Jedes Profil steht für einen Körper.
-Passt ein Stück zum Körper eines Profils, kommt es über die geteilten Mods
-dorthin, sonst nicht.
+Jedes Profil steht für einen Körper. Kleidung im Kleiderschrank ist eine Mod
+in mehreren Profilen (``mod_owners``: Besitzer + ``also``) -- in allen, deren
+Körper passt. In den Listen der Profile steht sie nicht, nur im Bereich
+„Kleiderschrank“; in der Reihenfolge als Block ganz unten unter einem
+eigenen, unsichtbaren Trenner (niedrigste Priorität).
 
 Gespeichert wird in ``.profiles/Default/wardrobe.json``::
 
-    {"separators": ["Kleidung_separator"],
+    {"separator": "Kleiderschrank_separator",
+     "groups": ["Kleider", "Jacken"],
+     "mods": {"Mod A": "Kleider"},
+     "pins": {"Mod A": {"ebb": true, "eve": false}},
      "profile_bodies": {"ebb": "ebbrb", "solo": ""}}
 
+``pins``: von Hand „trotzdem in diesem Profil“ (true) / „nicht“ (false).
 ``profile_bodies`` enthält nur, was von Hand gesetzt wurde; "" heißt „kein
 Körper“. Fehlt ein Profil, gilt der erkannte Körper.
 
@@ -229,9 +234,14 @@ def _path(profiles_dir: Path) -> Path:
     return profiles_dir / shared_mods.DEFAULT_PROFILE / WARDROBE_FILE
 
 
+def _empty() -> dict:
+    return {"separator": "", "groups": [], "mods": {}, "pins": {}, "profile_bodies": {}}
+
+
 def load_settings(profiles_dir: Path) -> dict:
-    """{"separators": [...], "profile_bodies": {...}} -- kaputte Werte fallen weg."""
-    ergebnis = {"separators": [], "profile_bodies": {}}
+    """Inhalt der wardrobe.json -- kaputte Werte fallen weg. Jede Gruppe einer
+    Mod steht in ``groups`` (Reihenfolge der Anzeige)."""
+    ergebnis = _empty()
     datei = _path(profiles_dir)
     if not datei.is_file():
         return ergebnis
@@ -242,9 +252,29 @@ def load_settings(profiles_dir: Path) -> dict:
         return ergebnis
     if not isinstance(daten, dict):
         return ergebnis
-    seps = daten.get("separators")
-    if isinstance(seps, list):
-        ergebnis["separators"] = [s for s in seps if isinstance(s, str) and s]
+    sep = daten.get("separator")
+    if isinstance(sep, str) and shared_mods.is_separator(sep):
+        ergebnis["separator"] = sep
+    gruppen = daten.get("groups")
+    if isinstance(gruppen, list):
+        for g in gruppen:
+            if isinstance(g, str) and g and g not in ergebnis["groups"]:
+                ergebnis["groups"].append(g)
+    mods = daten.get("mods")
+    if isinstance(mods, dict):
+        for m, g in mods.items():
+            if isinstance(m, str) and m and isinstance(g, str) and g:
+                ergebnis["mods"][m] = g
+                if g not in ergebnis["groups"]:
+                    ergebnis["groups"].append(g)
+    pins = daten.get("pins")
+    if isinstance(pins, dict):
+        for m, je in pins.items():
+            if isinstance(m, str) and m in ergebnis["mods"] and isinstance(je, dict):
+                gut = {p: v for p, v in je.items() if isinstance(p, str) and p
+                       and p != shared_mods.DEFAULT_PROFILE and isinstance(v, bool)}
+                if gut:
+                    ergebnis["pins"][m] = gut
     pb = daten.get("profile_bodies")
     if isinstance(pb, dict):
         ergebnis["profile_bodies"] = {
@@ -255,13 +285,23 @@ def load_settings(profiles_dir: Path) -> dict:
 
 def save_settings(profiles_dir: Path, settings: dict) -> bool:
     datei = _path(profiles_dir)
-    inhalt = {"separators": list(settings.get("separators", [])),
-              "profile_bodies": dict(settings.get("profile_bodies", {}))}
+    mods = dict(settings.get("mods", {}))
+    benutzt = set(mods.values())
+    inhalt = {
+        "separator": settings.get("separator", ""),
+        # Leere Gruppen fallen weg
+        "groups": [g for g in settings.get("groups", []) if g in benutzt],
+        "mods": mods,
+        "pins": {m: dict(je) for m, je in settings.get("pins", {}).items() if m in mods and je},
+        "profile_bodies": dict(settings.get("profile_bodies", {})),
+    }
+    if datei.is_symlink():
+        print(f"wardrobe: {datei} is a symlink, not written", file=sys.stderr)
+        return False
     try:
         datei.parent.mkdir(parents=True, exist_ok=True)
         tmp = datei.with_name(datei.name + ".tmp")
-        tmp.write_text(json.dumps(inhalt, indent=2, ensure_ascii=False, sort_keys=True),
-                       encoding="utf-8")
+        tmp.write_text(json.dumps(inhalt, indent=2, ensure_ascii=False), encoding="utf-8")
         tmp.replace(datei)
     except OSError as exc:
         print(f"wardrobe: failed to write {datei}: {exc}", file=sys.stderr)
@@ -269,136 +309,122 @@ def save_settings(profiles_dir: Path, settings: dict) -> bool:
     return True
 
 
-def rename_separator(profiles_dir: Path, old: str, new: str) -> None:
+def rename_mod(profiles_dir: Path, old: str, new: str) -> None:
     s = load_settings(profiles_dir)
-    if old in s["separators"]:
-        s["separators"] = [new if x == old else x for x in s["separators"]]
+    geaendert = False
+    if old in s["mods"]:
+        s["mods"] = {(new if m == old else m): g for m, g in s["mods"].items()}
+        if old in s["pins"]:
+            s["pins"][new] = s["pins"].pop(old)
+        geaendert = True
+    if s["separator"] == old:
+        s["separator"] = new
+        geaendert = True
+    if geaendert:
         save_settings(profiles_dir, s)
 
 
-def remove_separator(profiles_dir: Path, name: str) -> None:
+def remove_mod(profiles_dir: Path, name: str) -> None:
     s = load_settings(profiles_dir)
-    if name in s["separators"]:
-        s["separators"] = [x for x in s["separators"] if x != name]
+    geaendert = False
+    if name in s["mods"]:
+        del s["mods"][name]
+        s["pins"].pop(name, None)
+        geaendert = True
+    if s["separator"] == name:
+        s["separator"] = ""
+        geaendert = True
+    if geaendert:
         save_settings(profiles_dir, s)
 
 
 def rename_profile(profiles_dir: Path, old: str, new: str) -> None:
     s = load_settings(profiles_dir)
+    geaendert = False
     if old in s["profile_bodies"]:
         s["profile_bodies"][new] = s["profile_bodies"].pop(old)
+        geaendert = True
+    for je in s["pins"].values():
+        if old in je:
+            je[new] = je.pop(old)
+            geaendert = True
+    if geaendert:
         save_settings(profiles_dir, s)
 
 
 def remove_profile(profiles_dir: Path, name: str) -> None:
     s = load_settings(profiles_dir)
-    if s["profile_bodies"].pop(name, None) is not None:
+    geaendert = s["profile_bodies"].pop(name, None) is not None
+    for je in s["pins"].values():
+        if je.pop(name, None) is not None:
+            geaendert = True
+    if geaendert:
         save_settings(profiles_dir, s)
 
 
-# ── Welche Mods gehören dazu ─────────────────────────────────────────
-
-def wardrobe_mods(order: list[str], separators, exclude=frozenset()) -> list[tuple[str, str]]:
-    """(Trenner, Mod) für alles unter den Kleidungs-Trennern, auch unter ihren
-    Unter-Trennern, in der Reihenfolge von Default. *exclude*: was Default nicht
-    gehört (Profile trennen) -- das bleibt in seinem Profil."""
-    markiert = set(separators) - set(exclude)
-    ergebnis: list[tuple[str, str]] = []
-    trenner = ""
-    for name in order:
-        if shared_mods.is_separator(name):
-            trenner = name if name in markiert else ""
-            continue
-        if not trenner or is_subseparator(name) or name in exclude:
-            continue
-        ergebnis.append((trenner, name))
-    return ergebnis
+def add_mods(settings: dict, names, group: str) -> None:
+    """*names* in die Gruppe *group* legen (neue Gruppe kommt ans Ende)."""
+    if group not in settings["groups"]:
+        settings["groups"].append(group)
+    for n in names:
+        settings["mods"].pop(n, None)    # ans Ende der Gruppe
+        settings["mods"][n] = group
 
 
-def hidden_names(order: list[str], separators, exclude=frozenset()) -> set[str]:
-    """Was in den Profilen aus der Mod-Liste wandert: Mods, Trenner, Unter-Trenner
-    (nur, was Default gehört)."""
-    markiert = set(separators) - set(exclude)
-    weg: set[str] = set()
-    drin = False
-    for name in order:
-        if shared_mods.is_separator(name):
-            drin = name in markiert
-        if drin and name not in exclude:
-            weg.add(name)
-    return weg
+def take_out(settings: dict, names) -> None:
+    for n in names:
+        settings["mods"].pop(n, None)
+        settings["pins"].pop(n, None)
 
 
-def keep_headers(order: list[str], weg: set[str]) -> set[str]:
-    """*weg* ohne die Trenner und Unter-Trenner, unter denen in *order* (der
-    Reihenfolge des Profils) noch eine Mod steht, die sichtbar bleibt."""
-    weg = set(weg)
-    oben = unter = None
-    for name in order:
-        if is_subseparator(name):
-            unter = name
-            continue
-        if shared_mods.is_separator(name):
-            oben, unter = name, None
-            continue
-        if name not in weg:
-            weg.discard(oben)
-            weg.discard(unter)
-    return weg
+def ordered_mods(settings: dict) -> list[tuple[str, str]]:
+    """(Gruppe, Mod) in der Reihenfolge der Gruppen, darin wie eingelegt."""
+    rang = {g: i for i, g in enumerate(settings["groups"])}
+    return sorted(((g, m) for m, g in settings["mods"].items()),
+                  key=lambda gm: rang.get(gm[0], len(rang)))
 
 
-# ── Umschalten über die geteilten Mods ───────────────────────────────
+# ── Wohin eine Kleidung gehört ───────────────────────────────────────
 
-def apply_targets(data: shared_mods.SharedMods, order: list[str],
-                  mod_bodies: dict[str, set[str]], profile_bodies: dict[str, str],
-                  exclude=frozenset()) -> bool:
-    """Teilt jede erkannte Kleidung mit den Profilen, deren Körper passt.
+def targets(tags: set[str], known: bool, profile_bodies: dict[str, str],
+            current: set[str], pins: dict[str, bool] | None = None) -> set[str]:
+    """Profile, in denen die Kleidung liegen soll.
 
-    Kommt eine Mod über ihren geteilten Trenner in ein Profil, regelt eine
-    Ausnahme, dass sie dort fehlt; sonst ein eigener Eintrag. Profile ohne
-    Körper und Mods ohne Körper bleiben, wie sie sind.
-
-    Returns:
-        True, wenn sich etwas geändert hat.
+    Erkannt: alle Profile, deren Körper passt. Passt keins oder ist nichts
+    erkannt: wo sie jetzt liegt. Ein Profil ohne Körper behält, was es hat
+    (es bekommt nur nichts dazu). Von Hand Gesetztes (*pins*) gilt immer.
+    Leer wird es nur, wenn *current* leer ist.
     """
-    profile = {p: b for p, b in profile_bodies.items()
-               if b and p != shared_mods.DEFAULT_PROFILE}
-    geaendert = False
-    for mod, tags in mod_bodies.items():
-        if not tags or mod in exclude or mod not in order:
-            continue
-        trenner = shared_mods.separator_of(mod, order)
-        ueber_trenner = set(data.separators.get(trenner, ())) if trenner else set()
-        ziele = set(data.targets(mod))
-        ausnahmen = set(data.exceptions.get(mod, ()))
-        vorher = (set(ziele), set(ausnahmen))
-        for p, body in profile.items():
-            if fits(body, tags):
-                if p in ueber_trenner:
-                    ausnahmen.discard(p)
-                else:
-                    ziele.add(p)
+    ziele: set[str] = set()
+    if known and tags:
+        ziele = {p for p, b in profile_bodies.items()
+                 if p != shared_mods.DEFAULT_PROFILE and fits(b, tags) is True}
+    if not ziele:
+        ziele = set(current)
+    else:
+        ziele |= {p for p in current if not profile_bodies.get(p)}
+    for p, an in (pins or {}).items():
+        if p in profile_bodies or p in current:
+            if an:
+                ziele.add(p)
             else:
                 ziele.discard(p)
-                if p in ueber_trenner:
-                    ausnahmen.add(p)
-                else:
-                    ausnahmen.discard(p)
-        if (ziele, ausnahmen) == vorher:
-            continue
-        geaendert = True
-        data.set_targets(mod, ziele)
-        if ausnahmen:
-            data.exceptions[mod] = sorted(ausnahmen)
-        else:
-            data.exceptions.pop(mod, None)
-    return geaendert
+    return ziele or set(current)
 
 
-def detect_profile_body(mods_dir: Path, active_order: list[str], get_archives,
-                        profile_name: str = "") -> str:
+def normalize_order(order: list[str], separator: str, mods) -> list[str]:
+    """Kleidung samt ihrem Trenner als Block ans Ende (niedrigste Priorität),
+    in der Reihenfolge von *mods*."""
+    da = set(order)
+    block = [m for m in mods if m in da]
+    raus = set(block) | {separator}
+    rest = [n for n in order if n not in raus]
+    return rest + ([separator] if separator else []) + block
+
+
+def detect_profile_body(mods_dir: Path, active_order: list[str], get_archives) -> str:
     """Körper eines Profils: die oberste eingeschaltete Mod, die den Körper
-    liefert (ihre .xl, sonst ihr Name), sonst der Name des Profils."""
+    liefert (ihre .xl, sonst ihr Name). Ohne Körper-Mod: keiner."""
     from anvil.core.crash.order_rules import BODY_MESH
     rumpf = BODY_MESH["f"]
     for name in active_order:
@@ -410,10 +436,6 @@ def detect_profile_body(mods_dir: Path, active_order: list[str], get_archives,
         tags = bodies_from_name(name)
         if tags:
             return next(t for t in BODIES if t in tags)
-    if profile_name and profile_name != shared_mods.DEFAULT_PROFILE:
-        tags = bodies_from_name(profile_name)
-        if len(tags) == 1:
-            return next(iter(tags))
     return ""
 
 
@@ -422,3 +444,8 @@ def fits(body: str, tags: set[str]) -> bool | None:
     if not body or not tags:
         return None
     return body in tags or bool(tags & ALSO_FITS.get(body, frozenset()))
+
+
+def is_wardrobe_candidate(name: str) -> bool:
+    """Darf in den Kleiderschrank (keine Trenner)."""
+    return not shared_mods.is_separator(name) and not is_subseparator(name)

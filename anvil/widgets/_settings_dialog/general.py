@@ -93,6 +93,17 @@ class _GeneralTabMixin:
         if str(self._idata.get("game_short_name", "")) != "baldursgate3":
             prof_layout.addWidget(self._setting_row(self._cb_separate_profiles))
             prof_layout.addWidget(sep_hint)
+        # Kleiderschrank (nur Cyberpunk, braucht getrennte Profile)
+        self._cb_wardrobe = QCheckBox(tr("settings.use_wardrobe"))
+        self._cb_wardrobe.setChecked(
+            str(self._idata.get("use_wardrobe", "true")).lower() in ("true", "1"))
+        if str(self._idata.get("game_short_name", "")) == "cyberpunk2077":
+            wr_hint = QLabel(tr("settings.use_wardrobe_desc"))
+            wr_hint.setWordWrap(True)
+            prof_layout.addWidget(self._setting_row(self._cb_wardrobe))
+            prof_layout.addWidget(wr_hint)
+            self._cb_wardrobe.setEnabled(self._cb_separate_profiles.isChecked())
+            self._cb_separate_profiles.toggled.connect(self._cb_wardrobe.setEnabled)
 
         scroll_layout.addWidget(prof_grp)
 

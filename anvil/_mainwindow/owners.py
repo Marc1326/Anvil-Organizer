@@ -137,7 +137,8 @@ class _ModOwnersMixin:
         namen = visible_separators(
             owners, ziel, liste, mod_owners.load_also(profiles_dir, owners),
             shared=geteilt)
-        return [(n, separator_label(n)) for n in namen]
+        kleiderschrank = self._wardrobe_separator()
+        return [(n, separator_label(n)) for n in namen if n != kleiderschrank]
 
     def _keep_group_after_new_separator(self, order: list[str], name: str) -> list[str]:
         """Neuer Trenner mitten in einer Gruppe: Unsichtbares bleibt in ihr."""
