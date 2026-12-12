@@ -25,6 +25,13 @@ from anvil.core.mod_deployer import matches_direct_install as _matches_direct_in
 from anvil._mainwindow.helpers import _active_instance_paths
 
 
+def _schaltbar(fenster, r) -> bool:
+    """Mod-Zeile, die hier geschaltet werden darf -- kein Trenner,
+    nichts aus Default Geteiltes (das schaltet man nur dort)."""
+    return not (r.is_separator or r.is_subseparator
+                or r.folder_name in getattr(fenster, "_shared_forced", set()))
+
+
 class _ModActionsMixin:
     def _ctx_install_mod(self) -> None:
         """Rechtsklick „Installiere Mod…“: derselbe Weg wie der Knopf --
@@ -65,17 +72,16 @@ class _ModActionsMixin:
         self._reload_mod_list()
         self.statusBar().showMessage(tr("status.empty_mod_created", name=name), 5000)
 
-    def _ctx_enable_selected(self, rows: list[int], enabled: bool) -> None:
-        """Enable or disable selected mods."""
+    def _ctx_enable_selected(self, rows: list[int], enabled: bool) -> list[str]:
+        """Enable or disable selected mods. Gibt die geschalteten Namen zurück."""
         model = self._mod_list_view.source_model()
+        geschaltet: list[str] = []
         for row in rows:
             if 0 <= row < len(model._rows):
                 r = model._rows[row]
-                if r.is_separator or r.is_subseparator:
+                if not _schaltbar(self, r):
                     continue
-                # Aus Default Geteiltes schaltet man nur dort
-                if r.folder_name in getattr(self, "_shared_forced", set()):
-                    continue
+                geschaltet.append(r.folder_name)
                 # Fremde Mods liegen im Spielordner und werden ueber ihren
                 # Dateinamen geschaltet. Ohne das hier wuerde der Haken
                 # umspringen, die Datei aber aktiv bleiben -- und beim
@@ -102,19 +108,64 @@ class _ModActionsMixin:
         )
         if self._bg3_installer is None:
             self._write_current_modlist()
-            self._after_own_toggle(
-                [model._rows[r].folder_name for r in rows
-                 if 0 <= r < len(model._rows)], enabled)
+            # Nur wirklich Geschaltetes: Geteiltes bleibt sonst nicht mehr gemerkt
+            self._after_own_toggle(geschaltet, enabled)
             self._schedule_redeploy()
         self._update_active_count()
+        return geschaltet
 
     def _ctx_enable_all(self, enabled: bool) -> None:
         """Enable or disable ALL mods."""
         model = self._mod_list_view.source_model()
         all_rows = list(range(model.rowCount()))
+        # Ein Klick schaltet sonst das ganze Profil an (12.12.: gemeint war ein Trenner)
+        anzahl = sum(1 for r in model._rows if _schaltbar(self, r) and not r.enabled)
+        if enabled and anzahl:
+            reply = QMessageBox.question(
+                self, tr("dialog.enable_all_title"),
+                tr("dialog.enable_all_message", count=anzahl),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
         self._ctx_enable_selected(all_rows, enabled)
         msg = tr("status.all_mods_enabled") if enabled else tr("status.all_mods_disabled")
         self.statusBar().showMessage(msg, 3000)
+
+    def _ctx_enable_separators(self, rows: list[int], enabled: bool) -> None:
+        """Alle Mods der gewählten Trenner schalten, Unter-Trenner eingeschlossen."""
+        model = self._mod_list_view.source_model()
+        zeilen = model._rows
+        ziel: list[int] = []
+        if not any(0 <= r < len(zeilen) and (zeilen[r].is_separator
+                                             or zeilen[r].is_subseparator)
+                   for r in rows):
+            return
+        for row in rows:
+            if not 0 <= row < len(zeilen):
+                continue
+            kopf = zeilen[row]
+            if kopf.is_subseparator:
+                kinder = model._get_separator_children(row)
+            elif kopf.is_separator:
+                # Bis zum naechsten Trenner, wie die Anzeige -- child_count
+                # hinkt nach Drag & Drop bis zum Neuladen hinterher
+                kinder = []
+                for i in range(row + 1, len(zeilen)):
+                    if zeilen[i].is_separator:
+                        break
+                    kinder.append(i)
+            else:
+                continue
+            ziel.extend(k for k in kinder if k not in ziel and _schaltbar(self, zeilen[k])
+                        and zeilen[k].enabled != enabled)
+        if ziel:
+            anzahl = len(self._ctx_enable_selected(ziel, enabled))
+        else:
+            anzahl = 0
+        key = "status.separator_mods_enabled" if enabled else "status.separator_mods_disabled"
+        self.statusBar().showMessage(tr(key, count=anzahl), 3000)
 
     def _ctx_move_to_separator(self, source_rows: list[int], separator_folder: str) -> None:
         """Move selected mods to the end of the given separator's children."""

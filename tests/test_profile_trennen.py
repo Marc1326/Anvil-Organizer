@@ -353,6 +353,8 @@ ergebnis["default"] = zeilen()
 
 def test_alle_an_schaltet_nichts_fremdes_ein(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_AUFBAU + """
+from PySide6.QtWidgets import QMessageBox
+QMessageBox.question = lambda *a, **k: QMessageBox.StandardButton.Yes
 fenster._ctx_enable_all(True)
 ergebnis["aktiv"] = sorted(read_active_mods(profiles / "Vanilla"))
 """)

@@ -302,6 +302,13 @@ class _ModContextMenuMixin:
         act_enable.setEnabled(has_selection)
         act_disable = menu.addAction(tr("context.disable_selected"))
         act_disable.setEnabled(has_selection)
+        # Rechtsklick auf Trenner: nur dessen Mods schalten
+        act_enable_sep = act_disable_sep = None
+        _src = self._mod_list_view.source_model()._rows
+        if any(0 <= r < len(_src) and (_src[r].is_separator or _src[r].is_subseparator)
+               for r in selected_rows):
+            act_enable_sep = menu.addAction(tr("context.enable_in_separator"))
+            act_disable_sep = menu.addAction(tr("context.disable_in_separator"))
         # Nur im Profil Default: dort wird fuer die anderen Profile geschaltet
         act_share = None
         if has_selection and self._can_share(selected_rows):
@@ -547,6 +554,10 @@ class _ModContextMenuMixin:
             self._ctx_enable_selected(selected_rows, True)
         elif chosen == act_disable:
             self._ctx_enable_selected(selected_rows, False)
+        elif act_enable_sep is not None and chosen == act_enable_sep:
+            self._ctx_enable_separators(selected_rows, True)
+        elif act_disable_sep is not None and chosen == act_disable_sep:
+            self._ctx_enable_separators(selected_rows, False)
         elif chosen == act_rename:
             self._ctx_rename_mod(selected_rows[0])
         elif chosen == act_reinstall:
