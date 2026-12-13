@@ -64,6 +64,7 @@ class WardrobePane(QWidget):
     update_clicked = Signal(str)                 # Update-Symbol angeklickt (Ordnername)
     mod_toggled = Signal(str, bool)              # Haken: Mod in diesem Profil an/aus
     body_choice_requested = Signal()             # Knopf „Körper wählen …“
+    unfitting_requested = Signal()               # Knopf „Unpassende aus“
     group_context_requested = Signal(str, list, object)  # Rechtsklick auf ein Fach (Name, Auswahl, Position)
 
     def __init__(self, parent=None):
@@ -94,7 +95,11 @@ class WardrobePane(QWidget):
         self.rescan = QPushButton(tr("wardrobe.rescan"))
         self.rescan.setToolTip(tr("wardrobe.rescan_tip"))
         self.rescan.clicked.connect(lambda _checked=False: self.rescan_requested.emit())
-        for knopf in (self.choose_body, self.show_all, self.rescan):
+        self.unfitting = QPushButton()
+        self.unfitting.setToolTip(tr("wardrobe.unfitting_tip"))
+        self.unfitting.setVisible(False)
+        self.unfitting.clicked.connect(lambda _checked=False: self.unfitting_requested.emit())
+        for knopf in (self.unfitting, self.choose_body, self.show_all, self.rescan):
             if isinstance(knopf, QPushButton):
                 knopf.setFlat(True)
             knopf.setObjectName("sectionBarTool")
@@ -249,6 +254,11 @@ class WardrobePane(QWidget):
 
     def set_busy(self, busy: bool) -> None:
         self.rescan.setEnabled(not busy)
+
+    def set_unfitting(self, count: int) -> None:
+        """Knopf „Unpassende aus (N)“ -- nur, wenn etwas an ist, das nicht passt."""
+        self.unfitting.setText(tr("wardrobe.unfitting_button", count=count))
+        self.unfitting.setVisible(count > 0)
 
     # ── Ereignisse ───────────────────────────────────────────────────
 

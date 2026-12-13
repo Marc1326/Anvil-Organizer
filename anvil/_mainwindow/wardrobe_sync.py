@@ -280,7 +280,7 @@ class _WardrobeSyncMixin:
             art = (kinds or {}).get(name) or self._wardrobe_detected_kind(name)
             tags, quelle = W.effective(tags, quelle, hint)
             if quelle != W.SOURCE_MANUAL:
-                tags = W.for_kind(tags, art)
+                tags = W.for_kind(tags, art, name)
             an = {p for p in heim if W.fits(koerper.get(p, ""), tags) is not False}
             if not heim:
                 ersatz = self._wardrobe_here() or self._coupled_profile()

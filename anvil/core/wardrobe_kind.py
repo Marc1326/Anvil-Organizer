@@ -82,6 +82,13 @@ _WORD_RX = tuple((re.compile(rf"(?<![a-z]){w}", re.I), k) for w, k in _WORDS)
 # im Wort, aber nur die langen, eindeutigen
 _WORD_RX_LOOSE = tuple((re.compile(w, re.I), k) for w, k in _WORDS
                        if w.isalpha() and len(w) >= 4 and w not in ("suit", "tank"))
+# Kleid im Namen -- ohne Grenze vorn, damit auch „StarlightDress“ zählt
+_DRESS_RX = re.compile(r"dress|gown|kleid(?!ung)", re.I)
+
+
+def is_dress(name: str) -> bool:
+    """Kleid: reicht über den Po (für den Körper wie ein Outfit)."""
+    return bool(_DRESS_RX.search(name))
 
 
 def _slot_kind(slot: str) -> str:

@@ -91,6 +91,11 @@ FAMILIES: dict[str, frozenset[str]] = {
 _LEGS_VANILLA = frozenset({"vanilla", "vhd", "evb", "ebb", "ebbp", "ebbn"})
 _LEGS_RB = frozenset({"rb", "ebbrb", "ebbprb", "ebbnrb"})
 _SIZES = frozenset({"big", "small"})
+# Oberteile: für sie zählt nur die Brust -- ein RB-Körper hat die seines Gegenstücks.
+# Kleider reichen über den Po und bleiben streng.
+_TOP_PAIRS: tuple[frozenset[str], ...] = (
+    frozenset({"ebb", "ebbrb"}), frozenset({"ebbp", "ebbprb"}), frozenset({"ebbn", "ebbnrb"}),
+)
 # Was ein Trennername wie „Kleidung – hyst“ meint (ohne RB: das muss in der Mod stehen)
 _GROUP_WORDS: dict[str, frozenset[str]] = {
     "hyst": frozenset({"ebb", "ebbp", "ebbn"}),
@@ -585,13 +590,20 @@ def ordered_mods(settings: dict) -> list[tuple[str, str]]:
                   key=lambda gm: rang.get(gm[0], len(rang)))
 
 
-def for_kind(tags: set[str], kind: str) -> set[str]:
+def for_kind(tags: set[str], kind: str, name: str = "") -> set[str]:
     """Körper, auf die eine Kleidung dieser Art passt. Hosen und Röcke: nur der
-    Po zählt -- Vanilla-Beine passen auf EBB & Co., RB auf alle RB-Körper."""
-    from anvil.core.wardrobe_kind import LEGS
-    if kind != LEGS:
-        return set(tags)
+    Po zählt -- Vanilla-Beine passen auf EBB & Co., RB auf alle RB-Körper.
+    Oberteile (keine Kleider, *name*): nur die Brust -- EBB passt auf EBB RB."""
+    from anvil.core.wardrobe_kind import LEGS, TOP, is_dress
     ergebnis = set(tags)
+    if kind == TOP:
+        if not is_dress(name):
+            for paar in _TOP_PAIRS:
+                if tags & paar:
+                    ergebnis |= paar
+        return ergebnis
+    if kind != LEGS:
+        return ergebnis
     if tags & _LEGS_VANILLA:
         ergebnis |= _LEGS_VANILLA
     if tags & _LEGS_RB:
@@ -706,6 +718,15 @@ def fits(body: str, tags: set[str]) -> bool | None:
     if not body or not tags:
         return None
     return body in tags or bool(tags & ALSO_FITS.get(body, frozenset()))
+
+
+def unfitting(profile: str, body: str, clothing: dict[str, set[str]],
+              pins: dict[str, dict[str, bool]], on: set[str] | None = None) -> list[str]:
+    """Kleidung, die nicht zum Körper *body* passt -- ohne die von Hand „trotzdem
+    in diesem Profil“ gesetzte. *clothing*: {Mod: Körper}. *on*: nur diese."""
+    return sorted(n for n, tags in clothing.items()
+                  if (on is None or n in on) and fits(body, tags) is False
+                  and pins.get(n, {}).get(profile) is not True)
 
 
 def fits_any(bodies, tags: set[str]) -> bool | None:

@@ -274,3 +274,56 @@ def test_fenster_zeigt_nur_koerper():
     assert dlg.chosen() == "Hyst EBB RB"
     assert items["Hyst EBB"].checkState(0) == Qt.CheckState.Unchecked
     dlg.deleteLater()
+
+
+def test_unpassende_ausschalten(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_INSTANZ + """
+from anvil.dialogs.unfitting_dialog import UnfittingDialog
+gezeigt = []
+def _ja(self):
+    gezeigt.append(self.chosen())
+    return QDialog.DialogCode.Accepted
+UnfittingDialog.exec = _ja
+fenster._ctx_move_to_profile([zeile(n) for n in ("Hyst EBB", "Hyst EBB RB")], "lx")
+warten()
+gehe("Default")
+fenster._wardrobe_put_separator("Kleidung_separator")
+warten()
+# Nur der RB-Körper an, dazu alle Kleidung -- wie im Profil ebb bei Marc
+(prof / "lx" / "active_mods.json").write_text(json.dumps(["Hyst EBB RB"] + kleidung))
+gehe("lx")
+knopf = fenster._mod_list_view.wardrobe.unfitting
+ergebnis["vorher"] = (knopf.isVisibleTo(fenster._mod_list_view.wardrobe), fenster._wardrobe_unfitting_now())
+# Im Kleiderschrank aus- und wieder angeschaltet: Knopf folgt sofort
+fenster._wardrobe_toggle_mod("Rock EBB", False)
+ergebnis["haken_aus"] = knopf.isVisibleTo(fenster._mod_list_view.wardrobe)
+fenster._wardrobe_toggle_mod("Rock EBB", True)
+ergebnis["haken_an"] = knopf.isVisibleTo(fenster._mod_list_view.wardrobe)
+fenster._wardrobe_unfitting_off()
+warten()
+ergebnis["gezeigt"] = gezeigt
+ergebnis["lx"] = an("lx")
+ergebnis["nachher"] = (knopf.isVisibleTo(fenster._mod_list_view.wardrobe), fenster._wardrobe_unfitting_now())
+# „Trotzdem in diesem Profil“ zählt nicht als unpassend
+(prof / "lx" / "active_mods.json").write_text(json.dumps(["Hyst EBB RB"] + kleidung))
+fenster._wardrobe_set_pin(["Rock EBB"], "lx", True)
+gehe("lx")
+ergebnis["gepinnt"] = fenster._wardrobe_unfitting_now()
+""")
+    assert ergebnis["vorher"] == [True, ["Rock EBB"]]
+    assert ergebnis["haken_aus"] is False and ergebnis["haken_an"] is True
+    assert ergebnis["gezeigt"] == [["Rock EBB"]]
+    assert ergebnis["lx"] == ["Hyst EBB RB", "Kleid beide", "Rock RB"]
+    assert ergebnis["nachher"] == [False, []]
+    assert ergebnis["gepinnt"] == []
+
+
+def test_unpassend_fenster_abhaken_bleibt_an():
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+    _app = QApplication.instance() or QApplication([])
+    from anvil.dialogs.unfitting_dialog import UnfittingDialog
+    dlg = UnfittingDialog(None, "ebb", "EBB RB", [("Lara", "Lara Croft"), ("Kleid", "Kleid")])
+    assert dlg.chosen() == ["Lara", "Kleid"]
+    dlg.list.item(1).setCheckState(Qt.CheckState.Unchecked)
+    assert dlg.chosen() == ["Lara"]

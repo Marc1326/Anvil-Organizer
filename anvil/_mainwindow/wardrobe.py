@@ -14,10 +14,13 @@ from PySide6.QtWidgets import QMenu
 from anvil.core import mod_owners, shared_mods
 from anvil.core import wardrobe as W
 from anvil.core import wardrobe_groups as G
+from anvil.core import wardrobe_kind as K
 from anvil.core import wardrobe_scan as S
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
 from anvil.core.translator import tr
+from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.wardrobe_sync import _teile
 
 GAME = "cyberpunk2077"
 
@@ -91,6 +94,7 @@ class _WardrobeMixin:
         pane.context_requested.connect(self._wardrobe_context)
         pane.mod_toggled.connect(self._wardrobe_toggle_mod)
         pane.body_choice_requested.connect(lambda: self._body_choice_open())
+        pane.unfitting_requested.connect(self._wardrobe_unfitting_off)
         pane.group_context_requested.connect(self._wardrobe_group_context)
 
     # ── Aus der Mod-Liste nehmen ─────────────────────────────────────
@@ -160,16 +164,18 @@ class _WardrobeMixin:
         """Körper, auf die eine Kleidung passt -- aus der Mod, sonst aus dem
         Namen ihres Fachs (bzw. des Trenners, aus dem sie kam). Hosen: nur der Po
         (nicht bei von Hand Gesetztem)."""
-        _roh, tags, quelle = self._wardrobe_tags_both(name, settings)
+        _roh, tags, quelle, _art = self._wardrobe_tags_both(name, settings)
         return tags, quelle
 
-    def _wardrobe_tags_both(self, name: str, settings: dict) -> tuple[set[str], set[str], str]:
-        """(was die Mod nennt, worauf sie passt, Quelle) -- einmal gelesen."""
+    def _wardrobe_tags_both(self, name: str, settings: dict
+                            ) -> tuple[set[str], set[str], str, str]:
+        """(was die Mod nennt, worauf sie passt, Quelle, Art) -- einmal gelesen."""
         tags, quelle, art = W.read_cached_kind(_active_instance_paths(self).mods / name)
         tags, quelle = W.effective(tags, quelle, W.hint_text(settings, name))
+        art = self._wardrobe_kind(name, settings, art)
         if quelle == W.SOURCE_MANUAL:
-            return tags, tags, quelle
-        return tags, W.for_kind(tags, self._wardrobe_kind(name, settings, art)), quelle
+            return tags, tags, quelle, art
+        return tags, W.for_kind(tags, art, name), quelle, art
 
     # ── Anzeigen ─────────────────────────────────────────────────────
 
@@ -198,6 +204,7 @@ class _WardrobeMixin:
                    W.SOURCE_GROUP: tr("wardrobe.src_group")}
 
         gruppen: dict[str, list[dict]] = {}
+        hier_tags: dict[str, set[str]] = {}
         for gruppe, name in W.ordered_mods(s):
             if not (paths.mods / name).is_dir():
                 continue
@@ -205,7 +212,9 @@ class _WardrobeMixin:
             if not alle and not hier:
                 continue
             # Spalte „Markierungen“: was die Mod nennt; die Hosen-Regel steht im Tooltip
-            roh, tags, quelle = self._wardrobe_tags_both(name, s)
+            roh, tags, quelle, art = self._wardrobe_tags_both(name, s)
+            if hier:
+                hier_tags[name] = tags
             if profil:
                 fit = W.fits(body, tags)
                 fit_text = {True: tr("wardrobe.fits"), False: tr("wardrobe.fits_not"),
@@ -220,7 +229,8 @@ class _WardrobeMixin:
             text = " · ".join(W.BODIES[t] for t in W.BODIES if t in roh)
             tip = quellen.get(quelle, "")
             if tags - roh:
-                tip += "\n" + tr("wardrobe.legs_tip", bodies=" · ".join(
+                regel = "wardrobe.top_tip" if art == K.TOP else "wardrobe.legs_tip"
+                tip += "\n" + tr(regel, bodies=" · ".join(
                     W.BODIES[t] for t in W.BODIES if t in tags))
             if quelle == W.SOURCE_GROUP:
                 text = tr("wardrobe.from_group", bodies=text)
@@ -263,6 +273,10 @@ class _WardrobeMixin:
             if gruppen.get(haupt) or kinder:
                 baum.append((haupt, gruppen.get(haupt, []), kinder))
         pane.show_data(baum, status, hint="" if s["mods"] else tr("wardrobe.empty_hint"))
+        # Was hier nicht passt (an oder aus) -- der Knopf zählt die eingeschalteten
+        self._wr_misfit = (W.unfitting(profil, body, hier_tags, s["pins"])
+                           if profil else [])
+        self._wardrobe_show_unfitting()
         pane.set_busy(getattr(self, "_wr_worker", None) is not None)
         self._wardrobe_scan()
 
@@ -276,8 +290,13 @@ class _WardrobeMixin:
         if e is None or e.enabled == on:
             return
         e.enabled = on
+        self._wardrobe_switched([name], on)
+
+    def _wardrobe_switched(self, names: list[str], on: bool) -> None:
+        """Nach dem Schalten im Bereich: speichern, zählen, ins Spiel bringen."""
         self._write_current_modlist()
-        self._after_own_toggle([name], on)
+        self._after_own_toggle(names, on)
+        self._wardrobe_show_unfitting()
         self._update_active_count()
         self._refresh_profile_counts()
         self._schedule_redeploy()
@@ -290,6 +309,48 @@ class _WardrobeMixin:
             model.dataChanged.emit(
                 model.index(0, 0),
                 model.index(model.rowCount() - 1, model.columnCount() - 1))
+
+    def _wardrobe_unfitting_now(self) -> list[str]:
+        """Unpassende Kleidung, die gerade an ist."""
+        an = {e.name for e in self._current_mod_entries if e.enabled and not e.is_foreign}
+        return [n for n in getattr(self, "_wr_misfit", []) if n in an]
+
+    def _wardrobe_show_unfitting(self) -> None:
+        self._mod_list_view.wardrobe.set_unfitting(len(self._wardrobe_unfitting_now()))
+
+    def _wardrobe_unfitting_off(self) -> None:
+        """Knopf „Unpassende aus“: Liste zum Bestätigen, dann aus."""
+        from anvil.dialogs.unfitting_dialog import UnfittingDialog
+        profil = self._wardrobe_here()
+        namen = self._wardrobe_unfitting_now()
+        if not profil or not namen:
+            return
+        if self._wardrobe_game_running():
+            Toast(self, tr("wardrobe.unfitting_game_running"))
+            return
+        eintraege = {e.name: e for e in self._current_mod_entries if not e.is_foreign}
+        zeilen = [(n, (eintraege[n].display_name or n) if n in eintraege else n) for n in namen]
+        body = self._wardrobe_profile_bodies(only=[profil]).get(profil, "")
+        dlg = UnfittingDialog(self, profil, W.BODIES.get(body, body), zeilen)
+        if not dlg.exec():
+            return
+        aus = [n for n in dlg.chosen() if n in eintraege and eintraege[n].enabled]
+        if not aus:
+            return
+        if getattr(self, "_wr_backup_for", None) != self._current_instance_path:
+            fehler = self._wardrobe_backup()
+            if fehler:
+                self._log_panel.add_log("warning", tr("wardrobe.backup_failed", error=fehler))
+                return
+            self._wr_backup_for = self._current_instance_path
+        for n in aus:
+            eintraege[n].enabled = False
+        self._wardrobe_switched(aus, False)
+        self._log_panel.add_log("info", tr("wardrobe.unfitting_log", profile=profil,
+                                           count=len(aus)))
+        for teil in _teile(aus):
+            self._log_panel.add_log("info", tr("wardrobe.unfitting_names", names=teil))
+        self._refresh_shared_view()
 
     def _wardrobe_after_toggle(self, names, enabled: bool | None = None) -> None:
         """Körper-Mod geschaltet: der Körper des Profils kann sich ändern --

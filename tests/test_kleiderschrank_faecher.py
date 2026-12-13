@@ -108,6 +108,35 @@ def test_hosen_zaehlt_nur_der_po():
     assert W.fits("ebb", W.for_kind({"vanilla"}, K.TOP)) is False
 
 
+def test_oberteile_zaehlt_nur_die_brust():
+    # EBB RB hat die Brust von EBB -- ein EBB-Oberteil passt
+    assert W.fits("ebbrb", W.for_kind({"ebb"}, K.TOP)) is True
+    assert W.fits("ebbprb", W.for_kind({"ebbp"}, K.TOP)) is True
+    assert W.fits("ebbn", W.for_kind({"ebbnrb"}, K.TOP)) is True
+    # andere Brust: nein
+    assert W.fits("ebbprb", W.for_kind({"ebb"}, K.TOP)) is False
+    assert W.fits("rb", W.for_kind({"vanilla"}, K.TOP)) is False
+    # Kleider reichen über den Po
+    assert W.fits("ebbrb", W.for_kind({"ebb"}, K.TOP, "Summer Dress - Hyst EBB")) is False
+    assert W.fits("ebbrb", W.for_kind({"ebb"}, K.TOP, "Backless Gown EBB")) is False
+    # „Kleidung“ ist kein Kleid
+    assert W.fits("ebbrb", W.for_kind({"ebb"}, K.TOP, "Kleidung Top EBB")) is True
+    # Outfit mit Hose (Lara): nein
+    assert W.fits("ebbrb", W.for_kind({"ebb"}, K.OUTFIT, "LaraCroftUnified - EBB")) is False
+
+
+def test_unpassende_im_profil():
+    kleidung = {"Lara": {"ebb"}, "Top": {"ebb", "ebbrb"}, "Aus": {"ebb"},
+                "Trotzdem": {"ebb"}, "Unbekannt": set()}
+    an = {"Lara", "Top", "Trotzdem", "Unbekannt", "Andere Mod"}
+    pins = {"Trotzdem": {"ebb": True}, "Lara": {"vanilla": True}}
+    assert W.unfitting("ebb", "ebbrb", kleidung, pins, an) == ["Lara"]
+    # Ohne Filter: auch was aus ist
+    assert W.unfitting("ebb", "ebbrb", kleidung, pins) == ["Aus", "Lara"]
+    # Ohne Körper: nichts
+    assert W.unfitting("ebb", "", kleidung, pins, an) == []
+
+
 def test_big_small():
     assert W.bodies_from_meshes(["x\\top_w_big.mesh", "x\\top_w_small.mesh"]) == {"big", "small"}
     assert W.bodies_from_meshes(["x\\bag_big.mesh"]) == set()
