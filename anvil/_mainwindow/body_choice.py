@@ -1,8 +1,8 @@
 """Körper wählen (Cyberpunk, Kleiderschrank an).
 
 Ein Profil darf mehrere Körper-Mods einer Familie haben (EBB, EBB RB …), an
-ist genau eine. Beim Wechsel schaltet Anvil Kleidung und Mods am Körper
-mit (``core/body_choice.py``). Körper anderer Familien kommen nicht ins
+ist genau eine. Beim Wechsel schaltet Anvil die Kleidung mit
+(``core/body_choice.py``). Körper anderer Familien kommen nicht ins
 Profil und lassen sich dort nicht anschalten.
 """
 
@@ -26,12 +26,7 @@ from anvil._mainwindow.helpers import _active_instance_paths
 class _ProfileBodies:
     on: set[str] = field(default_factory=set)
     bodies: list[tuple[str, str]] = field(default_factory=list)   # (Mod, Körper)
-    groups: list[list[str]] = field(default_factory=list)
     clothing: dict[str, set[str]] = field(default_factory=dict)
-
-    @property
-    def related(self) -> list[str]:
-        return [m for g in self.groups for m in g]
 
 
 class _BodyChoiceMixin:
@@ -91,7 +86,6 @@ class _BodyChoiceMixin:
         an = read_active_mods(paths.profiles / profil)
         bodies = self._body_same_family(W.body_mods(paths.mods, eigene, holen), an)
         d = _ProfileBodies(on=an, bodies=bodies)
-        d.groups = C.related_groups(eigene, [m for m, _t in bodies], holen)
         for n in reihe:
             if n in s["mods"]:
                 d.clothing[n] = self._wardrobe_tags(n, s)[0]
@@ -132,32 +126,24 @@ class _BodyChoiceMixin:
         if self._body_shared_refused(profil):
             return
         jetzt = C.active_body(d.on, d.bodies) or d.bodies[0][0]
-        gemerkt = self._wardrobe_settings()["choices"].get(profil, {})
-        stand = {}
-        for m, _t in d.bodies:
-            je = {r: r in d.on for r in d.related}
-            if m != jetzt:
-                je.update({k: v for k, v in gemerkt.get(m, {}).items() if k in je})
-            stand[m] = je
         dlg = BodyChoiceDialog(
             self, profil,
             [(m, f"{W.BODIES.get(t, '?')} – {self._body_label(m)}") for m, t in d.bodies],
-            jetzt,
-            [[(m, self._body_label(m)) for m in g] for g in d.groups],
-            stand, C.clashes(d.related, self._body_archives()))
+            jetzt)
         from anvil.core.ui_helpers import _center_on_parent
         _center_on_parent(dlg)
         try:
             if dlg.exec() != QDialog.DialogCode.Accepted or not dlg.chosen():
                 return
-            self._body_apply(profil, dlg.chosen(), dlg.wanted())
+            self._body_apply(profil, dlg.chosen())
         finally:
             dlg.deleteLater()
 
     # ── Wechseln ─────────────────────────────────────────────────────
 
-    def _body_apply(self, profil: str, chosen: str, wanted: dict | None = None) -> bool:
-        """Körper-Mod *chosen* im Profil anschalten, alles andere mitschalten."""
+    def _body_apply(self, profil: str, chosen: str) -> bool:
+        """Körper-Mod *chosen* im Profil anschalten, die anderen Körper aus, die
+        Kleidung passend dazu."""
         if self._wardrobe_game_running():
             Toast(self, tr("body_choice.game_running"))
             self._refresh_shared_view()
@@ -181,8 +167,8 @@ class _BodyChoiceMixin:
             return False
         alt = C.active_body(d.on - {chosen}, d.bodies) or (chosen if chosen in d.on else "")
         gemerkt_vorher = self._wardrobe_settings()["choices"].get(profil, {})
-        probe = C.switch(d.on, d.bodies, chosen, d.related, d.clothing,
-                         gemerkt_vorher.get(chosen) if alt != chosen else None, wanted)
+        probe = C.switch(d.on, d.bodies, chosen, d.clothing,
+                         gemerkt_vorher.get(chosen) if alt != chosen else None)
         if probe == d.on:
             # Nichts zu tun (z. B. „Aktiviere alle“ mit dem Körper, der schon an ist)
             self._refresh_shared_view()
@@ -197,11 +183,14 @@ class _BodyChoiceMixin:
         paths = _active_instance_paths(self)
         s = W.load_settings(paths.profiles)
         je = s["choices"].setdefault(profil, {})
+        # Gemerkt wird nur Kleidung (ältere Einträge für Haut & Co. fallen weg)
+        for k in list(je):
+            je[k] = {m: v for m, v in je[k].items() if m in d.clothing}
         if alt and alt != chosen:
-            je[alt] = C.remember(d.on, d.related, d.clothing)
+            je[alt] = C.remember(d.on, d.clothing)
         gemerkt = je.get(chosen) if alt != chosen else None
-        neu = C.switch(d.on, d.bodies, chosen, d.related, d.clothing, gemerkt, wanted)
-        je[chosen] = C.remember(neu, d.related, d.clothing)
+        neu = C.switch(d.on, d.bodies, chosen, d.clothing, gemerkt)
+        je[chosen] = C.remember(neu, d.clothing)
         W.save_settings(paths.profiles, s)
         if neu != d.on:
             write_active_mods(paths.profiles / profil, neu)

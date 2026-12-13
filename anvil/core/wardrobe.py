@@ -13,7 +13,7 @@ Gespeichert wird in ``.profiles/Default/wardrobe.json``::
      "mods": {"Mod A": "Kleider"},
      "pins": {"Mod A": {"ebb": true, "eve": false}},
      "profile_bodies": {"ebb": "ebbrb", "solo": ""},
-     "choices": {"ebb": {"Hyst EBB": {"Haut A": true, "Rock": false}}},
+     "choices": {"ebb": {"Hyst EBB": {"Rock": false}}},
      "kinds": {"Oberteile": "top"},
      "auto": ["Mod A"],
      "origin": {"Mod A": "bekleidung - hyst"}}
@@ -21,8 +21,8 @@ Gespeichert wird in ``.profiles/Default/wardrobe.json``::
 ``pins``: von Hand „trotzdem in diesem Profil“ (true) / „nicht“ (false).
 ``profile_bodies`` enthält nur, was von Hand gesetzt wurde; "" heißt „kein
 Körper“. Fehlt ein Profil, gilt der erkannte Körper.
-``choices``: je Profil und Körper-Mod die zuletzt gewählten Schalter (Haut,
-Kleidung) -- beim Wechsel zurück auf diesen Körper kommen sie wieder.
+``choices``: je Profil und Körper-Mod, wie die Kleidung zuletzt stand -- beim
+Wechsel zurück auf diesen Körper kommt das wieder.
 ``kinds``: feste Fächer und ihre Art (``wardrobe_kind.KINDS``) -- der Name ist
 frei, sortiert wird nach der Art. ``auto``: von Anvil einsortierte Kleidung
 (wandert mit, wenn die Art genauer erkannt wird). ``origin``: Name des Trenners,

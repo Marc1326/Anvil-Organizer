@@ -13,7 +13,9 @@ BC.Toast = lambda parent, text, *a, **k: toasts.append(text)
 from anvil.dialogs.body_choice_dialog import BodyChoiceDialog
 fenster_auf = []
 def _exec(self):
-    fenster_auf.append((self.chosen(), self.wanted()))
+    from PySide6.QtCore import Qt as _Qt
+    fenster_auf.append((self.chosen(), sorted(i.data(1, _Qt.ItemDataRole.UserRole + 101)
+                                              for i in self._items())))
     return QDialog.DialogCode.Rejected
 BodyChoiceDialog.exec = _exec
 from anvil.core.crash.order_rules import BODY_MESH
@@ -114,8 +116,13 @@ fenster._wardrobe_put_separator("Kleidung_separator")
 warten()
 ergebnis["kleidung_wo"] = {n: wo(n) for n in kleidung}
 ergebnis["lx_start"] = an("lx")
-# Wechsel auf EBB RB, im Fenster Haut B gewählt
-ergebnis["wechsel"] = fenster._body_apply("lx", "Hyst EBB RB", {"Haut A": False, "Haut B": True})
+# Alte Merker für Haut (aus der Zeit mit Gruppen) fallen beim Wechsel weg
+_s = json.loads((prof / "Default" / "wardrobe.json").read_text())
+_s.setdefault("choices", {})["lx"] = {"Hyst EBB": {"Haut A": True}, "Hyst EBB RB": {"Haut B": True},
+                                     "Alter Körper": {"Haut B": True, "Rock EBB": False}}
+(prof / "Default" / "wardrobe.json").write_text(json.dumps(_s))
+# Wechsel auf EBB RB -- Haut fasst Anvil nicht an
+ergebnis["wechsel"] = fenster._body_apply("lx", "Hyst EBB RB")
 warten()
 ergebnis["lx_rb"] = an("lx")
 # Zurück: wie es für EBB war
@@ -124,6 +131,8 @@ warten()
 ergebnis["lx_ebb"] = an("lx")
 gemerkt = json.loads((prof / "Default" / "wardrobe.json").read_text())["choices"]["lx"]
 ergebnis["gemerkt_rb"] = gemerkt["Hyst EBB RB"]
+ergebnis["gemerkt_ebb"] = gemerkt["Hyst EBB"]
+ergebnis["gemerkt_alt"] = gemerkt["Alter Körper"]
 # In der Liste angeschaltet: wie ein Wechsel
 gehe("lx")
 fenster._on_mod_toggled(zeile("Hyst EBB RB"), True)
@@ -222,11 +231,12 @@ ergebnis["fenster_knopf"] = len(fenster_auf)
     # Nur, was zum eingeschalteten Körper passt, ist an
     assert ergebnis["lx_start"] == ["Haut A", "Hyst EBB", "Kleid beide", "Rock EBB"]
     assert ergebnis["wechsel"] is True
-    assert ergebnis["lx_rb"] == ["Haut B", "Hyst EBB RB", "Kleid beide", "Rock RB"]
+    assert ergebnis["lx_rb"] == ["Haut A", "Hyst EBB RB", "Kleid beide", "Rock RB"]
     assert ergebnis["lx_ebb"] == ["Haut A", "Hyst EBB", "Kleid beide", "Rock EBB"]
-    assert ergebnis["gemerkt_rb"] == {"Haut A": False, "Haut B": True, "Tattoo": False,
-                                      "Rock EBB": False, "Rock RB": True, "Kleid beide": True}
-    assert ergebnis["lx_liste"] == ["Haut B", "Hyst EBB RB", "Kleid beide", "Rock RB"]
+    assert ergebnis["gemerkt_rb"] == {"Rock EBB": False, "Rock RB": True, "Kleid beide": True}
+    assert set(ergebnis["gemerkt_ebb"]) == {"Rock EBB", "Rock RB", "Kleid beide"}
+    assert ergebnis["gemerkt_alt"] == {"Rock EBB": False}
+    assert ergebnis["lx_liste"] == ["Haut A", "Hyst EBB RB", "Kleid beide", "Rock RB"]
     assert ergebnis["solo_an"] is False and ergebnis["toast_an"] == 1
     assert ergebnis["solo_an_sammel"] is False
     assert ergebnis["beide_an"] == ["Hyst EBB"]
@@ -238,60 +248,29 @@ ergebnis["fenster_knopf"] = len(fenster_auf)
     assert ergebnis["geteilt_sammel"] == ["Hyst EBB"]
     assert ergebnis["hineingeteilt_aus"] == ["Hyst EBB RB"]
     assert ergebnis["hineingeteilt"] == ["Hyst EBB"]
-    # Nach „beide an“ ist EBB an -- mit dem für EBB Gemerkten
-    assert ergebnis["fenster"] == [["Hyst EBB", {"Haut A": True, "Haut B": False, "Tattoo": False}]]
+    # Nach „beide an“ ist EBB an; im Fenster stehen nur die Körper
+    assert ergebnis["fenster"] == [["Hyst EBB", ["Hyst EBB", "Hyst EBB RB"]]]
     assert ergebnis["fenster_gekoppelt"] == 0
     assert ergebnis["fenster_knopf"] == 1
 
 
-def test_fenster_schaltet_wie_gewollt():
+def test_fenster_zeigt_nur_koerper():
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication
     _app = QApplication.instance() or QApplication([])
     from anvil.dialogs.body_choice_dialog import BodyChoiceDialog
     dlg = BodyChoiceDialog(
         None, "lx", [("Hyst EBB", "EBB – Hyst EBB"), ("Hyst EBB RB", "EBB RB – Hyst EBB RB")],
-        "Hyst EBB", [[("Haut A", "Haut A"), ("Haut B", "Haut B")], [("Tattoo", "Tattoo")]],
-        {"Hyst EBB": {"Haut A": True, "Haut B": False, "Tattoo": True},
-         "Hyst EBB RB": {"Haut A": False, "Haut B": True, "Tattoo": False}},
-        {"Haut A": {"Haut B"}, "Haut B": {"Haut A"}, "Tattoo": set()})
+        "Hyst EBB")
     items = {i.data(1, Qt.ItemDataRole.UserRole + 101): i for i in dlg._items()}
+    assert list(items) == ["Hyst EBB", "Hyst EBB RB"]
+    assert dlg.tree.topLevelItemCount() == 1
     assert dlg.chosen() == "Hyst EBB"
-    assert dlg.wanted() == {"Haut A": True, "Haut B": False, "Tattoo": True}
     # Ein Körper bleibt immer an
     items["Hyst EBB"].setCheckState(0, Qt.CheckState.Unchecked)
     assert dlg.chosen() == "Hyst EBB"
-    # In einer Gruppe höchstens einer
-    items["Haut B"].setCheckState(0, Qt.CheckState.Checked)
-    assert dlg.wanted() == {"Haut A": False, "Haut B": True, "Tattoo": True}
-    items["Haut B"].setCheckState(0, Qt.CheckState.Unchecked)
-    assert dlg.wanted() == {"Haut A": False, "Haut B": False, "Tattoo": True}
-    # Anderer Körper: seine gemerkten Schalter
+    # Anderer Körper an: der alte geht aus
     items["Hyst EBB RB"].setCheckState(0, Qt.CheckState.Checked)
     assert dlg.chosen() == "Hyst EBB RB"
     assert items["Hyst EBB"].checkState(0) == Qt.CheckState.Unchecked
-    assert dlg.wanted() == {"Haut A": False, "Haut B": True, "Tattoo": False}
-    # Zurück zu EBB: was dort eben eingestellt war, ist noch da
-    items["Hyst EBB"].setCheckState(0, Qt.CheckState.Checked)
-    assert dlg.wanted() == {"Haut A": False, "Haut B": False, "Tattoo": True}
-    dlg.deleteLater()
-
-
-def test_gruppe_ueber_kette_schaltet_nur_direkte_aus():
-    from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import QApplication
-    _app = QApplication.instance() or QApplication([])
-    from anvil.dialogs.body_choice_dialog import BodyChoiceDialog
-    dlg = BodyChoiceDialog(
-        None, "lx", [("K", "K")], "K", [[("A", "A"), ("B", "B"), ("C", "C")]],
-        {"K": {"A": True, "B": False, "C": True}},
-        {"A": {"B"}, "B": {"A", "C"}, "C": {"B"}})
-    items = {i.data(1, Qt.ItemDataRole.UserRole + 101): i for i in dlg._items()}
-    titel = [dlg.tree.topLevelItem(i).text(0) for i in range(dlg.tree.topLevelItemCount())]
-    assert any("1" in t for t in titel)
-    items["B"].setCheckState(0, Qt.CheckState.Checked)
-    assert dlg.wanted() == {"A": False, "B": True, "C": False}
-    items["A"].setCheckState(0, Qt.CheckState.Checked)
-    # C teilt nichts mit A -- bleibt, wie es ist
-    assert dlg.wanted() == {"A": True, "B": False, "C": False}
     dlg.deleteLater()

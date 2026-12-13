@@ -128,85 +128,43 @@ def test_kaputte_gemerkte_schalter(tmp_path):
     assert W.load_settings(prof)["choices"] == {"lx": {"K": {"a": True}}}
 
 
-# ── Gruppen am Körper ────────────────────────────────────────────────
-
-def test_gruppen_der_mods_am_koerper():
-    archive = {
-        "Hyst EBB": {"a": {RUMPF, 1, 2, 3}},
-        "Haut A": {"a": {1, 50}}, "Haut B": {"a": {1, 51}},
-        "Tattoo": {"a": {2, 60}}, "Tattoo Zusatz": {"a": {60}},
-        "Waffe": {"a": {99}}, "Füße": {"a": {3}},
-    }
-    namen = ["Waffe", "Tattoo", "Haut B", "Hyst EBB", "Füße", "Haut A"]
-    gruppen = C.related_groups(namen, ["Hyst EBB"], lambda n: archive.get(n, {}))
-    assert gruppen == [["Tattoo"], ["Haut B", "Haut A"], ["Füße"]]
-    # Kette: Haut B verbindet zwei Gruppen
-    archive["Haut B"] = {"a": {1, 2}}
-    gruppen = C.related_groups(namen, ["Hyst EBB"], lambda n: archive.get(n, {}))
-    assert gruppen == [["Tattoo", "Haut B", "Haut A"], ["Füße"]]
-    assert C.related_groups(namen, [], lambda n: archive.get(n, {})) == []
-
-
-def test_gesicht_gehoert_nicht_zum_koerper():
-    from anvil.core.crash.order_rules import key_hash
-    kopf = key_hash("head", "f_mesh")
-    augen = key_hash("eyes", "f_mesh")
-    archive = {"Hyst EBB": {"a": {RUMPF, kopf, augen, 1}},
-               "Gesicht": {"a": {kopf}}, "Augen": {"a": {augen}}, "Haut": {"a": {1}}}
-    gruppen = C.related_groups(["Gesicht", "Augen", "Haut", "Hyst EBB"], ["Hyst EBB"],
-                               lambda n: archive.get(n, {}))
-    assert gruppen == [["Haut"]]
-
-
 # ── Wechsel ──────────────────────────────────────────────────────────
 
 BODIES = [("Hyst EBB", "ebb"), ("Hyst EBB RB", "ebbrb")]
 KLEIDUNG = {"Rock EBB": {"ebb"}, "Rock RB": {"ebbrb"}, "Kleid beide": {"ebb", "ebbrb"},
             "Hose RB": {"rb"}, "Unbekannt": set()}
-HAUT = ["Haut A", "Haut B"]
 
 
 def test_wechsel_schaltet_kleidung_passend():
     an = {"Hyst EBB", "Rock EBB", "Kleid beide", "Haut A", "Unbekannt", "Pistole"}
-    neu = C.switch(an, BODIES, "Hyst EBB RB", HAUT, KLEIDUNG)
+    neu = C.switch(an, BODIES, "Hyst EBB RB", KLEIDUNG)
+    # Haut & Co. fasst Anvil nicht an
     assert neu == {"Hyst EBB RB", "Rock RB", "Hose RB", "Kleid beide", "Haut A",
                    "Unbekannt", "Pistole"}
     # Zurück: EBB-Rock wieder an, RB aus
-    zurueck = C.switch(neu, BODIES, "Hyst EBB", HAUT, KLEIDUNG)
+    zurueck = C.switch(neu, BODIES, "Hyst EBB", KLEIDUNG)
     assert zurueck == an
 
 
-def test_wechsel_mit_gemerktem_und_gewaehltem():
+def test_wechsel_mit_gemerktem():
     an = {"Hyst EBB", "Rock EBB", "Kleid beide", "Haut A"}
+    # Alte Merker für Haut (aus der Zeit mit Gruppen) zählen nicht mehr
     gemerkt = {"Haut A": False, "Haut B": True, "Kleid beide": False, "Rock EBB": True}
-    neu = C.switch(an, BODIES, "Hyst EBB RB", HAUT, KLEIDUNG, gemerkt)
+    neu = C.switch(an, BODIES, "Hyst EBB RB", KLEIDUNG, gemerkt)
     # Gemerktes gilt -- nur unpassende Kleidung bleibt immer aus
-    assert neu == {"Hyst EBB RB", "Rock RB", "Hose RB", "Haut B"}
-    neu = C.switch(an, BODIES, "Hyst EBB RB", HAUT, KLEIDUNG, gemerkt, {"Haut B": False})
-    assert "Haut B" not in neu
-    assert C.remember(neu, HAUT, KLEIDUNG) == {
-        "Haut A": False, "Haut B": False, "Rock EBB": False, "Rock RB": True,
-        "Kleid beide": False, "Hose RB": True, "Unbekannt": False}
+    assert neu == {"Hyst EBB RB", "Rock RB", "Hose RB", "Haut A"}
+    assert C.remember(neu, KLEIDUNG) == {
+        "Rock EBB": False, "Rock RB": True, "Kleid beide": False, "Hose RB": True,
+        "Unbekannt": False}
 
 
 def test_in_der_liste_angeschaltet_zaehlt_der_andere_als_alter():
     # Beide an (gerade in der Liste angeschaltet): der andere war der alte
     an = {"Hyst EBB", "Hyst EBB RB", "Rock EBB", "Kleid beide"}
-    assert C.switch(an, BODIES, "Hyst EBB RB", HAUT, KLEIDUNG) == {
+    assert C.switch(an, BODIES, "Hyst EBB RB", KLEIDUNG) == {
         "Hyst EBB RB", "Rock RB", "Hose RB", "Kleid beide"}
     # Vorher gar kein Körper: passende Kleidung an
-    assert C.switch({"Pistole"}, BODIES, "Hyst EBB", HAUT, KLEIDUNG) == {
+    assert C.switch({"Pistole"}, BODIES, "Hyst EBB", KLEIDUNG) == {
         "Hyst EBB", "Rock EBB", "Kleid beide", "Pistole"}
-    # Nur Haut umgeschaltet, Körper bleibt
-    an = {"Hyst EBB", "Rock EBB"}
-    assert C.switch(an, BODIES, "Hyst EBB", HAUT, KLEIDUNG, None, {"Haut B": True}) == {
-        "Hyst EBB", "Rock EBB", "Haut B"}
     assert C.active_body({"Hyst EBB RB"}, BODIES) == "Hyst EBB RB"
     assert C.active_body(set(), BODIES) == ""
-
-
-def test_nur_direkte_ueberschneidung_schliesst_aus():
-    archive = {"Haut A": {"a": {1, 2}}, "Haut B": {"a": {2, 3}}, "Tattoo": {"a": {3}}}
-    aus = C.clashes(["Haut A", "Haut B", "Tattoo"], lambda n: archive.get(n, {}))
-    # Kette A–B–Tattoo: A und Tattoo teilen nichts
-    assert aus == {"Haut A": {"Haut B"}, "Haut B": {"Haut A", "Tattoo"}, "Tattoo": {"Haut B"}}
