@@ -486,3 +486,106 @@ def test_unrelated_widgets_do_not_trigger_the_scroll_keys() -> None:
 
     assert handled is False
     assert scrollbar.value() == 0
+
+
+def test_click_into_the_new_field_keeps_it_open() -> None:
+    from PySide6.QtTest import QTest
+    bar = _bar(["Default", "Vanilla"])
+    bar._start_inline_create()
+    _app().processEvents()
+    edit = bar._inline_input
+    pos = edit.mapTo(edit.window(), QPoint(5, 5))
+    QTest.mouseClick(edit.window().windowHandle(), Qt.MouseButton.LeftButton,
+                     Qt.KeyboardModifier.NoModifier, pos)
+    _app().processEvents()
+    assert bar._inline_input is edit
+
+
+def _press(window_widget, widget, button=Qt.MouseButton.LeftButton) -> None:
+    from PySide6.QtTest import QTest
+    pos = widget.mapTo(window_widget.window(), QPoint(5, 5))
+    QTest.mouseClick(window_widget.window().windowHandle(), button,
+                     Qt.KeyboardModifier.NoModifier, pos)
+    _app().processEvents()
+
+
+def test_click_into_the_rename_field_keeps_it_open() -> None:
+    bar = _bar(["Default", "Vanilla"])
+    tab = next(t for t in bar._tabs if t.text() == "Vanilla")
+    bar._start_inline_rename(tab)
+    _app().processEvents()
+    edit = bar._rename_input
+    _press(edit, edit)
+    _press(edit, edit, Qt.MouseButton.RightButton)
+    assert bar._rename_input is edit
+
+
+def test_click_beside_the_field_still_closes_it() -> None:
+    bar = _bar(["Default", "Vanilla"])
+    bar._start_inline_create()
+    _app().processEvents()
+    _press(bar, bar._tabs[0])
+    assert bar._inline_input is None
+
+
+def test_escape_cancels_the_field() -> None:
+    from PySide6.QtTest import QTest
+    bar = _bar(["Default", "Vanilla"])
+    bar._start_inline_create()
+    _app().processEvents()
+    QTest.keyClick(bar._inline_input, Qt.Key.Key_Escape)
+    _app().processEvents()
+    assert bar._inline_input is None
+
+
+def test_click_in_the_fields_menu_keeps_it_open() -> None:
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QMenu
+    bar = _bar(["Default", "Vanilla"])
+    bar._start_inline_create()
+    _app().processEvents()
+    edit = bar._inline_input
+    menu = QMenu(edit)
+    menu.addAction("Alles auswählen")
+    menu.popup(edit.mapToGlobal(QPoint(5, 5)))
+    _app().processEvents()
+    ziel = menu.actionGeometry(menu.actions()[0]).center()
+    QTest.mouseClick(menu.windowHandle(), Qt.MouseButton.LeftButton,
+                     Qt.KeyboardModifier.NoModifier, ziel)
+    _app().processEvents()
+    menu.close()
+    assert bar._inline_input is edit
+
+
+def test_escape_cancels_the_rename() -> None:
+    from PySide6.QtTest import QTest
+    bar = _bar(["Default", "Vanilla"])
+    tab = next(t for t in bar._tabs if t.text() == "Vanilla")
+    bar._start_inline_rename(tab)
+    _app().processEvents()
+    QTest.keyClick(bar._rename_input, Qt.Key.Key_Escape)
+    _app().processEvents()
+    assert bar._rename_input is None
+    assert tab.isVisible()
+
+
+def test_escape_cancels_only_once() -> None:
+    from PySide6.QtTest import QTest
+    bar = _bar(["Default", "Vanilla"])
+    bar._start_inline_create()
+    _app().processEvents()
+    aufrufe = []
+    alt = bar._restore_scroll
+    bar._restore_scroll = lambda: (aufrufe.append(1), alt())
+    QTest.keyClick(bar._inline_input, Qt.Key.Key_Escape)
+    _app().processEvents()
+    assert aufrufe == [1]
+    tab = next(t for t in bar._tabs if t.text() == "Vanilla")
+    bar._start_inline_rename(tab)
+    _app().processEvents()
+    gezeigt = []
+    zeige = tab.show
+    tab.show = lambda: (gezeigt.append(1), zeige())
+    QTest.keyClick(bar._rename_input, Qt.Key.Key_Escape)
+    _app().processEvents()
+    assert gezeigt == [1]

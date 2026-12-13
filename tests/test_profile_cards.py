@@ -341,3 +341,116 @@ def test_scroll_keys_are_left_alone_while_typing_or_with_modifiers() -> None:
         _key_event(Qt.Key.Key_End, Qt.KeyboardModifier.ControlModifier)) is False
     cards._start_inline_create()
     assert cards.eventFilter(cards._tabs[0], _key_event(Qt.Key.Key_Home)) is False
+
+
+def _press_through_window(field) -> None:
+    """Klick, wie er wirklich ankommt: erst beim Fenster (QWindow), dann beim Feld."""
+    from PySide6.QtTest import QTest
+    window = field.window().windowHandle()
+    pos = field.mapTo(field.window(), QPoint(5, 5))
+    QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, pos)
+    _app().processEvents()
+
+
+def test_click_into_the_new_field_keeps_it_open() -> None:
+    cards = _cards(FEW_PROFILES)
+    cards._start_inline_create()
+    _app().processEvents()
+    edit = cards._inline_input
+    _press_through_window(edit)
+    assert cards._inline_input is edit
+
+
+def test_click_into_the_rename_field_keeps_it_open() -> None:
+    cards = _cards(FEW_PROFILES)
+    cards._start_inline_rename(cards._tabs[1])
+    _app().processEvents()
+    edit = cards._rename_input
+    _press_through_window(edit)
+    assert cards._rename_input is edit
+
+
+def test_click_beside_the_field_still_closes_it() -> None:
+    cards = _cards(FEW_PROFILES)
+    cards._start_inline_create()
+    _app().processEvents()
+    _press_through_window(cards._tabs[0])
+    assert cards._inline_input is None
+
+
+def test_right_click_into_the_field_keeps_it_open() -> None:
+    from PySide6.QtTest import QTest
+    cards = _cards(FEW_PROFILES)
+    cards._start_inline_create()
+    _app().processEvents()
+    edit = cards._inline_input
+    pos = edit.mapTo(edit.window(), QPoint(5, 5))
+    QTest.mouseClick(edit.window().windowHandle(), Qt.MouseButton.RightButton,
+                     Qt.KeyboardModifier.NoModifier, pos)
+    _app().processEvents()
+    assert cards._inline_input is edit
+    # Das eigene Menü nimmt den Fokus: das Feld bleibt
+    edit.focusOutEvent(QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.PopupFocusReason))
+    assert cards._inline_input is edit
+
+
+def test_click_in_the_fields_menu_keeps_it_open() -> None:
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QMenu
+    cards = _cards(FEW_PROFILES)
+    cards._start_inline_create()
+    _app().processEvents()
+    edit = cards._inline_input
+    menu = QMenu(edit)
+    menu.addAction("Alles auswählen")
+    menu.popup(edit.mapToGlobal(QPoint(5, 5)))
+    _app().processEvents()
+    ziel = menu.actionGeometry(menu.actions()[0]).center()
+    QTest.mouseClick(menu.windowHandle(), Qt.MouseButton.LeftButton,
+                     Qt.KeyboardModifier.NoModifier, ziel)
+    _app().processEvents()
+    menu.close()
+    assert cards._inline_input is edit
+
+
+def test_escape_cancels_the_field() -> None:
+    from PySide6.QtTest import QTest
+    cards = _cards(FEW_PROFILES)
+    cards._start_inline_create()
+    _app().processEvents()
+    QTest.keyClick(cards._inline_input, Qt.Key.Key_Escape)
+    _app().processEvents()
+    assert cards._inline_input is None
+    cards._start_inline_rename(cards._tabs[1])
+    _app().processEvents()
+    QTest.keyClick(cards._rename_input, Qt.Key.Key_Escape)
+    _app().processEvents()
+    assert cards._rename_input is None
+    assert cards._tabs[1].isVisible()
+
+
+def test_escape_cancels_only_once() -> None:
+    from PySide6.QtTest import QTest
+    cards = _cards(FEW_PROFILES)
+    cards._start_inline_create()
+    _app().processEvents()
+    aufrufe = []
+    alt = cards._restore_scroll
+    cards._restore_scroll = lambda: (aufrufe.append(1), alt())
+    QTest.keyClick(cards._inline_input, Qt.Key.Key_Escape)
+    _app().processEvents()
+    assert aufrufe == [1]
+
+
+def test_escape_cancels_the_rename_only_once() -> None:
+    from PySide6.QtTest import QTest
+    cards = _cards(FEW_PROFILES)
+    tab = cards._tabs[1]
+    cards._start_inline_rename(tab)
+    _app().processEvents()
+    aufrufe = []
+    alt = tab.show
+    tab.show = lambda: (aufrufe.append(1), alt())
+    QTest.keyClick(cards._rename_input, Qt.Key.Key_Escape)
+    _app().processEvents()
+    assert aufrufe == [1]

@@ -1,6 +1,7 @@
 """Profil-Leiste: Tabs per Ziehen umsortieren."""
 
 from PySide6.QtCore import Qt, QPoint, QEvent
+from PySide6.QtWidgets import QWidget
 
 from anvil.widgets._profile_bar.styles import (
     _tab_style_default_selected,
@@ -31,13 +32,19 @@ class _DragMixin:
     def eventFilter(self, obj, event: QEvent) -> bool:
         """Handle drag & drop events on tabs and focus management."""
         # Application-level: Klick irgendwo → Inline-Input schließen
-        if event.type() == QEvent.Type.MouseButtonPress:
-            if self._inline_input is not None and obj is not self._inline_input:
-                self._inline_input.clearFocus()
-                return False
-            if self._rename_input is not None and obj is not self._rename_input:
-                self._rename_input.clearFocus()
-                return False
+        # Es zählt, wo geklickt wurde: der Klick kommt zuerst beim Fenster
+        # (QWindow) an, ein Rechtsklick wandert zu den Eltern des Feldes
+        if event.type() == QEvent.Type.MouseButtonPress and isinstance(obj, QWidget):
+            punkt = event.globalPosition().toPoint()
+            for feld in (self._inline_input, self._rename_input):
+                # Andere Fenster (Rechtsklick-Menü des Feldes) zählen nicht
+                if feld is None or obj.window() is not feld.window():
+                    continue
+                im_feld = ((obj is feld or obj.isAncestorOf(feld))
+                           and feld.rect().contains(feld.mapFromGlobal(punkt)))
+                if not im_feld:
+                    feld.clearFocus()
+                    return False
 
         # Mausrad über der Leiste horizontal scrollen.  Ohne das erreicht
         # das Event nie ProfileBar.wheelEvent: die QScrollArea verarbeitet

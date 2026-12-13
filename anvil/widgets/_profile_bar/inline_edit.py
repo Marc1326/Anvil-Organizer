@@ -95,9 +95,10 @@ class _InlineEditMixin:
         if self._inline_input is None:
             return  # Already cleaned up
 
+        # Erst austragen: setParent(None) löst noch ein FocusOut aus
+        self._inline_input = None
         edit.setParent(None)
         edit.deleteLater()
-        self._inline_input = None
         self._update_container_width()
         self._restore_scroll()
 
@@ -189,9 +190,9 @@ class _InlineEditMixin:
         if self._rename_input is None:
             return  # Already cleaned up
 
+        self._rename_input = None
         edit.setParent(None)
         edit.deleteLater()
         tab.show()
-        self._rename_input = None
         self._rename_tab = None
         self._update_container_width()

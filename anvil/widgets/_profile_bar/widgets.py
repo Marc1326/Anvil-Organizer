@@ -40,8 +40,16 @@ class _FocusOutLineEdit(QLineEdit):
     """
     focus_lost = Signal()
 
+    def keyPressEvent(self, event):
+        # Escape bricht ab wie ein Klick daneben
+        if event.key() == Qt.Key.Key_Escape:
+            self.focus_lost.emit()
+            return
+        super().keyPressEvent(event)
+
     def focusOutEvent(self, event):
         super().focusOutEvent(event)
-        # Ein Fensterwechsel darf die halb getippte Eingabe nicht verwerfen.
-        if event.reason() != Qt.FocusReason.ActiveWindowFocusReason:
+        # Fensterwechsel und das eigene Rechtsklick-Menü lassen das Feld offen
+        if event.reason() not in (Qt.FocusReason.ActiveWindowFocusReason,
+                                  Qt.FocusReason.PopupFocusReason):
             self.focus_lost.emit()
