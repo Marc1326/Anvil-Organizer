@@ -23,14 +23,50 @@ class _TranslationsMixin:
         return str(idata.get("use_translations", "true")).strip().lower() in ("true", "1")
 
     def _translation_links(self) -> dict[str, list]:
-        """{Original: [Übersetzungen]} -- nur, wenn es das Original gibt."""
-        namen = {e.name for e in self._current_mod_entries if not e.is_foreign}
+        """{Original: [Übersetzungen]} -- nur, wenn das Original hier zu sehen
+        ist (bei getrennten Profilen nicht die Mods anderer Profile)."""
+        anderswo = getattr(self, "_owner_hidden", set())
+        namen = {e.name for e in self._current_mod_entries
+                 if not e.is_foreign and e.name not in anderswo}
         links: dict[str, list] = {}
         for e in self._current_mod_entries:
             ziel = getattr(e, "translation_of", "")
-            if ziel and ziel != e.name and ziel in namen and not e.is_foreign:
+            if (ziel and ziel != e.name and ziel in namen and not e.is_foreign
+                    and e.name not in anderswo):
                 links.setdefault(ziel, []).append(e)
         return links
+
+    def _translation_pairs(self) -> dict[str, str]:
+        """{Übersetzung: Original} für alle Verknüpfungen, deren Original es gibt."""
+        if not self._translations_on():
+            return {}
+        namen = {e.name for e in self._current_mod_entries}
+        return {e.name: e.translation_of for e in self._current_mod_entries
+                if getattr(e, "translation_of", "") and e.translation_of in namen
+                and e.translation_of != e.name}
+
+    def _translations_keep_above(self, order: list[str]) -> list[str]:
+        """Nach dem Umsortieren: jede Übersetzung wieder direkt über ihr
+        Original -- sie ist unsichtbar und muss die Konflikte gewinnen."""
+        paare = self._translation_pairs()
+        return T.place_above(order, paare) if paare else order
+
+    def _translations_follow_rename(self, old: str, new: str) -> None:
+        """Original umbenannt: die Verknüpfungen ziehen mit."""
+        mods = _active_instance_paths(self).mods
+        for e in self._current_mod_entries:
+            if getattr(e, "translation_of", "") == old and (mods / e.name).is_dir():
+                write_meta_ini(mods / e.name, {T.KEY_OF: new})
+
+    def _translations_forget(self, removed) -> None:
+        """Original gelöscht: Verknüpfung lösen, sonst hinge sich die
+        Übersetzung an eine spätere Mod mit demselben Namen."""
+        weg = set(removed)
+        mods = _active_instance_paths(self).mods
+        for e in self._current_mod_entries:
+            if getattr(e, "translation_of", "") in weg and e.name not in weg \
+                    and (mods / e.name).is_dir():
+                write_meta_ini(mods / e.name, {T.KEY_OF: "", T.KEY_LANG: "", T.KEY_SEEN: ""})
 
     def _split_translations(self, visible_entries: list) -> list:
         """Verknüpfte Übersetzungen aus der Liste nehmen, am Original das Kürzel."""
@@ -83,7 +119,16 @@ class _TranslationsMixin:
         write_meta_ini(_active_instance_paths(self).mods / name, {
             T.KEY_OF: ziel, T.KEY_LANG: lang,
             T.KEY_SEEN: orig.version if orig is not None else ""})
+        # Gleich über das Original, damit die Übersetzung gewinnt
+        e.translation_of = ziel
+        reihe = self._translations_keep_above([x.name for x in self._current_mod_entries])
+        rang = {n: i for i, n in enumerate(reihe)}
+        self._current_mod_entries.sort(key=lambda x: rang.get(x.name, len(rang)))
+        for platz, x in enumerate(self._current_mod_entries):
+            x.priority = platz
+        self._write_current_modlist()
         self._reload_mod_list()
+        self._schedule_redeploy()
 
     def _translation_unlink(self, name: str) -> None:
         write_meta_ini(_active_instance_paths(self).mods / name,
@@ -96,17 +141,40 @@ class _TranslationsMixin:
                        {T.KEY_SEEN: orig.version if orig is not None else ""})
         self._reload_mod_list()
 
-    def _translation_toggle(self, name: str, on: bool) -> None:
-        """An/aus im aktuellen Profil -- wie der Haken in der Mod-Liste."""
+    def _translation_toggle(self, name: str, on: bool) -> bool:
+        """An/aus im aktuellen Profil -- wie der Haken in der Mod-Liste, mit
+        denselben Sperren. False, wenn es nicht geht."""
         e = next((x for x in self._current_mod_entries if x.name == name), None)
-        if e is None or e.enabled == on:
-            return
+        if e is None:
+            return False
+        if e.enabled == on:
+            return True
+        if name in getattr(self, "_shared_forced", set()):
+            self._on_shared_toggle_refused(name)
+            return False
+        if on and self._body_family_blocked([name], only_on=True):
+            self._body_family_toast([name], only_on=True)
+            return False
         e.enabled = on
         self._write_current_modlist()
         self._after_own_toggle([name], on)
         self._update_active_count()
         self._refresh_profile_counts()
         self._schedule_redeploy()
+        model = self._mod_list_view.source_model()
+        konflikte = self._compute_conflict_data()
+        for zeile in model._rows:
+            zeile.conflicts = konflikte.get(zeile.folder_name, "")
+        if model.rowCount():
+            model.dataChanged.emit(model.index(0, 0), model.index(
+                model.rowCount() - 1, model.columnCount() - 1))
+        return True
+
+    def _translation_switch(self, schalter, name: str, on: bool) -> None:
+        if not self._translation_toggle(name, on):
+            schalter.blockSignals(True)
+            schalter.setChecked(not on)
+            schalter.blockSignals(False)
 
     # ── Reiter im Mod-Fenster ───────────────────────────────────────
 
@@ -117,7 +185,7 @@ class _TranslationsMixin:
         if not uebers:
             return []
         orig = next((x for x in self._current_mod_entries if x.name == original), None)
-        gesperrt = getattr(self, "_owner_forbidden", set())
+        gesperrt = getattr(self, "_owner_forbidden", set()) | getattr(self, "_shared_forced", set())
         seite = QWidget()
         lay = QVBoxLayout(seite)
         for u in uebers:
@@ -135,7 +203,8 @@ class _TranslationsMixin:
             schalter = QCheckBox(tr("translation.enabled_here"))
             schalter.setChecked(bool(u.enabled))
             schalter.setEnabled(u.name not in gesperrt)
-            schalter.toggled.connect(lambda an, n=u.name: self._translation_toggle(n, an))
+            schalter.toggled.connect(
+                lambda an, n=u.name, s=schalter: self._translation_switch(s, n, an))
             z.addWidget(schalter)
             ordner = QPushButton(tr("translation.open_folder"))
             pfad = str(_active_instance_paths(self).mods / u.name)

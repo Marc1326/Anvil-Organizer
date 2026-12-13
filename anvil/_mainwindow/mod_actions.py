@@ -325,6 +325,7 @@ class _ModActionsMixin:
         rename_mod_globally(profiles_dir, old_name, new_name)
         self._crash_help_mod_renamed(old_name, new_name)
         self._follow_separator_rename(old_name, new_name)
+        self._translations_follow_rename(old_name, new_name)
         self._update_install_meta_name(old_name, new_name)
         # Anzeigename (meta.ini "name") nachziehen, sonst zeigt die Liste den alten Namen
         from anvil.core.mod_metadata import write_meta_ini
@@ -474,6 +475,7 @@ class _ModActionsMixin:
         # Einmal vor der Schleife: die Zuordnung liest die Dateilisten aller
         # Mods, und nach dem ersten rmtree stimmt sie ohnehin nicht mehr.
         fw_zuordnung = self._framework_mod_folders()
+        self._translations_forget(names)
         from anvil.core.mod_deployer import matches_direct_install
         direct = [m.lower() for m in
                   getattr(self._current_plugin, "GameDirectInstallMods", []) or []]

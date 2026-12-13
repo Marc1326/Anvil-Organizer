@@ -311,6 +311,10 @@ class _ModlistMixin:
                 neu_sichtbar, gezogen, self._together_fn())
         else:
             reihenfolge = merge_hidden_order(neu_sichtbar, vorher, versteckt)
+        # Übersetzungen (unsichtbar) bleiben direkt über ihrem Original
+        oben_halten = getattr(self, "_translations_keep_above", None)
+        if oben_halten is not None:
+            reihenfolge = oben_halten(reihenfolge)
         # Nach Namen gruppiert, damit zwei gleichnamige Eintraege nicht
         # zu einem verschmelzen -- fruehe Rettung war objektweise.
         nach_name: dict[str, list] = {}

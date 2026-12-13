@@ -32,61 +32,86 @@ LANGUAGES: dict[str, tuple[str, ...]] = {
     "nl": ("nl", "dutch"),
     "hu": ("hu", "hungarian", "magyar"),
 }
-# Kurze Kürzel nur als eigenes Wort am Rand („DE - …“, „… [FR]“) -- sonst
-# trifft „it“ oder „es“ jedes englische Wort
-_SHORT = 3
+_LONG = {code: tuple(n for n in namen if len(n) > 3 or not n.isascii())
+         for code, namen in LANGUAGES.items()}
+_SHORT = {code: tuple(n for n in namen if len(n) <= 3 and n.isascii())
+          for code, namen in LANGUAGES.items()}
 
 _WORD = re.compile(r"[^\W_]+", re.UNICODE)
+_CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 _TRANSLATION_WORDS = re.compile(
-    r"\b(translation|translated|übersetzung|uebersetzung|traduction|traducción|traduccion|"
-    r"traduzione|tradução|traducao|перевод|lokalisierung|localization|localisation|"
-    r"language pack|sprachpaket)\b", re.I)
+    r"(?<![^\W_])(translation|translated|übersetzung|uebersetzung|traduction|traducción|"
+    r"traduccion|traduzione|tradução|traducao|перевод|lokalisierung|localization|"
+    r"localisation|language pack|sprachpaket)(?![^\W_])", re.I)
+# Trenner zwischen Sprache und Name: „DE - …“, „… - German“, „[FR] …“, „… (RU)“
+_SEP = r"\s*(?:-|–|—|:|\|)\s*"
 
 
 def _words(name: str) -> list[str]:
-    return [w.lower() for w in _WORD.findall(name or "")]
+    """Wörter, auch aus CamelCase („TraumaTeamCoverage“ → trauma team coverage)."""
+    teile = _CAMEL.sub(" ", name or "")
+    return [w.lower() for w in _WORD.findall(teile)]
+
+
+def _edge_lang(name: str, woerter: tuple[str, ...]) -> bool:
+    """Steht eines der *woerter* abgesetzt am Anfang oder Ende des Namens?"""
+    alt = "|".join(re.escape(w) for w in woerter)
+    if not alt:
+        return False
+    muster = (rf"^\s*(?:[\[(]\s*(?:{alt})\s*[\])]|(?:{alt}){_SEP})"
+              rf"|(?:{_SEP}(?:{alt})|[\[(]\s*(?:{alt})\s*[\])])\s*$")
+    return bool(re.search(muster, name or "", re.I))
 
 
 def guess_lang(name: str) -> str:
-    """Sprachkürzel aus dem Namen einer Übersetzungs-Mod ("" wenn unklar)."""
-    woerter = _words(name.replace("-", " ").replace("_", " "))
-    if not woerter:
-        return ""
-    for code, namen in LANGUAGES.items():
-        lang = {n for n in namen if len(n) > _SHORT or not n.isascii()}
-        if lang & set(woerter):
+    """Sprachkürzel aus dem Namen einer Übersetzungs-Mod ("" wenn unklar).
+
+    Nur abgesetzt („DE - …“, „… - German“, „[FR]“) oder neben einem
+    Übersetzungswort („German Translation“) -- „French Glam“ ist keine.
+    """
+    name = (name or "").replace("_", " ")
+    uebersetzung = bool(_TRANSLATION_WORDS.search(name))
+    woerter = set(_words(name))
+    for code in LANGUAGES:
+        if _edge_lang(name, _LONG[code] + _SHORT[code]):
             return code
-    # Kurzes Kürzel: nur ganz vorn oder ganz hinten
-    for code, namen in LANGUAGES.items():
-        kurz = {n for n in namen if len(n) <= _SHORT and n.isascii()}
-        if woerter[0] in kurz or woerter[-1] in kurz:
-            return code
+    if uebersetzung:
+        for code in LANGUAGES:
+            if woerter & set(_LONG[code]):
+                return code
     return ""
 
 
 def looks_like_translation(name: str) -> bool:
-    return bool(_TRANSLATION_WORDS.search(name or "")) or bool(guess_lang(name))
+    getrennt = _CAMEL.sub(" ", name or "")
+    return bool(_TRANSLATION_WORDS.search(getrennt)) or bool(guess_lang(getrennt))
+
+
+_FILLER = {"translation", "translated", "übersetzung", "uebersetzung", "texte", "text",
+           "einstellungen", "settings", "language", "pack", "traduction", "traduccion",
+           "traduzione", "traducao", "перевод", "localization", "lokalisierung",
+           "mod", "the", "and", "of", "for", "version", "v", "archiv", "archive",
+           "skript", "skripte", "script", "scripts", "stimme", "stimmen", "voice",
+           "ergänzung", "ergaenzung", "addon", "patch"}
 
 
 def _core(name: str) -> set[str]:
-    """Wörter eines Namens ohne Sprach- und Übersetzungswörter."""
-    weg = {n for namen in LANGUAGES.values() for n in namen}
-    weg |= {"translation", "translated", "übersetzung", "uebersetzung", "texte", "text",
-            "einstellungen", "settings", "language", "pack", "traduction", "traduccion",
-            "traduzione", "traducao", "перевод", "localization", "lokalisierung",
-            "mod", "the", "and", "of", "for", "version", "v"}
+    """Wörter eines Namens ohne Sprach- und Füllwörter."""
+    weg = {n for namen in LANGUAGES.values() for n in namen} | _FILLER
     return {w for w in _words(name) if w not in weg and not w.isdigit()}
 
 
 def guess_original(name: str, candidates: list[tuple[str, str]]) -> str:
     """Ordner der wahrscheinlichen Original-Mod. *candidates*: (Ordner,
-    Anzeigename). "" wenn nichts passt."""
+    Anzeigename). Andere Übersetzungen kommen nicht in Frage. "" wenn
+    nichts passt."""
     eigen = _core(name)
     if not eigen:
         return ""
-    best, best_score = "", 0.0
+    best, best_key = "", (0.0, 0)
     for ordner, anzeige in candidates:
-        if ordner == name:
+        if ordner == name or looks_like_translation(anzeige or ordner) \
+                or looks_like_translation(ordner):
             continue
         ihre = _core(anzeige or ordner) | _core(ordner)
         if not ihre:
@@ -95,14 +120,39 @@ def guess_original(name: str, candidates: list[tuple[str, str]]) -> str:
         if not gemeinsam:
             continue
         score = gemeinsam / len(ihre) + gemeinsam / len(eigen)
-        if score > best_score:
-            best, best_score = ordner, score
-    return best if best_score >= 1.0 else ""
+        # Gleichstand: der kürzere Name (weniger Beiwerk)
+        key = (score, -len(anzeige or ordner))
+        if key > best_key:
+            best, best_key = ordner, key
+    return best if best_key[0] >= 0.9 else ""
+
+
+def _norm_version(v: str) -> str:
+    v = (v or "").strip().lower().replace(" ", "")
+    return v[1:] if v.startswith("v") and v[1:2].isdigit() else v
 
 
 def is_stale(original_version: str, seen: str) -> bool:
-    """Original hat sich seit der Übersetzung geändert."""
-    return (original_version or "").strip() != (seen or "").strip()
+    """Original hat sich seit der Übersetzung geändert. Ohne gemerkte Version
+    (beim Verknüpfen hatte das Original keine) keine Warnung."""
+    if not (seen or "").strip():
+        return False
+    return _norm_version(original_version) != _norm_version(seen)
+
+
+def place_above(order: list[str], links: dict[str, str]) -> list[str]:
+    """Jede Übersetzung direkt über ihr Original (höhere Priorität, sie
+    gewinnt die Dateikonflikte). *links*: {Übersetzung: Original}."""
+    neu = [n for n in order if not (n in links and links[n] in order)]
+    nach_original: dict[str, list[str]] = {}
+    for n in order:
+        if n in links and links[n] in order:
+            nach_original.setdefault(links[n], []).append(n)
+    ergebnis: list[str] = []
+    for n in neu:
+        ergebnis.extend(nach_original.get(n, ()))
+        ergebnis.append(n)
+    return ergebnis
 
 
 def badge(langs) -> str:
