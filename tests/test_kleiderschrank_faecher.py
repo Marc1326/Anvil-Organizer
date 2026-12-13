@@ -1,0 +1,277 @@
+"""Kleiderschrank: Art der Kleidung erkennen, feste Fächer, Hosen-Regel, Big/Small."""
+
+from pathlib import Path
+
+from anvil.core import wardrobe as W
+from anvil.core import wardrobe_groups as G
+from anvil.core import wardrobe_kind as K
+from anvil.core import wardrobe_scan as S
+from anvil.core.crash.order_rules import path_hash
+from tests.test_kleiderschrank import _archiv
+
+
+def _yaml(mod: Path, text: str, name: str = "x.yaml") -> None:
+    ziel = mod / "r6" / "tweaks" / name
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    ziel.write_text(text, encoding="utf-8")
+
+
+# ── Art erkennen ─────────────────────────────────────────────────────
+
+def test_yaml_equipment_ex_platz_vor_base(tmp_path):
+    mod = tmp_path / "Top"
+    # Long Top: $base sagt Gesicht, der Equipment-EX-Platz sagt Schulter (oben)
+    _yaml(mod, "Items.long_top:\n  $base: Items.GenericFaceClothing\n"
+               "  placementSlots:\n   - !append OutfitSlots.ShoulderRight\n")
+    assert K.places_from_yaml(mod) == {K.TOP}
+    assert K.detect(mod, "Peachu Long Top") == K.TOP
+
+
+def test_yaml_je_eintrag_platz_sonst_base(tmp_path):
+    mod = tmp_path / "Outfit"
+    _yaml(mod, "Items.brille:\n  $base: Items.GenericFaceClothing\n"
+               "  placementSlots: OutfitSlots.Glasses\n"
+               "Items.hose:\n  $base: Items.GenericLegClothing\n"
+               "Items.oben:\n  $base: Items.GenericInnerChestClothing\n")
+    assert K.places_from_yaml(mod) == {K.GLASSES, K.LEGS, K.TOP}
+    assert K.detect(mod, "x") == K.OUTFIT
+
+
+def test_schuhe_mit_ganzkoerper_kniff_bleiben_schuhe(tmp_path):
+    mod = tmp_path / "Shoes"
+    _yaml(mod, "Items.shoes:\n  $base: Items.Boots\n  placementSlots: OutfitSlots.Feet\n"
+               "Items.shoes_decal_${a}:\n  $base: Items.GenericInnerChestClothing\n"
+               "  placementSlots:\n   - !append OutfitSlots.BodyUnder\n")
+    assert K.detect(mod, "Zenitex Covert Shoes") == K.FEET
+
+
+def test_zubehoer(tmp_path):
+    for slot, art in (("Neckwear", K.JEWELRY), ("EarLeft", K.JEWELRY),
+                      ("FingersRight", K.JEWELRY), ("Glasses", K.GLASSES),
+                      ("Mask", K.GLASSES), ("Head", K.HEADWEAR)):
+        mod = tmp_path / slot
+        _yaml(mod, f"Items.a:\n  placementSlots: OutfitSlots.{slot}\n")
+        assert K.detect(mod, "x") == art, slot
+
+
+def test_nur_ganzkoerper_ist_outfit(tmp_path):
+    mod = tmp_path / "Bodysuit"
+    _yaml(mod, "Items.a:\n  placementSlots: OutfitSlots.BodyOuter\n")
+    assert K.detect(mod, "x") == K.OUTFIT
+
+
+def test_pfade_im_archiv():
+    assert K.places_from_paths(
+        ["base\\pkd_shop\\garment\\torso\\pkd_t1_001_bohocroptop\\t1_001_pwa_bohocroptop.mesh"]) == {K.TOP}
+    assert K.places_from_paths(["base\\xbaebsae\\clothes\\bottom\\tights\\mod_xbae_tights.mesh"]) == {K.LEGS}
+    assert K.places_from_paths(["x\\l1_just_jeans_skirt_w_rb.mesh"]) == {K.LEGS}
+    assert K.places_from_paths(["base\\cubfan82\\garment\\cl_rufflecrop.mesh"]) == {K.TOP}
+    # Material-Hilfsdateien zählen nicht
+    assert K.places_from_paths(["x\\0_material_top.mesh", "x\\00_materials.mesh"]) == set()
+    assert K.kind_from_places(K.places_from_paths(
+        ["x\\fishnet_top_w_ebb.mesh", "x\\fishnet_panties_a_w_ebb.mesh"])) == K.OUTFIT
+
+
+def test_name_als_letztes():
+    assert K.places_from_name("modJacket bolero BLACK") == {K.TOP}
+    assert K.places_from_name("Wizzo's Crotch High Boots - VANILLA") == {K.FEET}
+    assert K.places_from_name("Vanilla Booty Boxer Shorts") == {K.LEGS}   # booty ist kein boot
+    assert K.places_from_name("Comfy Hoodies") == {K.TOP}                  # hoodie ist keine hood
+    assert K.places_from_name("Veegee Jewelry Atelier") == set()
+    assert K.places_from_name("Hooded Jacket") == {K.TOP}
+    # Lack-Hosen mit festen Absätzen sind Hosen (Marc 13.12.)
+    assert K.places_from_name("Latex Pants with Heels") == {K.LEGS}
+    assert K.places_from_name("Thigh High Stocking Boots") == {K.FEET}
+    assert K.places_from_paths(["x\\boots_stocking.mesh", "x\\stockingboots.mesh"]) == {K.FEET}
+    assert K.places_from_paths(["x\\pantyhose_w_angel_flat_shoes.mesh",
+                                "x\\pantyhose_w_angel_heels.mesh"]) == {K.LEGS}
+
+
+def test_yaml_gewinnt_vor_name_und_nichts_ist_sonstiges(tmp_path):
+    mod = tmp_path / "Rock"
+    _yaml(mod, "Items.a:\n  $base: Items.GenericLegClothing\n")
+    assert K.detect(mod, "Super Top") == K.LEGS
+    assert K.detect(tmp_path / "leer", "Kleid A") == K.OTHER
+
+
+# ── Körper: Hosen, Big/Small, EVB ────────────────────────────────────
+
+def test_hosen_zaehlt_nur_der_po():
+    beine = W.for_kind({"vanilla", "angel"}, K.LEGS)
+    assert {"ebb", "ebbp", "ebbn", "evb", "vhd"} <= beine
+    assert not beine & {"ebbrb", "ebbprb", "rb", "big", "small"}
+    assert {"ebbrb", "ebbprb", "ebbnrb"} <= W.for_kind({"rb"}, K.LEGS)
+    # EBB-Rock passt auf Vanilla-Beine
+    assert W.fits("vanilla", W.for_kind({"ebb"}, K.LEGS)) is True
+    # Oberteile bleiben streng
+    assert W.for_kind({"vanilla"}, K.TOP) == {"vanilla"}
+    assert W.fits("ebb", W.for_kind({"vanilla"}, K.TOP)) is False
+
+
+def test_big_small():
+    assert W.bodies_from_meshes(["x\\top_w_big.mesh", "x\\top_w_small.mesh"]) == {"big", "small"}
+    assert W.bodies_from_meshes(["x\\bag_big.mesh"]) == set()
+    assert W.bodies_from_name("FemV Small or Big Body") == {"big", "small"}
+    assert W.bodies_from_name("Trophy Outfit VTK SMALL") == set()
+    assert W.bodies_from_name("Solo Small Body") == {"solo_small"}
+    assert W.family_of("big") == W.family_of("small") != ""
+    assert W.family_conflict({"big"}, "small") == ""
+
+
+def test_big_small_aus_der_xl(tmp_path):
+    mod = tmp_path / "FemV Body"
+    mod.mkdir()
+    (mod / "body.xl").write_text("bodyTypes: [Small]\n", encoding="utf-8")
+    assert W.body_types_of(mod) == ["small"]
+
+
+def test_evb_nimmt_vanilla():
+    assert W.fits("evb", {"vanilla"}) is True
+
+
+# ── Prüfen: .xl, pwa, Art merken ─────────────────────────────────────
+
+def test_scan_xl_link_und_art(tmp_path, monkeypatch):
+    mods = tmp_path / "mods"
+    rock = "x\\l1_skirt_w_rb.mesh"
+    _archiv(mods / "Rock/archive/pc/mod/r.archive", [path_hash(rock)])
+    (mods / "Rock/archive/pc/mod/r.xl").write_text(
+        "resource:\n  link:\n    x\\l1_skirt_w_rb.mesh:\n      - x\\l1_skirt_w_ebbrb.mesh\n", encoding="utf-8")
+    monkeypatch.setattr(S, "list_meshes", lambda *_a: [rock])
+    tags, quelle, _sig, art = S.scan_mods(mods, ["Rock"], "cp77tools")["Rock"]
+    assert tags == {"rb", "ebbrb"} and quelle == W.SOURCE_ARCHIVE and art == K.LEGS
+    # Ohne WolvenKit: die .xl allein reicht -- später mit WolvenKit noch einmal
+    monkeypatch.setattr(S, "list_meshes", lambda *_a: None)
+    assert S.scan_mods(mods, ["Rock"], None)["Rock"][:2] == ({"rb", "ebbrb"}, W.SOURCE_NAME_ONLY)
+
+
+def test_scan_pwa_ist_vanilla_nur_ohne_koerper_im_namen(tmp_path, monkeypatch):
+    mods = tmp_path / "mods"
+    pwa = "base\\garment\\torso\\t1_001_pwa_dress.mesh"
+    for n in ("Kleid", "MESH - EBB (F)"):
+        _archiv(mods / n / "archive/pc/mod/k.archive", [path_hash(pwa)])
+    monkeypatch.setattr(S, "list_meshes", lambda *_a: [pwa])
+    ergebnis = S.scan_mods(mods, ["Kleid", "MESH - EBB (F)"], "cp77tools")
+    assert ergebnis["Kleid"][:2] == ({"vanilla"}, W.SOURCE_PWA)
+    assert ergebnis["MESH - EBB (F)"][0] == {"ebb"}
+    assert ergebnis["Kleid"][3] == K.TOP
+    # Sagt der Trenner (oder das eigene Fach) etwas, gilt das vor der Vermutung
+    assert W.effective({"vanilla"}, W.SOURCE_PWA, "Kleidung - EBB") == ({"ebb"}, W.SOURCE_GROUP)
+    assert W.effective({"vanilla"}, W.SOURCE_PWA, "Kleidung") == ({"vanilla"}, W.SOURCE_PWA)
+    # Ohne WolvenKit (Pfad nur aus der .xl) keine Vermutung -- kommt WolvenKit dazu, wird neu geprüft
+    (mods / "Kleid/archive/pc/mod/k.xl").write_text(f"x:\n  - {pwa}\n", encoding="utf-8")
+    monkeypatch.setattr(S, "list_meshes", lambda *_a: None)
+    assert S.scan_mods(mods, ["Kleid"], None)["Kleid"][:2] == (set(), W.SOURCE_NAME_ONLY)
+
+
+def test_art_merken_und_alte_pruefung_neu(tmp_path):
+    mod = tmp_path / "Kleid"
+    _archiv(mod / "archive/pc/mod/k.archive", [1])
+    # Vor der Art geprüft (kein wardrobeKind) -> noch einmal
+    (mod / "meta.ini").write_text(
+        f"[General]\nwardrobeBodies=ebb\nwardrobeSource=archive\nwardrobeSig={W.signature(mod)}\n",
+        encoding="utf-8")
+    assert W.needs_scan(mod, wolvenkit=True)
+    S.store(tmp_path, {"Kleid": ({"ebb"}, W.SOURCE_ARCHIVE, W.signature(mod), K.LEGS)})
+    assert not W.needs_scan(mod, wolvenkit=True)
+    assert W.kind_of(mod, "Kleid") == K.LEGS
+    # Körper von Hand ändern lässt die Art stehen
+    W.write_cached(mod, {"eve"}, W.SOURCE_MANUAL, "")
+    assert W.kind_of(mod, "Kleid") == K.LEGS
+
+
+# ── Feste Fächer ─────────────────────────────────────────────────────
+
+_LABELS = {k: k.upper() for k in K.KINDS}
+
+
+def _s() -> dict:
+    return W._empty()
+
+
+def test_feste_faecher_vorn_und_eigenes_wird_fest():
+    s = _s()
+    s["groups"] = ["Meins", "TOP"]
+    assert G.ensure_fixed(s, _LABELS)
+    assert s["groups"][:len(K.KINDS)] == [k.upper() for k in K.KINDS]
+    assert s["groups"][-1] == "Meins"
+    assert s["kinds"]["TOP"] == K.TOP
+    assert not G.ensure_fixed(s, _LABELS)          # nichts mehr zu tun
+
+
+def test_einsortieren_umsortieren_von_hand():
+    s = _s()
+    G.ensure_fixed(s, _LABELS)
+    G.place(s, ["A", "B"], {"A": K.TOP, "B": K.OTHER}, origin="bekleidung - hyst")
+    assert s["mods"] == {"A": "TOP", "B": "OTHER"}
+    assert s["auto"] == ["A", "B"] and s["origin"]["B"] == "bekleidung - hyst"
+    # Nach der Prüfung genauer erkannt
+    assert G.resort(s, {"A": K.TOP, "B": K.FEET}) == [("B", "OTHER", "FEET")]
+    # Von Hand verschoben: bleibt, wo es ist
+    W.add_mods(s, ["B"], "Meins")
+    G.set_by_hand(s, ["B"])
+    assert G.resort(s, {"B": K.LEGS}) == []
+    assert s["mods"]["B"] == "Meins"
+
+
+def test_hinweis_fuer_den_koerper():
+    s = _s()
+    G.ensure_fixed(s, _LABELS)
+    G.place(s, ["A"], {"A": K.TOP}, origin="bekleidung - hyst")
+    W.add_mods(s, ["B"], "kleidung - eve")
+    assert W.hint_text(s, "A") == "bekleidung - hyst"       # festes Fach: Trenner
+    assert W.hint_text(s, "B") == "kleidung - eve"          # eigenes Fach: sein Name
+    assert W.effective(set(), W.SOURCE_NAME, W.hint_text(s, "A"))[0] == {"ebb", "ebbp", "ebbn"}
+
+
+def test_umbenennen():
+    s = _s()
+    G.ensure_fixed(s, _LABELS)
+    G.place(s, ["A"], {"A": K.TOP})
+    assert G.rename_group(s, "TOP", "Shirts")
+    assert s["mods"]["A"] == "Shirts" and s["kinds"]["Shirts"] == K.TOP
+    assert G.group_of_kind(s, K.TOP) == "Shirts"
+    assert not G.rename_group(s, "Shirts", "LEGS")         # vergeben
+    assert not G.rename_group(s, "Shirts", "  ")
+    G.place(s, ["B"], {"B": K.TOP})
+    assert s["mods"]["B"] == "Shirts"
+
+
+def test_baum_kopf_und_gesicht():
+    s = _s()
+    G.ensure_fixed(s, _LABELS)
+    W.add_mods(s, ["X"], "Meins")
+    baum = dict(G.tree(s))
+    assert baum["HEAD"] == ["JEWELRY", "GLASSES", "HEADWEAR"]
+    assert "JEWELRY" not in baum and baum["TOP"] == [] and "Meins" in baum
+
+
+def test_speichern_laden(tmp_path):
+    prof = tmp_path / "profiles"
+    s = _s()
+    G.ensure_fixed(s, _LABELS)
+    G.place(s, ["A"], {"A": K.LEGS}, origin="hosen - rb")
+    W.save_settings(prof, s)
+    neu = W.load_settings(prof)
+    # Leere feste Fächer bleiben (sonst ginge ein neuer Name verloren)
+    assert neu["groups"] == s["groups"]
+    assert neu["kinds"] == s["kinds"] and neu["auto"] == ["A"]
+    assert neu["origin"] == {"A": "hosen - rb"}
+    W.rename_mod(prof, "A", "A2")
+    neu = W.load_settings(prof)
+    assert neu["auto"] == ["A2"] and neu["origin"] == {"A2": "hosen - rb"}
+    W.remove_mod(prof, "A2")
+    neu = W.load_settings(prof)
+    assert neu["auto"] == [] and neu["origin"] == {}
+
+
+def test_kaputte_arten_fallen_weg(tmp_path):
+    import json
+    datei = tmp_path / "Default" / "wardrobe.json"
+    datei.parent.mkdir(parents=True)
+    datei.write_text(json.dumps({"mods": {"A": "X"}, "kinds": {"X": "top", "Y": "top", "Z": "quatsch",
+                                                               "": "legs"},
+                                 "auto": ["A", "A", "weg", 3], "origin": {"A": 5, "weg": "x"}}))
+    s = W.load_settings(tmp_path)
+    assert s["kinds"] == {"X": "top"}
+    assert s["auto"] == ["A"] and s["origin"] == {}

@@ -1,6 +1,6 @@
 """Mod-Liste: Bereich „Kleiderschrank“ (Kleidung passend zum Körper der Profile)."""
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSettings, Qt, Signal
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -27,6 +27,7 @@ FOLDER_ROLE = Qt.ItemDataRole.UserRole + 101
 GROUP_ROLE = Qt.ItemDataRole.UserRole + 102
 UPDATE_ROLE = Qt.ItemDataRole.UserRole + 103
 COL_CHECK, COL_NAME, COL_VERSION, COL_BODIES, COL_FIT = range(5)
+_CLOSED_KEY = "wardrobe/closed_groups"     # zugeklappte Fächer (über den Neustart)
 
 
 class _SwitchDelegate(CheckboxDelegate):
@@ -64,6 +65,7 @@ class WardrobePane(QWidget):
     update_clicked = Signal(str)                 # Update-Symbol angeklickt (Ordnername)
     mod_toggled = Signal(str, bool)              # Haken: Mod in diesem Profil an/aus
     body_choice_requested = Signal()             # Knopf „Körper wählen …“
+    group_context_requested = Signal(str, list, object)  # Rechtsklick auf ein Fach (Name, Auswahl, Position)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -122,6 +124,9 @@ class WardrobePane(QWidget):
         self.tree.customContextMenuRequested.connect(self._on_context)
         self.tree.itemClicked.connect(self._on_item_clicked)
         self.tree.itemChanged.connect(self._on_item_changed)
+        self.tree.itemExpanded.connect(lambda it: self._remember_open(it, True))
+        self.tree.itemCollapsed.connect(lambda it: self._remember_open(it, False))
+        self._closed = set(QSettings().value(_CLOSED_KEY, [], type=list) or [])
         kopf = self.tree.header()
         kopf.setStretchLastSection(False)
         kopf.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
@@ -146,65 +151,105 @@ class WardrobePane(QWidget):
         zeile = max(self.show_all.sizeHint().height(), self.rescan.sizeHint().height())
         return base + zeile + self.content.layout().spacing() + 4
 
-    def show_data(self, groups: list[tuple[str, list[dict]]], status: str = "",
-                  hint: str = "") -> None:
-        """*groups*: (Gruppe, Zeilen) mit Zeilen {"folder", "name", "version",
+    def show_data(self, groups: list[tuple], status: str = "", hint: str = "") -> None:
+        """*groups*: (Fach, Zeilen) oder (Fach, Zeilen, Unterfächer) -- Unterfächer
+        wieder als (Fach, Zeilen, []). Zeilen: {"folder", "name", "version",
         "update": Tooltip oder "", "check": an/aus oder None (kein Haken),
-        "here": liegt im Profil, "bodies", "fit": True/False/None, "fit_text"}."""
+        "here": liegt im Profil, "bodies", "fit": True/False/None, "fit_text",
+        "shared": liegt in mehreren Profilen}."""
         self.hint.setText(hint)
         self.hint.setVisible(bool(hint))
-        zu = {self.tree.topLevelItem(i).data(0, GROUP_ROLE)
-              for i in range(self.tree.topLevelItemCount())
-              if not self.tree.topLevelItem(i).isExpanded()}
+        zu = self._closed
+        from anvil.models.mod_list_model import _shared_color
         self._filling = True
         self.tree.clear()
-        gut = QBrush(QColor(theme_color("ok", "#4caf50")))
-        schlecht = QBrush(QColor(theme_color("bad", "#e05555")))
-        leise = QBrush(QColor(theme_color("txt3", "#9e9e9e")))
-        from anvil.models.mod_list_model import _update_icon
+        self._brushes = {
+            "gut": QBrush(QColor(theme_color("ok", "#4caf50"))),
+            "schlecht": QBrush(QColor(theme_color("bad", "#e05555"))),
+            "leise": QBrush(QColor(theme_color("txt3", "#9e9e9e"))),
+            "geteilt": QBrush(QColor(_shared_color())),
+        }
         anzahl = 0
-        for trenner, zeilen in groups:
-            kopf = QTreeWidgetItem([f"{trenner} ({len(zeilen)})", "", "", "", ""])
-            kopf.setData(0, GROUP_ROLE, trenner)
-            schrift = kopf.font(0)
-            schrift.setBold(True)
-            kopf.setFont(0, schrift)
-            kopf.setFlags(Qt.ItemFlag.ItemIsEnabled)
+        for eintrag in groups:
+            trenner, zeilen = eintrag[0], eintrag[1]
+            kinder = eintrag[2] if len(eintrag) > 2 else []
+            kopf = self._group_item(trenner, len(zeilen) + sum(len(k[1]) for k in kinder))
             self.tree.addTopLevelItem(kopf)
             kopf.setFirstColumnSpanned(True)
+            for kind_name, kind_zeilen, _x in kinder:
+                unter = self._group_item(kind_name, len(kind_zeilen))
+                kopf.addChild(unter)
+                unter.setFirstColumnSpanned(True)
+                for z in kind_zeilen:
+                    unter.addChild(self._mod_item(z))
+                    anzahl += 1
+                unter.setExpanded(kind_name not in zu)
             for z in zeilen:
-                item = QTreeWidgetItem(["", z["name"], z.get("version", ""), z["bodies"], z["fit_text"]])
-                item.setData(0, FOLDER_ROLE, z["folder"])
-                item.setToolTip(COL_NAME, z["folder"])
-                item.setToolTip(COL_BODIES, z.get("bodies_tip", ""))
-                if z.get("update"):
-                    # Wie in der Mod-Liste: Symbol in der Versionsspalte, Klick holt das Update
-                    item.setIcon(COL_VERSION, _update_icon())
-                    item.setToolTip(COL_VERSION, z["update"])
-                    item.setData(0, UPDATE_ROLE, True)
-                if z.get("check") is None:
-                    item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
-                else:
-                    item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-                    item.setCheckState(COL_CHECK, Qt.CheckState.Checked if z["check"]
-                                       else Qt.CheckState.Unchecked)
-                if z["fit"] is False:
-                    for spalte in range(COL_NAME, COL_FIT + 1):
-                        item.setForeground(spalte, schlecht)
-                elif not z.get("here", True):
-                    # Liegt nicht in diesem Profil („Alle zeigen“)
-                    for spalte in range(COL_NAME, COL_FIT + 1):
-                        item.setForeground(spalte, leise)
-                elif z["fit"] is True:
-                    item.setForeground(COL_FIT, gut)
-                else:
-                    item.setForeground(COL_FIT, leise)
-                kopf.addChild(item)
+                kopf.addChild(self._mod_item(z))
                 anzahl += 1
             kopf.setExpanded(trenner not in zu)
         self._filling = False
         self.bar.set_count(anzahl)
         self.bar.set_status(status)
+
+    @staticmethod
+    def _group_item(name: str, count: int) -> QTreeWidgetItem:
+        kopf = QTreeWidgetItem([f"{name} ({count})", "", "", "", ""])
+        kopf.setData(0, GROUP_ROLE, name)
+        schrift = kopf.font(0)
+        schrift.setBold(True)
+        kopf.setFont(0, schrift)
+        kopf.setFlags(Qt.ItemFlag.ItemIsEnabled)
+        return kopf
+
+    def _mod_item(self, z: dict) -> QTreeWidgetItem:
+        from anvil.models.mod_list_model import _update_icon
+        b = self._brushes
+        item = QTreeWidgetItem(["", z["name"], z.get("version", ""), z["bodies"], z["fit_text"]])
+        item.setData(0, FOLDER_ROLE, z["folder"])
+        item.setToolTip(COL_NAME, z["folder"])
+        item.setToolTip(COL_BODIES, z.get("bodies_tip", ""))
+        if z.get("update"):
+            # Wie in der Mod-Liste: Symbol in der Versionsspalte, Klick holt das Update
+            item.setIcon(COL_VERSION, _update_icon())
+            item.setToolTip(COL_VERSION, z["update"])
+            item.setData(0, UPDATE_ROLE, True)
+        if z.get("check") is None:
+            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
+        else:
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(COL_CHECK, Qt.CheckState.Checked if z["check"]
+                               else Qt.CheckState.Unchecked)
+        if z["fit"] is False:
+            for spalte in range(COL_NAME, COL_FIT + 1):
+                item.setForeground(spalte, b["schlecht"])
+        elif not z.get("here", True):
+            # Liegt nicht in diesem Profil („Alle zeigen“)
+            for spalte in range(COL_NAME, COL_FIT + 1):
+                item.setForeground(spalte, b["leise"])
+        else:
+            item.setForeground(COL_FIT, b["gut"] if z["fit"] is True else b["leise"])
+            if z.get("shared"):
+                # Weitergeleitet in mehrere Profile: Farbe der geteilten Mods
+                item.setForeground(COL_NAME, b["geteilt"])
+        return item
+
+    def _remember_open(self, item, offen: bool) -> None:
+        name = item.data(0, GROUP_ROLE)
+        if self._filling or name is None:
+            return
+        if offen:
+            self._closed.discard(name)
+        else:
+            self._closed.add(name)
+        QSettings().setValue(_CLOSED_KEY, sorted(self._closed))
+
+    def rename_state(self, old: str, new: str) -> None:
+        """Ein Fach heißt jetzt anders: zugeklappt bleibt zugeklappt."""
+        if old in self._closed:
+            self._closed.discard(old)
+            self._closed.add(new)
+            QSettings().setValue(_CLOSED_KEY, sorted(self._closed))
 
     def set_busy(self, busy: bool) -> None:
         self.rescan.setEnabled(not busy)
@@ -230,6 +275,10 @@ class WardrobePane(QWidget):
             if f:
                 ordner.append(f)
         unter = self.tree.itemAt(pos)
+        if unter is not None and unter.data(0, GROUP_ROLE) is not None:
+            self.group_context_requested.emit(unter.data(0, GROUP_ROLE), ordner,
+                                              self.tree.viewport().mapToGlobal(pos))
+            return
         if unter is not None and unter.data(0, FOLDER_ROLE) and unter.data(0, FOLDER_ROLE) not in ordner:
             ordner = [unter.data(0, FOLDER_ROLE)]
         self.context_requested.emit(ordner, self.tree.viewport().mapToGlobal(pos))

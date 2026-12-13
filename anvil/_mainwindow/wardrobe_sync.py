@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QMessageBox
 
 from anvil.core import mod_owners, shared_mods
 from anvil.core import wardrobe as W
+from anvil.core import wardrobe_groups as G
 from anvil.core.mod_list_io import (
     read_active_mods, read_profile_modlist, remove_mod_globally, separator_label,
     write_active_mods, write_profile_modlist)
@@ -84,6 +85,8 @@ class _WardrobeSyncMixin:
         if not s["mods"] and not s["separator"]:
             return
         self._wardrobe_separator_to_default(s["separator"])
+        if self._wardrobe_resort(s):
+            s = self._wardrobe_settings()
         plan, ordnen, koerper = self._wardrobe_plan(s)
         if not plan and not ordnen:
             return
@@ -121,9 +124,13 @@ class _WardrobeSyncMixin:
         default_order = None
         s = self._wardrobe_settings()
 
+        gelesen: dict[str, set[str]] = {}
+
         def passt_jetzt(name: str, p: str) -> bool:
             # Profil mit mehreren Körpern: an nur, was zum eingeschalteten passt
-            return W.fits(koerper.get(p, ""), self._wardrobe_tags(name, s)[0]) is not False
+            if name not in gelesen:
+                gelesen[name] = self._wardrobe_tags(name, s)[0]
+            return W.fits(koerper.get(p, ""), gelesen[name]) is not False
 
         for name, (alt, neu) in plan.items():
             if not alt:
@@ -249,11 +256,13 @@ class _WardrobeSyncMixin:
         if geaendert:
             shared_mods.save_shared(profiles_dir, data)
 
-    def _wardrobe_take_ownership(self, names: list[str],
-                                 group: str = "") -> tuple[list[str], list[str]]:
+    def _wardrobe_take_ownership(self, names: list[str], hint: str = "",
+                                 kinds: dict | None = None) -> tuple[list[str], list[str]]:
         """Was Default gehört, kommt in die Profile, in denen es jetzt an ist
         (sonst ins gewählte bzw. gekoppelte, dort aus). Hat ein Profil mehrere
-        Körper, bleibt nur an, was zum eingeschalteten passt. (übernommen, geblieben)."""
+        Körper, bleibt nur an, was zum eingeschalteten passt. *hint*: Text für den
+        Körper, wenn in der Mod nichts steht (Fach- oder Trennername). *kinds*:
+        {Mod: Art}. (übernommen, geblieben)."""
         paths = _active_instance_paths(self)
         profiles_dir = paths.profiles
         koerper = self._wardrobe_profile_bodies()
@@ -268,7 +277,10 @@ class _WardrobeSyncMixin:
                 continue
             heim = {p for p in profile if name in read_active_mods(profiles_dir / p)}
             tags, quelle, _sig = W.read_cached(paths.mods / name)
-            tags = W.effective(tags, quelle, group)[0]
+            art = (kinds or {}).get(name) or self._wardrobe_detected_kind(name)
+            tags, quelle = W.effective(tags, quelle, hint)
+            if quelle != W.SOURCE_MANUAL:
+                tags = W.for_kind(tags, art)
             an = {p for p in heim if W.fits(koerper.get(p, ""), tags) is not False}
             if not heim:
                 ersatz = self._wardrobe_here() or self._coupled_profile()
@@ -281,15 +293,22 @@ class _WardrobeSyncMixin:
             fertig.append(name)
         return fertig, geblieben
 
-    def _wardrobe_put_in(self, names: list[str], group: str, separator: str = "") -> None:
-        """*names* in die Gruppe *group* legen. Neue werden Kleidung: sie kommen
-        aus der Liste und in alle passenden Profile. *separator*: danach leer
-        gewordenen Trenner entfernen."""
-        group = group.strip()
-        if not names or not group:
+    def _wardrobe_put_in(self, names: list[str], group: str | None, separator: str = "",
+                         origin: str = "") -> None:
+        """*names* in das Fach *group* legen (None: jede ins feste Fach ihrer Art).
+        Neue werden Kleidung: sie kommen aus der Liste und in alle passenden
+        Profile. *separator*: danach leer gewordenen Trenner entfernen.
+        *origin*: Name des Trenners, aus dem sie kommen."""
+        if group is not None:
+            group = group.strip()
+            if not group:
+                return
+        if not names:
             return
         profiles_dir = _active_instance_paths(self).profiles
         s = self._wardrobe_settings()
+        fest = group is None or group in s["kinds"]
+        arten = self._wardrobe_kinds(names) if group is None else {}
         neu = [n for n in names if n not in s["mods"]]
         angenommen = [n for n in names if n in s["mods"]]
         if neu:
@@ -304,17 +323,35 @@ class _WardrobeSyncMixin:
             self._write_current_modlist()
             if not self._wardrobe_ensure_separator(s):
                 return
-            fertig, geblieben = self._wardrobe_take_ownership(neu, group)
+            # Körper zur Not aus dem Namen: eigenes Fach, sonst der Trenner
+            fertig, geblieben = self._wardrobe_take_ownership(
+                neu, origin if fest else group, arten or None)
             angenommen += fertig
             for teil in _teile(geblieben):
                 self._log_panel.add_log("warning", tr("wardrobe.put_skipped", names=teil))
         if not angenommen:
             return
-        W.add_mods(s, angenommen, group)
+        # Aus einem eigenen Fach in ein festes: sein Name bleibt als Hinweis auf den Körper
+        if fest:
+            for n in angenommen:
+                alt = s["mods"].get(n, "")
+                if alt and alt not in s["kinds"] and n not in s["origin"]:
+                    s["origin"][n] = alt
+        if group is None:
+            G.ensure_fixed(s, self._wardrobe_fixed_labels())
+            G.place(s, angenommen, arten, origin)
+            log = tr("wardrobe.put_auto_log", count=len(angenommen))
+        else:
+            W.add_mods(s, angenommen, group)
+            G.set_by_hand(s, angenommen)
+            if origin and fest:
+                for n in angenommen:
+                    s["origin"].setdefault(n, origin)
+            log = tr("wardrobe.put_log", count=len(angenommen), group=group)
         if not W.save_settings(profiles_dir, s):
             Toast(self, tr("toast.shared_save_failed"))
             return
-        self._log_panel.add_log("info", tr("wardrobe.put_log", count=len(angenommen), group=group))
+        self._log_panel.add_log("info", log)
         for teil in _teile(angenommen):
             self._log_panel.add_log("info", tr("wardrobe.auto_on", names=teil))
         if separator:
@@ -330,7 +367,8 @@ class _WardrobeSyncMixin:
 
     def _wardrobe_put_separator(self, separator: str) -> None:
         """Rechtsklick auf einen Trenner: alles darunter in den Kleiderschrank,
-        Gruppe = Name des Trenners."""
+        jede Mod ins feste Fach ihrer Art. Der Name des Trenners bleibt als
+        Notlösung für den Körper."""
         order = self._owner_order()
         if separator not in order:
             return
@@ -349,10 +387,10 @@ class _WardrobeSyncMixin:
             return
         antwort = QMessageBox.question(
             self, tr("wardrobe.put_confirm_title"),
-            tr("wardrobe.put_confirm", count=len(namen), group=gruppe))
+            tr("wardrobe.put_confirm_auto", count=len(namen), group=gruppe))
         if antwort != QMessageBox.StandardButton.Yes:
             return
-        self._wardrobe_put_in(namen, gruppe, separator=separator)
+        self._wardrobe_put_in(namen, None, separator=separator, origin=gruppe)
 
     def _wardrobe_separator_empty(self, name: str, kleidung: set[str]) -> bool:
         """Steht in keinem Profil mehr eine sichtbare Mod unter *name*?"""

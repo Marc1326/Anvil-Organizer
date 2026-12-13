@@ -140,16 +140,16 @@ ergebnis["eve_nach_haken"] = an("eve")
     assert ergebnis["block_eve"] == ["Kleiderschrank_separator", "Kleid A", "Jacke B", "Rock C"]
     assert ergebnis["default_liste"] == []
     assert ergebnis["sicherungen"] == 1
-    assert "Kleiderschrank: 3 Mods in Gruppe „Kleidung“" in ergebnis["log"]
+    assert "Kleiderschrank: 3 Mods in ihre Fächer einsortiert" in ergebnis["log"]
     assert "Kleiderschrank eve (EVE): 2 Kleidungs-Mods dazu, 0 weg" in ergebnis["log"]
     assert "Kleiderschrank ebb (EBB): 0 Kleidungs-Mods dazu, 1 weg" in ergebnis["log"]
-    assert ergebnis["baum_default"] == {"Kleidung (3)": [
-        ["Kleid A", "EBB, EVE", "ebb, eve"], ["Jacke B", "EVE", "eve"], ["Rock C", "?", "ebb"]]}
+    assert ergebnis["baum_default"] == {"Sonstiges (3)": [
+        ["Kleid A", "EBB · EVE", "ebb, eve"], ["Jacke B", "EVE", "eve"], ["Rock C", "?", "ebb"]]}
     assert ergebnis["eve_liste"] == []
-    assert ergebnis["baum_eve"] == {"Kleidung (2)": [
-        ["Kleid A", "EBB, EVE", "✓ passt"], ["Jacke B", "EVE", "✓ passt"]]}
+    assert ergebnis["baum_eve"] == {"Sonstiges (2)": [
+        ["Kleid A", "EBB · EVE", "✓ passt"], ["Jacke B", "EVE", "✓ passt"]]}
     assert ergebnis["haken"] == [True, True]
-    assert ergebnis["alle_eve"]["Kleidung (3)"][2] == ["Rock C", "?", "? unbekannt"]
+    assert ergebnis["alle_eve"]["Sonstiges (3)"][2] == ["Rock C", "?", "? unbekannt"]
     assert ergebnis["eve_nach_haken"] == ["Kleid A", "Pistole"]
 
 
@@ -287,7 +287,7 @@ menu = QMenu()
 fenster._wardrobe_update_menu(menu, "Kleid A")
 ergebnis["menue"] = [a.text() for a in menu.actions() if a.text()]
 """)
-    assert ergebnis["spalten"] == ["", "Name", "Version", "Körper", "Passt"]
+    assert ergebnis["spalten"] == ["", "Name", "Version", "Markierungen", "Passt"]
     assert ergebnis["version"] == ["1.0", True, True]
     assert ergebnis["jacke_ohne"] is True
     # Nur der Klick auf das Symbol holt das Update

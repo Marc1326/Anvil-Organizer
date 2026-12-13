@@ -94,8 +94,7 @@ class _BodyChoiceMixin:
         d.groups = C.related_groups(eigene, [m for m, _t in bodies], holen)
         for n in reihe:
             if n in s["mods"]:
-                tags, quelle, _sig = W.read_cached(paths.mods / n)
-                d.clothing[n] = W.effective(tags, quelle, s["mods"][n])[0]
+                d.clothing[n] = self._wardrobe_tags(n, s)[0]
         return d
 
     def _body_label(self, name: str) -> str:

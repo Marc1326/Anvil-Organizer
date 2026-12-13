@@ -4,17 +4,20 @@ Die Namen der Meshes stehen nicht im Archiv, nur ihre Prüfsummen. WolvenKit
 (``cp77tools``) kennt die Namen. Es läuft für alle Archive EINMAL, gedrosselt
 (nice 19), und listet nur Meshes. Welcher Name zu welcher Mod gehört, sagt
 die Prüfsumme des Namens -- die steht im Archiv der Mod.
-Ohne WolvenKit zählt der Name der Mod.
+Ohne WolvenKit zählt der Name der Mod. Dazu die Art (Oberteil, Hose …,
+``wardrobe_kind``).
 """
 
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
 
 from anvil.core import wardrobe as W
+from anvil.core import wardrobe_kind as K
 from anvil.core.crash.order_rules import path_hash
 from anvil.core.redengine_archive import ArchiveError, read_archive
 from anvil.core.subprocess_env import clean_subprocess_env, host_which, is_flatpak
@@ -22,6 +25,7 @@ from anvil.core.subprocess_env import clean_subprocess_env, host_which, is_flatp
 # So viele Archive je WolvenKit-Aufruf (Länge der Befehlszeile)
 _CHUNK = 150
 _TIMEOUT = 900
+_PWA = re.compile(r"(?:^|_)pwa(?:_|$)")
 
 
 def find_wolvenkit() -> str | None:
@@ -96,8 +100,8 @@ def _archive_hashes(mod_dir: Path) -> list[tuple[Path, frozenset[int]]]:
 
 
 def scan_mods(mods_dir: Path, names: list[str], tool: str | None,
-              cancelled=lambda: False) -> dict[str, tuple[set[str], str, str]]:
-    """Körper je Mod: {Name: (Kürzel, Quelle, Stand)}. Schreibt nichts."""
+              cancelled=lambda: False) -> dict[str, tuple[set[str], str, str, str]]:
+    """Körper und Art je Mod: {Name: (Kürzel, Quelle, Stand, Art)}. Schreibt nichts."""
     archive: dict[str, list[tuple[Path, frozenset[int]]]] = {}
     for name in names:
         if cancelled():
@@ -122,22 +126,33 @@ def scan_mods(mods_dir: Path, names: list[str], tool: str | None,
                 for mod in besitzer.get(path_hash(pfad), ()):
                     meshes[mod].append(pfad)
 
-    ergebnis: dict[str, tuple[set[str], str, str]] = {}
+    ergebnis: dict[str, tuple[set[str], str, str, str]] = {}
     for name in names:
         mod_dir = mods_dir / name
         sig = W.signature(mod_dir)
-        tags = W.bodies_from_meshes(meshes[name]) if gelesen else set()
+        # Was die .xl nennt (patch/link), zählt wie gelesene Meshes
+        pfade = meshes[name] + W.meshes_from_xl(mod_dir)
+        art = K.detect(mod_dir, name, pfade)
+        tags = W.bodies_from_meshes(pfade)
         if tags:
-            ergebnis[name] = (tags, W.SOURCE_ARCHIVE, sig)
+            # Nur aus der .xl (ohne WolvenKit): später mit WolvenKit noch einmal
+            ergebnis[name] = (tags, W.SOURCE_ARCHIVE if gelesen else W.SOURCE_NAME_ONLY, sig, art)
             continue
         dateinamen = [a.stem for a, _h in archive[name]]
         tags = W.bodies_from_name(name, *dateinamen)
-        ergebnis[name] = (tags, W.SOURCE_NAME if gelesen else W.SOURCE_NAME_ONLY, sig)
+        # Nur mit WolvenKit: ohne fehlt sonst die Nachprüfung, wenn es dazukommt
+        if gelesen and not tags and any(_PWA.search(p.replace("\\", "/").rsplit("/", 1)[-1].lower())
+                            for p in pfade):
+            # Nur ein Mesh des Spiels (…_pwa_…) ohne Körper im Namen: Vanilla --
+            # außer Fach oder Trenner sagen etwas (``effective``)
+            ergebnis[name] = ({"vanilla"}, W.SOURCE_PWA, sig, art)
+            continue
+        ergebnis[name] = (tags, W.SOURCE_NAME if gelesen else W.SOURCE_NAME_ONLY, sig, art)
     return ergebnis
 
 
-def store(mods_dir: Path, results: dict[str, tuple[set[str], str, str]]) -> None:
-    for name, (tags, quelle, sig) in results.items():
+def store(mods_dir: Path, results: dict[str, tuple]) -> None:
+    for name, (tags, quelle, sig, *rest) in results.items():
         mod_dir = mods_dir / name
         if mod_dir.is_dir() and not os.path.islink(mod_dir):
-            W.write_cached(mod_dir, tags, quelle, sig)
+            W.write_cached(mod_dir, tags, quelle, sig, rest[0] if rest else None)

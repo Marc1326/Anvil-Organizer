@@ -13,16 +13,24 @@ Gespeichert wird in ``.profiles/Default/wardrobe.json``::
      "mods": {"Mod A": "Kleider"},
      "pins": {"Mod A": {"ebb": true, "eve": false}},
      "profile_bodies": {"ebb": "ebbrb", "solo": ""},
-     "choices": {"ebb": {"Hyst EBB": {"Haut A": true, "Rock": false}}}}
+     "choices": {"ebb": {"Hyst EBB": {"Haut A": true, "Rock": false}}},
+     "kinds": {"Oberteile": "top"},
+     "auto": ["Mod A"],
+     "origin": {"Mod A": "bekleidung - hyst"}}
 
 ``pins``: von Hand „trotzdem in diesem Profil“ (true) / „nicht“ (false).
 ``profile_bodies`` enthält nur, was von Hand gesetzt wurde; "" heißt „kein
 Körper“. Fehlt ein Profil, gilt der erkannte Körper.
 ``choices``: je Profil und Körper-Mod die zuletzt gewählten Schalter (Haut,
 Kleidung) -- beim Wechsel zurück auf diesen Körper kommen sie wieder.
+``kinds``: feste Fächer und ihre Art (``wardrobe_kind.KINDS``) -- der Name ist
+frei, sortiert wird nach der Art. ``auto``: von Anvil einsortierte Kleidung
+(wandert mit, wenn die Art genauer erkannt wird). ``origin``: Name des Trenners,
+aus dem eine Kleidung kam (Notlösung für den Körper in festen Fächern).
 
 Je Mod in der meta.ini: ``wardrobeBodies`` (Kürzel, Komma), ``wardrobeSource``
-(archive, name, name_only, manual) und ``wardrobeSig`` (Stand der Archive).
+(archive, pwa, name, name_only, manual), ``wardrobeSig`` (Stand der Archive) und
+``wardrobeKind`` (Art: top, legs … -- ``wardrobe_kind``).
 """
 
 from __future__ import annotations
@@ -58,12 +66,14 @@ BODIES: dict[str, str] = {
     "lush": "Lush",
     "solush": "SoLush",
     "uv": "UV",
+    "big": "Big",
+    "small": "Small",
 }
 
 # Körper, auf die Kleidung eines anderen Körpers passt: VTK Vanilla HD hat die
 # Form des Vanilla-Körpers; Kleidung nur für „RB“ passt auf jeden RB-Körper
 ALSO_FITS: dict[str, frozenset[str]] = {
-    "vhd": frozenset({"vanilla"}),
+    "vhd": frozenset({"vanilla"}), "evb": frozenset({"vanilla"}),
     "ebbrb": frozenset({"rb"}), "ebbprb": frozenset({"rb"}), "ebbnrb": frozenset({"rb"}),
 }
 
@@ -72,7 +82,13 @@ FAMILIES: dict[str, frozenset[str]] = {
     "hyst": frozenset({"ebb", "ebbp", "ebbn", "ebbrb", "ebbprb", "ebbnrb"}),
     "solo": frozenset({"solo", "solo_small"}),
     "vanilla": frozenset({"vanilla", "vhd"}),
+    "femv": frozenset({"big", "small"}),
 }
+# Hosen und Röcke: für die Beine zählt nur der Po. EBB & Co. ändern nur die
+# Brust -- ihre Beine sind die von Vanilla; die RB-Körper teilen den Po von RB.
+_LEGS_VANILLA = frozenset({"vanilla", "vhd", "evb", "ebb", "ebbp", "ebbn"})
+_LEGS_RB = frozenset({"rb", "ebbrb", "ebbprb", "ebbnrb"})
+_SIZES = frozenset({"big", "small"})
 # Was ein Trennername wie „Kleidung – hyst“ meint (ohne RB: das muss in der Mod stehen)
 _GROUP_WORDS: dict[str, frozenset[str]] = {
     "hyst": frozenset({"ebb", "ebbp", "ebbn"}),
@@ -89,9 +105,11 @@ MESH_ALIASES: dict[str, str] = {
     "ebbn": "ebbn", "ebbnrb": "ebbnrb", "rb": "rb",
     "solo": "solo", "solo_og": "solo", "solo_small": "solo_small", "solosmall": "solo_small",
     "angel": "angel", "lush": "lush", "solush": "solush", "uv": "uv",
+    "big": "big", "small": "small",
 }
 
-_PREFIX_ALIASES = frozenset(MESH_ALIASES) - {"angel", "eve", "uv", "rb", "lush", "vanilla"}
+_PREFIX_ALIASES = frozenset(MESH_ALIASES) - {"angel", "eve", "uv", "rb", "lush", "vanilla",
+                                              "big", "small"}
 
 # Namensmuster, die genaueren zuerst: ein Treffer wird ausgeblendet, damit
 # „EBBP“ nicht zusätzlich als „EBB“ zählt. "" = nur ausblenden („Vanilla Butt“
@@ -114,6 +132,8 @@ _NAME_PATTERNS: tuple[tuple[str, re.Pattern], ...] = tuple(
         ("lush", r"(?<![a-z])lush(?![a-z])"),
         ("solo_small", r"solo\s*(?:body)?\s*-?\s*small"),
         ("solo", r"(?<![a-z])solo(?![a-z])"),
+        ("small", r"(?<![a-z])small(?=\s*(?:or\s*big\s*)?body)"),
+        ("big", r"(?<![a-z])big\s*body"),
         ("angel", r"(?<![a-z])angel(?![a-z])"),
         ("uv", r"(?<![a-z])uv(?![a-z])"),
         ("rb", r"(?<![a-z])(?:rb|big\s*b(?:utt|ooty))(?![a-z])"),
@@ -126,6 +146,7 @@ SOURCE_NAME = "name"            # Archiv gelesen, nichts gefunden -> Name
 SOURCE_NAME_ONLY = "name_only"  # ohne WolvenKit -> nur Name
 SOURCE_MANUAL = "manual"        # von Hand gesetzt
 SOURCE_GROUP = "group"          # nichts gefunden -> Name des Fachs (nur angezeigt, nie gespeichert)
+SOURCE_PWA = "pwa"              # nur ein Spiel-Mesh ohne Körper: Vanilla, wenn Fach/Trenner nichts sagt
 
 
 # ── Erkennen ─────────────────────────────────────────────────────────
@@ -157,6 +178,9 @@ def bodies_from_meshes(paths) -> set[str]:
             treffer, rest = MESH_ALIASES[f"{teile[0]}_{teile[1]}"], teile[2:]
         elif len(teile) >= 2 and teile[0] in _PREFIX_ALIASES:
             treffer, rest = MESH_ALIASES[teile[0]], teile[1:]
+        # „big“/„small“ nur als Körper-Endung (…_w_big.mesh), nicht bag_big.mesh
+        if treffer in _SIZES and not (len(teile) >= 3 and teile[-2] in ("w", "pwa")):
+            treffer, rest = "", teile
         if treffer:
             gefunden.add(treffer)
             # skirt.mesh + skirt_rb.mesh ist meist dieselbe Mod mit/ohne Big Butt
@@ -197,6 +221,9 @@ def bodies_from_group(name: str) -> set[str]:
 def effective(tags: set[str], source: str, group: str) -> tuple[set[str], str]:
     """In der Mod nichts gefunden: der Name ihres Fachs. Von Hand Gesetztes und
     noch nicht Geprüftes bleiben, wie sie sind."""
+    if source == SOURCE_PWA:
+        aus_fach = bodies_from_group(group)
+        return (aus_fach, SOURCE_GROUP) if aus_fach else (tags, source)
     if tags or not source or source == SOURCE_MANUAL:
         return tags, source
     aus_fach = bodies_from_group(group)
@@ -269,12 +296,32 @@ def read_cached(mod_dir: Path) -> tuple[set[str], str, str]:
     return tags, meta.get("wardrobeSource", ""), meta.get("wardrobeSig", "")
 
 
-def write_cached(mod_dir: Path, tags: set[str], source: str, sig: str) -> None:
-    write_meta_ini(mod_dir, {
+def write_cached(mod_dir: Path, tags: set[str], source: str, sig: str,
+                 kind: str | None = None) -> None:
+    """*kind*: Art aus der Prüfung (None: bleibt, wie sie ist)."""
+    werte = {
         "wardrobeBodies": ",".join(t for t in BODIES if t in tags),
         "wardrobeSource": source,
         "wardrobeSig": sig,
-    })
+    }
+    if kind is not None or "wardrobeKind" not in read_meta_ini(mod_dir):
+        werte["wardrobeKind"] = kind or ""
+    write_meta_ini(mod_dir, werte)
+
+
+def read_cached_kind(mod_dir: Path) -> tuple[set[str], str, str]:
+    """(Körper, Quelle, Art) mit EINEM Lesen der meta.ini -- Art "" wenn unbekannt."""
+    from anvil.core import wardrobe_kind as K
+    meta = read_meta_ini(mod_dir)
+    tags = {t.strip() for t in meta.get("wardrobeBodies", "").split(",") if t.strip() in BODIES}
+    art = meta.get("wardrobeKind", "")
+    return tags, meta.get("wardrobeSource", ""), art if art in K.KINDS else ""
+
+
+def kind_of(mod_dir: Path, name: str) -> str:
+    """Art einer Kleidung: aus der Prüfung, sonst schnell aus .yaml und Name."""
+    from anvil.core import wardrobe_kind as K
+    return read_cached_kind(mod_dir)[2] or K.detect(mod_dir, name)
 
 
 def needs_scan(mod_dir: Path, wolvenkit: bool) -> bool:
@@ -283,6 +330,9 @@ def needs_scan(mod_dir: Path, wolvenkit: bool) -> bool:
     if quelle == SOURCE_MANUAL:
         return False
     if not quelle or sig != signature(mod_dir):
+        return True
+    # Geprüft, bevor Anvil die Art kannte
+    if "wardrobeKind" not in read_meta_ini(mod_dir):
         return True
     return wolvenkit and quelle == SOURCE_NAME_ONLY
 
@@ -295,7 +345,7 @@ def _path(profiles_dir: Path) -> Path:
 
 def _empty() -> dict:
     return {"separator": "", "groups": [], "mods": {}, "pins": {}, "profile_bodies": {},
-            "choices": {}}
+            "choices": {}, "kinds": {}, "auto": [], "origin": {}}
 
 
 def load_settings(profiles_dir: Path) -> dict:
@@ -354,6 +404,24 @@ def load_settings(profiles_dir: Path) -> dict:
                         gut[k] = sauber
             if gut:
                 ergebnis["choices"][p] = gut
+    from anvil.core.wardrobe_kind import KINDS
+    arten = daten.get("kinds")
+    if isinstance(arten, dict):
+        for g, k in arten.items():
+            if (isinstance(g, str) and g and k in KINDS
+                    and k not in ergebnis["kinds"].values()):
+                ergebnis["kinds"][g] = k
+                if g not in ergebnis["groups"]:
+                    ergebnis["groups"].append(g)
+    auto = daten.get("auto")
+    if isinstance(auto, list):
+        ergebnis["auto"] = [m for m in dict.fromkeys(auto)
+                            if isinstance(m, str) and m in ergebnis["mods"]]
+    herkunft = daten.get("origin")
+    if isinstance(herkunft, dict):
+        ergebnis["origin"] = {m: t for m, t in herkunft.items()
+                              if isinstance(m, str) and m in ergebnis["mods"]
+                              and isinstance(t, str) and t}
     return ergebnis
 
 
@@ -363,12 +431,16 @@ def save_settings(profiles_dir: Path, settings: dict) -> bool:
     benutzt = set(mods.values())
     inhalt = {
         "separator": settings.get("separator", ""),
-        # Leere Gruppen fallen weg
-        "groups": [g for g in settings.get("groups", []) if g in benutzt],
+        # Leere Gruppen fallen weg -- feste Fächer (mit Art) bleiben
+        "groups": [g for g in settings.get("groups", [])
+                   if g in benutzt or g in settings.get("kinds", {})],
         "mods": mods,
         "pins": {m: dict(je) for m, je in settings.get("pins", {}).items() if m in mods and je},
         "profile_bodies": dict(settings.get("profile_bodies", {})),
         "choices": {p: je for p, je in settings.get("choices", {}).items() if je},
+        "kinds": dict(settings.get("kinds", {})),
+        "auto": [m for m in settings.get("auto", []) if m in mods],
+        "origin": {m: t for m, t in settings.get("origin", {}).items() if m in mods},
     }
     if datei.is_symlink():
         print(f"wardrobe: {datei} is a symlink, not written", file=sys.stderr)
@@ -391,6 +463,9 @@ def rename_mod(profiles_dir: Path, old: str, new: str) -> None:
         s["mods"] = {(new if m == old else m): g for m, g in s["mods"].items()}
         if old in s["pins"]:
             s["pins"][new] = s["pins"].pop(old)
+        s["auto"] = [new if m == old else m for m in s["auto"]]
+        if old in s["origin"]:
+            s["origin"][new] = s["origin"].pop(old)
         geaendert = True
     if s["separator"] == old:
         s["separator"] = new
@@ -411,8 +486,7 @@ def remove_mod(profiles_dir: Path, name: str) -> None:
     s = load_settings(profiles_dir)
     geaendert = False
     if name in s["mods"]:
-        del s["mods"][name]
-        s["pins"].pop(name, None)
+        take_out(s, [name])
         geaendert = True
     if s["separator"] == name:
         s["separator"] = ""
@@ -465,9 +539,13 @@ def add_mods(settings: dict, names, group: str) -> None:
 
 
 def take_out(settings: dict, names) -> None:
-    for n in names:
+    raus = set(names)
+    for n in raus:
         settings["mods"].pop(n, None)
         settings["pins"].pop(n, None)
+        settings.get("origin", {}).pop(n, None)
+    if "auto" in settings:
+        settings["auto"] = [m for m in settings["auto"] if m not in raus]
 
 
 def ordered_mods(settings: dict) -> list[tuple[str, str]]:
@@ -475,6 +553,46 @@ def ordered_mods(settings: dict) -> list[tuple[str, str]]:
     rang = {g: i for i, g in enumerate(settings["groups"])}
     return sorted(((g, m) for m, g in settings["mods"].items()),
                   key=lambda gm: rang.get(gm[0], len(rang)))
+
+
+def for_kind(tags: set[str], kind: str) -> set[str]:
+    """Körper, auf die eine Kleidung dieser Art passt. Hosen und Röcke: nur der
+    Po zählt -- Vanilla-Beine passen auf EBB & Co., RB auf alle RB-Körper."""
+    from anvil.core.wardrobe_kind import LEGS
+    if kind != LEGS:
+        return set(tags)
+    ergebnis = set(tags)
+    if tags & _LEGS_VANILLA:
+        ergebnis |= _LEGS_VANILLA
+    if tags & _LEGS_RB:
+        ergebnis |= _LEGS_RB
+    return ergebnis
+
+
+def hint_text(settings: dict, name: str) -> str:
+    """Text, aus dem der Körper einer Kleidung zur Not kommt: der Name ihres
+    eigenen Fachs -- in festen Fächern der Trenner, aus dem sie kam."""
+    gruppe = settings["mods"].get(name, "")
+    if gruppe in settings.get("kinds", {}):
+        return settings.get("origin", {}).get(name, "")
+    return gruppe
+
+
+def meshes_from_xl(mod_dir: Path) -> list[str]:
+    """Mesh-Pfade, die in den .xl einer Mod stehen (``patch``/``link``:
+    ``…_rb.mesh -> …_ebbrb.mesh`` heißt: passt auch zu EBB RB)."""
+    pfade: list[str] = []
+    try:
+        dateien = sorted(mod_dir.rglob("*.xl"))
+    except OSError:
+        return pfade
+    for datei in dateien:
+        try:
+            text = datei.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        pfade += re.findall(r"[\w\\/.\-]+\.mesh\b", text)
+    return pfade
 
 
 # ── Wohin eine Kleidung gehört ───────────────────────────────────────

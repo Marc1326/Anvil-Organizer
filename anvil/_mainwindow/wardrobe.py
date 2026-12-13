@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QMenu
 
 from anvil.core import mod_owners, shared_mods
 from anvil.core import wardrobe as W
+from anvil.core import wardrobe_groups as G
 from anvil.core import wardrobe_scan as S
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
 from anvil.core.translator import tr
@@ -90,6 +91,7 @@ class _WardrobeMixin:
         pane.context_requested.connect(self._wardrobe_context)
         pane.mod_toggled.connect(self._wardrobe_toggle_mod)
         pane.body_choice_requested.connect(lambda: self._body_choice_open())
+        pane.group_context_requested.connect(self._wardrobe_group_context)
 
     # ── Aus der Mod-Liste nehmen ─────────────────────────────────────
 
@@ -155,9 +157,19 @@ class _WardrobeMixin:
         return alle
 
     def _wardrobe_tags(self, name: str, settings: dict) -> tuple[set[str], str]:
-        """Körper einer Kleidung -- aus der Mod, sonst aus dem Namen ihres Fachs."""
-        tags, quelle, _sig = W.read_cached(_active_instance_paths(self).mods / name)
-        return W.effective(tags, quelle, settings["mods"].get(name, ""))
+        """Körper, auf die eine Kleidung passt -- aus der Mod, sonst aus dem
+        Namen ihres Fachs (bzw. des Trenners, aus dem sie kam). Hosen: nur der Po
+        (nicht bei von Hand Gesetztem)."""
+        _roh, tags, quelle = self._wardrobe_tags_both(name, settings)
+        return tags, quelle
+
+    def _wardrobe_tags_both(self, name: str, settings: dict) -> tuple[set[str], set[str], str]:
+        """(was die Mod nennt, worauf sie passt, Quelle) -- einmal gelesen."""
+        tags, quelle, art = W.read_cached_kind(_active_instance_paths(self).mods / name)
+        tags, quelle = W.effective(tags, quelle, W.hint_text(settings, name))
+        if quelle == W.SOURCE_MANUAL:
+            return tags, tags, quelle
+        return tags, W.for_kind(tags, self._wardrobe_kind(name, settings, art)), quelle
 
     # ── Anzeigen ─────────────────────────────────────────────────────
 
@@ -180,6 +192,7 @@ class _WardrobeMixin:
                    W.SOURCE_NAME: tr("wardrobe.src_name"),
                    W.SOURCE_NAME_ONLY: tr("wardrobe.src_name_only"),
                    W.SOURCE_MANUAL: tr("wardrobe.src_manual"),
+                   W.SOURCE_PWA: tr("wardrobe.src_pwa"),
                    W.SOURCE_GROUP: tr("wardrobe.src_group")}
 
         gruppen: dict[str, list[dict]] = {}
@@ -189,7 +202,8 @@ class _WardrobeMixin:
             hier = bool(profil) and mod_owners.owns(name, profil, owners, also)
             if not alle and not hier:
                 continue
-            tags, quelle = self._wardrobe_tags(name, s)
+            # Spalte „Markierungen“: was die Mod nennt; die Hosen-Regel steht im Tooltip
+            roh, tags, quelle = self._wardrobe_tags_both(name, s)
             if profil:
                 fit = W.fits(body, tags)
                 fit_text = {True: tr("wardrobe.fits"), False: tr("wardrobe.fits_not"),
@@ -201,11 +215,15 @@ class _WardrobeMixin:
                 liegt = (sorted(mod_owners.profiles_of(name, owners, also))
                          if name in owners else [])
                 fit, fit_text = None, ", ".join(liegt) or "–"
-            text = ", ".join(W.BODIES[t] for t in W.BODIES if t in tags)
+            text = " · ".join(W.BODIES[t] for t in W.BODIES if t in roh)
+            tip = quellen.get(quelle, "")
+            if tags - roh:
+                tip += "\n" + tr("wardrobe.legs_tip", bodies=" · ".join(
+                    W.BODIES[t] for t in W.BODIES if t in tags))
             if quelle == W.SOURCE_GROUP:
                 text = tr("wardrobe.from_group", bodies=text)
                 # RB nur, wenn es in der Mod steht -- sonst von Hand
-                if tags & W.FAMILIES["hyst"] and not any(t.endswith("rb") for t in tags):
+                if roh & W.FAMILIES["hyst"] and not any(t.endswith("rb") for t in roh):
                     text += " · " + tr("wardrobe.rb_unknown")
             if not quelle:
                 text = tr("wardrobe.not_scanned")
@@ -213,14 +231,16 @@ class _WardrobeMixin:
                 text = "?"
             e = eintraege.get(name)
             neu = mod_entry_to_row(e).update_info if e is not None else ()
+            # Liegt in mehreren Profilen (weitergeleitet wie geteilte Mods)
+            mehrere = name in owners and len(mod_owners.profiles_of(name, owners, also)) > 1
             gruppen.setdefault(gruppe, []).append({
                 "folder": name, "name": (e.display_name or e.name) if e is not None else name,
                 "version": (e.version or "") if e is not None else "",
                 "update": (_update_tooltip(neu) + "\n" + tr("tooltip.update_click")) if neu else "",
                 "check": (name in an) if hier else None,
                 "here": hier or not profil,
-                "bodies": text, "bodies_tip": quellen.get(quelle, ""),
-                "fit": fit, "fit_text": fit_text})
+                "bodies": text, "bodies_tip": tip.strip(),
+                "fit": fit, "fit_text": fit_text, "shared": mehrere})
 
         status = ""
         if getattr(self, "_wr_worker", None) is not None:
@@ -228,8 +248,12 @@ class _WardrobeMixin:
         elif profil:
             status = (tr("wardrobe.body_status", body=W.BODIES[body]) if body
                       else tr("wardrobe.no_body"))
-        pane.show_data(list(gruppen.items()), status,
-                       hint="" if s["mods"] else tr("wardrobe.empty_hint"))
+        baum = []
+        for haupt, unter in G.tree(s):
+            kinder = [(g, gruppen[g], []) for g in unter if gruppen.get(g)]
+            if gruppen.get(haupt) or kinder:
+                baum.append((haupt, gruppen.get(haupt, []), kinder))
+        pane.show_data(baum, status, hint="" if s["mods"] else tr("wardrobe.empty_hint"))
         pane.set_busy(getattr(self, "_wr_worker", None) is not None)
         self._wardrobe_scan()
 
@@ -328,7 +352,10 @@ class _WardrobeMixin:
         if self._current_instance_path is None or _active_instance_paths(self).mods != mods_dir:
             return
         S.store(mods_dir, ergebnis)
+        self._wr_kinds = {}
         self._mod_list_view.wardrobe.set_busy(False)
+        # Genauer erkannte Art: von Anvil Einsortiertes wandert ins richtige Fach
+        self._wardrobe_resort(self._wardrobe_settings())
         # Neu erkannte Kleidung gleich verteilen
         self._refresh_shared_view()
 
@@ -345,6 +372,7 @@ class _WardrobeMixin:
         """Instanz gewechselt: Prüfung der alten beenden, neu anfangen."""
         self._wardrobe_stop()
         self._wr_tried = {}
+        self._wr_kinds = {}
         if hasattr(self, "_wr_tool"):
             del self._wr_tool
         self._wr_backup_for = None
@@ -385,6 +413,11 @@ class _WardrobeMixin:
 
     def _wardrobe_context(self, ordner: list, pos) -> None:
         menu = QMenu(self)
+        self._wardrobe_context_fill(menu, ordner)
+        if not menu.isEmpty():
+            menu.exec(pos)
+
+    def _wardrobe_context_fill(self, menu: QMenu, ordner: list) -> None:
         mods_dir = _active_instance_paths(self).mods
         profil = self._wardrobe_here()
         s = self._wardrobe_settings()
@@ -417,20 +450,6 @@ class _WardrobeMixin:
             if ordner:
                 menu.addSeparator()
             self._wardrobe_body_menu(menu, profil)
-        if not menu.isEmpty():
-            menu.exec(pos)
-
-    def _wardrobe_group_menu(self, menu: QMenu, names: list, current: str | None) -> None:
-        """Gruppen zur Wahl + „Neue Gruppe …“ -- legt *names* hinein."""
-        for gruppe in self._wardrobe_settings()["groups"]:
-            a = menu.addAction(gruppe)
-            a.setCheckable(True)
-            a.setChecked(gruppe == current)
-            a.triggered.connect(lambda _c=False, g=gruppe: self._wardrobe_put_in(names, g))
-        if not menu.isEmpty():
-            menu.addSeparator()
-        menu.addAction(tr("wardrobe.new_group")).triggered.connect(
-            lambda _c=False: self._wardrobe_put_in_new_group(names))
 
     def _wardrobe_pin_menu(self, menu: QMenu, ordner: list, profil: str, s: dict) -> None:
         unter = menu.addMenu(tr("wardrobe.in_profile", profile=profil))
@@ -488,6 +507,7 @@ class _WardrobeMixin:
                 continue
             W.write_cached(mods_dir / name, set(), "", "")
             self._wardrobe_tried().pop(name, None)
+            getattr(self, "_wr_kinds", {}).pop(name, None)
         self._wardrobe_fill()
 
     # ── Rechtsklick in der Mod-Liste ─────────────────────────────────
