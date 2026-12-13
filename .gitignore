@@ -42,3 +42,4 @@ packaging/flatpak/.flatpak-builder/
 # Interne Pläne und Notizen (bleiben lokal)
 docs/PLAN-*.md
 docs/vorlagen-theme/
+docs/anvil-*.md
