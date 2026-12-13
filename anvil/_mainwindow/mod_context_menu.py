@@ -38,7 +38,7 @@ class _ModContextMenuMixin:
 
         while mod_name:
             dlg = ModDetailDialog(self, **self._mod_detail_args(mod_name),
-                                  extra_tabs=self._detail_extra_tabs(mod_name))
+                                  extra_tabs=getattr(self, "_translation_tabs", lambda _n: [])(mod_name))
             _center_on_parent(dlg)
             result = dlg.exec()
 
@@ -58,10 +58,6 @@ class _ModContextMenuMixin:
                 select_mod(mod_name)
             else:
                 break  # Schliessen
-
-    def _detail_extra_tabs(self, mod_name: str) -> list:
-        reiter = getattr(self, "_translation_tabs", None)
-        return reiter(mod_name) if reiter else []
 
     def _mod_detail_args(self, mod_name: str) -> dict:
         """Alles, was Mod-Detail-Dialog und Mod-Details-Kasten brauchen."""
