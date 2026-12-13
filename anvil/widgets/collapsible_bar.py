@@ -57,6 +57,7 @@ class CollapsibleSectionBar(QWidget):
         self._status: str = ""
         self._press_y: int | None = None
         self._zieht = False
+        self._tools: list[QWidget] = []
 
         # Layout: [label ..................]
         hlayout = QHBoxLayout(self)
@@ -101,6 +102,15 @@ class CollapsibleSectionBar(QWidget):
         self._status = status
         self._update_text()
 
+    def add_tool(self, widget: QWidget) -> None:
+        """Knopf rechts in der Leiste -- nur sichtbar, wenn aufgeklappt. Sein
+        Klick klappt nicht (er nimmt ihn selbst an)."""
+        widget.setParent(self)
+        widget.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.layout().addWidget(widget)
+        self._tools.append(widget)
+        widget.setVisible(not self._collapsed)
+
     def set_title(self, title: str) -> None:
         """Change the base title."""
         self._title = title
@@ -134,6 +144,10 @@ class CollapsibleSectionBar(QWidget):
         child = self.childAt(event.position().toPoint())
         if child is None:
             super().mousePressEvent(event)
+            return
+        if child in self._tools:
+            # Rand eines Knopfs (z. B. neben dem Haken): weder klappen noch ziehen
+            event.accept()
             return
         if event.button() == Qt.MouseButton.LeftButton:
             # Hier NICHT klappen: der Benutzer haelt die Leiste
@@ -179,6 +193,8 @@ class CollapsibleSectionBar(QWidget):
     def _apply_state(self) -> None:
         """Apply collapsed/expanded state to target widget and update text."""
         self._target.setVisible(not self._collapsed)
+        for tool in self._tools:
+            tool.setVisible(not self._collapsed)
         if self._container is not None:
             if self._collapsed:
                 self._container.setMaximumHeight(self._bar_height)

@@ -831,6 +831,19 @@ QMessageBox QPushButton {
   font-size: 11px;
   padding: 4px 6px; }
 
+/* Flache Knöpfe in der Leiste (Kleiderschrank) */
+#sectionBar #sectionBarTool {
+  background: transparent;
+  border: none;
+  color: {{txt2}};
+  font-size: 11px;
+  padding: 2px 8px;
+  min-height: 0; }
+  #sectionBar QPushButton#sectionBarTool:hover, #sectionBar QCheckBox#sectionBarTool:hover {
+    color: {{txt}}; }
+  #sectionBar QPushButton#sectionBarTool:disabled {
+    color: {{txt3}}; }
+
 /* ── FOMOD Installer Dialog ────────────────────────────────── */
 
 #fomodStepLabel {

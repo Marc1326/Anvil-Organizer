@@ -5,7 +5,6 @@ from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
-    QHBoxLayout,
     QHeaderView,
     QLabel,
     QPushButton,
@@ -86,21 +85,20 @@ class WardrobePane(QWidget):
         inhalt = QVBoxLayout(self.content)
         inhalt.setContentsMargins(4, 4, 4, 0)
         inhalt.setSpacing(4)
-        zeile = QHBoxLayout()
-        zeile.setSpacing(4)
+        # Die Knöpfe stehen flach rechts in der Leiste -- spart eine Zeile
         self.choose_body = QPushButton(tr("body_choice.button"))
         self.choose_body.setToolTip(tr("body_choice.button_tip"))
         self.choose_body.clicked.connect(lambda _checked=False: self.body_choice_requested.emit())
-        zeile.addWidget(self.choose_body)
-        zeile.addStretch(1)
         self.show_all = QCheckBox(tr("wardrobe.show_all"))
         self.show_all.toggled.connect(self.show_all_toggled)
-        zeile.addWidget(self.show_all)
         self.rescan = QPushButton(tr("wardrobe.rescan"))
         self.rescan.setToolTip(tr("wardrobe.rescan_tip"))
         self.rescan.clicked.connect(lambda _checked=False: self.rescan_requested.emit())
-        zeile.addWidget(self.rescan)
-        inhalt.addLayout(zeile)
+        for knopf in (self.choose_body, self.show_all, self.rescan):
+            if isinstance(knopf, QPushButton):
+                knopf.setFlat(True)
+            knopf.setObjectName("sectionBarTool")
+            self.bar.add_tool(knopf)
         self.hint = QLabel(self.content)
         self.hint.setWordWrap(True)
         self.hint.setVisible(False)
@@ -146,10 +144,8 @@ class WardrobePane(QWidget):
     # ── Füllen ───────────────────────────────────────────────────────
 
     def min_visible(self, base: int) -> int:
-        """Ab dieser Höhe ist unter der Zeile „Alle zeigen“ noch eine Mod zu sehen."""
-        # Erst hier messen: beim Bauen ist das Design noch nicht angewendet
-        zeile = max(self.show_all.sizeHint().height(), self.rescan.sizeHint().height())
-        return base + zeile + self.content.layout().spacing() + 4
+        """Ab dieser Höhe ist unter der Leiste noch eine Mod zu sehen."""
+        return base + 4
 
     def show_data(self, groups: list[tuple], status: str = "", hint: str = "") -> None:
         """*groups*: (Fach, Zeilen) oder (Fach, Zeilen, Unterfächer) -- Unterfächer

@@ -196,3 +196,38 @@ ergebnis["url"] = geoeffnet
     assert ergebnis["Kleid A"] is True
     assert ergebnis["Jacke B"] is False           # ohne Nexus-Nummer kein Eintrag
     assert ergebnis["url"] == ["https://www.nexusmods.com/cyberpunk2077/mods/4711"]
+
+
+def test_knoepfe_in_der_leiste(tmp_path):
+    from PySide6.QtCore import QPoint, QSettings, Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication
+    _app = QApplication.instance() or QApplication([])
+    # Klapp-Zustand nicht ins echte Home schreiben
+    QSettings.setPath(QSettings.Format.NativeFormat, QSettings.Scope.UserScope, str(tmp_path))
+    QSettings().remove("wardrobe/collapsed")
+    from anvil.widgets._mod_list.wardrobe import WardrobePane
+    from anvil.styles.dark_theme import load_theme
+    pane = WardrobePane()
+    pane.setStyleSheet(load_theme("Anvil Dunkel"))   # mit Rand (padding) wie im Programm
+    pane.show()
+    knoepfe = (pane.choose_body, pane.show_all, pane.rescan)
+    # Sie stehen in der Leiste, nicht mehr in einer eigenen Zeile darüber der Liste
+    assert all(k.parent() is pane.bar for k in knoepfe)
+    assert not any(k.isVisible() for k in knoepfe)        # zugeklappt: weg
+    pane.bar.expand()
+    assert all(k.isVisible() for k in knoepfe)
+    # Ein Klick mit der Maus auf einen Knopf klappt nicht zu
+    gesehen = []
+    pane.rescan_requested.connect(lambda: gesehen.append(1))
+    QTest.mouseClick(pane.rescan, Qt.MouseButton.LeftButton)
+    assert gesehen == [1] and not pane.bar.collapsed
+    QTest.mouseClick(pane.show_all, Qt.MouseButton.LeftButton)
+    assert pane.show_all.isChecked() and not pane.bar.collapsed
+    # Auch nicht auf den Rand neben dem Haken
+    QTest.mouseClick(pane.show_all, Qt.MouseButton.LeftButton, pos=QPoint(1, pane.show_all.height() // 2))
+    assert not pane.bar.collapsed
+    # Die freie Leiste klappt wie bisher
+    QTest.mouseClick(pane.bar._label, Qt.MouseButton.LeftButton)
+    assert pane.bar.collapsed
+    pane.deleteLater()

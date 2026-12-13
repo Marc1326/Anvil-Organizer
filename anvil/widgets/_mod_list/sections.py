@@ -69,8 +69,8 @@ class _SectionsMixin:
             self._open_heights[container] = h
 
     def _min_visible(self, container) -> int:
-        """Höhe, bei der im Bereich keine Zeile zu sehen ist (der Kleiderschrank
-        hat über der Liste noch eine Zeile mit Knöpfen)."""
+        """Höhe, bei der im Bereich keine Zeile zu sehen ist (ein Bereich kann
+        sie mit ``min_visible`` erhöhen)."""
         mehr = getattr(container, "min_visible", None)
         return mehr(_TREE_MIN_VISIBLE) if mehr is not None else _TREE_MIN_VISIBLE
 
