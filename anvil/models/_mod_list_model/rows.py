@@ -84,9 +84,9 @@ def _version_newer(neu: str, eigen: str) -> bool:
 
 
 class ModRow:
-    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_subseparator", "sub_parent", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key", "is_shared", "update_info", "also_in", "marker")
+    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_subseparator", "sub_parent", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key", "is_shared", "update_info", "also_in", "marker", "lang_badge", "lang_tip")
 
-    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_subseparator=False, sub_parent="", is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key="", is_shared=False, update_info=(), also_in=(), marker=""):
+    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_subseparator=False, sub_parent="", is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key="", is_shared=False, update_info=(), also_in=(), marker="", lang_badge="", lang_tip=""):
         self.enabled = enabled
         self.name = name
         self.conflicts = conflicts
@@ -111,6 +111,8 @@ class ModRow:
         self.is_foreign = is_foreign
         self.has_stray_preset = has_stray_preset
         self.marker = marker
+        self.lang_badge = lang_badge
+        self.lang_tip = lang_tip
         self.keep_file_names = keep_file_names
         self.install_ts = install_ts
         self.total_size = total_size
@@ -241,4 +243,6 @@ def mod_entry_to_row(entry: ModEntry, conflict_data: dict | None = None, group_m
         total_size=getattr(entry, "total_size", 0) or 0,
         archive_key=archive_key,
         update_info=update_info(entry, install_ts),
+        lang_badge=getattr(entry, "lang_badge", ""),
+        lang_tip=getattr(entry, "lang_tip", ""),
     )

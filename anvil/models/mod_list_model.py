@@ -378,9 +378,9 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                         return str(count)
                 return ""  # Icon only, no text
             if c == COL_MARKERS:
-                if r.markers and not self._keep_names_wirkt():
-                    return ""
-                return r.markers
+                zeichen = r.markers if (r.markers and self._keep_names_wirkt()) else ""
+                sprache = getattr(r, "lang_badge", "")
+                return " ".join(t for t in (sprache, zeichen) if t)
             if c == COL_CATEGORY:
                 return self._resolve_category_name(r.category)
             if c == COL_VERSION:
@@ -497,8 +497,10 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                           if self._is_head(r) else "tooltip.shared_from_default")
             if getattr(r, "has_stray_preset", False) and c == COL_NAME:
                 return tr("tooltip.stray_preset")
-            if c == COL_MARKERS and getattr(r, "marker", ""):
-                zeilen = [tr(marker_label_key(r.marker))]
+            if c == COL_MARKERS and (getattr(r, "marker", "") or getattr(r, "lang_tip", "")):
+                zeilen = [tr(marker_label_key(r.marker))] if getattr(r, "marker", "") else []
+                if getattr(r, "lang_tip", ""):
+                    zeilen.append(r.lang_tip)
                 if getattr(r, "keep_file_names", False) and self._keep_names_wirkt():
                     zeilen.append(tr("tooltip.keep_file_names"))
                 return "\n".join(zeilen)

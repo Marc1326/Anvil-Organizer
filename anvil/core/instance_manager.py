@@ -392,6 +392,8 @@ class InstanceManager:
             s.setValue("separate_profiles", data["separate_profiles"])
         if "use_wardrobe" in data:
             s.setValue("use_wardrobe", data["use_wardrobe"])
+        if "use_translations" in data:
+            s.setValue("use_translations", data["use_translations"])
         if "keep_mods_deployed" in data:
             s.setValue("keep_mods_deployed", data["keep_mods_deployed"])
         if "default_coupling" in data:

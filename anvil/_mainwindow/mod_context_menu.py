@@ -37,7 +37,8 @@ class _ModContextMenuMixin:
                       else view.select_mod_by_name)
 
         while mod_name:
-            dlg = ModDetailDialog(self, **self._mod_detail_args(mod_name))
+            dlg = ModDetailDialog(self, **self._mod_detail_args(mod_name),
+                                  extra_tabs=self._detail_extra_tabs(mod_name))
             _center_on_parent(dlg)
             result = dlg.exec()
 
@@ -57,6 +58,10 @@ class _ModContextMenuMixin:
                 select_mod(mod_name)
             else:
                 break  # Schliessen
+
+    def _detail_extra_tabs(self, mod_name: str) -> list:
+        reiter = getattr(self, "_translation_tabs", None)
+        return reiter(mod_name) if reiter else []
 
     def _mod_detail_args(self, mod_name: str) -> dict:
         """Alles, was Mod-Detail-Dialog und Mod-Details-Kasten brauchen."""
@@ -395,6 +400,12 @@ class _ModContextMenuMixin:
             act_bottom = menu.addAction(tr("context.move_to_bottom"))
             for act in (act_top, act_bottom):
                 act.setEnabled(has_selection and not sort_locked)
+        act_translation = None
+        if single and self._translations_on():
+            zeile = model._rows[selected_rows[0]] if 0 <= selected_rows[0] < len(model._rows) else None
+            if zeile is not None and not (zeile.is_separator or zeile.is_subseparator
+                                          or getattr(zeile, "is_foreign", False)):
+                act_translation = menu.addAction(tr("translation.link_menu"))
         act_rename = menu.addAction(tr("context.rename_mod"))
         act_rename.setEnabled(single)
         act_reinstall = menu.addAction(tr("context.reinstall_mod"))
@@ -537,6 +548,10 @@ class _ModContextMenuMixin:
             return
 
         if not chosen:
+            return
+
+        if act_translation is not None and chosen == act_translation:
+            self._translation_link(model._rows[selected_rows[0]].folder_name)
             return
 
         if act_top is not None and chosen in (act_top, act_bottom):

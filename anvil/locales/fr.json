@@ -880,7 +880,9 @@
     "use_wardrobe": "Utiliser la garde-robe",
     "use_wardrobe_desc": "Les vêtements sont dans tous les profils dont le corps convient et n'apparaissent que dans la section « Garde-robe » sous la liste des mods. Nécessite « Séparer les profils ». Désactivée, les vêtements restent où ils sont et réapparaissent dans la liste.",
     "new_mods_top": "Insérer les nouveaux mods en haut",
-    "new_mods_top_tip": "Sans sélection, les nouveaux mods vont juste sous le séparateur de réception au lieu d'à sa fin. Si ce séparateur est en haut (clic droit → « Tout en haut »), les nouveaux mods apparaissent tout en haut."
+    "new_mods_top_tip": "Sans sélection, les nouveaux mods vont juste sous le séparateur de réception au lieu d'à sa fin. Si ce séparateur est en haut (clic droit → « Tout en haut »), les nouveaux mods apparaissent tout en haut.",
+    "use_translations": "Rattacher les mods de traduction à leur mod",
+    "use_translations_desc": "Les traductions rattachées n'apparaissent plus dans la liste des mods mais dans la fenêtre du mod d'origine. La colonne « Marqueurs » affiche la langue (p. ex. DE) et ⚠ après une mise à jour."
   },
   "mod_detail": {
     "open_in_explorer": "Ouvrir le Mod dans l'explorateur",
@@ -2387,5 +2389,23 @@
     "family_blocked": "Bloqué : {names} ne va pas dans « {profile} ». Il contient déjà un corps d’une autre famille ({bodies}). Un profil ne contient que des corps d’une seule famille.",
     "shared_body": "« {name} » vient de Default et est actif ici. Désactivez ce corps là-bas, puis choisissez ici.",
     "shared_in": "Corps partagé depuis Default dans « {profile} » – désactivé là : {names}"
+  },
+  "translation": {
+    "tab": "Traduction",
+    "tab_hint": "Les traductions ne figurent pas comme ligne propre dans la liste des mods ; elles sont rattachées à ce mod. Si la version du mod change, la colonne « Marqueurs » affiche ⚠ : vérifiez la traduction puis cliquez sur « La traduction est à jour ».",
+    "tip_has": "Traduit : {names}",
+    "tip_stale": "⚠ Le mod a changé – vérifiez la traduction : {names}",
+    "stale_short": "Le mod a été mis à jour",
+    "enabled_here": "Activé dans ce profil",
+    "open_folder": "Ouvrir le dossier",
+    "mark_current": "La traduction est à jour",
+    "unlink": "Détacher",
+    "link_menu": "Rattacher comme traduction …",
+    "link_title": "Rattacher comme traduction",
+    "link_header": "« {name} » est une traduction de :",
+    "original": "Mod d'origine",
+    "language": "Langue",
+    "link_hint": "La traduction disparaît de la liste des mods et apparaît dans la fenêtre du mod d'origine (onglet « Traduction »). Le mod et son ordre ne changent pas.",
+    "link_ok": "Rattacher"
   }
 }

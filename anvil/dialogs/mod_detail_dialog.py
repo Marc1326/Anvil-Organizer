@@ -36,7 +36,7 @@ class ModDetailDialog(QDialog):
                  all_mods=None, game_plugin=None,
                  category_manager=None, mod_entry=None,
                  installed_nexus_ids=None, requirements_cache=None,
-                 mod_index=None, archive_hashes=None):
+                 mod_index=None, archive_hashes=None, extra_tabs=None):
         super().__init__(parent)
         self._all_mods = all_mods or []
         # mod_name ist der Ordnername; im Titel steht der Anzeigename
@@ -90,6 +90,9 @@ class ModDetailDialog(QDialog):
         layout.setContentsMargins(20, 12, 20, 12)
 
         self.tab_widget = QTabWidget()
+        # Zusätzliche Reiter vorn (z. B. „Übersetzung“)
+        for seite, titel in extra_tabs or ():
+            self.tab_widget.addTab(seite, titel)
 
         # Tab 0: Textdateien
         self.tab_widget.addTab(_build_textfiles_tab(mod_path), tr("mod_detail.tab_textfiles"))

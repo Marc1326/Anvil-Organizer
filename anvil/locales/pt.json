@@ -880,7 +880,9 @@
     "use_wardrobe": "Usar guarda-roupa",
     "use_wardrobe_desc": "A roupa fica em todos os perfis cujo corpo serve e só aparece na secção «Guarda-roupa» abaixo da lista de mods. Precisa de «Separar perfis». Desligado, a roupa fica onde está e volta a aparecer na lista.",
     "new_mods_top": "Inserir mods novos no topo",
-    "new_mods_top_tip": "Sem seleção, os mods novos vão logo abaixo do separador coletor em vez de para o fim dele. Com o separador coletor no topo (clique direito → «Mover para o topo»), os mods novos aparecem no topo."
+    "new_mods_top_tip": "Sem seleção, os mods novos vão logo abaixo do separador coletor em vez de para o fim dele. Com o separador coletor no topo (clique direito → «Mover para o topo»), os mods novos aparecem no topo.",
+    "use_translations": "Vincular mods de tradução ao seu mod",
+    "use_translations_desc": "As traduções vinculadas não aparecem mais na lista de mods, mas na janela do mod original. A coluna «Marcadores» mostra o idioma (ex. DE) e ⚠ após uma atualização."
   },
   "mod_detail": {
     "open_in_explorer": "Abrir Mod no explorador",
@@ -2387,5 +2389,23 @@
     "family_blocked": "Bloqueado: {names} não cabe em “{profile}”. Já existe um corpo de outra família ({bodies}). Um perfil só tem corpos de uma família.",
     "shared_body": "“{name}” vem do Default e está ativo aqui. Desative esse corpo lá e depois escolha aqui.",
     "shared_in": "Corpo compartilhado do Default em “{profile}” – desativado lá: {names}"
+  },
+  "translation": {
+    "tab": "Tradução",
+    "tab_hint": "As traduções não aparecem como linha própria na lista de mods; ficam presas a este mod. Se a versão do mod mudar, a coluna «Marcadores» mostra ⚠ – verifique a tradução e clique em «A tradução está atualizada».",
+    "tip_has": "Traduzido: {names}",
+    "tip_stale": "⚠ O mod mudou – verifique a tradução: {names}",
+    "stale_short": "O mod foi atualizado",
+    "enabled_here": "Ativo neste perfil",
+    "open_folder": "Abrir pasta",
+    "mark_current": "A tradução está atualizada",
+    "unlink": "Desvincular",
+    "link_menu": "Vincular como tradução …",
+    "link_title": "Vincular como tradução",
+    "link_header": "«{name}» é uma tradução de:",
+    "original": "Mod original",
+    "language": "Idioma",
+    "link_hint": "A tradução some da lista de mods e aparece na janela do mod original (aba «Tradução»). O mod e sua ordem não mudam.",
+    "link_ok": "Vincular"
   }
 }

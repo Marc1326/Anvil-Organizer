@@ -880,7 +880,9 @@
     "use_wardrobe": "Kleiderschrank verwenden",
     "use_wardrobe_desc": "Kleidung liegt in allen Profilen, deren Körper passt, und steht nur im Bereich „Kleiderschrank“ unter der Mod-Liste. Braucht „Profile trennen“. Ausgeschaltet bleibt die Kleidung, wo sie ist, und steht wieder in der Liste.",
     "new_mods_top": "Neue Mods oben einfügen",
-    "new_mods_top_tip": "Ohne Auswahl landen neue Mods direkt unter dem Auffang-Trenner statt an seinem Ende. Liegt der Auffang-Trenner oben (Rechtsklick → „Ganz nach oben“), stehen neue Mods ganz oben."
+    "new_mods_top_tip": "Ohne Auswahl landen neue Mods direkt unter dem Auffang-Trenner statt an seinem Ende. Liegt der Auffang-Trenner oben (Rechtsklick → „Ganz nach oben“), stehen neue Mods ganz oben.",
+    "use_translations": "Übersetzungs-Mods an ihre Mod hängen",
+    "use_translations_desc": "Verknüpfte Übersetzungen stehen nicht mehr in der Mod-Liste, sondern im Mod-Fenster des Originals. Die Spalte „Markierungen“ zeigt die Sprache (z. B. DE) und ⚠ nach einem Update."
   },
   "mod_detail": {
     "open_in_explorer": "Mod im Explorer öffnen",
@@ -2387,5 +2389,23 @@
     "family_blocked": "Gesperrt: {names} passt nicht in „{profile}“. Dort liegt schon ein Körper einer anderen Familie ({bodies}). In ein Profil gehören nur Körper einer Familie.",
     "shared_body": "„{name}“ kommt aus Default und ist hier an. Den Körper dort ausschalten, dann hier wählen.",
     "shared_in": "Körper aus Default in „{profile}“ geteilt – dort aus: {names}"
+  },
+  "translation": {
+    "tab": "Übersetzung",
+    "tab_hint": "Übersetzungen stehen nicht als eigene Zeile in der Mod-Liste, sie hängen an dieser Mod. Ändert sich die Version der Mod, zeigt die Spalte „Markierungen“ ⚠ – dann die Übersetzung prüfen und „Übersetzung ist aktuell“ klicken.",
+    "tip_has": "Übersetzt: {names}",
+    "tip_stale": "⚠ Die Mod hat sich geändert – Übersetzung prüfen: {names}",
+    "stale_short": "Mod wurde aktualisiert",
+    "enabled_here": "In diesem Profil an",
+    "open_folder": "Ordner öffnen",
+    "mark_current": "Übersetzung ist aktuell",
+    "unlink": "Verknüpfung lösen",
+    "link_menu": "Als Übersetzung verknüpfen …",
+    "link_title": "Als Übersetzung verknüpfen",
+    "link_header": "„{name}“ ist eine Übersetzung für:",
+    "original": "Original-Mod",
+    "language": "Sprache",
+    "link_hint": "Die Übersetzung verschwindet aus der Mod-Liste und erscheint im Mod-Fenster des Originals (Reiter „Übersetzung“). An der Mod und ihrer Reihenfolge ändert sich nichts.",
+    "link_ok": "Verknüpfen"
   }
 }

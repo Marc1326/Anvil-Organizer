@@ -105,6 +105,14 @@ class _GeneralTabMixin:
             self._cb_wardrobe.setEnabled(self._cb_separate_profiles.isChecked())
             self._cb_separate_profiles.toggled.connect(self._cb_wardrobe.setEnabled)
 
+        # Übersetzungs-Mods an ihre Mod hängen (nicht bei BG3)
+        self._cb_translations = QCheckBox(tr("settings.use_translations"))
+        self._cb_translations.setToolTip(tr("settings.use_translations_desc"))
+        self._cb_translations.setChecked(
+            str(self._idata.get("use_translations", "true")).lower() in ("true", "1"))
+        if str(self._idata.get("game_short_name", "")) != "baldursgate3":
+            prof_layout.addWidget(self._setting_row(self._cb_translations))
+
         scroll_layout.addWidget(prof_grp)
 
         # Gruppe Mods im Spielordner

@@ -89,6 +89,14 @@ class ModEntry:
     # Eigene Markierung (Symbol in der Spalte „Markierungen“, aus meta.ini)
     marker: str = ""
 
+    # Übersetzung einer anderen Mod (aus meta.ini, ``mod_translations``)
+    translation_of: str = ""
+    translation_lang: str = ""
+    translation_seen: str = ""
+    # Am Original berechnet (nicht aus meta.ini): „DE“, „DE FR ⚠“, Tooltip
+    lang_badge: str = ""
+    lang_tip: str = ""
+
     # Group membership (set by GroupManager, NOT from meta.ini)
     group: str = ""                        # Group name this mod belongs to
 
@@ -244,6 +252,9 @@ def _build_entry(
         deploy_path=sep_deploy_path,
         keep_file_names=keep_names,
         marker=marker,
+        translation_of="" if is_sep or is_sub else meta.get("translationOf", "").strip(),
+        translation_lang=meta.get("translationLang", "").strip().lower(),
+        translation_seen=meta.get("translationSeen", ""),
         nexus_category=nexus_cat,
         file_count=file_count,
         total_size=total_size,

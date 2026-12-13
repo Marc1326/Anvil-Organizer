@@ -880,7 +880,9 @@
     "use_wardrobe": "Usa il guardaroba",
     "use_wardrobe_desc": "I vestiti stanno in tutti i profili il cui corpo è adatto e compaiono solo nella sezione «Guardaroba» sotto la lista delle mod. Richiede «Separa i profili». Disattivato, i vestiti restano dove sono e tornano nella lista.",
     "new_mods_top": "Inserisci le nuove mod in alto",
-    "new_mods_top_tip": "Senza selezione, le nuove mod vanno subito sotto il separatore di raccolta invece che alla sua fine. Con il separatore di raccolta in cima (clic destro → «Sposta in cima»), le nuove mod compaiono in cima."
+    "new_mods_top_tip": "Senza selezione, le nuove mod vanno subito sotto il separatore di raccolta invece che alla sua fine. Con il separatore di raccolta in cima (clic destro → «Sposta in cima»), le nuove mod compaiono in cima.",
+    "use_translations": "Collega le mod di traduzione alla loro mod",
+    "use_translations_desc": "Le traduzioni collegate non compaiono più nella lista mod ma nella finestra della mod originale. La colonna «Marcatori» mostra la lingua (es. DE) e ⚠ dopo un aggiornamento."
   },
   "mod_detail": {
     "open_in_explorer": "Apri Mod in esplora risorse",
@@ -2387,5 +2389,23 @@
     "family_blocked": "Bloccato: {names} non va in «{profile}». Contiene già un corpo di un'altra famiglia ({bodies}). Un profilo contiene solo corpi di una famiglia.",
     "shared_body": "«{name}» viene da Default ed è attivo qui. Disattiva quel corpo lì, poi scegli qui.",
     "shared_in": "Corpo condiviso da Default in «{profile}» – disattivato lì: {names}"
+  },
+  "translation": {
+    "tab": "Traduzione",
+    "tab_hint": "Le traduzioni non compaiono come riga propria nella lista mod; sono collegate a questa mod. Se cambia la versione della mod, la colonna «Marcatori» mostra ⚠: controlla la traduzione e fai clic su «La traduzione è aggiornata».",
+    "tip_has": "Tradotto: {names}",
+    "tip_stale": "⚠ La mod è cambiata – controlla la traduzione: {names}",
+    "stale_short": "La mod è stata aggiornata",
+    "enabled_here": "Attiva in questo profilo",
+    "open_folder": "Apri cartella",
+    "mark_current": "La traduzione è aggiornata",
+    "unlink": "Scollega",
+    "link_menu": "Collega come traduzione …",
+    "link_title": "Collega come traduzione",
+    "link_header": "«{name}» è una traduzione di:",
+    "original": "Mod originale",
+    "language": "Lingua",
+    "link_hint": "La traduzione scompare dalla lista mod e compare nella finestra della mod originale (scheda «Traduzione»). La mod e il suo ordine non cambiano.",
+    "link_ok": "Collega"
   }
 }

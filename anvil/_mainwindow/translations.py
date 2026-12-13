@@ -1,0 +1,159 @@
+"""Übersetzungs-Mods: hängen an ihrer Mod statt als eigene Zeile in der Liste."""
+
+from __future__ import annotations
+
+from PySide6.QtWidgets import (
+    QCheckBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+)
+
+from anvil.core import mod_translations as T
+from anvil.core.mod_metadata import write_meta_ini
+from anvil.core.subprocess_env import host_open_path
+from anvil.core.translator import tr
+from anvil._mainwindow.helpers import _active_instance_paths
+
+
+class _TranslationsMixin:
+    def _translations_on(self) -> bool:
+        if getattr(self, "_bg3_installer", None) is not None:
+            return False
+        if not getattr(self, "_current_instance_path", None):
+            return False
+        idata = self.instance_manager.load_instance(self._current_instance_path.name) or {}
+        return str(idata.get("use_translations", "true")).strip().lower() in ("true", "1")
+
+    def _translation_links(self) -> dict[str, list]:
+        """{Original: [Übersetzungen]} -- nur, wenn es das Original gibt."""
+        namen = {e.name for e in self._current_mod_entries if not e.is_foreign}
+        links: dict[str, list] = {}
+        for e in self._current_mod_entries:
+            ziel = getattr(e, "translation_of", "")
+            if ziel and ziel != e.name and ziel in namen and not e.is_foreign:
+                links.setdefault(ziel, []).append(e)
+        return links
+
+    def _split_translations(self, visible_entries: list) -> list:
+        """Verknüpfte Übersetzungen aus der Liste nehmen, am Original das Kürzel."""
+        for e in self._current_mod_entries:
+            e.lang_badge = ""
+            e.lang_tip = ""
+        if not self._translations_on():
+            return visible_entries
+        links = self._translation_links()
+        if not links:
+            return visible_entries
+        nach_name = {e.name: e for e in self._current_mod_entries}
+        for ziel, uebers in links.items():
+            orig = nach_name[ziel]
+            alt = [u for u in uebers if T.is_stale(orig.version, u.translation_seen)]
+            orig.lang_badge = T.badge(u.translation_lang for u in uebers) + (" ⚠" if alt else "")
+            zeilen = [tr("translation.tip_has", names=", ".join(
+                f"{u.display_name or u.name} ({(u.translation_lang or '?').upper()})"
+                for u in uebers))]
+            if alt:
+                zeilen.append(tr("translation.tip_stale", names=", ".join(
+                    u.display_name or u.name for u in alt)))
+            orig.lang_tip = "\n".join(zeilen)
+        weg = {u.name for uebers in links.values() for u in uebers}
+        return [e for e in visible_entries if e.name not in weg]
+
+    # ── Verknüpfen ──────────────────────────────────────────────────
+
+    def _translation_link(self, name: str) -> None:
+        """Rechtsklick: diese Mod als Übersetzung einer anderen verknüpfen."""
+        from anvil.dialogs.translation_link_dialog import TranslationLinkDialog
+        e = next((x for x in self._current_mod_entries if x.name == name), None)
+        if e is None:
+            return
+        kandidaten = [(x.name, x.display_name or x.name) for x in self._current_mod_entries
+                      if x.name != name and not x.is_separator
+                      and not getattr(x, "is_subseparator", False)
+                      and not x.is_foreign and not getattr(x, "translation_of", "")]
+        anzeige = e.display_name or e.name
+        vorschlag = e.translation_of or T.guess_original(anzeige, kandidaten) \
+            or T.guess_original(e.name, kandidaten)
+        sprache = e.translation_lang or T.guess_lang(anzeige) or T.guess_lang(e.name)
+        dlg = TranslationLinkDialog(self, anzeige, kandidaten, vorschlag, sprache)
+        if not dlg.exec():
+            return
+        ziel, lang = dlg.result_link()
+        if not ziel:
+            return
+        orig = next((x for x in self._current_mod_entries if x.name == ziel), None)
+        write_meta_ini(_active_instance_paths(self).mods / name, {
+            T.KEY_OF: ziel, T.KEY_LANG: lang,
+            T.KEY_SEEN: orig.version if orig is not None else ""})
+        self._reload_mod_list()
+
+    def _translation_unlink(self, name: str) -> None:
+        write_meta_ini(_active_instance_paths(self).mods / name,
+                       {T.KEY_OF: "", T.KEY_LANG: "", T.KEY_SEEN: ""})
+        self._reload_mod_list()
+
+    def _translation_mark_current(self, name: str, original: str) -> None:
+        orig = next((x for x in self._current_mod_entries if x.name == original), None)
+        write_meta_ini(_active_instance_paths(self).mods / name,
+                       {T.KEY_SEEN: orig.version if orig is not None else ""})
+        self._reload_mod_list()
+
+    def _translation_toggle(self, name: str, on: bool) -> None:
+        """An/aus im aktuellen Profil -- wie der Haken in der Mod-Liste."""
+        e = next((x for x in self._current_mod_entries if x.name == name), None)
+        if e is None or e.enabled == on:
+            return
+        e.enabled = on
+        self._write_current_modlist()
+        self._after_own_toggle([name], on)
+        self._update_active_count()
+        self._refresh_profile_counts()
+        self._schedule_redeploy()
+
+    # ── Reiter im Mod-Fenster ───────────────────────────────────────
+
+    def _translation_tabs(self, original: str) -> list[tuple[QWidget, str]]:
+        if not self._translations_on():
+            return []
+        uebers = self._translation_links().get(original, [])
+        if not uebers:
+            return []
+        orig = next((x for x in self._current_mod_entries if x.name == original), None)
+        gesperrt = getattr(self, "_owner_forbidden", set())
+        seite = QWidget()
+        lay = QVBoxLayout(seite)
+        for u in uebers:
+            zeile = QWidget()
+            z = QHBoxLayout(zeile)
+            z.setContentsMargins(0, 4, 0, 4)
+            text = f"<b>{u.display_name or u.name}</b> · {(u.translation_lang or '?').upper()}"
+            if u.version:
+                text += f" · {u.version}"
+            if orig is not None and T.is_stale(orig.version, u.translation_seen):
+                text += " · ⚠ " + tr("translation.stale_short")
+            label = QLabel(text)
+            label.setWordWrap(True)
+            z.addWidget(label, 1)
+            schalter = QCheckBox(tr("translation.enabled_here"))
+            schalter.setChecked(bool(u.enabled))
+            schalter.setEnabled(u.name not in gesperrt)
+            schalter.toggled.connect(lambda an, n=u.name: self._translation_toggle(n, an))
+            z.addWidget(schalter)
+            ordner = QPushButton(tr("translation.open_folder"))
+            pfad = str(_active_instance_paths(self).mods / u.name)
+            ordner.clicked.connect(lambda _c=False, p=pfad: host_open_path(p))
+            z.addWidget(ordner)
+            aktuell = QPushButton(tr("translation.mark_current"))
+            aktuell.setEnabled(orig is not None and T.is_stale(orig.version, u.translation_seen))
+            aktuell.clicked.connect(
+                lambda _c=False, n=u.name, b=aktuell: (
+                    self._translation_mark_current(n, original), b.setEnabled(False)))
+            z.addWidget(aktuell)
+            loesen = QPushButton(tr("translation.unlink"))
+            loesen.clicked.connect(
+                lambda _c=False, n=u.name, w=zeile: (self._translation_unlink(n), w.setEnabled(False)))
+            z.addWidget(loesen)
+            lay.addWidget(zeile)
+        hinweis = QLabel(tr("translation.tab_hint"))
+        hinweis.setWordWrap(True)
+        lay.addWidget(hinweis)
+        lay.addStretch(1)
+        return [(seite, tr("translation.tab"))]

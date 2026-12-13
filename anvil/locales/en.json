@@ -880,7 +880,9 @@
     "use_wardrobe": "Use wardrobe",
     "use_wardrobe_desc": "Clothing lies in every profile whose body fits and is shown only in the \"Wardrobe\" section below the mod list. Needs \"Separate profiles\". When off, the clothing stays where it is and is shown in the list again.",
     "new_mods_top": "Insert new mods at the top",
-    "new_mods_top_tip": "Without a selection, new mods go right below the catch-all separator instead of to its end. With the catch-all separator at the top (right-click → “Move to top”), new mods appear at the very top."
+    "new_mods_top_tip": "Without a selection, new mods go right below the catch-all separator instead of to its end. With the catch-all separator at the top (right-click → “Move to top”), new mods appear at the very top.",
+    "use_translations": "Attach translation mods to their mod",
+    "use_translations_desc": "Linked translations no longer appear in the mod list but in the original's mod window. The “Markers” column shows the language (e.g. DE) and ⚠ after an update."
   },
   "mod_detail": {
     "open_in_explorer": "Open Mod in Explorer",
@@ -2387,5 +2389,23 @@
     "family_blocked": "Blocked: {names} does not fit into “{profile}”. It already has a body of another family ({bodies}). A profile only holds bodies of one family.",
     "shared_body": "“{name}” comes from Default and is active here. Turn that body off there, then choose here.",
     "shared_in": "Body shared from Default into “{profile}” – turned off there: {names}"
+  },
+  "translation": {
+    "tab": "Translation",
+    "tab_hint": "Translations are not listed as their own row in the mod list; they hang on this mod. If the mod's version changes, the “Markers” column shows ⚠ – check the translation, then click “Translation is up to date”.",
+    "tip_has": "Translated: {names}",
+    "tip_stale": "⚠ The mod has changed – check the translation: {names}",
+    "stale_short": "Mod was updated",
+    "enabled_here": "On in this profile",
+    "open_folder": "Open folder",
+    "mark_current": "Translation is up to date",
+    "unlink": "Unlink",
+    "link_menu": "Link as translation …",
+    "link_title": "Link as translation",
+    "link_header": "“{name}” is a translation for:",
+    "original": "Original mod",
+    "language": "Language",
+    "link_hint": "The translation disappears from the mod list and shows up in the original's mod window (tab “Translation”). Nothing changes about the mod or its order.",
+    "link_ok": "Link"
   }
 }

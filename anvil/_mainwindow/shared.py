@@ -308,6 +308,7 @@ class _SharedModsMixin:
         visible = self._split_shared(visible)
         visible = self._split_presets(self._current_plugin, visible)
         visible = self._split_wardrobe(visible)
+        visible = self._split_translations(visible)
         conflict_data = self._compute_conflict_data()
         rows = self._mark_shared_rows(
             [mod_entry_to_row(e, conflict_data, self._group_manager)

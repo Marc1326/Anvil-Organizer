@@ -601,6 +601,7 @@ class _InstancesMixin:
         visible_entries = self._split_shared(visible_entries)
         visible_entries = self._split_presets(plugin, visible_entries)
         visible_entries = self._split_wardrobe(visible_entries)
+        visible_entries = self._split_translations(visible_entries)
         # Erst jetzt: der Abgleich mit Default kann Mods eingeschaltet haben
         conflict_data = self._compute_conflict_data()
         mod_rows = self._mark_shared_rows(
