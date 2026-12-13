@@ -80,7 +80,8 @@ ALSO_FITS: dict[str, frozenset[str]] = {
 
 # Körper-Familien: in einem Profil nur Körper einer Familie
 FAMILIES: dict[str, frozenset[str]] = {
-    "hyst": frozenset({"ebb", "ebbp", "ebbn", "ebbrb", "ebbprb", "ebbnrb"}),
+    # Angel ist auch von Hyst: wechselbar, aber eigene Kleidung (Marc 13.12.)
+    "hyst": frozenset({"ebb", "ebbp", "ebbn", "ebbrb", "ebbprb", "ebbnrb", "angel"}),
     "solo": frozenset({"solo", "solo_small"}),
     # EVB und VTK Vanilla HD tragen beide Vanilla-Kleidung (Marc 13.12.)
     "vanilla": frozenset({"vanilla", "vhd", "evb"}),

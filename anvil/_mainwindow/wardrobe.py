@@ -235,7 +235,7 @@ class _WardrobeMixin:
             if quelle == W.SOURCE_GROUP:
                 text = tr("wardrobe.from_group", bodies=text)
                 # RB nur, wenn es in der Mod steht -- sonst von Hand
-                if roh & W.FAMILIES["hyst"] and not any(t.endswith("rb") for t in roh):
+                if roh & (W.FAMILIES["hyst"] - {"angel"}) and not any(t.endswith("rb") for t in roh):
                     text += " · " + tr("wardrobe.rb_unknown")
             if not quelle:
                 text = tr("wardrobe.not_scanned")

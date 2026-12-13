@@ -180,3 +180,12 @@ def test_wechsel_zwischen_evb_und_vtk_vanilla_hd():
     # Vanilla-Kleidung bleibt, nur-EVB geht aus, nur-VHD geht an
     assert neu == {"VTK Vanilla HD - Body", "Vanilla Kleid", "Nur VHD"}
     assert C.switch(neu, koerper, "Hyst Enhanced Vanilla Breasts", kleidung) == an
+
+
+def test_angel_gehoert_zur_familie_hyst():
+    """Marc 13.12.: Angel ist von Hyst -- wechselbar mit EBB, aber eigene Kleidung."""
+    from anvil.core import wardrobe as W
+    assert W.family_of("angel") == W.family_of("ebbrb") == "hyst"
+    assert W.family_conflict({"ebbrb"}, "angel") == ""
+    assert W.fits("angel", {"ebb"}) is False
+    assert W.fits("ebbrb", {"angel"}) is False
