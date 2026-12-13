@@ -131,6 +131,9 @@ _NAME_PATTERNS: tuple[tuple[str, re.Pattern], ...] = tuple(
         ("ebbp", r"ebb\s*p(?![a-z])"),
         ("ebbn", r"ebb\s*n(?![a-z])"),
         ("ebb", r"ebb(?![a-z])"),
+        # So nennen manche Modder EBB („Hyst Enhanced Big Breasts“, „Big Boobs“)
+        ("ebbrb", r"(?<![a-z])(?:enhanced\s*)?big\s*(?:breasts?|boob(?:s|a|ies)?)\s*" + _RB + r"(?![a-z])"),
+        ("ebb", r"(?<![a-z])(?:enhanced\s*)?big\s*(?:breasts?|boob(?:s|a|ies)?)(?![a-z])"),
         ("vhd", r"vanilla\s*hd|vtk\s*vanilla|(?<![a-z])vhd(?![a-z])"),
         ("vanilla", r"(?<![a-z])vanilla(?![a-z])"),
         ("evb", r"(?<![a-z])evb(?![a-z])"),
@@ -146,6 +149,9 @@ _NAME_PATTERNS: tuple[tuple[str, re.Pattern], ...] = tuple(
         ("rb", r"(?<![a-z])(?:rb|big\s*b(?:utt|ooty))(?![a-z])"),
     ))
 
+_EBBPN = re.compile(r"ebb\s*pn\s*(" + _RB + r")?(?![a-z])", re.I)
+_N_OF = {"ebb": "ebbn", "ebbp": "ebbn", "ebbrb": "ebbnrb", "ebbprb": "ebbnrb"}
+
 _BODY_TYPES = re.compile(r"bodyTypes\s*:\s*\[([^\]]*)\]", re.I)
 
 SOURCE_ARCHIVE = "archive"      # im Archiv gefunden (WolvenKit)
@@ -155,7 +161,8 @@ SOURCE_OWN = "own"              # nur der Name, den man der Mod gegeben hat (Arc
 SOURCE_OWN_ONLY = "own_only"    # dito ohne WolvenKit
 # Stand der Erkennungsregeln: wer mit älteren geprüft wurde, wird neu geprüft
 # (2: Ordnername erst nach Archiv- und Download-Dateinamen)
-SCAN_VERSION = "2"
+# (3: EBBPN, „Big Boobs“ = EBB, EBBN-Zusätze mit EBB-Meshes)
+SCAN_VERSION = "3"
 SOURCE_MANUAL = "manual"        # von Hand gesetzt
 SOURCE_GROUP = "group"          # nichts gefunden -> Name des Fachs (nur angezeigt, nie gespeichert)
 SOURCE_PWA = "pwa"              # nur ein Spiel-Mesh ohne Körper: Vanilla, wenn Fach/Trenner nichts sagt
@@ -211,12 +218,19 @@ def bodies_from_name(*texte: str) -> set[str]:
     gefunden: set[str] = set()
     for text in texte:
         rest = (text or "").replace("_", " ").replace("-", " ")
+        rest = _EBBPN.sub(lambda m: " ebbprb ebbnrb " if m.group(1) else " ebbp ebbn ", rest)
         for tag, rx in _NAME_PATTERNS:
             if rx.search(rest):
                 if tag:
                     gefunden.add(tag)
                 rest = rx.sub(" ", rest)
     return gefunden
+
+
+def n_variants(tags: set[str], file_tags: set[str]) -> set[str]:
+    """EBBN-Zusätze behalten oft die Mesh-Namen von EBB/EBBP (``…_ebb.mesh``) --
+    nennt der Dateiname EBBN, passt die Mod auch auf EBBN."""
+    return {n for t, n in _N_OF.items() if t in tags and n in file_tags}
 
 
 def download_name(mod_dir: Path) -> str:

@@ -381,3 +381,36 @@ def test_alte_pruefung_wird_wiederholt(tmp_path):
     W.write_cached(mod, {"ebb"}, W.SOURCE_MANUAL, "")
     write_meta_ini(mod, {"wardrobeScan": ""})
     assert not W.needs_scan(mod, wolvenkit=False)
+
+
+def test_namen_ebbpn_und_big_boobs():
+    assert W.bodies_from_name("MESH - EBBPN") == {"ebbp", "ebbn"}
+    assert W.bodies_from_name("Top EBBPN RB") == {"ebbprb", "ebbnrb"}
+    assert W.bodies_from_name("Top EBBPNRB") == {"ebbprb", "ebbnrb"}
+    assert W.bodies_from_name("Top - Big Boobs RB") == {"ebbrb"}
+    assert W.bodies_from_name("Top - Enhanced Big Breasts Big Butt") == {"ebbrb"}
+    assert W.bodies_from_name("Alt Tank - Hyst Enhanced Big Breasts") == {"ebb"}
+    assert W.bodies_from_name("Lace Underwear - Big boobs") == {"ebb"}
+    assert W.bodies_from_name("lace underwear p3 bigboobs") == {"ebb"}
+    assert W.bodies_from_name("(BigBooba) Short Dress for Fem V") == {"ebb"}
+    # Big Butt/Booty bleibt RB, „Big Body“ bleibt Big
+    assert W.bodies_from_name("Skirt - Big Booty") == {"rb"}
+    assert W.bodies_from_name("Small or Big Body") == {"small", "big"}
+
+
+def test_ebbn_zusatz_mit_ebb_meshes(tmp_path, monkeypatch):
+    """Marc 13.12.: „Elusive Dress - EBBN Addon“ hat nur …_ebb/_ebbp.mesh."""
+    from anvil.core import wardrobe_scan as S
+    mods = tmp_path / ".mods"
+    m1 = r"sub\\elusive_dress_w_ebb.mesh"
+    m2 = r"sub\\elusive_dress_w_ebbp.mesh"
+    m3 = r"x\\top_w_ebb.mesh"
+    _archiv(mods / "Elusive/archive/pc/mod/0_Sub_ElusiveDress_EBBN.archive",
+            [path_hash(m1), path_hash(m2)])
+    _archiv(mods / "Top/archive/pc/mod/top.archive", [path_hash(m3)])
+    monkeypatch.setattr(S, "list_meshes", lambda *_a: [m1, m2, m3])
+    ergebnis = S.scan_mods(mods, ["Elusive", "Top"], "wk")
+    assert ergebnis["Elusive"][:2] == ({"ebb", "ebbp", "ebbn"}, W.SOURCE_ARCHIVE)
+    assert ergebnis["Top"][:2] == ({"ebb"}, W.SOURCE_ARCHIVE)
+    assert W.n_variants({"ebbrb"}, {"ebbnrb"}) == {"ebbnrb"}
+    assert W.n_variants({"vanilla"}, {"ebbn"}) == set()

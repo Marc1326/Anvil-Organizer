@@ -135,13 +135,14 @@ def scan_mods(mods_dir: Path, names: list[str], tool: str | None,
         pfade = meshes[name] + W.meshes_from_xl(mod_dir)
         art = K.detect(mod_dir, name, pfade)
         tags = W.bodies_from_meshes(pfade)
+        # Archiv- und Download-Dateinamen: was die Mod selbst sagt
+        dateinamen = [a.stem for a, _h in archive[name]] + [W.download_name(mod_dir)]
         if tags:
+            tags |= W.n_variants(tags, W.bodies_from_name(*dateinamen))
             # Nur aus der .xl (ohne WolvenKit): später mit WolvenKit noch einmal
             ergebnis[name] = (tags, W.SOURCE_ARCHIVE if gelesen else W.SOURCE_NAME_ONLY, sig, art)
             continue
-        # Erst, was die Mod selbst sagt (Archiv- und Download-Dateinamen) --
-        # der Ordnername ist frei änderbar und kann falsch sein
-        dateinamen = [a.stem for a, _h in archive[name]] + [W.download_name(mod_dir)]
+        # Erst die Dateinamen -- der Ordnername ist frei änderbar und kann falsch sein
         tags = W.bodies_from_name(*dateinamen)
         if tags:
             ergebnis[name] = (tags, W.SOURCE_NAME if gelesen else W.SOURCE_NAME_ONLY, sig, art)
