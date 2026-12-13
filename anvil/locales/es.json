@@ -2295,8 +2295,8 @@
     "fits_unknown": "¿desconocido?",
     "not_scanned": "… aún sin comprobar",
     "src_archive": "Leído del archivo",
-    "src_name": "Nada en el archivo – por el nombre",
-    "src_name_only": "Sin WolvenKit – del nombre y del .xl",
+    "src_name": "Nada en el archivo – por los nombres de archivo del mod (archivo, descarga)",
+    "src_name_only": "Sin WolvenKit – por los nombres de archivo del mod (archivo, descarga) y el .xl",
     "src_manual": "Elegido a mano",
     "scanning": "comprobando …",
     "no_body": "No se encontró ningún mod de cuerpo – este perfil no recibe ropa. Clic derecho: elegir cuerpo",
@@ -2353,7 +2353,10 @@
     "rename_exists": "Ya existe un compartimento «{name}».",
     "renamed_log": "Armario: el compartimento «{old}» ahora se llama «{new}»",
     "src_pwa": "Solo una prenda del juego sin cuerpo en el nombre – se supone Vanilla",
-    "legs_tip": "Pantalón/falda – para las piernas solo cuenta el trasero. Encaja con: {bodies}"
+    "legs_tip": "Pantalón/falda – para las piernas solo cuenta el trasero. Encaja con: {bodies}",
+    "src_own": "Solo el nombre del mod en Anvil indica el cuerpo – el mod no dice nada",
+    "src_own_only": "Sin WolvenKit – solo el nombre del mod en Anvil indica el cuerpo",
+    "name_conflict": "⚠ El nombre del mod en Anvil dice {own}, pero el mod está hecho para {mod} – ¿mal colocado?"
   },
   "body_choice": {
     "button": "Elegir cuerpo …",

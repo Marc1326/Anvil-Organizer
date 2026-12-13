@@ -4,8 +4,9 @@ Die Namen der Meshes stehen nicht im Archiv, nur ihre Prüfsummen. WolvenKit
 (``cp77tools``) kennt die Namen. Es läuft für alle Archive EINMAL, gedrosselt
 (nice 19), und listet nur Meshes. Welcher Name zu welcher Mod gehört, sagt
 die Prüfsumme des Namens -- die steht im Archiv der Mod.
-Ohne WolvenKit zählt der Name der Mod. Dazu die Art (Oberteil, Hose …,
-``wardrobe_kind``).
+Findet sich so nichts (oder fehlt WolvenKit): die Dateinamen der Mod (Archive,
+Download), erst dann ihr frei änderbarer Ordnername. Dazu die Art (Oberteil,
+Hose …, ``wardrobe_kind``).
 """
 
 from __future__ import annotations
@@ -138,16 +139,25 @@ def scan_mods(mods_dir: Path, names: list[str], tool: str | None,
             # Nur aus der .xl (ohne WolvenKit): später mit WolvenKit noch einmal
             ergebnis[name] = (tags, W.SOURCE_ARCHIVE if gelesen else W.SOURCE_NAME_ONLY, sig, art)
             continue
-        dateinamen = [a.stem for a, _h in archive[name]]
-        tags = W.bodies_from_name(name, *dateinamen)
+        # Erst, was die Mod selbst sagt (Archiv- und Download-Dateinamen) --
+        # der Ordnername ist frei änderbar und kann falsch sein
+        dateinamen = [a.stem for a, _h in archive[name]] + [W.download_name(mod_dir)]
+        tags = W.bodies_from_name(*dateinamen)
+        if tags:
+            ergebnis[name] = (tags, W.SOURCE_NAME if gelesen else W.SOURCE_NAME_ONLY, sig, art)
+            continue
+        eigen = W.bodies_from_name(name)
+        if eigen:
+            ergebnis[name] = (eigen, W.SOURCE_OWN if gelesen else W.SOURCE_OWN_ONLY, sig, art)
+            continue
         # Nur mit WolvenKit: ohne fehlt sonst die Nachprüfung, wenn es dazukommt
-        if gelesen and not tags and any(_PWA.search(p.replace("\\", "/").rsplit("/", 1)[-1].lower())
-                            for p in pfade):
+        if gelesen and any(_PWA.search(p.replace("\\", "/").rsplit("/", 1)[-1].lower())
+                           for p in pfade):
             # Nur ein Mesh des Spiels (…_pwa_…) ohne Körper im Namen: Vanilla --
             # außer Fach oder Trenner sagen etwas (``effective``)
             ergebnis[name] = ({"vanilla"}, W.SOURCE_PWA, sig, art)
             continue
-        ergebnis[name] = (tags, W.SOURCE_NAME if gelesen else W.SOURCE_NAME_ONLY, sig, art)
+        ergebnis[name] = (set(), W.SOURCE_NAME if gelesen else W.SOURCE_NAME_ONLY, sig, art)
     return ergebnis
 
 

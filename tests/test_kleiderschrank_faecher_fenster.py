@@ -231,3 +231,37 @@ def test_knoepfe_in_der_leiste(tmp_path):
     QTest.mouseClick(pane.bar._label, Qt.MouseButton.LeftButton)
     assert pane.bar.collapsed
     pane.deleteLater()
+
+
+def test_warnung_wenn_eigener_name_anders_sagt(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_FAECHER + """
+hineinlegen()
+# Marc hat „EBB“ angehängt, die Mod selbst ist für EVE
+(mods / "Shirt EBB").mkdir()
+_W.write_cached(mods / "Shirt EBB", {"eve"}, _W.SOURCE_NAME, _W.signature(mods / "Shirt EBB"), "top")
+# Bei Hosen zählt nur der Po: Vanilla-Hose mit „EBB“ im Namen passt, keine Warnung
+(mods / "Hose EBB").mkdir()
+_W.write_cached(mods / "Hose EBB", {"vanilla"}, _W.SOURCE_NAME, _W.signature(mods / "Hose EBB"), "legs")
+(mods / "Kleid EBB").mkdir()
+_W.write_cached(mods / "Kleid EBB", {"ebb"}, _W.SOURCE_OWN, _W.signature(mods / "Kleid EBB"), "top")
+s = _W.load_settings(prof)
+s["mods"]["Hose EBB"] = "Hosen & Röcke"
+s["mods"]["Shirt EBB"] = "Oberteile"
+s["mods"]["Kleid EBB"] = "Oberteile"
+_W.save_settings(prof, s)
+fenster._on_profile_changed("Default")
+app.processEvents()
+fenster._wardrobe_fill()
+def zeile(n):
+    it = finde(n)
+    return (it.text(3), it.toolTip(3)) if it is not None else None
+ergebnis["top"] = zeile("Shirt EBB")
+ergebnis["hose"] = zeile("Hose EBB")
+ergebnis["kleid"] = zeile("Kleid EBB")
+""")
+    assert ergebnis["top"][0] == "⚠ EVE"
+    assert "Mod-Name in Anvil sagt EBB, die Mod selbst ist für EVE" in ergebnis["top"][1]
+    assert ergebnis["hose"][0] == "Vanilla"
+    # Nur der eigene Name sagt etwas: Hinweis, keine Warnung
+    assert ergebnis["kleid"][0] == "EBB"
+    assert "Nur der Mod-Name in Anvil" in ergebnis["kleid"][1]

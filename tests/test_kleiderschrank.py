@@ -93,7 +93,8 @@ def test_scan_ordnet_meshes_ueber_die_pruefsumme_zu(tmp_path, monkeypatch):
     ergebnis = S.scan_mods(mods, ["Kleid", "Rock - EBBP", "Ohne Archiv"], "cp77tools")
     assert gesehen == [2]                       # EIN Aufruf für alle Archive
     assert ergebnis["Kleid"][:2] == ({"ebb", "solo"}, W.SOURCE_ARCHIVE)
-    assert ergebnis["Rock - EBBP"][:2] == ({"ebbp"}, W.SOURCE_NAME)
+    # Nur der Ordnername nennt den Körper
+    assert ergebnis["Rock - EBBP"][:2] == ({"ebbp"}, W.SOURCE_OWN)
     assert ergebnis["Ohne Archiv"][:2] == (set(), W.SOURCE_NAME)
 
 
@@ -102,7 +103,7 @@ def test_scan_ohne_wolvenkit_nur_name(tmp_path, monkeypatch):
     _archiv(mods / "Kleid - EVE/archive/pc/mod/k.archive", [1])
     monkeypatch.setattr(S, "list_meshes", lambda *_a: pytest.fail("kein WolvenKit"))
     ergebnis = S.scan_mods(mods, ["Kleid - EVE"], None)
-    assert ergebnis["Kleid - EVE"][:2] == ({"eve"}, W.SOURCE_NAME_ONLY)
+    assert ergebnis["Kleid - EVE"][:2] == ({"eve"}, W.SOURCE_OWN_ONLY)
 
 
 def test_scan_wolvenkit_kaputt_faellt_auf_namen_zurueck(tmp_path, monkeypatch):
@@ -110,7 +111,7 @@ def test_scan_wolvenkit_kaputt_faellt_auf_namen_zurueck(tmp_path, monkeypatch):
     _archiv(mods / "Kleid - EVE/archive/pc/mod/k.archive", [1])
     monkeypatch.setattr(S, "list_meshes", lambda *_a: None)
     ergebnis = S.scan_mods(mods, ["Kleid - EVE"], "cp77tools")
-    assert ergebnis["Kleid - EVE"][:2] == ({"eve"}, W.SOURCE_NAME_ONLY)
+    assert ergebnis["Kleid - EVE"][:2] == ({"eve"}, W.SOURCE_OWN_ONLY)
 
 
 def test_merken_und_neu_pruefen(tmp_path):

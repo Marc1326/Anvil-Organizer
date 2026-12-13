@@ -2295,8 +2295,8 @@
     "fits_unknown": "? sconosciuto",
     "not_scanned": "… non ancora controllato",
     "src_archive": "Letto dall'archivio",
-    "src_name": "Nulla nell'archivio – dal nome",
-    "src_name_only": "Senza WolvenKit – dal nome e dal .xl",
+    "src_name": "Niente nell'archivio – dai nomi dei file della mod (archivio, download)",
+    "src_name_only": "Senza WolvenKit – dai nomi dei file della mod (archivio, download) e dal .xl",
     "src_manual": "Scelto a mano",
     "scanning": "controllo …",
     "no_body": "Nessuna mod del corpo trovata – questo profilo non riceve vestiti. Clic destro: imposta il corpo",
@@ -2353,7 +2353,10 @@
     "rename_exists": "Esiste già uno scomparto «{name}».",
     "renamed_log": "Guardaroba: lo scomparto «{old}» ora si chiama «{new}»",
     "src_pwa": "Solo un capo del gioco senza corpo nel nome – si assume Vanilla",
-    "legs_tip": "Pantaloni/gonna – per le gambe conta solo il sedere. Adatto a: {bodies}"
+    "legs_tip": "Pantaloni/gonna – per le gambe conta solo il sedere. Adatto a: {bodies}",
+    "src_own": "Solo il nome della mod in Anvil indica il corpo – la mod stessa non dice nulla",
+    "src_own_only": "Senza WolvenKit – solo il nome della mod in Anvil indica il corpo",
+    "name_conflict": "⚠ Il nome della mod in Anvil dice {own}, ma la mod è fatta per {mod} – messa nel posto sbagliato?"
   },
   "body_choice": {
     "button": "Scegli corpo …",

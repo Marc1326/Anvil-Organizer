@@ -2295,8 +2295,8 @@
     "fits_unknown": "? unbekannt",
     "not_scanned": "… noch nicht geprüft",
     "src_archive": "Aus dem Archiv gelesen",
-    "src_name": "Im Archiv nichts gefunden – aus dem Namen",
-    "src_name_only": "Ohne WolvenKit – aus dem Namen und der .xl",
+    "src_name": "Im Archiv nichts gefunden – aus den Dateinamen der Mod (Archiv, Download)",
+    "src_name_only": "Ohne WolvenKit – aus den Dateinamen der Mod (Archiv, Download) und der .xl",
     "src_manual": "Von Hand festgelegt",
     "scanning": "prüft …",
     "no_body": "Keine Körper-Mod gefunden – diesem Profil kommt keine Kleidung dazu. Rechtsklick: Körper festlegen",
@@ -2353,7 +2353,10 @@
     "rename_exists": "Es gibt schon ein Fach „{name}“.",
     "renamed_log": "Kleiderschrank: Fach „{old}“ heißt jetzt „{new}“",
     "src_pwa": "Nur ein Kleidungsstück des Spiels ohne Körper im Namen – Vanilla angenommen",
-    "legs_tip": "Hose/Rock – für die Beine zählt nur der Po. Passt zu: {bodies}"
+    "legs_tip": "Hose/Rock – für die Beine zählt nur der Po. Passt zu: {bodies}",
+    "src_own": "Nur der Mod-Name in Anvil nennt den Körper – die Mod selbst sagt nichts",
+    "src_own_only": "Ohne WolvenKit – nur der Mod-Name in Anvil nennt den Körper",
+    "name_conflict": "⚠ Der Mod-Name in Anvil sagt {own}, die Mod selbst ist für {mod} – falsch abgelegt?"
   },
   "body_choice": {
     "button": "Körper wählen …",

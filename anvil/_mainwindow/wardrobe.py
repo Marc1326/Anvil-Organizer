@@ -191,6 +191,8 @@ class _WardrobeMixin:
         quellen = {W.SOURCE_ARCHIVE: tr("wardrobe.src_archive"),
                    W.SOURCE_NAME: tr("wardrobe.src_name"),
                    W.SOURCE_NAME_ONLY: tr("wardrobe.src_name_only"),
+                   W.SOURCE_OWN: tr("wardrobe.src_own"),
+                   W.SOURCE_OWN_ONLY: tr("wardrobe.src_own_only"),
                    W.SOURCE_MANUAL: tr("wardrobe.src_manual"),
                    W.SOURCE_PWA: tr("wardrobe.src_pwa"),
                    W.SOURCE_GROUP: tr("wardrobe.src_group")}
@@ -229,6 +231,13 @@ class _WardrobeMixin:
                 text = tr("wardrobe.not_scanned")
             elif not text:
                 text = "?"
+            # Eigener Name sagt etwas anderes als die Mod -- falsch abgelegt?
+            widerspruch = W.name_conflict(name, tags, quelle)
+            if widerspruch:
+                text = "⚠ " + text
+                tip += "\n" + tr("wardrobe.name_conflict", own=" · ".join(
+                    W.BODIES[t] for t in W.BODIES if t in widerspruch), mod=" · ".join(
+                    W.BODIES[t] for t in W.BODIES if t in roh))
             e = eintraege.get(name)
             neu = mod_entry_to_row(e).update_info if e is not None else ()
             # Liegt in mehreren Profilen (weitergeleitet wie geteilte Mods)

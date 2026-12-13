@@ -2295,8 +2295,8 @@
     "fits_unknown": "? inconnu",
     "not_scanned": "… pas encore vérifié",
     "src_archive": "Lu dans l'archive",
-    "src_name": "Rien dans l'archive – d'après le nom",
-    "src_name_only": "Sans WolvenKit – d'après le nom et le .xl",
+    "src_name": "Rien dans l'archive – d'après les noms de fichiers du mod (archive, téléchargement)",
+    "src_name_only": "Sans WolvenKit – d'après les noms de fichiers du mod (archive, téléchargement) et le .xl",
     "src_manual": "Choisi à la main",
     "scanning": "vérification …",
     "no_body": "Aucun mod de corps trouvé – ce profil ne reçoit pas de vêtements. Clic droit : choisir le corps",
@@ -2353,7 +2353,10 @@
     "rename_exists": "Il existe déjà un compartiment « {name} ».",
     "renamed_log": "Garde-robe : le compartiment « {old} » s'appelle maintenant « {new} »",
     "src_pwa": "Seulement un vêtement du jeu sans corps dans le nom – Vanilla supposé",
-    "legs_tip": "Pantalon/jupe – pour les jambes, seules les fesses comptent. Convient à : {bodies}"
+    "legs_tip": "Pantalon/jupe – pour les jambes, seules les fesses comptent. Convient à : {bodies}",
+    "src_own": "Seul le nom du mod dans Anvil indique le corps – le mod lui-même ne dit rien",
+    "src_own_only": "Sans WolvenKit – seul le nom du mod dans Anvil indique le corps",
+    "name_conflict": "⚠ Le nom du mod dans Anvil indique {own}, mais le mod est fait pour {mod} – mal rangé ?"
   },
   "body_choice": {
     "button": "Choisir le corps …",

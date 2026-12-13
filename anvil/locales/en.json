@@ -2295,8 +2295,8 @@
     "fits_unknown": "? unknown",
     "not_scanned": "… not checked yet",
     "src_archive": "Read from the archive",
-    "src_name": "Nothing found in the archive – from the name",
-    "src_name_only": "Without WolvenKit – from the name and the .xl",
+    "src_name": "Nothing found in the archive – from the mod's file names (archive, download)",
+    "src_name_only": "Without WolvenKit – from the mod's file names (archive, download) and the .xl",
     "src_manual": "Set by hand",
     "scanning": "checking …",
     "no_body": "No body mod found – this profile gets no clothing. Right-click: set body",
@@ -2353,7 +2353,10 @@
     "rename_exists": "There is already a compartment \"{name}\".",
     "renamed_log": "Wardrobe: compartment \"{old}\" is now \"{new}\"",
     "src_pwa": "Only a game garment without a body in the name – Vanilla assumed",
-    "legs_tip": "Pants/skirt – for the legs only the butt counts. Fits: {bodies}"
+    "legs_tip": "Pants/skirt – for the legs only the butt counts. Fits: {bodies}",
+    "src_own": "Only the mod name in Anvil names the body – the mod itself says nothing",
+    "src_own_only": "Without WolvenKit – only the mod name in Anvil names the body",
+    "name_conflict": "⚠ The mod name in Anvil says {own}, the mod itself is made for {mod} – filed wrong?"
   },
   "body_choice": {
     "button": "Choose body …",

@@ -275,3 +275,80 @@ def test_kaputte_arten_fallen_weg(tmp_path):
     s = W.load_settings(tmp_path)
     assert s["kinds"] == {"X": "top"}
     assert s["auto"] == ["A"] and s["origin"] == {}
+
+
+def test_koerper_aus_der_mod_vor_dem_eigenen_namen(tmp_path, monkeypatch):
+    """Marc 13.12.: der Ordnername ist frei änderbar und kann falsch sein."""
+    from anvil.core import wardrobe_scan as S
+    monkeypatch.setattr(S, "list_meshes", lambda *_a: None)
+    mods = tmp_path / ".mods"
+    # Archiv-Dateiname sagt Vanilla, Marc hat „EBB“ angehängt
+    _archiv(mods / "Rock EBB/archive/pc/mod/rock_vanilla.archive", [1])
+    # Download-Datei sagt EBBP, das Archiv nichts
+    _archiv(mods / "Top EBB/archive/pc/mod/top.archive", [2])
+    (mods / "Top EBB/meta.ini").write_text(
+        "[General]\ninstallationFile=Top - Hyst EBB P-123-1-0.zip\n", encoding="utf-8")
+    # Neueste Datei zählt nur, wenn sie die installierte ist
+    _archiv(mods / "Hemd/archive/pc/mod/hemd.archive", [3])
+    (mods / "Hemd/meta.ini").write_text(
+        "[General]\nfileid=5\nnewestFileId=6\nnewestFileName=Hemd - Solo-1-2.zip\n", encoding="utf-8")
+    # Nur Marcs Name
+    _archiv(mods / "Kleid - EVE/archive/pc/mod/k.archive", [4])
+    ergebnis = S.scan_mods(mods, ["Rock EBB", "Top EBB", "Hemd", "Kleid - EVE"], None)
+    assert ergebnis["Rock EBB"][:2] == ({"vanilla"}, W.SOURCE_NAME_ONLY)
+    assert ergebnis["Top EBB"][:2] == ({"ebbp"}, W.SOURCE_NAME_ONLY)
+    assert ergebnis["Hemd"][:2] == (set(), W.SOURCE_NAME_ONLY)
+    assert ergebnis["Kleid - EVE"][:2] == ({"eve"}, W.SOURCE_OWN_ONLY)
+    # Mit WolvenKit wird „nur Marcs Name“ noch einmal geprüft
+    S.store(mods, ergebnis)
+    assert W.needs_scan(mods / "Kleid - EVE", wolvenkit=True)
+    assert not W.needs_scan(mods / "Kleid - EVE", wolvenkit=False)
+
+
+def test_widerspruch_eigener_name():
+    # Name sagt EBB, Mod ist für Vanilla: falsch abgelegt?
+    assert W.name_conflict("Rock EBB", {"vanilla"}, W.SOURCE_NAME) == {"ebb"}
+    # Passt zusammen (auch über ALSO_FITS: EVB trägt Vanilla)
+    assert W.name_conflict("Rock EBB", {"ebb", "ebbrb"}, W.SOURCE_ARCHIVE) == set()
+    assert W.name_conflict("Rock EVB", {"vanilla"}, W.SOURCE_ARCHIVE) == set()
+    # Ohne Körper im Namen, von Hand, oder der Name ist die Quelle: nichts
+    assert W.name_conflict("Rock", {"vanilla"}, W.SOURCE_NAME) == set()
+    assert W.name_conflict("Rock EBB", {"vanilla"}, W.SOURCE_MANUAL) == set()
+    assert W.name_conflict("Rock EBB", {"ebb"}, W.SOURCE_OWN) == set()
+    assert W.name_conflict("Rock EBB", set(), W.SOURCE_NAME) == set()
+    # Verwandt in beide Richtungen, mehr Körper im Namen als in der Mod
+    assert W.name_conflict("Rock RB", {"ebbrb"}, W.SOURCE_ARCHIVE) == set()
+    assert W.name_conflict("Rock Vanilla", {"evb"}, W.SOURCE_ARCHIVE) == set()
+    assert W.name_conflict("Top EBB EBBP", {"ebb"}, W.SOURCE_ARCHIVE) == {"ebbp"}
+
+
+def test_download_name(tmp_path):
+    mod = tmp_path / "m"
+    mod.mkdir()
+
+    def meta(text):
+        (mod / "meta.ini").write_text("[General]\n" + text, encoding="utf-8")
+    meta("installationFile=C:\\Downloads\\Top - EBB-1-2.zip\nnewestFileName=Top - Solo.zip\n"
+         "fileid=1\nnewestFileId=1\n")
+    assert W.download_name(mod) == "Top - EBB-1-2"        # installierte Datei geht vor
+    meta("fileid=1\nnewestFileId=1\nnewestFileName=Top - Solo-1.zip\n")
+    assert W.download_name(mod) == "Top - Solo-1"         # neueste = installierte
+    meta("fileid=1\nnewestFileId=2\nnewestFileName=Top - Solo-1.zip\n")
+    assert W.download_name(mod) == ""
+    meta("")
+    assert W.download_name(mod) == ""
+
+
+def test_alte_pruefung_wird_wiederholt(tmp_path):
+    from anvil.core.mod_metadata import write_meta_ini
+    mod = tmp_path / "Rock EBB"
+    _archiv(mod / "archive/pc/mod/rock.archive", [1])
+    W.write_cached(mod, {"ebb"}, W.SOURCE_NAME, W.signature(mod), "legs")
+    assert not W.needs_scan(mod, wolvenkit=False)
+    # Mit den alten Regeln geprüft (kein wardrobeScan): noch einmal
+    write_meta_ini(mod, {"wardrobeScan": ""})
+    assert W.needs_scan(mod, wolvenkit=False)
+    # Von Hand Gesetztes bleibt
+    W.write_cached(mod, {"ebb"}, W.SOURCE_MANUAL, "")
+    write_meta_ini(mod, {"wardrobeScan": ""})
+    assert not W.needs_scan(mod, wolvenkit=False)

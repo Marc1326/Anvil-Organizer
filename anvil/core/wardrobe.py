@@ -29,8 +29,9 @@ frei, sortiert wird nach der Art. ``auto``: von Anvil einsortierte Kleidung
 aus dem eine Kleidung kam (Notlösung für den Körper in festen Fächern).
 
 Je Mod in der meta.ini: ``wardrobeBodies`` (Kürzel, Komma), ``wardrobeSource``
-(archive, pwa, name, name_only, manual), ``wardrobeSig`` (Stand der Archive) und
-``wardrobeKind`` (Art: top, legs … -- ``wardrobe_kind``).
+(archive, name, name_only, own, own_only, pwa, manual), ``wardrobeSig`` (Stand
+der Archive), ``wardrobeKind`` (Art: top, legs … -- ``wardrobe_kind``) und
+``wardrobeScan`` (Stand der Regeln -- älter: noch einmal prüfen).
 """
 
 from __future__ import annotations
@@ -143,8 +144,13 @@ _NAME_PATTERNS: tuple[tuple[str, re.Pattern], ...] = tuple(
 _BODY_TYPES = re.compile(r"bodyTypes\s*:\s*\[([^\]]*)\]", re.I)
 
 SOURCE_ARCHIVE = "archive"      # im Archiv gefunden (WolvenKit)
-SOURCE_NAME = "name"            # Archiv gelesen, nichts gefunden -> Name
-SOURCE_NAME_ONLY = "name_only"  # ohne WolvenKit -> nur Name
+SOURCE_NAME = "name"            # Archiv gelesen, nichts gefunden -> Archiv-/Download-Dateinamen
+SOURCE_NAME_ONLY = "name_only"  # ohne WolvenKit -> nur Dateinamen und .xl
+SOURCE_OWN = "own"              # nur der Name, den man der Mod gegeben hat (Archiv gelesen)
+SOURCE_OWN_ONLY = "own_only"    # dito ohne WolvenKit
+# Stand der Erkennungsregeln: wer mit älteren geprüft wurde, wird neu geprüft
+# (2: Ordnername erst nach Archiv- und Download-Dateinamen)
+SCAN_VERSION = "2"
 SOURCE_MANUAL = "manual"        # von Hand gesetzt
 SOURCE_GROUP = "group"          # nichts gefunden -> Name des Fachs (nur angezeigt, nie gespeichert)
 SOURCE_PWA = "pwa"              # nur ein Spiel-Mesh ohne Körper: Vanilla, wenn Fach/Trenner nichts sagt
@@ -206,6 +212,27 @@ def bodies_from_name(*texte: str) -> set[str]:
                     gefunden.add(tag)
                 rest = rx.sub(" ", rest)
     return gefunden
+
+
+def download_name(mod_dir: Path) -> str:
+    """Name der heruntergeladenen Datei (ändert man nicht wie den Ordnernamen)."""
+    meta = read_meta_ini(mod_dir)
+    datei = meta.get("installationFile", "")
+    # Neueste Datei nur, wenn sie die installierte ist
+    if not datei and meta.get("fileid") and meta.get("fileid") == meta.get("newestFileId"):
+        datei = meta.get("newestFileName", "")
+    return Path(datei.replace("\\", "/")).stem if datei else ""
+
+
+def name_conflict(name: str, tags: set[str], source: str) -> set[str]:
+    """Körper, die der eigene Name der Mod nennt, obwohl die Mod nicht für sie
+    gemacht ist (falsch abgelegt?). *tags*: worauf sie passt (bei Hosen nach
+    der Hosen-Regel). Leer, wenn alles passt."""
+    if source in (SOURCE_MANUAL, SOURCE_OWN, SOURCE_OWN_ONLY, SOURCE_GROUP) or not tags:
+        return set()
+    # Verwandt zählt in beide Richtungen: „RB“ bei EBB RB, „Vanilla“ bei EVB
+    return {o for o in bodies_from_name(name)
+            if not fits(o, tags) and not any(fits(t, {o}) for t in tags)}
 
 
 def bodies_from_group(name: str) -> set[str]:
@@ -304,6 +331,7 @@ def write_cached(mod_dir: Path, tags: set[str], source: str, sig: str,
         "wardrobeBodies": ",".join(t for t in BODIES if t in tags),
         "wardrobeSource": source,
         "wardrobeSig": sig,
+        "wardrobeScan": SCAN_VERSION,
     }
     if kind is not None or "wardrobeKind" not in read_meta_ini(mod_dir):
         werte["wardrobeKind"] = kind or ""
@@ -332,10 +360,11 @@ def needs_scan(mod_dir: Path, wolvenkit: bool) -> bool:
         return False
     if not quelle or sig != signature(mod_dir):
         return True
-    # Geprüft, bevor Anvil die Art kannte
-    if "wardrobeKind" not in read_meta_ini(mod_dir):
+    # Geprüft, bevor Anvil die Art kannte, oder mit älteren Regeln
+    meta = read_meta_ini(mod_dir)
+    if "wardrobeKind" not in meta or meta.get("wardrobeScan") != SCAN_VERSION:
         return True
-    return wolvenkit and quelle == SOURCE_NAME_ONLY
+    return wolvenkit and quelle in (SOURCE_NAME_ONLY, SOURCE_OWN_ONLY)
 
 
 # ── Einstellungen (wardrobe.json) ────────────────────────────────────
