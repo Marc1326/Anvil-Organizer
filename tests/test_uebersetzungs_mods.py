@@ -479,3 +479,11 @@ ergebnis["aus"] = meta("RedWindows - Deutsch").get("translationOf", "")
     assert sichtbar and of2 == "" and badge2 == ""
     assert e["neu"] == ["Andere", False]
     assert e["aus"] == ""
+
+
+def test_version_im_namen_der_uebersetzung():
+    from anvil.core import mod_translations as T
+    assert T.version_in_name("NewGamePlus 1.2.0 German Translation") == "1.2.0"
+    assert T.version_in_name("DE - Foo v2.1 Texte") == "2.1"
+    assert T.version_in_name("DE - CyberBane Nomad Texte") == ""
+    assert T.version_in_name("Mod 4K Edition") == ""

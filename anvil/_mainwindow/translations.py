@@ -144,21 +144,25 @@ class _TranslationsMixin:
         for e in self._translation_unsure():
             if e.name in geprueft[1]:
                 continue
-            geprueft[1].add(e.name)
             kandidaten = self._translation_candidates(e.name)
             anzeige = e.display_name or e.name
             ziel = T.sure_original(anzeige, kandidaten) or T.sure_original(e.name, kandidaten)
             if not ziel or not (mods / e.name).is_dir():
+                geprueft[1].add(e.name)
                 continue
             if not self._translation_backup():
                 return bool(neu)
+            geprueft[1].add(e.name)
             orig = nach_name.get(ziel)
+            # Steht eine Version im Namen der Übersetzung, gilt die -- sonst
+            # wäre eine alte Übersetzung sofort "aktuell"
+            gesehen = T.version_in_name(anzeige) or (orig.version if orig is not None else "")
             sprache = T.guess_lang(anzeige) or T.guess_lang(e.name)
             write_meta_ini(mods / e.name, {
                 T.KEY_OF: ziel, T.KEY_LANG: sprache,
-                T.KEY_SEEN: orig.version if orig is not None else ""})
+                T.KEY_SEEN: gesehen})
             e.translation_of, e.translation_lang = ziel, sprache
-            e.translation_seen = orig.version if orig is not None else ""
+            e.translation_seen = gesehen
             self._log_panel.add_log("info", tr(
                 "translation.auto_linked", name=anzeige,
                 original=(orig.display_name or ziel) if orig is not None else ziel))

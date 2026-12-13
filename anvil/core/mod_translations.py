@@ -172,6 +172,12 @@ def sure_original(name: str, candidates: list[tuple[str, str]]) -> str:
     return genau[0] if len(genau) == 1 else ""
 
 
+def version_in_name(name: str) -> str:
+    """Versionsnummer im Mod-Namen ("NewGamePlus 1.2.0 German" -> "1.2.0")."""
+    m = re.search(r"(?<![\w.])v?(\d+(?:\.\d+)+)(?![\w.])", name or "")
+    return m.group(1) if m else ""
+
+
 def _norm_version(v: str) -> str:
     v = (v or "").strip().lower().replace(" ", "")
     return v[1:] if v.startswith("v") and v[1:2].isdigit() else v
