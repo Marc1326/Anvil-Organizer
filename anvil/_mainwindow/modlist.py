@@ -203,6 +203,12 @@ class _ModlistMixin:
         # Aus Default Geteiltes schaltet man nur dort
         if self._refuse_shared_toggle(row):
             return
+        # Körper einer anderen Familie lässt sich im Profil nicht anschalten
+        if enabled and self._body_family_blocked([row_data.folder_name], only_on=True):
+            row_data.enabled = False
+            model.dataChanged.emit(model.index(row, 0), model.index(row, model.columnCount() - 1))
+            self._body_family_toast([row_data.folder_name], only_on=True)
+            return
         # Find matching entry by unique folder name
         for entry in self._current_mod_entries:
             if entry.name == row_data.folder_name:

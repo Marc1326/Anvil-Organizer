@@ -89,6 +89,7 @@ class _WardrobeMixin:
         pane.rescan_requested.connect(lambda: self._wardrobe_scan(force=True))
         pane.context_requested.connect(self._wardrobe_context)
         pane.mod_toggled.connect(self._wardrobe_toggle_mod)
+        pane.body_choice_requested.connect(lambda: self._body_choice_open())
 
     # ── Aus der Mod-Liste nehmen ─────────────────────────────────────
 
@@ -122,8 +123,7 @@ class _WardrobeMixin:
         *only*: nur diese Profile."""
         settings = settings or self._wardrobe_settings()
         paths = _active_instance_paths(self)
-        index = getattr(self, "_mod_index", None)
-        holen = index.get_archives if index is not None else (lambda _n: {})
+        holen = self._body_archives()
         koerper: dict[str, str] = {}
         for p in self._wardrobe_profiles():
             if only is not None and p not in only:
@@ -137,6 +137,27 @@ class _WardrobeMixin:
                      if n in an and n not in settings["mods"]]
             koerper[p] = W.detect_profile_body(paths.mods, reihe, holen)
         return koerper
+
+    def _wardrobe_profile_all_bodies(self, settings: dict | None = None) -> dict[str, set[str]]:
+        """{Profil: alle Körper seiner Körper-Mods, an oder aus} -- ein Profil
+        kann mehrere Körper einer Familie haben. Von Hand gesetzt: nur der."""
+        settings = settings or self._wardrobe_settings()
+        paths = _active_instance_paths(self)
+        holen = self._body_archives()
+        alle: dict[str, set[str]] = {}
+        for p in self._wardrobe_profiles():
+            if p in settings["profile_bodies"]:
+                b = settings["profile_bodies"][p]
+                alle[p] = {b} if b else set()
+                continue
+            eigene = [n for n in self._body_owned(p, shared=True) if n not in settings["mods"]]
+            alle[p] = {t for _m, t in W.body_mods(paths.mods, eigene, holen) if t}
+        return alle
+
+    def _wardrobe_tags(self, name: str, settings: dict) -> tuple[set[str], str]:
+        """Körper einer Kleidung -- aus der Mod, sonst aus dem Namen ihres Fachs."""
+        tags, quelle, _sig = W.read_cached(_active_instance_paths(self).mods / name)
+        return W.effective(tags, quelle, settings["mods"].get(name, ""))
 
     # ── Anzeigen ─────────────────────────────────────────────────────
 
@@ -158,7 +179,8 @@ class _WardrobeMixin:
         quellen = {W.SOURCE_ARCHIVE: tr("wardrobe.src_archive"),
                    W.SOURCE_NAME: tr("wardrobe.src_name"),
                    W.SOURCE_NAME_ONLY: tr("wardrobe.src_name_only"),
-                   W.SOURCE_MANUAL: tr("wardrobe.src_manual")}
+                   W.SOURCE_MANUAL: tr("wardrobe.src_manual"),
+                   W.SOURCE_GROUP: tr("wardrobe.src_group")}
 
         gruppen: dict[str, list[dict]] = {}
         for gruppe, name in W.ordered_mods(s):
@@ -167,7 +189,7 @@ class _WardrobeMixin:
             hier = bool(profil) and mod_owners.owns(name, profil, owners, also)
             if not alle and not hier:
                 continue
-            tags, quelle, _sig = W.read_cached(paths.mods / name)
+            tags, quelle = self._wardrobe_tags(name, s)
             if profil:
                 fit = W.fits(body, tags)
                 fit_text = {True: tr("wardrobe.fits"), False: tr("wardrobe.fits_not"),
@@ -180,6 +202,11 @@ class _WardrobeMixin:
                          if name in owners else [])
                 fit, fit_text = None, ", ".join(liegt) or "–"
             text = ", ".join(W.BODIES[t] for t in W.BODIES if t in tags)
+            if quelle == W.SOURCE_GROUP:
+                text = tr("wardrobe.from_group", bodies=text)
+                # RB nur, wenn es in der Mod steht -- sonst von Hand
+                if tags & W.FAMILIES["hyst"] and not any(t.endswith("rb") for t in tags):
+                    text += " · " + tr("wardrobe.rb_unknown")
             if not quelle:
                 text = tr("wardrobe.not_scanned")
             elif not text:
@@ -231,20 +258,20 @@ class _WardrobeMixin:
                 model.index(0, 0),
                 model.index(model.rowCount() - 1, model.columnCount() - 1))
 
-    def _wardrobe_after_toggle(self, names) -> None:
+    def _wardrobe_after_toggle(self, names, enabled: bool | None = None) -> None:
         """Körper-Mod geschaltet: der Körper des Profils kann sich ändern --
-        neu aufbauen (erkennt den Körper und gleicht ab)."""
+        neu aufbauen (erkennt den Körper und gleicht ab). Angeschaltet im
+        Profil: ein Körperwechsel (``_body_after_toggle``)."""
         if not self._wardrobe_on():
             return
-        index = getattr(self, "_mod_index", None)
-        if index is None:
+        if self._body_after_toggle(names, enabled):
             return
-        from anvil.core.crash.order_rules import BODY_MESH
+        holen = self._body_archives()
         kleidung = self._wardrobe_settings()["mods"]
         for n in names:
             if n in kleidung:
                 continue
-            if any(BODY_MESH["f"] in h for h in (index.get_archives(n) or {}).values()):
+            if W.is_body_mod(n, holen):
                 QTimer.singleShot(0, self._refresh_shared_view)
                 return
 

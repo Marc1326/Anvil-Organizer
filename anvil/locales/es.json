@@ -2331,6 +2331,28 @@
     "pin_auto": "Automático (según el cuerpo)",
     "pin_yes": "En este perfil de todos modos",
     "pin_no": "No en este perfil",
-    "empty_hint": "Todavía vacío. Clic derecho en mods de la lista → «Meter en el armario», o en un separador → «Meter todo en el armario»."
+    "empty_hint": "Todavía vacío. Clic derecho en mods de la lista → «Meter en el armario», o en un separador → «Meter todo en el armario».",
+    "src_group": "No se encontró nada en el mod – cuerpo según el nombre del compartimento.",
+    "from_group": "{bodies} (del compartimento)",
+    "rb_unknown": "RB ?"
+  },
+  "body_choice": {
+    "button": "Elegir cuerpo …",
+    "button_tip": "Qué cuerpo está activo en el perfil – la ropa y la piel cambian con él.",
+    "title": "Elegir cuerpo",
+    "header": "Perfil «{profile}»: ¿qué cuerpo debe estar activo?",
+    "explanation": "Solo hay un cuerpo activo. Debajo están, por grupos, los mods que cambian el cuerpo (piel, tatuajes, pies …). Al activar uno se desactivan los que cambian el mismo archivo. Anvil recuerda los interruptores de cada cuerpo.",
+    "bodies": "Cuerpos",
+    "group": "Grupo {number} – cambian zonas relacionadas",
+    "single": "Otros mods del cuerpo",
+    "no_related": "No se encontraron otros mods del cuerpo.",
+    "clothing_note": "Anvil activa la ropa del armario según el cuerpo elegido.",
+    "no_profile": "Elige primero un perfil (o acopla Default con un perfil).",
+    "game_running": "El juego está en marcha. Cambia el cuerpo después de jugar.",
+    "no_bodies": "El perfil «{profile}» no tiene ningún mod de cuerpo.",
+    "log": "Cuerpo en «{profile}»: {body} – {on} mods activados, {off} desactivados.",
+    "family_blocked": "Bloqueado: {names} no cabe en «{profile}». Ya tiene un cuerpo de otra familia ({bodies}). Un perfil solo admite cuerpos de una familia.",
+    "shared_body": "«{name}» viene de Default y está activo aquí. Desactiva ese cuerpo allí y luego elige aquí.",
+    "shared_in": "Cuerpo compartido de Default en «{profile}» – desactivado allí: {names}"
   }
 }

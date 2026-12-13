@@ -2331,6 +2331,28 @@
     "pin_auto": "Automático (pelo corpo)",
     "pin_yes": "Neste perfil mesmo assim",
     "pin_no": "Não neste perfil",
-    "empty_hint": "Ainda vazio. Clique direito em mods da lista → «Pôr no guarda-roupa», ou num separador → «Pôr tudo no guarda-roupa»."
+    "empty_hint": "Ainda vazio. Clique direito em mods da lista → «Pôr no guarda-roupa», ou num separador → «Pôr tudo no guarda-roupa».",
+    "src_group": "Nada encontrado no mod – corpo pelo nome do compartimento.",
+    "from_group": "{bodies} (do compartimento)",
+    "rb_unknown": "RB ?"
+  },
+  "body_choice": {
+    "button": "Escolher corpo …",
+    "button_tip": "Qual corpo está ativo no perfil – roupas e pele mudam junto.",
+    "title": "Escolher corpo",
+    "header": "Perfil “{profile}”: qual corpo deve estar ativo?",
+    "explanation": "Só um corpo fica ativo de cada vez. Abaixo, em grupos, os mods que mudam o corpo (pele, tatuagens, pés …). Ativar um desativa os que mudam o mesmo arquivo. O Anvil guarda os interruptores de cada corpo.",
+    "bodies": "Corpos",
+    "group": "Grupo {number} – mudam lugares relacionados",
+    "single": "Outros mods do corpo",
+    "no_related": "Nenhum outro mod do corpo encontrado.",
+    "clothing_note": "O Anvil ativa as roupas do guarda-roupa conforme o corpo escolhido.",
+    "no_profile": "Escolha primeiro um perfil (ou acople o Default a um perfil).",
+    "game_running": "O jogo está aberto. Troque o corpo depois de jogar.",
+    "no_bodies": "O perfil “{profile}” não tem nenhum mod de corpo.",
+    "log": "Corpo em “{profile}”: {body} – {on} mods ativados, {off} desativados.",
+    "family_blocked": "Bloqueado: {names} não cabe em “{profile}”. Já existe um corpo de outra família ({bodies}). Um perfil só tem corpos de uma família.",
+    "shared_body": "“{name}” vem do Default e está ativo aqui. Desative esse corpo lá e depois escolha aqui.",
+    "shared_in": "Corpo compartilhado do Default em “{profile}” – desativado lá: {names}"
   }
 }

@@ -347,6 +347,7 @@ class _CollectionsMixin:
         from anvil.core.mod_list_io import read_active_mods, write_active_mods
         ziel = self._current_profile_path.name
         eigene = [p.folder for p in vorhanden]
+        eigene = self._body_allowed_on(eigene, ziel)
         profiles = _active_instance_paths(self).profiles
         if self._separation_on() and ziel != mod_owners.DEFAULT_PROFILE:
             data = shared_mods.load_shared(profiles)

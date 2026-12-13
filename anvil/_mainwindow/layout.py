@@ -148,6 +148,7 @@ class _LayoutMixin:
         bar.profile_create_rejected.connect(self._on_profile_create_rejected)
         bar.profile_renamed.connect(self._on_profile_renamed)
         bar.profile_changed.connect(self._on_profile_changed)
+        bar.profile_changed.connect(self._body_choice_on_profile)
         bar.profile_delete_requested.connect(self._on_profile_deleted)
         bar.profiles_reordered.connect(self._on_profiles_reordered)
         bar.default_coupling_requested.connect(self._on_coupling_requested)

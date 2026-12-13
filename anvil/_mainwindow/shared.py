@@ -42,7 +42,7 @@ class _SharedModsMixin:
         """
         if not self._shared_available() or self._current_profile_path is None:
             return
-        self._wardrobe_after_toggle(names)
+        self._wardrobe_after_toggle(names, enabled)
         if self._in_default_profile():
             self._sync_shared_mods()
             return
@@ -118,7 +118,11 @@ class _SharedModsMixin:
         gekoppelt = self._align_coupled()
         if gekoppelt:
             geaendert.add(gekoppelt)
-        return geaendert | self._enforce_owners()
+        geaendert |= self._enforce_owners()
+        # Ein geteilter Körper, der jetzt an ist, gewinnt (eigene Körper aus)
+        for profil in sorted(geaendert):
+            self._body_shared_wins(profil)
+        return geaendert
 
     def _align_coupled(self, backup: bool = False) -> str:
         """Das gekoppelte Profil bekommt fuer alles Geteilte die Reihenfolge
@@ -425,6 +429,13 @@ class _SharedModsMixin:
                         jetzt.discard(profil)
                         bleibt_an = True
                 elif stand == Qt.CheckState.Checked:
+                    # Körper einer anderen Familie nicht in dieses Profil
+                    kommt = ([e.name] if not e.is_separator
+                             else shared_mods.separator_children(e.name, order))
+                    gesperrt = self._body_family_blocked(kommt, profil)
+                    if gesperrt:
+                        self._body_family_toast(gesperrt, profil)
+                        continue
                     jetzt.add(profil)
                 elif stand == Qt.CheckState.Unchecked:
                     jetzt.discard(profil)

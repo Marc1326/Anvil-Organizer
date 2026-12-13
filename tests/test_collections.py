@@ -671,6 +671,7 @@ def test_geteilte_mod_bleibt_im_ziel_an():
     reihe = []
     w = SimpleNamespace(_current_profile_path=Path("/p/Vanilla"), _log_panel=mock.Mock(),
                         _separation_on=lambda: False,
+                        _body_allowed_on=lambda names, profil: list(names),
                         _after_own_toggle=lambda n, an: reihe.append(("toggle", list(n), an)),
                         _sync_all_profiles=lambda: reihe.append("sync") or set())
     item = PlanItem(parse_manifest(_manifest([_mod("M", 1, 1)])).mods[0], 0, "have", "M")

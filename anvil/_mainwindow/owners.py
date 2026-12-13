@@ -188,6 +188,20 @@ class _ModOwnersMixin:
             return
         if any(e.is_separator for e in eintraege):
             trenner = None
+        # Körper einer anderen Familie kommen nicht ins Profil (auch nicht mit ihrem Trenner)
+        mit = {e.name for e in eintraege}
+        kinder_aller = mod_owners._children(self._owner_order())
+        from anvil.core.subseparators import children_map
+        for trenner, kinder in children_map(self._owner_order()).items():
+            kinder_aller.setdefault(trenner, [])
+            kinder_aller[trenner] = list(kinder_aller[trenner]) + list(kinder)
+        for e in eintraege:
+            if e.is_separator or getattr(e, "is_subseparator", False):
+                mit.update(kinder_aller.get(e.name, ()))
+        gesperrt = self._body_family_blocked(sorted(mit), ziel)
+        if gesperrt:
+            self._body_family_toast(gesperrt, ziel)
+            return
         profiles_dir = _active_instance_paths(self).profiles
         # Der aktuelle Stand muss auf der Platte sein, bevor er umzieht
         self._write_current_modlist()
@@ -246,6 +260,7 @@ class _ModOwnersMixin:
         else:
             liste = place_like(liste, self._owner_order(), neu, an_vorher)
         write_profile_modlist(ziel_pfad, liste, profiles_dir, propagate=False)
+        self._body_arrived(ziel, verschoben)
         anzeige = {e.name: e.display_name or e.name
                    for e in self._current_mod_entries}
         namen = ", ".join(anzeige.get(n, n) for n in verschoben[:3])

@@ -2331,6 +2331,28 @@
     "pin_auto": "Automatisch (nach Körper)",
     "pin_yes": "Trotzdem in diesem Profil",
     "pin_no": "Nicht in diesem Profil",
-    "empty_hint": "Noch leer. Rechtsklick auf Mods in der Liste → „In den Kleiderschrank“, oder auf einen Trenner → „Alles in den Kleiderschrank“."
+    "empty_hint": "Noch leer. Rechtsklick auf Mods in der Liste → „In den Kleiderschrank“, oder auf einen Trenner → „Alles in den Kleiderschrank“.",
+    "src_group": "In der Mod nichts gefunden – Körper aus dem Namen des Fachs.",
+    "from_group": "{bodies} (aus dem Fach)",
+    "rb_unknown": "RB ?"
+  },
+  "body_choice": {
+    "button": "Körper wählen …",
+    "button_tip": "Welcher Körper im Profil an ist – Kleidung und Haut schalten mit.",
+    "title": "Körper wählen",
+    "header": "Profil „{profile}“: Welcher Körper soll an sein?",
+    "explanation": "Es ist immer nur ein Körper an. Darunter stehen Mods, die den Körper ändern (Haut, Tattoos, Füße …), nach Gruppen. Schaltest du eine an, gehen die aus, die dieselbe Datei ändern. Anvil merkt sich die Schalter für jeden Körper.",
+    "bodies": "Körper",
+    "group": "Gruppe {number} – ändern ähnliche Stellen",
+    "single": "Weitere Mods am Körper",
+    "no_related": "Keine weiteren Mods am Körper gefunden.",
+    "clothing_note": "Die Kleidung im Kleiderschrank schaltet Anvil passend zum gewählten Körper.",
+    "no_profile": "Erst ein Profil wählen (oder Default mit einem Profil koppeln).",
+    "game_running": "Das Spiel läuft. Den Körper erst nach dem Spiel wechseln.",
+    "no_bodies": "Im Profil „{profile}“ liegt keine Körper-Mod.",
+    "log": "Körper in „{profile}“: {body} – {on} Mods an, {off} aus.",
+    "family_blocked": "Gesperrt: {names} passt nicht in „{profile}“. Dort liegt schon ein Körper einer anderen Familie ({bodies}). In ein Profil gehören nur Körper einer Familie.",
+    "shared_body": "„{name}“ kommt aus Default und ist hier an. Den Körper dort ausschalten, dann hier wählen.",
+    "shared_in": "Körper aus Default in „{profile}“ geteilt – dort aus: {names}"
   }
 }

@@ -2331,6 +2331,28 @@
     "pin_auto": "Automatico (secondo il corpo)",
     "pin_yes": "In questo profilo comunque",
     "pin_no": "Non in questo profilo",
-    "empty_hint": "Ancora vuoto. Clic destro sulle mod della lista → «Metti nel guardaroba», o su un separatore → «Metti tutto nel guardaroba»."
+    "empty_hint": "Ancora vuoto. Clic destro sulle mod della lista → «Metti nel guardaroba», o su un separatore → «Metti tutto nel guardaroba».",
+    "src_group": "Niente trovato nella mod – corpo dal nome dello scomparto.",
+    "from_group": "{bodies} (dallo scomparto)",
+    "rb_unknown": "RB ?"
+  },
+  "body_choice": {
+    "button": "Scegli corpo …",
+    "button_tip": "Quale corpo è attivo nel profilo – vestiti e pelle cambiano insieme.",
+    "title": "Scegli corpo",
+    "header": "Profilo «{profile}»: quale corpo deve essere attivo?",
+    "explanation": "È attivo un solo corpo alla volta. Sotto, a gruppi, le mod che cambiano il corpo (pelle, tatuaggi, piedi …). Attivarne una disattiva quelle che cambiano lo stesso file. Anvil ricorda gli interruttori per ogni corpo.",
+    "bodies": "Corpi",
+    "group": "Gruppo {number} – cambiano zone collegate",
+    "single": "Altre mod del corpo",
+    "no_related": "Nessun'altra mod del corpo trovata.",
+    "clothing_note": "Anvil attiva i vestiti dell'armadio in base al corpo scelto.",
+    "no_profile": "Scegli prima un profilo (o collega Default a un profilo).",
+    "game_running": "Il gioco è in esecuzione. Cambia il corpo dopo aver giocato.",
+    "no_bodies": "Il profilo «{profile}» non ha nessuna mod del corpo.",
+    "log": "Corpo in «{profile}»: {body} – {on} mod attivate, {off} disattivate.",
+    "family_blocked": "Bloccato: {names} non va in «{profile}». Contiene già un corpo di un'altra famiglia ({bodies}). Un profilo contiene solo corpi di una famiglia.",
+    "shared_body": "«{name}» viene da Default ed è attivo qui. Disattiva quel corpo lì, poi scegli qui.",
+    "shared_in": "Corpo condiviso da Default in «{profile}» – disattivato lì: {names}"
   }
 }

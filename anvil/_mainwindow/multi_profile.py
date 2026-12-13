@@ -115,6 +115,10 @@ class _MultiProfileMixin:
                 elif stand == Qt.CheckState.Unchecked:
                     neu.discard(profil)
             neu.add(aktuell)
+            for profil in sorted(neu - jetzt):
+                if self._body_family_blocked([e.name], profil):
+                    neu.discard(profil)
+                    self._body_family_toast([e.name], profil)
             if neu == jetzt or not mod_owners.set_profiles(profiles_dir, e.name, neu):
                 continue
             weg += len(jetzt - neu)
@@ -124,6 +128,7 @@ class _MultiProfileMixin:
             return
         for profil, namen in dazu.items():
             self._place_in_profile(profil, namen, hier_an & set(namen))
+            self._body_arrived(profil, namen)
         namen = ", ".join(e.display_name or e.name for e in eintraege[:3])
         if len(eintraege) > 3:
             namen += " …"
@@ -219,6 +224,10 @@ class _MultiProfileMixin:
         """
         dazu = set(getattr(self, "_also_chosen", set()))
         self._also_pending = {}
+        for profil in sorted(dazu):
+            if self._body_family_blocked([name], profil):
+                dazu.discard(profil)
+                self._body_family_toast([name], profil)
         if not dazu:
             return
         profiles_dir = _active_instance_paths(self).profiles

@@ -63,6 +63,7 @@ class WardrobePane(QWidget):
     context_requested = Signal(list, object)     # (Ordnernamen, globale Position)
     update_clicked = Signal(str)                 # Update-Symbol angeklickt (Ordnername)
     mod_toggled = Signal(str, bool)              # Haken: Mod in diesem Profil an/aus
+    body_choice_requested = Signal()             # Knopf „Körper wählen …“
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -85,6 +86,10 @@ class WardrobePane(QWidget):
         inhalt.setSpacing(4)
         zeile = QHBoxLayout()
         zeile.setSpacing(4)
+        self.choose_body = QPushButton(tr("body_choice.button"))
+        self.choose_body.setToolTip(tr("body_choice.button_tip"))
+        self.choose_body.clicked.connect(lambda _checked=False: self.body_choice_requested.emit())
+        zeile.addWidget(self.choose_body)
         zeile.addStretch(1)
         self.show_all = QCheckBox(tr("wardrobe.show_all"))
         self.show_all.toggled.connect(self.show_all_toggled)

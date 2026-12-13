@@ -12,11 +12,14 @@ Gespeichert wird in ``.profiles/Default/wardrobe.json``::
      "groups": ["Kleider", "Jacken"],
      "mods": {"Mod A": "Kleider"},
      "pins": {"Mod A": {"ebb": true, "eve": false}},
-     "profile_bodies": {"ebb": "ebbrb", "solo": ""}}
+     "profile_bodies": {"ebb": "ebbrb", "solo": ""},
+     "choices": {"ebb": {"Hyst EBB": {"Haut A": true, "Rock": false}}}}
 
 ``pins``: von Hand „trotzdem in diesem Profil“ (true) / „nicht“ (false).
 ``profile_bodies`` enthält nur, was von Hand gesetzt wurde; "" heißt „kein
 Körper“. Fehlt ein Profil, gilt der erkannte Körper.
+``choices``: je Profil und Körper-Mod die zuletzt gewählten Schalter (Haut,
+Kleidung) -- beim Wechsel zurück auf diesen Körper kommen sie wieder.
 
 Je Mod in der meta.ini: ``wardrobeBodies`` (Kürzel, Komma), ``wardrobeSource``
 (archive, name, name_only, manual) und ``wardrobeSig`` (Stand der Archive).
@@ -58,8 +61,24 @@ BODIES: dict[str, str] = {
 }
 
 # Körper, auf die Kleidung eines anderen Körpers passt: VTK Vanilla HD hat die
-# Form des Vanilla-Körpers
-ALSO_FITS: dict[str, frozenset[str]] = {"vhd": frozenset({"vanilla"})}
+# Form des Vanilla-Körpers; Kleidung nur für „RB“ passt auf jeden RB-Körper
+ALSO_FITS: dict[str, frozenset[str]] = {
+    "vhd": frozenset({"vanilla"}),
+    "ebbrb": frozenset({"rb"}), "ebbprb": frozenset({"rb"}), "ebbnrb": frozenset({"rb"}),
+}
+
+# Körper-Familien: in einem Profil nur Körper einer Familie
+FAMILIES: dict[str, frozenset[str]] = {
+    "hyst": frozenset({"ebb", "ebbp", "ebbn", "ebbrb", "ebbprb", "ebbnrb"}),
+    "solo": frozenset({"solo", "solo_small"}),
+    "vanilla": frozenset({"vanilla", "vhd"}),
+}
+# Was ein Trennername wie „Kleidung – hyst“ meint (ohne RB: das muss in der Mod stehen)
+_GROUP_WORDS: dict[str, frozenset[str]] = {
+    "hyst": frozenset({"ebb", "ebbp", "ebbn"}),
+    "all": frozenset(t for t in BODIES if not t.endswith("rb")),
+    "alle": frozenset(t for t in BODIES if not t.endswith("rb")),
+}
 
 # Endung eines Mesh-Namens -> Körper (…_dress_w_ebbp.mesh, …_base_body.mesh)
 MESH_ALIASES: dict[str, str] = {
@@ -71,6 +90,8 @@ MESH_ALIASES: dict[str, str] = {
     "solo": "solo", "solo_og": "solo", "solo_small": "solo_small", "solosmall": "solo_small",
     "angel": "angel", "lush": "lush", "solush": "solush", "uv": "uv",
 }
+
+_PREFIX_ALIASES = frozenset(MESH_ALIASES) - {"angel", "eve", "uv", "rb", "lush", "vanilla"}
 
 # Namensmuster, die genaueren zuerst: ein Treffer wird ausgeblendet, damit
 # „EBBP“ nicht zusätzlich als „EBB“ zählt. "" = nur ausblenden („Vanilla Butt“
@@ -95,7 +116,7 @@ _NAME_PATTERNS: tuple[tuple[str, re.Pattern], ...] = tuple(
         ("solo", r"(?<![a-z])solo(?![a-z])"),
         ("angel", r"(?<![a-z])angel(?![a-z])"),
         ("uv", r"(?<![a-z])uv(?![a-z])"),
-        ("rb", r"(?<![a-z])rb(?![a-z])"),
+        ("rb", r"(?<![a-z])(?:rb|big\s*b(?:utt|ooty))(?![a-z])"),
     ))
 
 _BODY_TYPES = re.compile(r"bodyTypes\s*:\s*\[([^\]]*)\]", re.I)
@@ -104,6 +125,7 @@ SOURCE_ARCHIVE = "archive"      # im Archiv gefunden (WolvenKit)
 SOURCE_NAME = "name"            # Archiv gelesen, nichts gefunden -> Name
 SOURCE_NAME_ONLY = "name_only"  # ohne WolvenKit -> nur Name
 SOURCE_MANUAL = "manual"        # von Hand gesetzt
+SOURCE_GROUP = "group"          # nichts gefunden -> Name des Fachs (nur angezeigt, nie gespeichert)
 
 
 # ── Erkennen ─────────────────────────────────────────────────────────
@@ -129,6 +151,12 @@ def bodies_from_meshes(paths) -> set[str]:
             treffer, rest = MESH_ALIASES[f"{teile[-2]}_{teile[-1]}"], teile[:-2]
         elif teile[-1] in MESH_ALIASES:
             treffer, rest = MESH_ALIASES[teile[-1]], teile[:-1]
+        # Körper vorne: ebbp_top.mesh, solo_small_upper.mesh -- nur eindeutige
+        # Namen (angel_wings, eve_…, rb_… sind oft keine Körper)
+        elif len(teile) >= 3 and f"{teile[0]}_{teile[1]}" in _PREFIX_ALIASES:
+            treffer, rest = MESH_ALIASES[f"{teile[0]}_{teile[1]}"], teile[2:]
+        elif len(teile) >= 2 and teile[0] in _PREFIX_ALIASES:
+            treffer, rest = MESH_ALIASES[teile[0]], teile[1:]
         if treffer:
             gefunden.add(treffer)
             # skirt.mesh + skirt_rb.mesh ist meist dieselbe Mod mit/ohne Big Butt
@@ -153,6 +181,37 @@ def bodies_from_name(*texte: str) -> set[str]:
                     gefunden.add(tag)
                 rest = rx.sub(" ", rest)
     return gefunden
+
+
+def bodies_from_group(name: str) -> set[str]:
+    """Körper aus dem Namen eines Fachs (= Trenner): „bekleidung - ebb - ebbp“,
+    „hyst“ (EBB, EBBP, EBBN), „all“ (alle ohne RB)."""
+    from anvil.core.mod_list_io import separator_label
+    text = separator_label(name) if shared_mods.is_separator(name) else (name or "")
+    gefunden = bodies_from_name(text)
+    for wort in re.findall(r"[a-zäöü]+", text.lower()):
+        gefunden |= _GROUP_WORDS.get(wort, frozenset())
+    return gefunden
+
+
+def effective(tags: set[str], source: str, group: str) -> tuple[set[str], str]:
+    """In der Mod nichts gefunden: der Name ihres Fachs. Von Hand Gesetztes und
+    noch nicht Geprüftes bleiben, wie sie sind."""
+    if tags or not source or source == SOURCE_MANUAL:
+        return tags, source
+    aus_fach = bodies_from_group(group)
+    return (aus_fach, SOURCE_GROUP) if aus_fach else (tags, source)
+
+
+def family_of(tag: str) -> str:
+    """Familie eines Körpers ("" wenn unbekannt). Einzelne Körper sind ihre
+    eigene Familie."""
+    if not tag:
+        return ""
+    for fam, mitglieder in FAMILIES.items():
+        if tag in mitglieder:
+            return fam
+    return tag
 
 
 def body_from_tag(text: str) -> str:
@@ -235,7 +294,8 @@ def _path(profiles_dir: Path) -> Path:
 
 
 def _empty() -> dict:
-    return {"separator": "", "groups": [], "mods": {}, "pins": {}, "profile_bodies": {}}
+    return {"separator": "", "groups": [], "mods": {}, "pins": {}, "profile_bodies": {},
+            "choices": {}}
 
 
 def load_settings(profiles_dir: Path) -> dict:
@@ -280,6 +340,20 @@ def load_settings(profiles_dir: Path) -> dict:
         ergebnis["profile_bodies"] = {
             p: b for p, b in pb.items()
             if isinstance(p, str) and p and isinstance(b, str) and (b == "" or b in BODIES)}
+    wahl = daten.get("choices")
+    if isinstance(wahl, dict):
+        for p, je_koerper in wahl.items():
+            if not (isinstance(p, str) and p and isinstance(je_koerper, dict)):
+                continue
+            gut = {}
+            for k, schalter in je_koerper.items():
+                if isinstance(k, str) and k and isinstance(schalter, dict):
+                    sauber = {m: v for m, v in schalter.items()
+                              if isinstance(m, str) and m and isinstance(v, bool)}
+                    if sauber:
+                        gut[k] = sauber
+            if gut:
+                ergebnis["choices"][p] = gut
     return ergebnis
 
 
@@ -294,6 +368,7 @@ def save_settings(profiles_dir: Path, settings: dict) -> bool:
         "mods": mods,
         "pins": {m: dict(je) for m, je in settings.get("pins", {}).items() if m in mods and je},
         "profile_bodies": dict(settings.get("profile_bodies", {})),
+        "choices": {p: je for p, je in settings.get("choices", {}).items() if je},
     }
     if datei.is_symlink():
         print(f"wardrobe: {datei} is a symlink, not written", file=sys.stderr)
@@ -320,6 +395,14 @@ def rename_mod(profiles_dir: Path, old: str, new: str) -> None:
     if s["separator"] == old:
         s["separator"] = new
         geaendert = True
+    for je_koerper in s["choices"].values():
+        if old in je_koerper:
+            je_koerper[new] = je_koerper.pop(old)
+            geaendert = True
+        for schalter in je_koerper.values():
+            if old in schalter:
+                schalter[new] = schalter.pop(old)
+                geaendert = True
     if geaendert:
         save_settings(profiles_dir, s)
 
@@ -334,6 +417,12 @@ def remove_mod(profiles_dir: Path, name: str) -> None:
     if s["separator"] == name:
         s["separator"] = ""
         geaendert = True
+    for je_koerper in s["choices"].values():
+        if je_koerper.pop(name, None) is not None:
+            geaendert = True
+        for schalter in je_koerper.values():
+            if schalter.pop(name, None) is not None:
+                geaendert = True
     if geaendert:
         save_settings(profiles_dir, s)
 
@@ -343,6 +432,9 @@ def rename_profile(profiles_dir: Path, old: str, new: str) -> None:
     geaendert = False
     if old in s["profile_bodies"]:
         s["profile_bodies"][new] = s["profile_bodies"].pop(old)
+        geaendert = True
+    if old in s["choices"]:
+        s["choices"][new] = s["choices"].pop(old)
         geaendert = True
     for je in s["pins"].values():
         if old in je:
@@ -355,6 +447,7 @@ def rename_profile(profiles_dir: Path, old: str, new: str) -> None:
 def remove_profile(profiles_dir: Path, name: str) -> None:
     s = load_settings(profiles_dir)
     geaendert = s["profile_bodies"].pop(name, None) is not None
+    geaendert = s["choices"].pop(name, None) is not None or geaendert
     for je in s["pins"].values():
         if je.pop(name, None) is not None:
             geaendert = True
@@ -386,11 +479,12 @@ def ordered_mods(settings: dict) -> list[tuple[str, str]]:
 
 # ── Wohin eine Kleidung gehört ───────────────────────────────────────
 
-def targets(tags: set[str], known: bool, profile_bodies: dict[str, str],
+def targets(tags: set[str], known: bool, profile_bodies: dict,
             current: set[str], pins: dict[str, bool] | None = None) -> set[str]:
     """Profile, in denen die Kleidung liegen soll.
 
-    Erkannt: alle Profile, deren Körper passt. Passt keins oder ist nichts
+    *profile_bodies*: {Profil: Körper} oder {Profil: {Körper, …}} (ein Profil
+    mit mehreren Körpern). Erkannt: alle Profile, von deren Körpern einer passt. Passt keins oder ist nichts
     erkannt: wo sie jetzt liegt. Ein Profil ohne Körper behält, was es hat
     (es bekommt nur nichts dazu). Von Hand Gesetztes (*pins*) gilt immer.
     Leer wird es nur, wenn *current* leer ist.
@@ -398,7 +492,7 @@ def targets(tags: set[str], known: bool, profile_bodies: dict[str, str],
     ziele: set[str] = set()
     if known and tags:
         ziele = {p for p, b in profile_bodies.items()
-                 if p != shared_mods.DEFAULT_PROFILE and fits(b, tags) is True}
+                 if p != shared_mods.DEFAULT_PROFILE and fits_any(b, tags) is True}
     if not ziele:
         ziele = set(current)
     else:
@@ -420,6 +514,26 @@ def normalize_order(order: list[str], separator: str, mods) -> list[str]:
     raus = set(block) | {separator}
     rest = [n for n in order if n not in raus]
     return rest + ([separator] if separator else []) + block
+
+
+def body_of_mod(mods_dir: Path, name: str) -> str:
+    """Körper einer Körper-Mod: ihre .xl, sonst ihr Name ("" wenn unbekannt)."""
+    for tag in body_types_of(mods_dir / name):
+        return tag
+    tags = bodies_from_name(name)
+    return next((t for t in BODIES if t in tags), "")
+
+
+def is_body_mod(name: str, get_archives) -> bool:
+    """Liefert die Mod den Rumpf von V (weiblich)?"""
+    from anvil.core.crash.order_rules import BODY_MESH
+    archive = get_archives(name) or {}
+    return any(BODY_MESH["f"] in h for h in archive.values())
+
+
+def body_mods(mods_dir: Path, order: list[str], get_archives) -> list[tuple[str, str]]:
+    """Alle Körper-Mods in *order* (an oder aus): [(Mod, Körper)]."""
+    return [(n, body_of_mod(mods_dir, n)) for n in order if is_body_mod(n, get_archives)]
 
 
 def detect_profile_body(mods_dir: Path, active_order: list[str], get_archives) -> str:
@@ -444,6 +558,27 @@ def fits(body: str, tags: set[str]) -> bool | None:
     if not body or not tags:
         return None
     return body in tags or bool(tags & ALSO_FITS.get(body, frozenset()))
+
+
+def fits_any(bodies, tags: set[str]) -> bool | None:
+    """Wie ``fits`` für ein Profil mit einem oder mehreren Körpern."""
+    menge = {bodies} if isinstance(bodies, str) else set(bodies or ())
+    menge.discard("")
+    if not menge or not tags:
+        return None
+    return any(fits(b, tags) for b in menge)
+
+
+def family_conflict(have: set[str], new: str) -> str:
+    """Familie, die *new* im Profil sperrt ("" = erlaubt)."""
+    fam = family_of(new)
+    if not fam:
+        return ""
+    for t in have:
+        andere = family_of(t)
+        if andere and andere != fam:
+            return andere
+    return ""
 
 
 def is_wardrobe_candidate(name: str) -> bool:

@@ -2331,6 +2331,28 @@
     "pin_auto": "Automatic (by body)",
     "pin_yes": "In this profile anyway",
     "pin_no": "Not in this profile",
-    "empty_hint": "Still empty. Right-click mods in the list → \"Put in wardrobe\", or a separator → \"Put all in wardrobe\"."
+    "empty_hint": "Still empty. Right-click mods in the list → \"Put in wardrobe\", or a separator → \"Put all in wardrobe\".",
+    "src_group": "Nothing found in the mod – body taken from the compartment name.",
+    "from_group": "{bodies} (from compartment)",
+    "rb_unknown": "RB ?"
+  },
+  "body_choice": {
+    "button": "Choose body …",
+    "button_tip": "Which body is active in the profile – clothing and skin switch along.",
+    "title": "Choose body",
+    "header": "Profile “{profile}”: which body should be active?",
+    "explanation": "Only one body is active at a time. Below are mods that change the body (skin, tattoos, feet …), in groups. Switching one on turns off those that change the same file. Anvil remembers the switches for each body.",
+    "bodies": "Bodies",
+    "group": "Group {number} – change related spots",
+    "single": "Other mods on the body",
+    "no_related": "No other mods on the body found.",
+    "clothing_note": "Anvil switches the clothing in the wardrobe to match the chosen body.",
+    "no_profile": "Choose a profile first (or couple Default with a profile).",
+    "game_running": "The game is running. Change the body after playing.",
+    "no_bodies": "Profile “{profile}” has no body mod.",
+    "log": "Body in “{profile}”: {body} – {on} mods on, {off} off.",
+    "family_blocked": "Blocked: {names} does not fit into “{profile}”. It already has a body of another family ({bodies}). A profile only holds bodies of one family.",
+    "shared_body": "“{name}” comes from Default and is active here. Turn that body off there, then choose here.",
+    "shared_in": "Body shared from Default into “{profile}” – turned off there: {names}"
   }
 }

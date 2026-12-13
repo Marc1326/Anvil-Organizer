@@ -76,10 +76,17 @@ class _ModActionsMixin:
         """Enable or disable selected mods. Gibt die geschalteten Namen zurück."""
         model = self._mod_list_view.source_model()
         geschaltet: list[str] = []
+        gesperrt: list[str] = []
+        if enabled and self._bg3_installer is None:
+            gesperrt = self._body_family_blocked(
+                [model._rows[r].folder_name for r in rows if 0 <= r < len(model._rows)],
+                only_on=True)
+            if gesperrt:
+                self._body_family_toast(gesperrt, only_on=True)
         for row in rows:
             if 0 <= row < len(model._rows):
                 r = model._rows[row]
-                if not _schaltbar(self, r):
+                if not _schaltbar(self, r) or r.folder_name in gesperrt:
                     continue
                 geschaltet.append(r.folder_name)
                 # Fremde Mods liegen im Spielordner und werden ueber ihren

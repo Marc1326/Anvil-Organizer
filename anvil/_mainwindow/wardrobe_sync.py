@@ -50,15 +50,16 @@ class _WardrobeSyncMixin:
         owners = mod_owners.load_owners(paths.profiles)
         also = mod_owners.load_also(paths.profiles, owners)
         koerper = self._wardrobe_profile_bodies(s)
+        alle = self._wardrobe_profile_all_bodies(s)
         plan: dict[str, tuple[set[str], set[str]]] = {}
         for name in s["mods"]:
             if not (paths.mods / name).is_dir():
                 continue
             jetzt = (mod_owners.profiles_of(name, owners, also) - {shared_mods.DEFAULT_PROFILE}
                      if name in owners else set())
-            tags, quelle, _sig = W.read_cached(paths.mods / name)
-            ziel = W.targets(tags, bool(quelle), koerper, jetzt, s["pins"].get(name))
-            ziel = {p for p in ziel if p in koerper} or jetzt
+            tags, quelle = self._wardrobe_tags(name, s)
+            ziel = W.targets(tags, bool(quelle), alle, jetzt, s["pins"].get(name))
+            ziel = {p for p in ziel if p in alle} or jetzt
             if ziel != jetzt or not jetzt:
                 plan[name] = (jetzt, ziel)
         ordnen: dict[str, list[str]] = {}
@@ -118,6 +119,12 @@ class _WardrobeSyncMixin:
         weg: dict[str, list[str]] = {}
         heimatlos: list[str] = []
         default_order = None
+        s = self._wardrobe_settings()
+
+        def passt_jetzt(name: str, p: str) -> bool:
+            # Profil mit mehreren Körpern: an nur, was zum eingeschalteten passt
+            return W.fits(koerper.get(p, ""), self._wardrobe_tags(name, s)[0]) is not False
+
         for name, (alt, neu) in plan.items():
             if not alt:
                 if not neu:
@@ -125,7 +132,8 @@ class _WardrobeSyncMixin:
                     continue
                 if default_order is None:
                     default_order = self._default_order()
-                self._wardrobe_adopt(profiles_dir, name, neu, default_order)
+                self._wardrobe_adopt(profiles_dir, name, neu, default_order,
+                                     {p for p in neu if passt_jetzt(name, p)})
             elif not mod_owners.set_profiles(profiles_dir, name, neu):
                 continue
             for p in neu - alt:
@@ -134,7 +142,9 @@ class _WardrobeSyncMixin:
                 weg.setdefault(p, []).append(name)
         # Neu im Profil: an (wo sie wegfällt, schaltet set_profiles sie aus)
         for p, namen in dazu.items():
-            write_active_mods(profiles_dir / p, read_active_mods(profiles_dir / p) | set(namen))
+            an = {n for n in namen if passt_jetzt(n, p)}
+            if an:
+                write_active_mods(profiles_dir / p, read_active_mods(profiles_dir / p) | an)
         for p, reihe in ordnen.items():
             write_profile_modlist(profiles_dir / p, reihe, profiles_dir, propagate=False)
         if heimatlos:
@@ -239,10 +249,14 @@ class _WardrobeSyncMixin:
         if geaendert:
             shared_mods.save_shared(profiles_dir, data)
 
-    def _wardrobe_take_ownership(self, names: list[str]) -> tuple[list[str], list[str]]:
+    def _wardrobe_take_ownership(self, names: list[str],
+                                 group: str = "") -> tuple[list[str], list[str]]:
         """Was Default gehört, kommt in die Profile, in denen es jetzt an ist
-        (sonst ins gewählte bzw. gekoppelte, dort aus). (übernommen, geblieben)."""
-        profiles_dir = _active_instance_paths(self).profiles
+        (sonst ins gewählte bzw. gekoppelte, dort aus). Hat ein Profil mehrere
+        Körper, bleibt nur an, was zum eingeschalteten passt. (übernommen, geblieben)."""
+        paths = _active_instance_paths(self)
+        profiles_dir = paths.profiles
+        koerper = self._wardrobe_profile_bodies()
         owners = mod_owners.load_owners(profiles_dir)
         default_order = self._default_order()
         profile = self._wardrobe_profiles()
@@ -253,7 +267,9 @@ class _WardrobeSyncMixin:
                 fertig.append(name)
                 continue
             heim = {p for p in profile if name in read_active_mods(profiles_dir / p)}
-            an = set(heim)
+            tags, quelle, _sig = W.read_cached(paths.mods / name)
+            tags = W.effective(tags, quelle, group)[0]
+            an = {p for p in heim if W.fits(koerper.get(p, ""), tags) is not False}
             if not heim:
                 ersatz = self._wardrobe_here() or self._coupled_profile()
                 if ersatz and ersatz != shared_mods.DEFAULT_PROFILE:
@@ -288,7 +304,7 @@ class _WardrobeSyncMixin:
             self._write_current_modlist()
             if not self._wardrobe_ensure_separator(s):
                 return
-            fertig, geblieben = self._wardrobe_take_ownership(neu)
+            fertig, geblieben = self._wardrobe_take_ownership(neu, group)
             angenommen += fertig
             for teil in _teile(geblieben):
                 self._log_panel.add_log("warning", tr("wardrobe.put_skipped", names=teil))

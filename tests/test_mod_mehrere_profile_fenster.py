@@ -48,6 +48,8 @@ class _Fenster:
     _owner_order = _MW._owner_order
     _separation_on = _MW._separation_on
     _shared_profile = _MW._shared_profile
+    _body_family_blocked = lambda self, names, profil="", only_on=False: []   # noqa: E731
+    _body_arrived = lambda self, profil, names: None   # noqa: E731
     _in_default_profile = _MW._in_default_profile
     _multi_profile_entries = _MW._multi_profile_entries
     _move_entries = _MW._move_entries
