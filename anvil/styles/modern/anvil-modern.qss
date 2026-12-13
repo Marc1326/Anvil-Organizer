@@ -835,7 +835,7 @@ QMessageBox QPushButton {
 #sectionBar #sectionBarTool {
   background: transparent;
   border: none;
-  color: {{txt2}};
+  color: {{accent}};
   font-size: 11px;
   padding: 2px 8px;
   min-height: 0; }

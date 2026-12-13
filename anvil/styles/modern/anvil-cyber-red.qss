@@ -13,7 +13,7 @@ QHeaderView::section {
     color: {{r_title_hover}}; }
 
 QGroupBox::title, #settingsTabs QGroupBox::title,
-#sectionMiniHeader, #sectionBarLabel, #crashEyebrow {
+#sectionMiniHeader, #sectionBarLabel, #crashEyebrow, #sectionBar #sectionBarTool {
   color: {{r_title}}; }
 
 /* ── Rahmen ────────────────────────────────────────────────── */
