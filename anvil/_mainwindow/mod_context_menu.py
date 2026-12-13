@@ -388,6 +388,13 @@ class _ModContextMenuMixin:
             if sort_locked:
                 menu.setToolTipsVisible(True)
                 move_to_sep_menu.menuAction().setToolTip(tr("status.modlist_sort_locked"))
+        # BG3 hat seine eigene Reihenfolge -- dort nicht
+        act_top = act_bottom = None
+        if self._bg3_installer is None:
+            act_top = menu.addAction(tr("context.move_to_top"))
+            act_bottom = menu.addAction(tr("context.move_to_bottom"))
+            for act in (act_top, act_bottom):
+                act.setEnabled(has_selection and not sort_locked)
         act_rename = menu.addAction(tr("context.rename_mod"))
         act_rename.setEnabled(single)
         act_reinstall = menu.addAction(tr("context.reinstall_mod"))
@@ -530,6 +537,10 @@ class _ModContextMenuMixin:
             return
 
         if not chosen:
+            return
+
+        if act_top is not None and chosen in (act_top, act_bottom):
+            self._ctx_move_to_edge(selected_rows, top=chosen == act_top)
             return
 
         if chosen == act_install_mod:

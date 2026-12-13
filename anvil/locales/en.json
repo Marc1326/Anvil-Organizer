@@ -172,7 +172,9 @@
     "update_skip": "Skip version {version}",
     "update_unskip": "Report version {version} again",
     "fw_open_nexus": "Open on Nexus",
-    "create_subseparator": "Create Subseparator..."
+    "create_subseparator": "Create Subseparator...",
+    "move_to_top": "Move to top",
+    "move_to_bottom": "Move to bottom"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -876,7 +878,9 @@
     "overlay_polkit_remove": "Remove password-free setup",
     "overlay_polkit_remove_hint": "Deletes the system-wide helper script and the polkit rule. Mounting asks for the password again afterwards.",
     "use_wardrobe": "Use wardrobe",
-    "use_wardrobe_desc": "Clothing lies in every profile whose body fits and is shown only in the \"Wardrobe\" section below the mod list. Needs \"Separate profiles\". When off, the clothing stays where it is and is shown in the list again."
+    "use_wardrobe_desc": "Clothing lies in every profile whose body fits and is shown only in the \"Wardrobe\" section below the mod list. Needs \"Separate profiles\". When off, the clothing stays where it is and is shown in the list again.",
+    "new_mods_top": "Insert new mods at the top",
+    "new_mods_top_tip": "Without a selection, new mods go right below the catch-all separator instead of to its end. With the catch-all separator at the top (right-click → “Move to top”), new mods appear at the very top."
   },
   "mod_detail": {
     "open_in_explorer": "Open Mod in Explorer",

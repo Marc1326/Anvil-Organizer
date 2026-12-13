@@ -172,7 +172,9 @@
     "update_skip": "Salta la versione {version}",
     "update_unskip": "Segnala di nuovo la versione {version}",
     "fw_open_nexus": "Apri su Nexus",
-    "create_subseparator": "Crea sottoseparatore..."
+    "create_subseparator": "Crea sottoseparatore...",
+    "move_to_top": "Sposta in cima",
+    "move_to_bottom": "Sposta in fondo"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -876,7 +878,9 @@
     "overlay_polkit_remove": "Rimuovere la configurazione senza password",
     "overlay_polkit_remove_hint": "Elimina lo script di supporto di sistema e la regola polkit. Dopo, il montaggio chiede di nuovo la password.",
     "use_wardrobe": "Usa il guardaroba",
-    "use_wardrobe_desc": "I vestiti stanno in tutti i profili il cui corpo è adatto e compaiono solo nella sezione «Guardaroba» sotto la lista delle mod. Richiede «Separa i profili». Disattivato, i vestiti restano dove sono e tornano nella lista."
+    "use_wardrobe_desc": "I vestiti stanno in tutti i profili il cui corpo è adatto e compaiono solo nella sezione «Guardaroba» sotto la lista delle mod. Richiede «Separa i profili». Disattivato, i vestiti restano dove sono e tornano nella lista.",
+    "new_mods_top": "Inserisci le nuove mod in alto",
+    "new_mods_top_tip": "Senza selezione, le nuove mod vanno subito sotto il separatore di raccolta invece che alla sua fine. Con il separatore di raccolta in cima (clic destro → «Sposta in cima»), le nuove mod compaiono in cima."
   },
   "mod_detail": {
     "open_in_explorer": "Apri Mod in esplora risorse",

@@ -172,7 +172,9 @@
     "update_skip": "Omitir la versión {version}",
     "update_unskip": "Volver a avisar de la versión {version}",
     "fw_open_nexus": "Abrir en Nexus",
-    "create_subseparator": "Crear subseparador..."
+    "create_subseparator": "Crear subseparador...",
+    "move_to_top": "Mover arriba del todo",
+    "move_to_bottom": "Mover abajo del todo"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -876,7 +878,9 @@
     "overlay_polkit_remove": "Quitar la configuración sin contraseña",
     "overlay_polkit_remove_hint": "Borra el script auxiliar del sistema y la regla de polkit. Después, el montaje vuelve a pedir la contraseña.",
     "use_wardrobe": "Usar armario",
-    "use_wardrobe_desc": "La ropa está en todos los perfiles cuyo cuerpo encaja y solo se muestra en la sección «Armario» bajo la lista de mods. Necesita «Separar perfiles». Desactivado, la ropa se queda donde está y vuelve a aparecer en la lista."
+    "use_wardrobe_desc": "La ropa está en todos los perfiles cuyo cuerpo encaja y solo se muestra en la sección «Armario» bajo la lista de mods. Necesita «Separar perfiles». Desactivado, la ropa se queda donde está y vuelve a aparecer en la lista.",
+    "new_mods_top": "Añadir mods nuevos arriba",
+    "new_mods_top_tip": "Sin selección, los mods nuevos van justo debajo del separador colector en vez de al final. Con el separador colector arriba (clic derecho → «Mover arriba del todo»), los mods nuevos aparecen arriba del todo."
   },
   "mod_detail": {
     "open_in_explorer": "Abrir Mod en el explorador",

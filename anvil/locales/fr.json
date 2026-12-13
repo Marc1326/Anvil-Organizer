@@ -172,7 +172,9 @@
     "update_skip": "Ignorer la version {version}",
     "update_unskip": "Signaler à nouveau la version {version}",
     "fw_open_nexus": "Ouvrir sur Nexus",
-    "create_subseparator": "Créer un sous-séparateur..."
+    "create_subseparator": "Créer un sous-séparateur...",
+    "move_to_top": "Tout en haut",
+    "move_to_bottom": "Tout en bas"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -876,7 +878,9 @@
     "overlay_polkit_remove": "Supprimer la configuration sans mot de passe",
     "overlay_polkit_remove_hint": "Supprime le script d'aide système et la règle polkit. Le montage redemande ensuite le mot de passe.",
     "use_wardrobe": "Utiliser la garde-robe",
-    "use_wardrobe_desc": "Les vêtements sont dans tous les profils dont le corps convient et n'apparaissent que dans la section « Garde-robe » sous la liste des mods. Nécessite « Séparer les profils ». Désactivée, les vêtements restent où ils sont et réapparaissent dans la liste."
+    "use_wardrobe_desc": "Les vêtements sont dans tous les profils dont le corps convient et n'apparaissent que dans la section « Garde-robe » sous la liste des mods. Nécessite « Séparer les profils ». Désactivée, les vêtements restent où ils sont et réapparaissent dans la liste.",
+    "new_mods_top": "Insérer les nouveaux mods en haut",
+    "new_mods_top_tip": "Sans sélection, les nouveaux mods vont juste sous le séparateur de réception au lieu d'à sa fin. Si ce séparateur est en haut (clic droit → « Tout en haut »), les nouveaux mods apparaissent tout en haut."
   },
   "mod_detail": {
     "open_in_explorer": "Ouvrir le Mod dans l'explorateur",

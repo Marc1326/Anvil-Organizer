@@ -71,6 +71,20 @@ class _SeparatorsMixin:
         vorhanden = (_active_instance_paths(self).mods / name).is_dir()
         return name if vorhanden else ""
 
+    def _new_mods_top(self) -> bool:
+        """Einstellung: neue Mods oben in die Liste statt unten."""
+        from anvil._mainwindow.view_state import _ViewStateMixin
+        return _ViewStateMixin._settings().value("ModList/new_mods_top", False, type=bool)
+
+    def _catch_all_insert(self, order: list[str], sammel: str, vorige: str | None,
+                          update: bool = False) -> int:
+        """Einfügestelle für einen Neuzugang ohne Zielzeile. Oben: mehrere in
+        ihrer Reihenfolge; ein Update bleibt bei der alten Regel."""
+        oben = self._new_mods_top() and not update
+        if oben and vorige in order:
+            return order.index(vorige) + 1
+        return catch_all_position(order, sammel, oben)
+
     def _ensure_catch_all_separator(self) -> str:
         """Legt den Auffang-Trenner an, falls die Instanz noch keinen hat.
 
@@ -96,7 +110,10 @@ class _SeparatorsMixin:
 
         order = _read_order(self)
         if folder not in order:
-            order.append(folder)
+            if self._new_mods_top():
+                order.insert(0, folder)
+            else:
+                order.append(folder)
             _write_order(self, order)
 
         if self._current_profile_path:
@@ -255,7 +272,7 @@ class _SeparatorsMixin:
         order = _read_order(self)
         if name in order:
             return
-        order.insert(catch_all_position(order, sammel), name)
+        order.insert(catch_all_position(order, sammel, self._new_mods_top()), name)
         _write_order(self, order)
 
     # ── Context menu actions ───────────────────────────────────────

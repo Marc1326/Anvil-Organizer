@@ -35,6 +35,11 @@ class _ModListTabMixin:
         self._cb_check_updates_install.setChecked(
             settings.value("ModList/check_updates_after_install", True, type=bool))
         ml_layout.addWidget(self._setting_row(self._cb_check_updates_install))
+        self._cb_new_mods_top = QCheckBox(tr("settings.new_mods_top"))
+        self._cb_new_mods_top.setToolTip(tr("settings.new_mods_top_tip"))
+        self._cb_new_mods_top.setChecked(
+            settings.value("ModList/new_mods_top", False, type=bool))
+        ml_layout.addWidget(self._setting_row(self._cb_new_mods_top))
         self._cb_auto_collapse_drag = QCheckBox(tr("settings.auto_collapse_on_drag"))
         self._cb_auto_collapse_drag.setChecked(
             settings.value("ModList/auto_collapse_on_drag", False, type=bool))

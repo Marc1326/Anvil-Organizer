@@ -24,9 +24,6 @@ from anvil.core.fomod_parser import (
     load_fomod_choices,
 )
 from anvil.dialogs.fomod_dialog import FomodDialog
-from anvil.core.mod_list_io import (
-    catch_all_position,
-)
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import (
     _active_instance_paths, _read_order, _write_order,
@@ -664,10 +661,10 @@ class _InstallMixin:
                         mod_names.insert(pos, mod_path.name)
                         _prev_inserted_name = mod_path.name
                     else:
-                        mod_names.insert(
-                            catch_all_position(mod_names, sammel),
-                            mod_path.name,
-                        )
+                        mod_names.insert(self._catch_all_insert(
+                            mod_names, sammel, _prev_inserted_name, bool(update_ordner)),
+                            mod_path.name)
+                        _prev_inserted_name = mod_path.name
                     _write_order(self, mod_names)
                 self._also_place_others(mod_path.name)
                 # enabled=False → do NOT add to active_mods.json (default = disabled)

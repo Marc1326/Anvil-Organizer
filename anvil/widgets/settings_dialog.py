@@ -256,6 +256,7 @@ class SettingsDialog(
         settings.setValue("Interface/hide_downloads_after_install", self._cb_hide_downloads.isChecked())
         # Tab Mod Liste
         settings.setValue("ModList/remember_filters", self._cb_remember_filters.isChecked())
+        settings.setValue("ModList/new_mods_top", self._cb_new_mods_top.isChecked())
         settings.setValue("ModList/collapsible_asc", self._cb_collapsible_asc.isChecked())
         settings.setValue("ModList/collapsible_dsc", self._cb_collapsible_dsc.isChecked())
         settings.setValue("ModList/collapse_per_profile", self._cb_collapse_per_profile.isChecked())

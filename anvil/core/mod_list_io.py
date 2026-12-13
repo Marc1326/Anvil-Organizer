@@ -173,7 +173,7 @@ def separator_label(name: str) -> str:
     return name
 
 
-def catch_all_position(order: list[str], catch_all: str) -> int:
+def catch_all_position(order: list[str], catch_all: str, top: bool = False) -> int:
     """Position, an der ein Neuzugang in *order* eingefuegt wird.
 
     Hinter dem Auffang-Trenner und hinter allem, was schon unter ihm
@@ -183,14 +183,17 @@ def catch_all_position(order: list[str], catch_all: str) -> int:
     Args:
         order: Ladereihenfolge, erster Eintrag = hoechste Prioritaet.
         catch_all: Ordnername des Auffang-Trenners, leer wenn keiner.
+        top: Neues oben -- direkt unter den Auffang-Trenner (ohne ihn: Listenanfang).
 
     Returns:
         0-basierter Index fuer ``list.insert()``.
     """
     if not catch_all or catch_all not in order:
-        return len(order)
+        return 0 if top else len(order)
 
     pos = order.index(catch_all) + 1
+    if top:
+        return pos
     # Vor dem ersten Unter-Trenner: Neues gehoert keinem Unterblock
     while (pos < len(order) and not _is_separator_name(order[pos])
            and not order[pos].endswith(_SUB_SUFFIX)):

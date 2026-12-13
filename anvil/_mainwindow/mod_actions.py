@@ -192,6 +192,23 @@ class _ModActionsMixin:
         for name in subs:
             self._move_sub_to_separator(name, separator_folder)
 
+    def _ctx_move_to_edge(self, source_rows: list[int], top: bool) -> None:
+        """Ganz nach oben bzw. unten -- wie Hinziehen (Trenner mit Block)."""
+        from PySide6.QtCore import QModelIndex
+        if not self._mod_list_view.is_priority_order():
+            self.statusBar().showMessage(tr("status.modlist_sort_locked"), 5000)
+            return
+        model = self._mod_list_view.source_model()
+        rows = sorted(r for r in source_rows if 0 <= r < len(model._rows)
+                      and not getattr(model._rows[r], "is_foreign", False))
+        if not rows:
+            return
+        # Unten: vor den fremden Zeilen, die stehen nicht in der modlist
+        ende = next((i for i, r in enumerate(model._rows) if getattr(r, "is_foreign", False)),
+                    len(model._rows))
+        mime = model.mimeData([model.index(r, 0) for r in rows])
+        model.dropMimeData(mime, Qt.DropAction.MoveAction, 0 if top else ende, 0, QModelIndex())
+
     def _move_sub_to_separator(self, name: str, target: str) -> None:
         model = self._mod_list_view.source_model()
         zeile = {r.folder_name: i for i, r in enumerate(model._rows)}

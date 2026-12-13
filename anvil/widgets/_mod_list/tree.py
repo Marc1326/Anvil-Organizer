@@ -23,6 +23,20 @@ from anvil.widgets._mod_list.scrollbar import SeparatorMarkingScrollBar
 from anvil.widgets._mod_list.proxy import ModListProxyModel
 
 
+def auto_scroll_speed(y: int, height: int) -> int:
+    """Pixel pro Schritt beim Ziehen nahe am Rand (negativ = nach oben)."""
+    rand = max(30, min(80, height // 6))
+    schnell = max(40, height // 4)
+    if y < rand:
+        anteil = 1.0 - max(0, y) / rand
+    elif y > height - rand:
+        anteil = 1.0 - max(0, height - y) / rand
+    else:
+        return 0
+    tempo = max(2, int(anteil * anteil * schnell))
+    return -tempo if y < rand else tempo
+
+
 class _DropTreeView(QTreeView):
     """QTreeView that accepts external archive file drops in addition to internal DnD."""
 
@@ -65,7 +79,7 @@ class _DropTreeView(QTreeView):
 
         # Auto-scroll during drag & drop
         self._auto_scroll_timer = QTimer(self)
-        self._auto_scroll_timer.setInterval(50)
+        self._auto_scroll_timer.setInterval(25)
         self._auto_scroll_timer.timeout.connect(self._do_auto_scroll)
         self._auto_scroll_speed: int = 0
 
@@ -383,19 +397,14 @@ class _DropTreeView(QTreeView):
             event.acceptProposedAction()
 
         # Auto-scroll when dragging near edges
-        EDGE_SIZE = 40
+        # Je näher am Rand, desto schneller -- ganz am Rand eine Viertel-
+        # Seite pro Schritt, damit auch lange Listen schnell durchlaufen
         pos = event.position().toPoint()
         viewport_height = self.viewport().height()
         y = pos.y()
-
-        if y < EDGE_SIZE:
-            ratio = 1.0 - (y / EDGE_SIZE)
-            self._auto_scroll_speed = -max(1, int(ratio * 5))
-            if not self._auto_scroll_timer.isActive():
-                self._auto_scroll_timer.start()
-        elif y > viewport_height - EDGE_SIZE:
-            ratio = 1.0 - ((viewport_height - y) / EDGE_SIZE)
-            self._auto_scroll_speed = max(1, int(ratio * 5))
+        speed = auto_scroll_speed(y, viewport_height)
+        if speed:
+            self._auto_scroll_speed = speed
             if not self._auto_scroll_timer.isActive():
                 self._auto_scroll_timer.start()
         else:

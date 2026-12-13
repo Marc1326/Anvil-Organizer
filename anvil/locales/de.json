@@ -172,7 +172,9 @@
     "update_skip": "Version {version} überspringen",
     "update_unskip": "Version {version} wieder melden",
     "fw_open_nexus": "Auf Nexus öffnen",
-    "create_subseparator": "Erstelle Unter-Trenner..."
+    "create_subseparator": "Erstelle Unter-Trenner...",
+    "move_to_top": "Ganz nach oben",
+    "move_to_bottom": "Ganz nach unten"
   },
   "toolbar": {
     "deploy": "Deploy",
@@ -876,7 +878,9 @@
     "overlay_polkit_remove": "Einrichtung ohne Passwort entfernen",
     "overlay_polkit_remove_hint": "Löscht das systemweite Helferskript und die polkit-Regel. Danach fragt das Einhängen wieder nach dem Passwort.",
     "use_wardrobe": "Kleiderschrank verwenden",
-    "use_wardrobe_desc": "Kleidung liegt in allen Profilen, deren Körper passt, und steht nur im Bereich „Kleiderschrank“ unter der Mod-Liste. Braucht „Profile trennen“. Ausgeschaltet bleibt die Kleidung, wo sie ist, und steht wieder in der Liste."
+    "use_wardrobe_desc": "Kleidung liegt in allen Profilen, deren Körper passt, und steht nur im Bereich „Kleiderschrank“ unter der Mod-Liste. Braucht „Profile trennen“. Ausgeschaltet bleibt die Kleidung, wo sie ist, und steht wieder in der Liste.",
+    "new_mods_top": "Neue Mods oben einfügen",
+    "new_mods_top_tip": "Ohne Auswahl landen neue Mods direkt unter dem Auffang-Trenner statt an seinem Ende. Liegt der Auffang-Trenner oben (Rechtsklick → „Ganz nach oben“), stehen neue Mods ganz oben."
   },
   "mod_detail": {
     "open_in_explorer": "Mod im Explorer öffnen",
