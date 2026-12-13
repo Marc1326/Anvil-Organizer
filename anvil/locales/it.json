@@ -2406,6 +2406,9 @@
     "original": "Mod originale",
     "language": "Lingua",
     "link_hint": "La traduzione scompare dalla lista mod e compare nella finestra della mod originale (scheda «Traduzione»). La mod e il suo ordine non cambiano.",
-    "link_ok": "Collega"
+    "link_ok": "Collega",
+    "tip_other_separator": "⚠ Si trova sotto un altro separatore e potrebbe non avere la precedenza – trascinala sull'originale: {names}",
+    "order_fixed": "Traduzioni: ordine di «{profile}» sistemato (traduzione sopra la sua mod)",
+    "backup_failed": "Traduzioni: backup non riuscito, ordine invariato: {error}"
   }
 }

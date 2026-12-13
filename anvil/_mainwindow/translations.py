@@ -44,6 +44,11 @@ class _TranslationsMixin:
             print(f"[TRANSLATION] chain ignored: {', '.join(kette)}", flush=True)
         return links
 
+    def _translation_apart(self, links: dict[str, list]) -> set[str]:
+        """Übersetzungen unter einem anderen Trenner als ihr Original."""
+        reihe = [e.name for e in self._current_mod_entries]
+        return T.apart(reihe, {u.name: ziel for ziel, uebers in links.items() for u in uebers})
+
     def _translation_pairs(self) -> dict[str, str]:
         """{Übersetzung: Original} für alle Verknüpfungen, deren Original es gibt."""
         if not self._translations_on():
@@ -59,28 +64,42 @@ class _TranslationsMixin:
         paare = self._translation_pairs()
         return T.place_above(order, paare) if paare else order
 
-    def _translations_fix_profiles(self) -> None:
+    def _translations_fix_profiles(self, backup: bool = False) -> bool:
         """Jede Profil-Reihenfolge: Übersetzungen direkt über ihr Original --
         auch in Profilen, die gerade nicht offen sind. Nur die Reihenfolge,
-        es wird nichts verschoben. Das offene Profil zieht im Speicher mit."""
+        es wird nichts verschoben. Das offene Profil zieht im Speicher mit.
+        *backup*: vor dem ersten Schreiben sichern (Lade-Durchlauf). True, wenn
+        sich das offene Profil geändert hat."""
         from anvil.core.mod_list_io import read_profile_modlist, write_profile_modlist
         paare = self._translation_pairs()
         if not paare or not getattr(self, "_current_instance_path", None):
-            return
+            return False
         profiles = _active_instance_paths(self).profiles
         aktuell = getattr(self, "_current_profile_path", None)
+        offen_geaendert = False
+        gesichert = not backup
         for p in self._get_profile_list():
             ordner = profiles / p
             alt = read_profile_modlist(ordner, profiles)
             neu = T.place_above(alt, paare)
             if neu == alt:
                 continue
+            if not gesichert:
+                fehler = self._wardrobe_backup()
+                if fehler:
+                    self._log_panel.add_log("warning", tr("translation.backup_failed", error=fehler))
+                    return False
+                gesichert = True
             write_profile_modlist(ordner, neu, profiles, propagate=False)
+            if backup:
+                self._log_panel.add_log("info", tr("translation.order_fixed", profile=p))
             if aktuell is not None and ordner == aktuell:
+                offen_geaendert = True
                 rang = {n: i for i, n in enumerate(neu)}
                 self._current_mod_entries.sort(key=lambda x: rang.get(x.name, len(rang)))
                 for platz, x in enumerate(self._current_mod_entries):
                     x.priority = platz
+        return offen_geaendert
 
     def _translation_has_own(self, name: str) -> bool:
         """Hat die Mod selbst Übersetzungen? Dann kann sie keine sein."""
@@ -110,26 +129,40 @@ class _TranslationsMixin:
             e.lang_tip = ""
         if not self._translations_on():
             return visible_entries
-        # Einmal je Instanz: alte Reihenfolgen richten (Übersetzung unter dem Original)
-        if getattr(self, "_tr_fixed_for", None) != self._current_instance_path:
+        # Einmal je Instanz: alte Reihenfolgen richten (Übersetzung über dem
+        # Original) -- nicht, solange das Spiel läuft
+        if (getattr(self, "_tr_fixed_for", None) != self._current_instance_path
+                and not self._wardrobe_game_running()):
             self._tr_fixed_for = self._current_instance_path
-            self._translations_fix_profiles()
+            if self._translations_fix_profiles(backup=True):
+                # Erste Anzeige gleich in der neuen Reihenfolge
+                rang = {e.name: i for i, e in enumerate(self._current_mod_entries)}
+                visible_entries = sorted(visible_entries,
+                                         key=lambda e: rang.get(e.name, len(rang)))
+                self._schedule_redeploy()
         links = self._translation_links()
         if not links:
             return visible_entries
+        getrennt = self._translation_apart(links)
         nach_name = {e.name: e for e in self._current_mod_entries}
         for ziel, uebers in links.items():
             orig = nach_name[ziel]
             alt = [u for u in uebers if T.is_stale(orig.version, u.translation_seen)]
-            orig.lang_badge = T.badge(u.translation_lang for u in uebers) + (" ⚠" if alt else "")
+            fern = [u for u in uebers if u.name in getrennt]
+            orig.lang_badge = (T.badge(u.translation_lang for u in uebers)
+                               + (" ⚠" if alt or fern else ""))
             zeilen = [tr("translation.tip_has", names=", ".join(
                 f"{u.display_name or u.name} ({(u.translation_lang or '?').upper()})"
                 for u in uebers))]
             if alt:
                 zeilen.append(tr("translation.tip_stale", names=", ".join(
                     u.display_name or u.name for u in alt)))
+            if fern:
+                zeilen.append(tr("translation.tip_other_separator", names=", ".join(
+                    u.display_name or u.name for u in fern)))
             orig.lang_tip = "\n".join(zeilen)
-        weg = {u.name for uebers in links.values() for u in uebers}
+        # Unter einem anderen Trenner bleibt sie sichtbar -- zum Hinüberziehen
+        weg = {u.name for uebers in links.values() for u in uebers} - getrennt
         return [e for e in visible_entries if e.name not in weg]
 
     # ── Verknüpfen ──────────────────────────────────────────────────

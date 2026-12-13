@@ -2406,6 +2406,9 @@
     "original": "Original mod",
     "language": "Language",
     "link_hint": "The translation disappears from the mod list and shows up in the original's mod window (tab “Translation”). Nothing changes about the mod or its order.",
-    "link_ok": "Link"
+    "link_ok": "Link",
+    "tip_other_separator": "⚠ Sits under a different separator and may not win there – drag it to the original: {names}",
+    "order_fixed": "Translations: order in “{profile}” fixed (translation above its mod)",
+    "backup_failed": "Translations: backup failed, order not changed: {error}"
   }
 }

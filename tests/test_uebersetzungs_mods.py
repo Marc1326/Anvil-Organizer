@@ -302,3 +302,75 @@ def test_rechtsklick_nicht_bei_trennern_und_eigenen_originalen():
     teil = quelle[i:i + 600]
     for wort in ("is_separator", "is_subseparator", "is_foreign", "_translation_has_own"):
         assert wort in teil
+
+
+def test_anderer_trenner_bleibt_sichtbar():
+    links = {"DE - X": "X"}
+    assert T.apart(["A_separator", "DE - X", "B_separator", "X"], links) == {"DE - X"}
+    assert T.apart(["A_separator", "DE - X", "X", "B_separator"], links) == set()
+    # Unter-Trenner sind keine Grenze
+    assert T.apart(["A_separator", "DE - X", "U_subseparator", "X"], links) == set()
+
+
+def test_anderer_trenner_warnung_und_lade_durchlauf(hauptfenster_prozess):
+    e = hauptfenster_prozess("""
+from pathlib import Path
+from anvil.core.mod_list_io import (write_global_modlist, ensure_profile_modlists,
+    write_active_mods, read_profile_modlist, write_profile_modlist)
+from anvil.core.mod_metadata import write_meta_ini
+from anvil.models.mod_list_model import COL_MARKERS
+from PySide6.QtCore import Qt
+inst = Path.home() / "inst"
+profiles = inst / ".profiles"
+(profiles / "Default").mkdir(parents=True)
+order = ["A_separator", "DE - X", "B_separator", "X", "Y"]
+for n in order:
+    (inst / ".mods" / n).mkdir(parents=True)
+write_global_modlist(profiles, order)
+ensure_profile_modlists(profiles)
+write_active_mods(profiles / "Default", {"DE - X", "X"})
+write_meta_ini(inst / ".mods" / "DE - X", {"translationOf": "X", "translationLang": "de"})
+fenster._current_instance_path = inst
+fenster._current_profile_path = profiles / "Default"
+fenster._get_profile_list = lambda: ["Default"]
+gesichert, geplant, log = [], [], []
+fenster._wardrobe_backup = lambda: gesichert.append(1) or ""
+fenster._schedule_redeploy = lambda *a, **k: geplant.append(1)
+fenster._log_panel.add_log = lambda lvl, text: log.append(text)
+model = fenster._mod_list_view.source_model()
+def zeilen():
+    return [r.folder_name for r in model._rows]
+def markierung(name):
+    idx = model.index(zeilen().index(name), COL_MARKERS)
+    return model.data(idx, Qt.ItemDataRole.DisplayRole), model.data(idx, Qt.ItemDataRole.ToolTipRole)
+# 1) Anderer Trenner: sichtbar, ⚠ am Original
+fenster._tr_fixed_for = None
+fenster._reload_mod_list()
+ergebnis["getrennt"] = ("DE - X" in zeilen(), markierung("X"), gesichert[:], geplant[:])
+# 2) In denselben Trenner gezogen: ausgeblendet, kein ⚠
+write_profile_modlist(profiles / "Default", ["A_separator", "B_separator", "X", "DE - X", "Y"],
+                      profiles, propagate=False)
+fenster._reload_mod_list()
+# 3) Lade-Durchlauf (neue Instanz): Spiel läuft -> nichts
+fenster._tr_fixed_for = None
+fenster._wardrobe_game_running = lambda: True
+fenster._reload_mod_list()
+ergebnis["spiel"] = (read_profile_modlist(profiles / "Default", profiles), fenster._tr_fixed_for)
+# 4) Spiel aus: Sicherung, Log, Redeploy, Anzeige gleich richtig
+fenster._wardrobe_game_running = lambda: False
+fenster._reload_mod_list()
+ergebnis["gerichtet"] = (read_profile_modlist(profiles / "Default", profiles), "DE - X" in zeilen(),
+                         markierung("X")[0], len(gesichert), len(geplant) > 0, log[:],
+                         zeilen())
+""")
+    sichtbar, (badge, tip), gesichert, _geplant = e["getrennt"]
+    assert sichtbar and badge == "DE ⚠" and "anderen Trenner" in tip
+    assert gesichert == []                       # nichts zu richten -> keine Sicherung
+    reihe, fertig = e["spiel"]
+    assert reihe.index("DE - X") > reihe.index("X") and fertig is None
+    reihe, sichtbar, badge, n_sich, redeploy, log, z = e["gerichtet"]
+    assert reihe.index("DE - X") == reihe.index("X") - 1
+    assert not sichtbar and badge == "DE"
+    assert n_sich == 1 and redeploy
+    assert any("Default" in t for t in log)
+    assert z.index("X") < z.index("Y")

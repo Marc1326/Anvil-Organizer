@@ -163,6 +163,18 @@ def _block_of(order: list[str]) -> dict[str, int]:
     return block
 
 
+def apart(order: list[str], links: dict[str, str]) -> set[str]:
+    """Übersetzungen, deren Original unter einem anderen Trenner steht --
+    dort rücken sie nicht von selbst hin und gewinnen womöglich nicht."""
+    block = _block_of(order)
+    weg: set[str] = set()
+    for n, ziel in links.items():
+        wurzel = root_of(n, links)
+        if n in block and wurzel in block and wurzel != n and block[wurzel] != block[n]:
+            weg.add(n)
+    return weg
+
+
 def place_above(order: list[str], links: dict[str, str]) -> list[str]:
     """Jede Übersetzung direkt über ihr Original (höhere Priorität, sie
     gewinnt die Dateikonflikte). *links*: {Übersetzung: Original}.
