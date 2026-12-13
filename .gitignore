@@ -38,3 +38,7 @@ Anvil-Organizer/
 packaging/flatpak/repo/
 packaging/flatpak/build/
 packaging/flatpak/.flatpak-builder/
+
+# Interne Pläne und Notizen (bleiben lokal)
+docs/PLAN-*.md
+docs/vorlagen-theme/
