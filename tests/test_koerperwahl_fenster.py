@@ -150,7 +150,7 @@ ergebnis["toast_an"] = len(toasts)
 fenster._ctx_enable_selected([zeile("Solo Body")], True)
 warten()
 ergebnis["solo_an_sammel"] = "Solo Body" in an("lx")
-# Schon gemischt im Profil (wie Vanilla mit EVB + VHD): ist Solo aus, darf EBB an/aus
+# Schon gemischt im Profil (zwei Familien): ist Solo aus, darf EBB an/aus
 gehe("lx")
 fenster._on_mod_toggled(zeile("Hyst EBB RB"), False)
 warten()

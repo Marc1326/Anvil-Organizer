@@ -81,7 +81,8 @@ ALSO_FITS: dict[str, frozenset[str]] = {
 FAMILIES: dict[str, frozenset[str]] = {
     "hyst": frozenset({"ebb", "ebbp", "ebbn", "ebbrb", "ebbprb", "ebbnrb"}),
     "solo": frozenset({"solo", "solo_small"}),
-    "vanilla": frozenset({"vanilla", "vhd"}),
+    # EVB und VTK Vanilla HD tragen beide Vanilla-Kleidung (Marc 13.12.)
+    "vanilla": frozenset({"vanilla", "vhd", "evb"}),
     "femv": frozenset({"big", "small"}),
 }
 # Hosen und Röcke: für die Beine zählt nur der Po. EBB & Co. ändern nur die

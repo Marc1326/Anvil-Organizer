@@ -65,13 +65,15 @@ def test_familien():
     assert W.family_of("ebbprb") == "hyst"
     assert W.family_of("solo_small") == "solo"
     assert W.family_of("vhd") == "vanilla"
-    assert W.family_of("evb") == "evb"
+    assert W.family_of("evb") == "vanilla"
     assert W.family_of("rb") == "rb"
     assert W.family_of("") == ""
     assert W.family_conflict({"ebb", "ebbrb"}, "ebbp") == ""
     assert W.family_conflict({"ebb"}, "solo") == "hyst"
     assert W.family_conflict({"solo"}, "ebbrb") == "solo"
-    assert W.family_conflict({"vhd"}, "evb") == "vanilla"
+    # EVB und VTK Vanilla HD dürfen zusammen in ein Profil
+    assert W.family_conflict({"vhd"}, "evb") == ""
+    assert W.family_conflict({"evb"}, "ebb") == "vanilla"
     assert W.family_conflict(set(), "solo") == ""
     assert W.family_conflict({"ebb"}, "") == ""
 
@@ -168,3 +170,13 @@ def test_in_der_liste_angeschaltet_zaehlt_der_andere_als_alter():
         "Hyst EBB", "Rock EBB", "Kleid beide", "Pistole"}
     assert C.active_body({"Hyst EBB RB"}, BODIES) == "Hyst EBB RB"
     assert C.active_body(set(), BODIES) == ""
+
+
+def test_wechsel_zwischen_evb_und_vtk_vanilla_hd():
+    koerper = [("VTK Vanilla HD - Body", "vhd"), ("Hyst Enhanced Vanilla Breasts", "evb")]
+    kleidung = {"Vanilla Kleid": {"vanilla"}, "Nur EVB": {"evb"}, "Nur VHD": {"vhd"}}
+    an = {"Hyst Enhanced Vanilla Breasts", "Vanilla Kleid", "Nur EVB"}
+    neu = C.switch(an, koerper, "VTK Vanilla HD - Body", kleidung)
+    # Vanilla-Kleidung bleibt, nur-EVB geht aus, nur-VHD geht an
+    assert neu == {"VTK Vanilla HD - Body", "Vanilla Kleid", "Nur VHD"}
+    assert C.switch(neu, koerper, "Hyst Enhanced Vanilla Breasts", kleidung) == an
