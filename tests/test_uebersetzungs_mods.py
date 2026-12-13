@@ -85,6 +85,8 @@ ensure_profile_modlists(profiles)
 write_active_mods(profiles / "Default", {"DE - RedWindows Texte", "RedWindows"})
 fenster._current_instance_path = inst
 fenster._current_profile_path = profiles / "Default"
+# Diese Tests verknüpfen von Hand (automatisch: test_automatisch_*)
+fenster._translations_auto_link = lambda: False
 def verknuepfe(n, lang="de", seen="1.2"):
     write_meta_ini(inst / ".mods" / n, {"translationOf": "RedWindows", "translationLang": lang,
                                         "translationSeen": seen})
@@ -160,7 +162,7 @@ ergebnis["zeilen"] = zeilen()
 """)
     assert e["gesehen"] == {"vorschlag": "RedWindows", "sprache": "de"}
     assert e["meta"] == {"translationOf": "RedWindows", "translationLang": "de",
-                         "translationSeen": "1.2"}
+                         "translationSeen": "1.2", "translationAuto": ""}
     assert "DE - RedWindows Texte" not in e["zeilen"]
 
 
@@ -374,3 +376,106 @@ ergebnis["gerichtet"] = (read_profile_modlist(profiles / "Default", profiles), "
     assert n_sich == 1 and redeploy
     assert any("Default" in t for t in log)
     assert z.index("X") < z.index("Y")
+
+
+def test_sicheres_original():
+    kand = [("RedWindows", "RedWindows"), ("RedWindows Snap 1.0.1", "RedWindows Snap 1.0.1"),
+            ("Cyberbane - Nomad Expansion", "Cyberbane - Nomad Expansion"),
+            ("CyberBane", "CyberBane"), ("TraumaTeamCoverage", "TraumaTeamCoverage"),
+            ("The Passenger", "The Passenger"), ("The Passenger Settings", "The Passenger Settings"),
+            ("Add hot girls - 4K", "Add hot girls - 4K"),
+            ("Add hot girls - NSFW - 4K", "Add hot girls - NSFW - 4K"),
+            ("DE - Andere Texte", "DE - Andere Texte")]
+    # eindeutig
+    assert T.sure_original("DE - RedWindows Texte", kand) == "RedWindows"
+    assert T.sure_original("DE - RedWindows Snap Einstellungen", kand) == "RedWindows Snap 1.0.1"
+    assert T.sure_original("DE - CyberBane Nomad Texte", kand) == "Cyberbane - Nomad Expansion"
+    assert T.sure_original("DE - TraumaTeam Coverage Texte", kand) == "TraumaTeamCoverage"
+    # nicht eindeutig oder fehlt
+    assert T.sure_original("DE - The Passenger Einstellungen", kand) == ""
+    assert T.sure_original("DE - Add hot girls Einstellungen", kand) == ""
+    assert T.sure_original("DE - CyberBane Corpo Texte", kand) == ""
+    assert T.sure_original("DE - VNS Texte", [("VNS", "VNS")]) == ""      # zu kurz
+    assert T.sure_original("DE - Andere", kand) == ""                     # nur Übersetzungen
+    assert T.guess_lang("NightCityAlliesGermanTranslation") == "de"
+
+
+def test_automatisch_verknuepfen(hauptfenster_prozess):
+    e = hauptfenster_prozess("""
+from pathlib import Path
+from anvil.core.mod_list_io import (write_global_modlist, ensure_profile_modlists,
+    write_active_mods, read_profile_modlist)
+from anvil.core.mod_metadata import write_meta_ini, read_meta_ini
+from anvil.models.mod_list_model import COL_MARKERS
+from PySide6.QtCore import Qt
+inst = Path.home() / "inst"
+profiles = inst / ".profiles"
+(profiles / "Default").mkdir(parents=True)
+order = ["A_separator", "RedWindows", "DE - RedWindows Texte", "DE - Unklar Texte",
+         "Unklar Eins", "Unklar Zwei", "Andere"]
+for n in order:
+    (inst / ".mods" / n).mkdir(parents=True)
+write_meta_ini(inst / ".mods" / "RedWindows", {"version": "1.2"})
+write_global_modlist(profiles, order)
+ensure_profile_modlists(profiles)
+write_active_mods(profiles / "Default", {"RedWindows", "DE - RedWindows Texte"})
+fenster._current_instance_path = inst
+fenster._current_profile_path = profiles / "Default"
+fenster._get_profile_list = lambda: ["Default"]
+gesichert, log = [], []
+fenster._wardrobe_backup = lambda: gesichert.append(1) or ""
+fenster._schedule_redeploy = lambda *a, **k: None
+fenster._log_panel.add_log = lambda lvl, text: log.append(text)
+model = fenster._mod_list_view.source_model()
+def zeilen():
+    return [r.folder_name for r in model._rows]
+def markierung(name):
+    idx = model.index(zeilen().index(name), COL_MARKERS)
+    return model.data(idx, Qt.ItemDataRole.DisplayRole), model.data(idx, Qt.ItemDataRole.ToolTipRole)
+meta = lambda n: read_meta_ini(inst / ".mods" / n)
+# Spiel läuft: nichts
+fenster._wardrobe_game_running = lambda: True
+fenster._reload_mod_list()
+ergebnis["spiel"] = (meta("DE - RedWindows Texte").get("translationOf", ""), gesichert[:])
+# Spiel aus: eindeutig -> verknüpft, unklar -> sichtbar mit ⚠
+fenster._wardrobe_game_running = lambda: False
+fenster._reload_mod_list()
+ergebnis["auto"] = (meta("DE - RedWindows Texte").get("translationOf"),
+                    meta("DE - RedWindows Texte").get("translationLang"),
+                    meta("DE - RedWindows Texte").get("translationSeen"),
+                    zeilen(), markierung("RedWindows")[0], markierung("DE - Unklar Texte"),
+                    read_profile_modlist(profiles / "Default", profiles), len(gesichert),
+                    len(log))
+# Gelöst bleibt gelöst
+fenster._translation_unlink("DE - RedWindows Texte")
+fenster._tr_auto_checked = None
+fenster._reload_mod_list()
+ergebnis["geloest"] = ("DE - RedWindows Texte" in zeilen(),
+                       meta("DE - RedWindows Texte").get("translationOf", ""),
+                       markierung("DE - RedWindows Texte")[0])
+# Nach dem Installieren: neue Mod wird beim nächsten Laden geprüft
+(inst / ".mods" / "Andere - German").mkdir()
+order2 = read_profile_modlist(profiles / "Default", profiles) + ["Andere - German"]
+from anvil.core.mod_list_io import write_profile_modlist
+write_profile_modlist(profiles / "Default", order2, profiles, propagate=False)
+fenster._reload_mod_list()
+ergebnis["neu"] = (meta("Andere - German").get("translationOf", ""), "Andere - German" in zeilen())
+# Schalter aus: keine automatische Verknüpfung
+(inst / ".mods" / "RedWindows - Deutsch").mkdir()
+fenster.instance_manager.load_instance = lambda _n: {"use_translations": "false"}
+write_profile_modlist(profiles / "Default", order2 + ["RedWindows - Deutsch"], profiles,
+                      propagate=False)
+fenster._reload_mod_list()
+ergebnis["aus"] = meta("RedWindows - Deutsch").get("translationOf", "")
+""")
+    assert e["spiel"] == ["", []]
+    of, lang, seen, z, badge, (u_badge, u_tip), reihe, n_sich, n_log = e["auto"]
+    assert (of, lang, seen) == ("RedWindows", "de", "1.2")
+    assert "DE - RedWindows Texte" not in z and badge == "DE"
+    assert u_badge == "DE ⚠" and "nicht sicher" in u_tip
+    assert reihe.index("DE - RedWindows Texte") == reihe.index("RedWindows") - 1
+    assert n_sich == 1 and n_log >= 1
+    sichtbar, of2, badge2 = e["geloest"]
+    assert sichtbar and of2 == "" and badge2 == ""
+    assert e["neu"] == ["Andere", False]
+    assert e["aus"] == ""

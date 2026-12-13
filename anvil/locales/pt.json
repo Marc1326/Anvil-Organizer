@@ -2407,6 +2407,8 @@
     "language": "Idioma",
     "link_hint": "A tradução some da lista de mods e aparece na janela do mod original (aba «Tradução»). O mod e sua ordem não mudam.",
     "link_ok": "Vincular",
+    "auto_linked": "Tradução vinculada automaticamente: {name} → {original}",
+    "tip_unsure": "⚠ Tradução – original não reconhecido com certeza. Clique direito → «Vincular como tradução …»",
     "tip_other_separator": "⚠ Está sob outro separador e pode não vencer ali – arraste-a para o original: {names}",
     "order_fixed": "Traduções: ordem de «{profile}» corrigida (tradução acima do seu mod)",
     "backup_failed": "Traduções: o backup falhou, ordem não alterada: {error}"

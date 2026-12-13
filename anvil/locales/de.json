@@ -2407,6 +2407,8 @@
     "language": "Sprache",
     "link_hint": "Die Übersetzung verschwindet aus der Mod-Liste und erscheint im Mod-Fenster des Originals (Reiter „Übersetzung“). An der Mod und ihrer Reihenfolge ändert sich nichts.",
     "link_ok": "Verknüpfen",
+    "auto_linked": "Übersetzung automatisch verknüpft: {name} → {original}",
+    "tip_unsure": "⚠ Übersetzung – Original nicht sicher erkannt. Rechtsklick → „Als Übersetzung verknüpfen …“",
     "tip_other_separator": "⚠ Liegt unter einem anderen Trenner und gewinnt dort womöglich nicht – zum Original ziehen: {names}",
     "order_fixed": "Übersetzungen: Reihenfolge in „{profile}“ gerichtet (Übersetzung über ihrer Mod)",
     "backup_failed": "Übersetzungen: Sicherung fehlgeschlagen, Reihenfolge nicht geändert: {error}"

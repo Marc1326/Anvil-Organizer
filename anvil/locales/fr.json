@@ -2407,6 +2407,8 @@
     "language": "Langue",
     "link_hint": "La traduction disparaît de la liste des mods et apparaît dans la fenêtre du mod d'origine (onglet « Traduction »). Le mod et son ordre ne changent pas.",
     "link_ok": "Rattacher",
+    "auto_linked": "Traduction liée automatiquement : {name} → {original}",
+    "tip_unsure": "⚠ Traduction – original non reconnu avec certitude. Clic droit → « Rattacher comme traduction … »",
     "tip_other_separator": "⚠ Se trouve sous un autre séparateur et risque de ne pas l'emporter – faites-la glisser vers l'original : {names}",
     "order_fixed": "Traductions : ordre de « {profile} » corrigé (traduction au-dessus de son mod)",
     "backup_failed": "Traductions : échec de la sauvegarde, ordre inchangé : {error}"

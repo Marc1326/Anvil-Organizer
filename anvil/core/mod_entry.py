@@ -93,6 +93,7 @@ class ModEntry:
     translation_of: str = ""
     translation_lang: str = ""
     translation_seen: str = ""
+    translation_auto: str = ""             # "off": nie automatisch verknüpfen
     # Am Original berechnet (nicht aus meta.ini): „DE“, „DE FR ⚠“, Tooltip
     lang_badge: str = ""
     lang_tip: str = ""
@@ -255,6 +256,7 @@ def _build_entry(
         translation_of="" if is_sep or is_sub else meta.get("translationOf", "").strip(),
         translation_lang=meta.get("translationLang", "").strip().lower(),
         translation_seen=meta.get("translationSeen", ""),
+        translation_auto=meta.get("translationAuto", "").strip().lower(),
         nexus_category=nexus_cat,
         file_count=file_count,
         total_size=total_size,

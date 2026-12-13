@@ -85,9 +85,7 @@ class _TranslationsMixin:
             if neu == alt:
                 continue
             if not gesichert:
-                fehler = self._wardrobe_backup()
-                if fehler:
-                    self._log_panel.add_log("warning", tr("translation.backup_failed", error=fehler))
+                if not self._translation_backup():
                     return False
                 gesichert = True
             write_profile_modlist(ordner, neu, profiles, propagate=False)
@@ -100,6 +98,72 @@ class _TranslationsMixin:
                 for platz, x in enumerate(self._current_mod_entries):
                     x.priority = platz
         return offen_geaendert
+
+    def _translation_backup(self) -> bool:
+        """Sicherung vor dem ersten Schreiben -- einmal je Instanz und Sitzung."""
+        if getattr(self, "_tr_backup_for", None) == self._current_instance_path:
+            return True
+        fehler = self._wardrobe_backup()
+        if fehler:
+            self._log_panel.add_log("warning", tr("translation.backup_failed", error=fehler))
+            return False
+        self._tr_backup_for = self._current_instance_path
+        return True
+
+    def _translation_candidates(self, name: str) -> list[tuple[str, str]]:
+        return [(x.name, x.display_name or x.name) for x in self._current_mod_entries
+                if x.name != name and not x.is_separator
+                and not getattr(x, "is_subseparator", False)
+                and not x.is_foreign and not getattr(x, "translation_of", "")]
+
+    def _translation_unsure(self) -> list:
+        """Sieht aus wie eine Übersetzung, ist aber nicht verknüpft (und der
+        Nutzer hat sie nicht selbst gelöst)."""
+        originale = {getattr(x, "translation_of", "") for x in self._current_mod_entries}
+        return [e for e in self._current_mod_entries
+                if not e.is_separator and not getattr(e, "is_subseparator", False)
+                and not e.is_foreign and not getattr(e, "translation_of", "")
+                and getattr(e, "translation_auto", "") != "off"
+                and e.name not in originale
+                and (T.looks_like_translation(e.display_name or e.name)
+                     or T.looks_like_translation(e.name))]
+
+    def _translations_auto_link(self) -> bool:
+        """Neue Übersetzungs-Mods selbst an ihr Original hängen -- nur, wenn
+        das Original eindeutig ist. Jede Mod wird je Sitzung einmal geprüft
+        (beim Laden und nach dem Installieren), nicht, solange das Spiel
+        läuft. True, wenn etwas verknüpft wurde."""
+        if self._wardrobe_game_running():
+            return False
+        geprueft = getattr(self, "_tr_auto_checked", None)
+        if geprueft is None or geprueft[0] != self._current_instance_path:
+            geprueft = self._tr_auto_checked = (self._current_instance_path, set())
+        mods = _active_instance_paths(self).mods
+        nach_name = {x.name: x for x in self._current_mod_entries}
+        neu = []
+        for e in self._translation_unsure():
+            if e.name in geprueft[1]:
+                continue
+            geprueft[1].add(e.name)
+            kandidaten = self._translation_candidates(e.name)
+            anzeige = e.display_name or e.name
+            ziel = T.sure_original(anzeige, kandidaten) or T.sure_original(e.name, kandidaten)
+            if not ziel or not (mods / e.name).is_dir():
+                continue
+            if not self._translation_backup():
+                return bool(neu)
+            orig = nach_name.get(ziel)
+            sprache = T.guess_lang(anzeige) or T.guess_lang(e.name)
+            write_meta_ini(mods / e.name, {
+                T.KEY_OF: ziel, T.KEY_LANG: sprache,
+                T.KEY_SEEN: orig.version if orig is not None else ""})
+            e.translation_of, e.translation_lang = ziel, sprache
+            e.translation_seen = orig.version if orig is not None else ""
+            self._log_panel.add_log("info", tr(
+                "translation.auto_linked", name=anzeige,
+                original=(orig.display_name or ziel) if orig is not None else ziel))
+            neu.append(e.name)
+        return bool(neu)
 
     def _translation_has_own(self, name: str) -> bool:
         """Hat die Mod selbst Übersetzungen? Dann kann sie keine sein."""
@@ -129,10 +193,12 @@ class _TranslationsMixin:
             e.lang_tip = ""
         if not self._translations_on():
             return visible_entries
-        # Einmal je Instanz: alte Reihenfolgen richten (Übersetzung über dem
-        # Original) -- nicht, solange das Spiel läuft
-        if (getattr(self, "_tr_fixed_for", None) != self._current_instance_path
-                and not self._wardrobe_game_running()):
+        # Neue Übersetzungen selbst verknüpfen; einmal je Instanz alte
+        # Reihenfolgen richten (Übersetzung über dem Original) -- beides
+        # nicht, solange das Spiel läuft
+        neu = self._translations_auto_link()
+        if (neu or getattr(self, "_tr_fixed_for", None) != self._current_instance_path) \
+                and not self._wardrobe_game_running():
             self._tr_fixed_for = self._current_instance_path
             if self._translations_fix_profiles(backup=True):
                 # Erste Anzeige gleich in der neuen Reihenfolge
@@ -140,6 +206,10 @@ class _TranslationsMixin:
                 visible_entries = sorted(visible_entries,
                                          key=lambda e: rang.get(e.name, len(rang)))
                 self._schedule_redeploy()
+        for e in self._translation_unsure():
+            e.lang_badge = ((T.guess_lang(e.display_name or e.name) or T.guess_lang(e.name))
+                            .upper() + " ⚠").strip()
+            e.lang_tip = tr("translation.tip_unsure")
         links = self._translation_links()
         if not links:
             return visible_entries
@@ -173,10 +243,7 @@ class _TranslationsMixin:
         e = next((x for x in self._current_mod_entries if x.name == name), None)
         if e is None or self._translation_has_own(name):
             return
-        kandidaten = [(x.name, x.display_name or x.name) for x in self._current_mod_entries
-                      if x.name != name and not x.is_separator
-                      and not getattr(x, "is_subseparator", False)
-                      and not x.is_foreign and not getattr(x, "translation_of", "")]
+        kandidaten = self._translation_candidates(name)
         anzeige = e.display_name or e.name
         vorschlag = e.translation_of or T.guess_original(anzeige, kandidaten) \
             or T.guess_original(e.name, kandidaten)
@@ -189,7 +256,7 @@ class _TranslationsMixin:
             return
         orig = next((x for x in self._current_mod_entries if x.name == ziel), None)
         write_meta_ini(_active_instance_paths(self).mods / name, {
-            T.KEY_OF: ziel, T.KEY_LANG: lang,
+            T.KEY_OF: ziel, T.KEY_LANG: lang, T.KEY_AUTO: "",
             T.KEY_SEEN: orig.version if orig is not None else ""})
         # Gleich über das Original, damit die Übersetzung gewinnt
         e.translation_of = ziel
@@ -204,8 +271,9 @@ class _TranslationsMixin:
         self._schedule_redeploy()
 
     def _translation_unlink(self, name: str) -> None:
+        # Vom Nutzer gelöst: nie wieder automatisch verknüpfen
         write_meta_ini(_active_instance_paths(self).mods / name,
-                       {T.KEY_OF: "", T.KEY_LANG: "", T.KEY_SEEN: ""})
+                       {T.KEY_OF: "", T.KEY_LANG: "", T.KEY_SEEN: "", T.KEY_AUTO: "off"})
         self._reload_mod_list()
 
     def _translation_mark_current(self, name: str, original: str) -> None:

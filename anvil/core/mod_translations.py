@@ -8,10 +8,13 @@ Originals, für die die Übersetzung zuletzt galt).
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 KEY_OF = "translationOf"
 KEY_LANG = "translationLang"
 KEY_SEEN = "translationSeen"
+# "off": vom Nutzer gelöst, nie wieder automatisch verknüpfen
+KEY_AUTO = "translationAuto"
 
 # Kürzel -> Wörter im Namen, die die Sprache verraten
 LANGUAGES: dict[str, tuple[str, ...]] = {
@@ -63,13 +66,14 @@ def _edge_lang(name: str, woerter: tuple[str, ...]) -> bool:
     return bool(re.search(muster, name or "", re.I))
 
 
+@lru_cache(maxsize=4096)
 def guess_lang(name: str) -> str:
     """Sprachkürzel aus dem Namen einer Übersetzungs-Mod ("" wenn unklar).
 
     Nur abgesetzt („DE - …“, „… - German“, „[FR]“) oder neben einem
     Übersetzungswort („German Translation“) -- „French Glam“ ist keine.
     """
-    name = (name or "").replace("_", " ")
+    name = _CAMEL.sub(" ", (name or "").replace("_", " "))
     uebersetzung = bool(_TRANSLATION_WORDS.search(name))
     woerter = set(_words(name))
     for code in LANGUAGES:
@@ -82,6 +86,7 @@ def guess_lang(name: str) -> str:
     return ""
 
 
+@lru_cache(maxsize=4096)
 def looks_like_translation(name: str) -> bool:
     getrennt = _CAMEL.sub(" ", name or "")
     return bool(_TRANSLATION_WORDS.search(getrennt)) or bool(guess_lang(getrennt))
@@ -101,14 +106,13 @@ def _core(name: str) -> set[str]:
     return {w for w in _words(name) if w not in weg and not w.isdigit()}
 
 
-def guess_original(name: str, candidates: list[tuple[str, str]]) -> str:
-    """Ordner der wahrscheinlichen Original-Mod. *candidates*: (Ordner,
-    Anzeigename). Andere Übersetzungen kommen nicht in Frage. "" wenn
-    nichts passt."""
+def rank_originals(name: str, candidates: list[tuple[str, str]]) -> list[tuple[float, str]]:
+    """Mögliche Originale, bester zuerst: (Punkte, Ordner). *candidates*:
+    (Ordner, Anzeigename). Andere Übersetzungen kommen nicht in Frage."""
     eigen = _core(name)
     if not eigen:
-        return ""
-    best, best_key = "", (0.0, 0)
+        return []
+    treffer: list[tuple[float, int, str]] = []
     for ordner, anzeige in candidates:
         if ordner == name or looks_like_translation(anzeige or ordner) \
                 or looks_like_translation(ordner):
@@ -121,10 +125,51 @@ def guess_original(name: str, candidates: list[tuple[str, str]]) -> str:
             continue
         score = gemeinsam / len(ihre) + gemeinsam / len(eigen)
         # Gleichstand: der kürzere Name (weniger Beiwerk)
-        key = (score, -len(anzeige or ordner))
-        if key > best_key:
-            best, best_key = ordner, key
-    return best if best_key[0] >= 0.9 else ""
+        treffer.append((score, -len(anzeige or ordner), ordner))
+    treffer.sort(reverse=True)
+    return [(s, o) for s, _l, o in treffer]
+
+
+def guess_original(name: str, candidates: list[tuple[str, str]]) -> str:
+    """Ordner der wahrscheinlichen Original-Mod ("" wenn nichts passt)."""
+    rang = rank_originals(name, candidates)
+    return rang[0][1] if rang and rang[0][0] >= 0.9 else ""
+
+
+def _sure_words(name: str) -> set[str]:
+    """Kernwörter ohne Versionsteile („v1“, „4b“, „2.12“)."""
+    return {w for w in _core(name) if not any(c.isdigit() for c in w)}
+
+
+def _compact(name: str) -> str:
+    return "".join(_WORD.findall((name or "").lower()))
+
+
+def sure_original(name: str, candidates: list[tuple[str, str]]) -> str:
+    """Original, das sich ohne Nachfrage verknüpfen lässt ("" = nicht sicher).
+
+    Jedes Kernwort der Übersetzung muss im Namen des Originals stecken
+    (Leerzeichen und Großschreibung egal: „TraumaTeam“ = „Trauma Team“).
+    Passt das bei mehreren, zählt nur die, deren eigene Wörter auch alle in
+    der Übersetzung stehen -- bleibt dann nicht genau eine, ist es unsicher."""
+    eigen = _sure_words(name)
+    if not eigen or sum(map(len, eigen)) < 4:
+        return ""
+    kompakt_name = _compact(name)
+    voll = []
+    for ordner, anzeige in candidates:
+        if ordner == name or looks_like_translation(anzeige or ordner) \
+                or looks_like_translation(ordner):
+            continue
+        texte = {anzeige or ordner, ordner}
+        if any(all(w in _compact(t) for w in eigen) for t in texte):
+            voll.append((ordner, texte))
+    if len(voll) == 1:
+        return voll[0][0]
+    genau = [o for o, texte in voll
+             if any(_sure_words(t) and all(w in kompakt_name for w in _sure_words(t))
+                    for t in texte)]
+    return genau[0] if len(genau) == 1 else ""
 
 
 def _norm_version(v: str) -> str:
