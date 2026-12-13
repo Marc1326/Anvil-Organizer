@@ -166,3 +166,33 @@ ergebnis["gemerkt"] = "Beine" in (QSettings().value("wardrobe/closed_groups", []
     assert "Aus dem Kleiderschrank nehmen (1)" in ergebnis["menue_alle"]
     assert ergebnis["zu"] is False
     assert ergebnis["gemerkt"] is True
+
+
+def test_menue_nexus_seite(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_FAECHER + """
+import configparser
+_cp = configparser.ConfigParser(interpolation=None)
+_cp.optionxform = str
+_cp.read(mods / "Kleid A" / "meta.ini", encoding="utf-8")
+_cp["General"]["modid"] = "4711"
+with open(mods / "Kleid A" / "meta.ini", "w", encoding="utf-8") as f:
+    _cp.write(f)
+fenster._reload_mod_list()
+app.processEvents()
+hineinlegen()
+import anvil._mainwindow.nexus_query as NQ
+geoeffnet = []
+NQ.host_open_url = geoeffnet.append
+from PySide6.QtWidgets import QMenu
+for name in ("Kleid A", "Jacke B"):
+    menu = QMenu()
+    fenster._wardrobe_context_fill(menu, [name])
+    aktionen = {a.text(): a for a in menu.actions() if a.text()}
+    ergebnis[name] = "Nexus-Seite öffnen" in aktionen
+    if name == "Kleid A":
+        aktionen["Nexus-Seite öffnen"].trigger()
+ergebnis["url"] = geoeffnet
+""")
+    assert ergebnis["Kleid A"] is True
+    assert ergebnis["Jacke B"] is False           # ohne Nexus-Nummer kein Eintrag
+    assert ergebnis["url"] == ["https://www.nexusmods.com/cyberpunk2077/mods/4711"]

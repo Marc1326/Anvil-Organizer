@@ -463,7 +463,8 @@ class _WardrobeMixin:
                 lambda _c=False, w=wert: self._wardrobe_set_pin(ordner, profil, w))
 
     def _wardrobe_update_menu(self, menu: QMenu, ordner: str) -> None:
-        """Wie in der Mod-Liste: Update holen, Version überspringen, wieder anbieten."""
+        """Wie in der Mod-Liste: Update holen, Version überspringen, wieder
+        anbieten, Nexus-Seite öffnen."""
         from anvil.models.mod_list_model import mod_entry_to_row
         e = next((x for x in self._current_mod_entries
                   if x.name == ordner and not x.is_foreign and not x.is_separator), None)
@@ -479,6 +480,9 @@ class _WardrobeMixin:
         if e.ignored_version:
             menu.addAction(tr("context.update_unskip", version=e.ignored_version)).triggered.connect(
                 lambda _c=False: self._update_skip_entry(e, False))
+        if e.nexus_id > 0:
+            menu.addAction(tr("context.visit_nexus")).triggered.connect(
+                lambda _c=False: self._open_nexus_mod(e.nexus_id))
         if len(menu.actions()) > vorher:
             menu.addSeparator()
 

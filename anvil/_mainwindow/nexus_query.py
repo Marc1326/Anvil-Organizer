@@ -534,9 +534,11 @@ class _NexusQueryMixin:
         entry = self._entry_for_row(row)
         if not entry:
             return
-        if entry.nexus_id <= 0:
-            return
+        self._open_nexus_mod(entry.nexus_id)
 
+    def _open_nexus_mod(self, nexus_id: int) -> None:
+        if nexus_id <= 0:
+            return
         # Get Nexus game slug from plugin (self._current_plugin, NOT _game_panel)
         nexus_slug = ""
         if self._current_plugin:
@@ -544,5 +546,5 @@ class _NexusQueryMixin:
         if not nexus_slug:
             nexus_slug = "site"
 
-        url = f"https://www.nexusmods.com/{nexus_slug}/mods/{entry.nexus_id}"
+        url = f"https://www.nexusmods.com/{nexus_slug}/mods/{nexus_id}"
         host_open_url(url)
