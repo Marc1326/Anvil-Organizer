@@ -400,7 +400,8 @@ class _ModContextMenuMixin:
         if single and self._translations_on():
             zeile = model._rows[selected_rows[0]] if 0 <= selected_rows[0] < len(model._rows) else None
             if zeile is not None and not (zeile.is_separator or zeile.is_subseparator
-                                          or getattr(zeile, "is_foreign", False)):
+                                          or getattr(zeile, "is_foreign", False)
+                                          or self._translation_has_own(zeile.folder_name)):
                 act_translation = menu.addAction(tr("translation.link_menu"))
         act_rename = menu.addAction(tr("context.rename_mod"))
         act_rename.setEnabled(single)

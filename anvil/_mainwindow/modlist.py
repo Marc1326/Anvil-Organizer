@@ -345,6 +345,10 @@ class _ModlistMixin:
         # Gekoppelte Profile haben dieselbe Reihenfolge -- egal, wo geschoben
         # wurde. Vor dem Abgleich, sonst zoege der den Zug hier zurueck.
         self._follow_shared_order(gezogen or [])
+        # Auch andere und gekoppelte Profile: Übersetzung über ihr Original
+        fix = getattr(self, "_translations_fix_profiles", None)
+        if fix is not None:
+            fix()
         # In Default kann eine Mod in einen geteilten Trenner gezogen worden
         # sein -- dann ist sie jetzt in dessen Profilen an. Bei Trennung kann
         # ein Trenner leer geworden sein, der hier nicht mehr zu sehen ist.

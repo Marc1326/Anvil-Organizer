@@ -227,3 +227,78 @@ ergebnis["datei"] = read_profile_modlist(profiles / "Default", profiles)
 """)
     d = e["datei"]
     assert d.index("DE - RedWindows Texte") == d.index("RedWindows") - 1
+
+
+def test_kette_und_kreis_verlieren_nichts():
+    # Kette C→A→B: beide über das oberste Original, keiner fällt heraus
+    assert T.place_above(["S_separator", "C", "X", "A", "B"], {"C": "A", "A": "B"}) == \
+        ["S_separator", "X", "C", "A", "B"]
+    # Kreis: alles bleibt, wo es ist
+    assert T.place_above(["A", "X", "B"], {"A": "B", "B": "A"}) == ["A", "X", "B"]
+    assert T.root_of("C", {"C": "A", "A": "B"}) == "B"
+    assert T.root_of("A", {"A": "B", "B": "A"}) == ""
+
+
+def test_kein_trennerwechsel():
+    """Liegt das Original unter einem anderen Trenner, bleibt die Übersetzung
+    in ihrem -- ein Wechsel könnte sie in anderen Profilen an- oder ausschalten."""
+    order = ["A_separator", "T", "a", "B_separator", "Orig"]
+    assert T.place_above(order, {"T": "Orig"}) == order
+    # Unter-Trenner sind keine Grenze
+    order = ["A_separator", "Orig", "Sub_subseparator", "T"]
+    assert T.place_above(order, {"T": "Orig"}) == ["A_separator", "T", "Orig", "Sub_subseparator"]
+
+
+def test_andere_profile_kette_bg3_schalter_menue(hauptfenster_prozess):
+    e = hauptfenster_prozess(_AUFBAU + """
+from anvil.core.mod_list_io import read_profile_modlist, write_profile_modlist, write_active_mods
+(profiles / "Vanilla").mkdir()
+# Vanilla hat eine eigene Reihenfolge: Übersetzung unter dem Original
+write_profile_modlist(profiles / "Vanilla", ["RedWindows", "DE - RedWindows Texte",
+                      "DE - RedWindows Snap", "Andere"], profiles, propagate=False)
+write_active_mods(profiles / "Vanilla", {"RedWindows"})
+fenster._get_profile_list = lambda: ["Default", "Vanilla"]
+verknuepfe("DE - RedWindows Texte")
+fenster._tr_fixed_for = None
+fenster._reload_mod_list()
+v = read_profile_modlist(profiles / "Vanilla", profiles)
+ergebnis["vanilla"] = v.index("DE - RedWindows Texte") == v.index("RedWindows") - 1
+# Kette: Snap als Übersetzung der Übersetzung -> nicht ausgeblendet, nichts verloren
+write_meta_ini(inst / ".mods" / "DE - RedWindows Snap", {"translationOf": "DE - RedWindows Texte",
+                                                        "translationLang": "de"})
+fenster._reload_mod_list()
+ergebnis["kette"] = (zeilen(), sorted(read_profile_modlist(profiles / "Default", profiles)))
+# Rechtsklick „verknüpfen“ nicht bei einer Mod, die selbst Übersetzungen hat
+ergebnis["hat_eigene"] = (fenster._translation_has_own("RedWindows"),
+                          fenster._translation_has_own("Andere"))
+# Körper-Sperre im Reiter-Schalter
+fenster._body_family_blocked = lambda names, only_on=False: True
+gezeigt = []
+fenster._body_family_toast = lambda names, only_on=False: gezeigt.append(names)
+ergebnis["koerper"] = (fenster._translation_toggle("Andere", True), gezeigt)
+# Schalter aus / BG3: nichts ausgeblendet, kein Reiter
+fenster.instance_manager.load_instance = lambda _n: {"use_translations": "false"}
+ergebnis["aus"] = (fenster._translations_on(), fenster._translation_tabs("RedWindows"))
+fenster.instance_manager.load_instance = lambda _n: {}
+fenster._bg3_installer = object()
+ergebnis["bg3"] = fenster._translations_on()
+fenster._bg3_installer = None
+""")
+    assert e["vanilla"]
+    zeilen, alle = e["kette"]
+    assert "DE - RedWindows Snap" in zeilen
+    assert alle == sorted(["DE - RedWindows Texte", "DE - RedWindows Snap", "RedWindows", "Andere"])
+    assert e["hat_eigene"] == [True, False]
+    assert e["koerper"][0] is False and e["koerper"][1] == [["Andere"]]
+    assert e["aus"] == [False, []]
+    assert e["bg3"] is False
+
+
+def test_rechtsklick_nicht_bei_trennern_und_eigenen_originalen():
+    import inspect
+    from anvil._mainwindow import mod_context_menu as M
+    quelle = inspect.getsource(M)
+    i = quelle.index("act_translation = None")
+    teil = quelle[i:i + 600]
+    for wort in ("is_separator", "is_subseparator", "is_foreign", "_translation_has_own"):
+        assert wort in teil

@@ -140,18 +140,58 @@ def is_stale(original_version: str, seen: str) -> bool:
     return _norm_version(original_version) != _norm_version(seen)
 
 
+def root_of(name: str, links: dict[str, str]) -> str:
+    """Oberstes Original einer Kette (Übersetzung einer Übersetzung). ""
+    bei einem Kreis."""
+    gesehen = {name}
+    while name in links:
+        name = links[name]
+        if name in gesehen:
+            return ""
+        gesehen.add(name)
+    return name
+
+
+def _block_of(order: list[str]) -> dict[str, int]:
+    """Nummer des Trenners, unter dem jede Zeile steht (Unter-Trenner zählen
+    nicht als Grenze)."""
+    block, nr = {}, 0
+    for n in order:
+        if n.endswith("_separator"):
+            nr += 1
+        block[n] = nr
+    return block
+
+
 def place_above(order: list[str], links: dict[str, str]) -> list[str]:
     """Jede Übersetzung direkt über ihr Original (höhere Priorität, sie
-    gewinnt die Dateikonflikte). *links*: {Übersetzung: Original}."""
-    neu = [n for n in order if not (n in links and links[n] in order)]
+    gewinnt die Dateikonflikte). *links*: {Übersetzung: Original}.
+
+    Ketten zählen bis zum obersten Original, Kreise bleiben, wo sie sind.
+    Nur innerhalb des eigenen Trenners -- ein Trennerwechsel könnte die
+    Übersetzung in anderen Profilen an- oder ausschalten. Kein Name geht
+    verloren."""
+    da = set(order)
+    block = _block_of(order)
+    ziel: dict[str, str] = {}
+    for n in order:
+        if n not in links:
+            continue
+        wurzel = root_of(n, links)
+        if wurzel and wurzel in da and wurzel != n and block[wurzel] == block[n]:
+            ziel[n] = wurzel
     nach_original: dict[str, list[str]] = {}
     for n in order:
-        if n in links and links[n] in order:
-            nach_original.setdefault(links[n], []).append(n)
+        if n in ziel:
+            nach_original.setdefault(ziel[n], []).append(n)
     ergebnis: list[str] = []
-    for n in neu:
+    for n in order:
+        if n in ziel:
+            continue
         ergebnis.extend(nach_original.get(n, ()))
         ergebnis.append(n)
+    if sorted(ergebnis) != sorted(order):
+        return list(order)
     return ergebnis
 
 

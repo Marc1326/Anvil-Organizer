@@ -28,12 +28,20 @@ class _TranslationsMixin:
         anderswo = getattr(self, "_owner_hidden", set())
         namen = {e.name for e in self._current_mod_entries
                  if not e.is_foreign and e.name not in anderswo}
+        alle = {e.name: getattr(e, "translation_of", "") for e in self._current_mod_entries}
         links: dict[str, list] = {}
+        kette = []
         for e in self._current_mod_entries:
-            ziel = getattr(e, "translation_of", "")
+            ziel = alle.get(e.name, "")
             if (ziel and ziel != e.name and ziel in namen and not e.is_foreign
                     and e.name not in anderswo):
+                # Übersetzung einer Übersetzung: nicht ausblenden
+                if alle.get(ziel):
+                    kette.append(e.name)
+                    continue
                 links.setdefault(ziel, []).append(e)
+        if kette:
+            print(f"[TRANSLATION] chain ignored: {', '.join(kette)}", flush=True)
         return links
 
     def _translation_pairs(self) -> dict[str, str]:
@@ -50,6 +58,33 @@ class _TranslationsMixin:
         Original -- sie ist unsichtbar und muss die Konflikte gewinnen."""
         paare = self._translation_pairs()
         return T.place_above(order, paare) if paare else order
+
+    def _translations_fix_profiles(self) -> None:
+        """Jede Profil-Reihenfolge: Übersetzungen direkt über ihr Original --
+        auch in Profilen, die gerade nicht offen sind. Nur die Reihenfolge,
+        es wird nichts verschoben. Das offene Profil zieht im Speicher mit."""
+        from anvil.core.mod_list_io import read_profile_modlist, write_profile_modlist
+        paare = self._translation_pairs()
+        if not paare or not getattr(self, "_current_instance_path", None):
+            return
+        profiles = _active_instance_paths(self).profiles
+        aktuell = getattr(self, "_current_profile_path", None)
+        for p in self._get_profile_list():
+            ordner = profiles / p
+            alt = read_profile_modlist(ordner, profiles)
+            neu = T.place_above(alt, paare)
+            if neu == alt:
+                continue
+            write_profile_modlist(ordner, neu, profiles, propagate=False)
+            if aktuell is not None and ordner == aktuell:
+                rang = {n: i for i, n in enumerate(neu)}
+                self._current_mod_entries.sort(key=lambda x: rang.get(x.name, len(rang)))
+                for platz, x in enumerate(self._current_mod_entries):
+                    x.priority = platz
+
+    def _translation_has_own(self, name: str) -> bool:
+        """Hat die Mod selbst Übersetzungen? Dann kann sie keine sein."""
+        return any(getattr(x, "translation_of", "") == name for x in self._current_mod_entries)
 
     def _translations_follow_rename(self, old: str, new: str) -> None:
         """Original umbenannt: die Verknüpfungen ziehen mit."""
@@ -75,6 +110,10 @@ class _TranslationsMixin:
             e.lang_tip = ""
         if not self._translations_on():
             return visible_entries
+        # Einmal je Instanz: alte Reihenfolgen richten (Übersetzung unter dem Original)
+        if getattr(self, "_tr_fixed_for", None) != self._current_instance_path:
+            self._tr_fixed_for = self._current_instance_path
+            self._translations_fix_profiles()
         links = self._translation_links()
         if not links:
             return visible_entries
@@ -99,7 +138,7 @@ class _TranslationsMixin:
         """Rechtsklick: diese Mod als Übersetzung einer anderen verknüpfen."""
         from anvil.dialogs.translation_link_dialog import TranslationLinkDialog
         e = next((x for x in self._current_mod_entries if x.name == name), None)
-        if e is None:
+        if e is None or self._translation_has_own(name):
             return
         kandidaten = [(x.name, x.display_name or x.name) for x in self._current_mod_entries
                       if x.name != name and not x.is_separator
@@ -127,6 +166,7 @@ class _TranslationsMixin:
         for platz, x in enumerate(self._current_mod_entries):
             x.priority = platz
         self._write_current_modlist()
+        self._translations_fix_profiles()
         self._reload_mod_list()
         self._schedule_redeploy()
 
