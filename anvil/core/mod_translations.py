@@ -172,6 +172,22 @@ def sure_original(name: str, candidates: list[tuple[str, str]]) -> str:
     return genau[0] if len(genau) == 1 else ""
 
 
+def names_framework(name: str, framework: str) -> bool:
+    """Nennt die Übersetzung *name* genau dieses Framework? Alle Kernwörter des
+    Frameworks stecken im Namen, und jedes eigene Wort gehört zum Framework
+    („Configuration“ zu „Config“) -- „Boots ArchiveXL“ ist kein ArchiveXL."""
+    fw = _sure_words(framework)
+    eigen = _sure_words(name)
+    if not fw or not eigen:
+        return False
+    kompakt = _compact(name)
+    fw_kompakt = _compact(framework)
+    # Vorsilbe nur bei längeren Wörtern: „Redux“ gehört nicht zu „RED“-Graph
+    return (all(w in kompakt for w in fw)
+            and all(w in fw_kompakt or any(len(f) >= 4 and w.startswith(f) for f in fw)
+                    for w in eigen))
+
+
 def version_in_name(name: str) -> str:
     """Versionsnummer im Mod-Namen ("NewGamePlus 1.2.0 German" -> "1.2.0")."""
     m = re.search(r"(?<![\w.])v?(\d+(?:\.\d+)+)(?![\w.])", name or "")

@@ -22,6 +22,7 @@ from anvil.core.case_paths import CaseIndex
 from anvil.core.mod_deployer import (
     framework_key,
     has_deploy_anchor,
+    matches_direct_install,
     load_order_index,
     pak_load_order_name,
     pak_order_allows,
@@ -206,8 +207,8 @@ class OverlayStage:
         }
 
     def is_direct_install(self, mod_name: str) -> bool:
-        lower = mod_name.lower()
-        return any(pat in lower for pat in self._direct)
+        # Wie im Symlink-Weg: "Hollow Bra ArchiveXL" ist kein ArchiveXL
+        return matches_direct_install(mod_name.lower(), self._direct)
 
     def enabled_mods(self) -> list[str]:
         """Aktive Mods, hoechste Prioritaet zuerst.

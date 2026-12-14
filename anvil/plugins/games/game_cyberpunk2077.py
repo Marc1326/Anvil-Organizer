@@ -135,6 +135,9 @@ class Cyberpunk2077Game(BaseGame):
         "redscript",
         "Native Settings UI",
         "mod_settings",
+        "RedFunctions",
+        "Redscript Config Framework",
+        "Redscript Configuration Framework",   # Titel auf Nexus
     ]
 
     GameDocumentsDirectory = ""  # resolved dynamically via gameDocumentsDirectory()
@@ -435,6 +438,52 @@ class Cyberpunk2077Game(BaseGame):
                 description="Einstellungs-Framework für RED4ext-Mods",
                 detect_installed=["red4ext/plugins/mod_settings/mod_settings.dll"],
                 nexus_id=4885,
+            ),
+            # Bringt RedRequire mit (das Fehlerfenster bei kaputten Skripten)
+            FrameworkMod(
+                name="RedFunctions",
+                pattern=["red4ext/plugins/RedFunctions/"],
+                target="",
+                description="Hilfsfunktionen für Skript-Mods (RED4ext + redscript)",
+                detect_installed=[
+                    "red4ext/plugins/RedFunctions/RedFunctions.dll",
+                    "red4ext/plugins/RedFunctions/builds",
+                    "red4ext/plugins/RedFunctions/scripts",
+                    "red4ext/plugins/RedFunctions/tweakdb_names.dvns",
+                    "red4ext/plugins/RedFunctions/LICENSE.md",
+                    "red4ext/plugins/RedRequire/RedRequire.dll",
+                    "red4ext/plugins/RedRequire/LICENSE.md",
+                    "r6/scripts/RedFunctions",
+                    "r6/storages/RedscriptConfigFramework/RedFunctions.card.json",
+                    "r6/storages/RedscriptConfigFramework/RedFunctions.docs.txt",
+                ],
+                required_by=["Skript-Mods mit RedFunctions"],
+                nexus_id=32312,
+            ),
+            # Nicht der ganze Skript-Ordner: dort legen Übersetzungen ihre
+            # Dateien ab. Und nie r6/storages/RedscriptConfigFramework/ --
+            # das ist die gemeinsame Ablage für die Karten vieler Mods
+            FrameworkMod(
+                name="Redscript Config Framework",
+                pattern=[
+                    "red4ext/plugins/RedRCFInput/",
+                    "r6/scripts/RedscriptConfigFramework/DVRCF_Registry.reds",
+                ],
+                target="",
+                description="Einstellungs-Menüs für Skript-Mods (RCF)",
+                detect_installed=[
+                    "red4ext/plugins/RedRCFInput/RedRCFInput.dll",
+                    "red4ext/plugins/RedRCFInput/builds",
+                    "red4ext/plugins/RedRCFInput/LICENSE.md",
+                    # Alle Kern-Skripte: ohne die Registry übersetzt der Rest nicht
+                    "r6/scripts/RedscriptConfigFramework/DVRCF_*.reds",
+                    "bin/x64/plugins/cyber_engine_tweaks/mods/RCFNativeSettings",
+                    "r6/input/dvrcf.xml",
+                    "r6/storages/RedscriptConfigFramework/RedscriptConfigFramework.card.json",
+                    "r6/storages/RedscriptConfigFramework/RedscriptConfigFramework.docs.txt",
+                ],
+                required_by=["Mods mit RCF-Einstellungen"],
+                nexus_id=30726,
             ),
         ]
 

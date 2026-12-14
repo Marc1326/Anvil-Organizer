@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
 )
 
 from anvil.core import mod_translations as T
+from anvil.core._mod_deployer.paths import matches_direct_install
 from anvil.core.mod_metadata import write_meta_ini
 from anvil.core.subprocess_env import host_open_path
 from anvil.core.translator import tr
@@ -126,7 +127,31 @@ class _TranslationsMixin:
                 and getattr(e, "translation_auto", "") != "off"
                 and e.name not in originale
                 and (T.looks_like_translation(e.display_name or e.name)
-                     or T.looks_like_translation(e.name))]
+                     or T.looks_like_translation(e.name))
+                and not self._translation_of_framework(e)]
+
+    def _translation_of_framework(self, e) -> bool:
+        """Übersetzung eines Frameworks: es steht nicht in der Mod-Liste und
+        lässt sich nicht verknüpfen -- kein ⚠ (z. B. die deutsche RCF-Datei).
+        Steht das Framework noch als Mod da (vor dem Umzug), gilt die Mod."""
+        plugin = getattr(self, "_current_plugin", None)
+        get_fws = getattr(plugin, "all_framework_mods", None)
+        if not callable(get_fws):
+            return False
+        namen = [e.display_name or e.name, e.name]
+        treffer = [f.name for f in get_fws()
+                   if any(T.names_framework(n, f.name) for n in namen)]
+        if not treffer:
+            return False
+        direkt = [p.lower() for p in getattr(plugin, "GameDirectInstallMods", []) or []]
+
+        def noch_mod(fw: str) -> bool:
+            # Ordner mit Version oder Nexus-Titel zählen mit
+            return any(matches_direct_install(x.lower(), [fw.lower()])
+                       or (matches_direct_install(x.lower(), direkt) and T.names_framework(x, fw))
+                       for o, a in self._translation_candidates(e.name) for x in (o, a))
+
+        return any(not noch_mod(f) for f in treffer)
 
     def _translations_auto_link(self) -> bool:
         """Neue Übersetzungs-Mods selbst an ihr Original hängen -- nur, wenn

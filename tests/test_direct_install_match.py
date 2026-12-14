@@ -62,9 +62,9 @@ def test_anzeige_und_deployer_teilen_sich_die_funktion() -> None:
 def test_mod_die_nur_mit_einem_framework_namen_beginnt_ist_keins() -> None:
     # 03.12.2026: "Redscript Config Framework" galt als redscript -- die Mod
     # verschwand aus der Liste (auch aus der Suche) und wurde trotz "aus"
-    # immer ausgerollt.
-    for name in ("Redscript Config Framework",
-                 "Redscript Configuration Framework - German",
+    # immer ausgerollt. (Seit 14.12. ist RCF selbst ein Framework, aber
+    # unter eigenem Namen -- siehe test_rcf_und_redfunctions_framework.py)
+    for name in ("Redscript Configuration Framework - German",
                  "Codeware Extensions", "TweakXL Extras", "RED4ext - Plugin Pack",
                  "ArchiveXL - Hollow Bra"):
         assert not matches_direct_install(name.lower(), MUSTER), name

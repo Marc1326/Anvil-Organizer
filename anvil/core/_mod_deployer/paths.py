@@ -48,8 +48,9 @@ def matches_direct_install(name_lower: str, patterns: list[str]) -> bool:
     """True, wenn *name_lower* eines der Direktinstall-Muster ist.
 
     Der Name muss mit dem Muster **beginnen**; danach darf nichts mehr kommen
-    oder nur eine Versionsnummer. "CET NPC Body Tweaks" und "Redscript Config
-    Framework" sind keine Frameworks.
+    oder es muss eine Versionsnummer folgen -- was hinter der Version steht,
+    ist egal ("Codeware 1.18.1 - Main File" von Nexus). "CET NPC Body Tweaks"
+    ist kein Framework, "Redscript Config Framework" kein redscript.
 
     Frueher stand hier ein blosses "enthaelt". Damit galt jede Mod mit
     "ArchiveXL" im Namen als Framework und wurde ausgerollt, obwohl sie im
@@ -68,8 +69,8 @@ def matches_direct_install(name_lower: str, patterns: list[str]) -> bool:
             # Muster mit Version ("CET 1.37.1") ist schon eindeutig
             return True
         # Sonst darf nur eine Version folgen ("Native Settings UI 1.96",
-        # "mod_settings_v0.2.21") -- "Redscript Config Framework" ist eine
-        # eigene Mod und kein redscript
+        # "mod_settings_v0.2.21") -- "Redscript Config Framework" ist nicht
+        # redscript (seit 14.12. ein eigenes Framework)
         rest = rest.lstrip(" -_.")
         if not rest or rest[0].isdigit() or (rest[0] == "v" and rest[1:2].isdigit()):
             return True
