@@ -69,6 +69,28 @@ class _DropTreeView(QTreeView):
         # super() kürzt den Wert auf das natürliche Maximum -- danach zurück
         alt = sb.value()
         super().updateGeometries()
+        self._extend_scroll(alt)
+
+    def scrollTo(self, index, hint=QAbstractItemView.ScrollHint.EnsureVisible) -> None:  # noqa: N802
+        # Qt rechnet hier den Rollbereich selbst neu -- am Zusatzplatz vorbei
+        sb = self.verticalScrollBar()
+        vorher = sb.maximum()
+        super().scrollTo(index, hint)
+        if sb.maximum() != vorher:  # neu berechnet: Zusatzplatz wieder dazu
+            self._extend_scroll(sb.value())
+        extra = getattr(self, "_extra_bottom", 0)
+        if extra <= 0 or not index.isValid() or hint in (
+                QAbstractItemView.ScrollHint.PositionAtTop,
+                QAbstractItemView.ScrollHint.PositionAtCenter):
+            return
+        # Zeile nicht unter den schwebenden Leisten stehen lassen
+        unten = self.visualRect(index).bottom() + 1
+        grenze = self.viewport().height() - extra
+        if unten > grenze:
+            sb.setValue(min(sb.maximum(), sb.value() + unten - grenze))
+
+    def _extend_scroll(self, alt: int) -> None:
+        sb = self.verticalScrollBar()
         extra = getattr(self, "_extra_bottom", 0)
         if extra <= 0:
             return

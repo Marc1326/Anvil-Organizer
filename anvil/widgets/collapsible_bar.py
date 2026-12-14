@@ -92,6 +92,7 @@ class CollapsibleSectionBar(QWidget):
         self._zieht = False
         self._tools: list[QWidget] = []
         self._tools_off: set[int] = set()  # Knöpfe, die gerade nichts zu tun haben
+        self._tools_collapsed: set[int] = set()  # dürfen auch zugeklappt stehen
         self._slide_left = slide_left
         self._hover = False
         self._anim: QPropertyAnimation | None = None
@@ -156,14 +157,28 @@ class CollapsibleSectionBar(QWidget):
         self._tools.append(widget)
         widget.setVisible(not self._collapsed)
 
-    def set_tool_allowed(self, widget: QWidget, allowed: bool) -> None:
+    def set_tool_allowed(self, widget: QWidget, allowed: bool,
+                         when_collapsed: bool = False) -> None:
         """Knopf nur zeigen, wenn er etwas zu tun hat -- und auch dann nur
-        bei offener Leiste."""
+        bei offener Leiste. *when_collapsed*: auch zugeklappt, solange die
+        Leiste in voller Breite steht (nicht als Stummel)."""
         if allowed:
             self._tools_off.discard(id(widget))
         else:
             self._tools_off.add(id(widget))
-        widget.setVisible(allowed and not self._collapsed)
+        if when_collapsed:
+            self._tools_collapsed.add(id(widget))
+        else:
+            self._tools_collapsed.discard(id(widget))
+        self._update_tools()
+
+    def _update_tools(self) -> None:
+        stummel = (getattr(self, "_slide_left", False) and slide_enabled())
+        for tool in self._tools:
+            zeigen = id(tool) not in self._tools_off and (
+                not self._collapsed
+                or (id(tool) in self._tools_collapsed and not stummel))
+            tool.setVisible(zeigen)
 
     def set_title(self, title: str) -> None:
         """Change the base title."""
@@ -274,8 +289,7 @@ class CollapsibleSectionBar(QWidget):
     def _apply_state(self) -> None:
         """Apply collapsed/expanded state to target widget and update text."""
         self._target.setVisible(not self._collapsed)
-        for tool in self._tools:
-            tool.setVisible(not self._collapsed and id(tool) not in self._tools_off)
+        self._update_tools()
         if self._container is not None:
             if self._collapsed:
                 self._container.setMaximumHeight(0 if self._docked else self._bar_height)
@@ -301,6 +315,7 @@ class CollapsibleSectionBar(QWidget):
         if not getattr(self, "_slide_left", False) or not hasattr(self, "_collapsed"):
             return  # noch im Aufbau
         self._update_text()
+        self._update_tools()
         ziel = self._stub_width() if self._slid_in() else _MAX_HEIGHT
         if self._anim is None:
             self._anim = QPropertyAnimation(self, b"maximumWidth", self)

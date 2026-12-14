@@ -439,3 +439,53 @@ def test_haengender_druck_blockiert_nicht_ewig(ansicht, monkeypatch):
         time.sleep(0.02)
     assert bar.parentWidget() is v.wardrobe
     assert bar._press_y is None
+
+
+def test_pfeiltaste_am_ende_behaelt_zusatzplatz(ansicht):
+    from PySide6.QtTest import QTest
+    v = ansicht
+    t = v._tree
+    m = t.model()
+    t.setCurrentIndex(m.index(m.rowCount() - 2, 0))
+    sb = t.verticalScrollBar()
+    sb.setValue(sb.maximum())
+    _rund()
+    ganz = sb.maximum()
+    QTest.keyClick(t, Qt.Key.Key_Down)
+    _rund()
+    assert sb.maximum() == ganz
+    letzte = t.visualRect(m.index(m.rowCount() - 1, 0))
+    assert letzte.bottom() + 1 <= t.viewport().height() - t._extra_bottom
+
+
+def test_scrollto_letzte_mod_steht_ueber_den_stummeln(ansicht):
+    v = ansicht
+    t = v._tree
+    m = t.model()
+    t.scrollToTop()
+    _rund()
+    t.scrollTo(m.index(m.rowCount() - 1, 0))
+    letzte = t.visualRect(m.index(m.rowCount() - 1, 0))
+    assert letzte.bottom() + 1 <= t.viewport().height() - t._extra_bottom
+    # mehrfach aufgerufen wächst der Bereich nicht weiter
+    ganz = t.verticalScrollBar().maximum()
+    for _ in range(3):
+        t.scrollTo(m.index(m.rowCount() - 1, 0))
+    assert t.verticalScrollBar().maximum() == ganz
+
+
+def test_unpassende_knopf_ohne_stummel_auch_zugeklappt(ansicht):
+    v = ansicht
+    w = v.wardrobe
+    w.set_unfitting(3)
+    assert not w.unfitting.isVisible()          # Stummel: nur ▶
+    _conf().setValue(SLIDE_KEY, False)
+    _conf().sync()
+    CollapsibleSectionBar.refresh_slide()
+    _rund()
+    assert w.bar.collapsed and w.unfitting.isVisible()   # wie früher
+    _conf().setValue(SLIDE_KEY, True)
+    _conf().sync()
+    CollapsibleSectionBar.refresh_slide()
+    _rund()
+    assert not w.unfitting.isVisible()

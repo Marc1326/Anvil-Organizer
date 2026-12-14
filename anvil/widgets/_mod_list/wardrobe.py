@@ -259,7 +259,8 @@ class WardrobePane(QWidget):
     def set_unfitting(self, count: int) -> None:
         """Knopf „Unpassende aus (N)“ -- nur, wenn etwas an ist, das nicht passt."""
         self.unfitting.setText(tr("wardrobe.unfitting_button", count=count))
-        self.bar.set_tool_allowed(self.unfitting, count > 0)
+        # Ohne Stummel (Einstellung aus) wie früher auch zugeklappt sichtbar
+        self.bar.set_tool_allowed(self.unfitting, count > 0, when_collapsed=True)
 
     # ── Ereignisse ───────────────────────────────────────────────────
 
