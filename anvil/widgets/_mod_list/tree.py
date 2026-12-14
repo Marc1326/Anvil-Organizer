@@ -83,7 +83,7 @@ class _DropTreeView(QTreeView):
         if extra <= 0 or not index.isValid():
             return
         r = self.visualRect(index)
-        if r.top() < 0 and hint == QAbstractItemView.ScrollHint.EnsureVisible:
+        if r.top() < 0:
             sb.setValue(sb.value() + r.top())  # oben abgeschnitten
             return
         if hint in (QAbstractItemView.ScrollHint.PositionAtTop,
