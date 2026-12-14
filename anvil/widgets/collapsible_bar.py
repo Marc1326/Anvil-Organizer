@@ -49,8 +49,12 @@ class CollapsibleSectionBar(QWidget):
     # oben. Wer sie empfaengt, entscheidet was groesser wird.
     dragged = Signal(int)
     drag_finished = Signal()
+    # Nach jedem Auf-/Zuklappen (auch ohne Klick, z. B. set_collapsed)
+    state_applied = Signal()
 
     _slide_bars: "weakref.WeakSet[CollapsibleSectionBar]" = weakref.WeakSet()
+    # Wer die Einstellung sonst noch hören muss (das Dock über der Mod-Liste)
+    _slide_listeners: "weakref.WeakSet" = weakref.WeakSet()
 
     @classmethod
     def refresh_slide(cls) -> None:
@@ -58,6 +62,9 @@ class CollapsibleSectionBar(QWidget):
         for bar in list(cls._slide_bars):
             if shiboken6.isValid(bar):
                 bar._apply_slide(animate=False)
+        for hoerer in list(cls._slide_listeners):
+            if shiboken6.isValid(hoerer):
+                hoerer.slide_changed()
 
     def __init__(
         self,
@@ -88,6 +95,8 @@ class CollapsibleSectionBar(QWidget):
         self._hover = False
         self._anim: QPropertyAnimation | None = None
         self._slide_ziel = _MAX_HEIGHT
+        # Steht die Leiste schwebend über der Liste, ist ihr Bereich 0 hoch
+        self._docked = False
 
         # Layout: [label ..................]
         hlayout = QHBoxLayout(self)
@@ -259,13 +268,14 @@ class CollapsibleSectionBar(QWidget):
             tool.setVisible(not self._collapsed)
         if self._container is not None:
             if self._collapsed:
-                self._container.setMaximumHeight(self._bar_height)
+                self._container.setMaximumHeight(0 if self._docked else self._bar_height)
             else:
                 self._container.setMaximumHeight(self._max_expanded_height)
         self._update_text()
         if self._slide_left:
             # Auf- und Zuklappen sofort; animiert wird nur beim Darüberfahren
             self._apply_slide(animate=False)
+        self.state_applied.emit()
 
     def _slid_in(self) -> bool:
         """Steht die Leiste gerade schmal (nur Strich und ▶)?"""

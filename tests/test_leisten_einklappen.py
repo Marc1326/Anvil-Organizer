@@ -3,7 +3,7 @@
 import pathlib
 
 import pytest
-from PySide6.QtCore import QEvent, QPointF, QSettings, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt
 from PySide6.QtGui import QEnterEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication, QPushButton, QVBoxLayout, QWidget
 
@@ -181,3 +181,113 @@ def test_ziehen_bleibt_breit_bis_loslassen(leiste):
     _fertig(leiste)
     assert leiste.collapsed
     assert leiste.maximumWidth() == leiste._stub_width()
+
+
+# ── Weg a: zugeklappte Leisten schweben über der Mod-Liste ──────────
+
+
+def _rund():
+    for _ in range(4):
+        _app.processEvents()
+
+
+@pytest.fixture
+def ansicht():
+    vorher = _app.styleSheet()
+    _app.setStyleSheet("")
+    from anvil.widgets.mod_list import ModListView
+    from anvil.models._mod_list_model.rows import ModRow
+    v = ModListView()
+    v._source_model.set_mods([ModRow(True, f"Mod {i}", folder_name=f"m{i}", priority=i)
+                              for i in range(40)])
+    v.load_presets([{"folder": "p1", "name": "Preset A", "variant": "w", "enabled": True}])
+    v.wardrobe.setVisible(True)
+    v.resize(800, 500)
+    v.show()
+    _rund()
+    yield v
+    v.close()
+    _app.setStyleSheet(vorher)
+
+
+def _hoehe(v, container):
+    return v._splitter.sizes()[v._splitter.indexOf(container)]
+
+
+def test_dock_unten_links_ueber_der_liste(ansicht):
+    v = ansicht
+    d = v._slide_dock
+    assert d.isVisible()
+    assert v._ps_label.parentWidget() is d and v.wardrobe.bar.parentWidget() is d
+    vp = v._tree.viewport()
+    ecke = vp.mapTo(v, QPoint(0, 0))
+    assert d.x() == ecke.x()
+    assert d.geometry().bottom() < ecke.y() + vp.height()
+    assert d.geometry().bottom() >= ecke.y() + vp.height() - 10
+
+
+def test_bereiche_sind_null_hoch(ansicht):
+    v = ansicht
+    assert _hoehe(v, v._ps_container) == 0
+    assert _hoehe(v, v.wardrobe) == 0
+
+
+def test_klick_zurueck_in_den_bereich_und_wieder_ins_dock(ansicht):
+    v = ansicht
+    bar = v.wardrobe.bar
+    _klick(bar)
+    _rund()
+    assert not bar.collapsed
+    assert bar.parentWidget() is v.wardrobe
+    assert _hoehe(v, v.wardrobe) > 100
+    _klick(bar)
+    _rund()
+    assert bar.collapsed
+    assert bar.parentWidget() is v._slide_dock
+    assert _hoehe(v, v.wardrobe) == 0
+
+
+def test_versteckter_bereich_hat_keinen_stummel(ansicht):
+    v = ansicht
+    v.load_presets([])
+    _rund()
+    assert v._ps_container.isHidden()
+    assert v._ps_label.parentWidget() is v._ps_container
+    assert v.wardrobe.bar.parentWidget() is v._slide_dock
+    v.load_presets([{"folder": "p1", "name": "Preset A", "variant": "w", "enabled": True}])
+    _rund()
+    assert v._ps_label.parentWidget() is v._slide_dock
+
+
+def test_einstellung_aus_wie_frueher(ansicht):
+    v = ansicht
+    _conf().setValue(SLIDE_KEY, False)
+    _conf().sync()
+    CollapsibleSectionBar.refresh_slide()
+    _rund()
+    assert v._ps_label.parentWidget() is v._ps_container
+    assert v.wardrobe.bar.parentWidget() is v.wardrobe
+    assert not v._slide_dock.isVisible()
+    assert _hoehe(v, v._ps_container) > 0 and _hoehe(v, v.wardrobe) > 0
+    assert v.wardrobe.bar.maximumWidth() == _MAX_HEIGHT
+
+
+def test_klick_neben_den_stummel_erreicht_die_liste(ansicht):
+    v = ansicht
+    d = v._slide_dock
+    neben = d.mapTo(v, QPoint(d.width() // 2, d.height() // 2))
+    getroffen = v.childAt(neben)
+    assert getroffen is not d and not d.isAncestorOf(getroffen)
+    assert v._tree.isAncestorOf(getroffen)
+    auf = d.mapTo(v, QPoint(5, 5))
+    assert d.isAncestorOf(v.childAt(auf)) or v.childAt(auf) is d
+
+
+def test_ziehen_am_stummel_tut_nichts(ansicht):
+    v = ansicht
+    vorher = v._splitter.sizes()
+    v._drag_section(v.wardrobe, -150)
+    v._end_section_drag()
+    _rund()
+    assert v.wardrobe.bar.collapsed
+    assert v._splitter.sizes() == vorher

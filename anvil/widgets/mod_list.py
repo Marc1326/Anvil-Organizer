@@ -56,6 +56,7 @@ from anvil.widgets._mod_list.sections import _SectionsMixin
 from anvil.widgets._mod_list.columns import _ColumnsMixin
 from anvil.widgets._mod_list.extras import _ExtrasMixin
 from anvil.widgets._mod_list.wardrobe import WardrobePane
+from anvil.widgets._mod_list.slide_dock import SlideDock
 
 
 class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
@@ -266,6 +267,10 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         # Kleiderschrank (Cyberpunk): ganz unten, das Hauptfenster blendet ihn ein
         self._wr_container = WardrobePane()
         self._splitter.addWidget(self._wr_container)
+        # Zugeklappt schweben diese Leisten unten links über der Liste
+        self._slide_dock = SlideDock(self, self._tree, self._splitter)
+        self._slide_dock.add(self._ps_label, ps_container)
+        self._slide_dock.add(self._wr_container.bar, self._wr_container)
         # Waechst das Fenster, bekommt nur die Mod-Liste den Platz dazu --
         # die Bereiche darunter behalten ihre Hoehe
         self._splitter.setStretchFactor(0, 1)

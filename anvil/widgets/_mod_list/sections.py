@@ -27,6 +27,9 @@ class _SectionsMixin:
         i = self._splitter.indexOf(container)
         if i <= 0:
             return
+        dock = getattr(self, "_slide_dock", None)
+        if dock is not None and dock.is_docked(container):
+            return  # schwebender Stummel: Ziehen tut nichts
         if self._start_sizes is None:
             self._start_sizes = self._splitter.sizes()
             self._drag_container = container
@@ -138,8 +141,10 @@ class _SectionsMixin:
         """Auf Leistenhoehe, den Platz bekommt die Mod-Liste zurueck."""
         groessen = self._splitter.sizes()
         i = self._splitter.indexOf(container)
-        groessen[0] += groessen[i] - _SECTION_BAR_HEIGHT
-        groessen[i] = _SECTION_BAR_HEIGHT
+        # Schwebt die Leiste über der Liste, ist der Bereich 0 hoch
+        ziel = min(_SECTION_BAR_HEIGHT, container.maximumHeight())
+        groessen[0] += groessen[i] - ziel
+        groessen[i] = ziel
         self._splitter.setSizes(groessen)
 
     def _ensure_section_room(self) -> None:
