@@ -881,6 +881,8 @@
     "use_wardrobe_desc": "La ropa está en todos los perfiles cuyo cuerpo encaja y solo se muestra en la sección «Armario» bajo la lista de mods. Necesita «Separar perfiles». Desactivado, la ropa se queda donde está y vuelve a aparecer en la lista.",
     "new_mods_top": "Añadir mods nuevos arriba",
     "new_mods_top_tip": "Sin selección, los mods nuevos van justo debajo del separador colector en vez de al final. Con el separador colector arriba (clic derecho → «Mover arriba del todo»), los mods nuevos aparecen arriba del todo.",
+    "slide_bars": "Plegar las barras hacia la izquierda",
+    "slide_bars_tip": "Las barras plegadas (presets de ACU, armario) se retiran a la izquierda hasta que solo quedan la franja y ▶. Al pasar el ratón vuelven a desplegarse.",
     "use_translations": "Vincular mods de traducción a su mod",
     "use_translations_desc": "Las traducciones vinculadas ya no aparecen en la lista de mods, sino en la ventana del mod original. La columna «Marcadores» muestra el idioma (p. ej. DE) y ⚠ tras una actualización."
   },

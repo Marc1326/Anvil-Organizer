@@ -222,6 +222,7 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
             container=ps_container,
             default_collapsed=True,
             bar_height=_SECTION_BAR_HEIGHT,
+            slide_left=True,
         )
         self._ps_label.set_count(0)
         ps_layout.addWidget(self._ps_label)

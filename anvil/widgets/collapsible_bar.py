@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSettings, Qt, Signal
+import weakref
+from pathlib import Path
+
+import shiboken6
+
+from PySide6.QtCore import QEasingCurve, QEvent, QPropertyAnimation, QSettings, Qt, Signal
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
@@ -15,6 +20,17 @@ _MAX_HEIGHT = 16777215  # QWIDGETSIZE_MAX — no constraint
 
 # Ab so vielen Pixeln gilt es als Ziehen und nicht mehr als Klick.
 _DRAG_SCHWELLE = 4
+
+# Zugeklappte Leisten ziehen sich nach links zurück (Einstellung)
+SLIDE_KEY = "ModList/slide_bars"
+_SLIDE_MS = 150
+_SLIDE_RAND = 14  # Platz für Strich und Innenabstand neben dem ▶
+
+
+def slide_enabled() -> bool:
+    # Gleiche Datei wie der Einstellungsdialog (fester Pfad, auch im Flatpak)
+    path = str(Path.home() / ".config" / "AnvilOrganizer" / "AnvilOrganizer.conf")
+    return QSettings(path, QSettings.Format.IniFormat).value(SLIDE_KEY, True, type=bool)
 
 
 class CollapsibleSectionBar(QWidget):
@@ -34,6 +50,15 @@ class CollapsibleSectionBar(QWidget):
     dragged = Signal(int)
     drag_finished = Signal()
 
+    _slide_bars: "weakref.WeakSet[CollapsibleSectionBar]" = weakref.WeakSet()
+
+    @classmethod
+    def refresh_slide(cls) -> None:
+        """Einstellung „Leisten nach links einklappen“ sofort anwenden."""
+        for bar in list(cls._slide_bars):
+            if shiboken6.isValid(bar):
+                bar._apply_slide(animate=False)
+
     def __init__(
         self,
         title: str,
@@ -45,6 +70,7 @@ class CollapsibleSectionBar(QWidget):
         default_collapsed: bool = False,
         max_expanded_height: int = _MAX_HEIGHT,
         bar_height: int = _BAR_HEIGHT,
+        slide_left: bool = False,
     ) -> None:
         super().__init__(parent)
         self._title = title
@@ -58,6 +84,10 @@ class CollapsibleSectionBar(QWidget):
         self._press_y: int | None = None
         self._zieht = False
         self._tools: list[QWidget] = []
+        self._slide_left = slide_left
+        self._hover = False
+        self._anim: QPropertyAnimation | None = None
+        self._slide_ziel = _MAX_HEIGHT
 
         # Layout: [label ..................]
         hlayout = QHBoxLayout(self)
@@ -83,6 +113,9 @@ class CollapsibleSectionBar(QWidget):
         self._collapsed = settings.value(self._settings_key, default_collapsed, type=bool)
 
         self._apply_state()
+        if slide_left:
+            CollapsibleSectionBar._slide_bars.add(self)
+            self._apply_slide(animate=False)
 
     # ── Public API ─────────────────────────────────────────────────
 
@@ -91,6 +124,8 @@ class CollapsibleSectionBar(QWidget):
         # Inline-Style entfernen, #sectionBar-QSS greift
         self._label.setStyleSheet("")
         self.setStyleSheet("")
+        if getattr(self, "_slide_left", False):
+            self._apply_slide(animate=False)
 
     def set_count(self, count: int) -> None:
         """Update the count shown in parentheses."""
@@ -139,6 +174,30 @@ class CollapsibleSectionBar(QWidget):
 
     # ── Events ─────────────────────────────────────────────────────
 
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        anim = getattr(self, "_anim", None)
+        if (getattr(self, "_slide_left", False)
+                and event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange)
+                and (anim is None or anim.state() != QPropertyAnimation.State.Running)):
+            self._apply_slide(animate=False)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if getattr(self, "_slide_left", False):
+            self._apply_slide(animate=False)  # Breite erst mit Theme richtig
+
+    def enterEvent(self, event) -> None:
+        self._hover = True
+        self._apply_slide()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:
+        self._hover = False
+        if self._press_y is None:  # beim Ziehen nicht zurückfahren
+            self._apply_slide()
+        super().leaveEvent(event)
+
     def mousePressEvent(self, event: QMouseEvent) -> None:
         # Only toggle when clicking on a child (label/arrow), not empty space
         child = self.childAt(event.position().toPoint())
@@ -180,6 +239,9 @@ class CollapsibleSectionBar(QWidget):
         self._zieht = False
         if gezogen:
             self.drag_finished.emit()
+            if not self.underMouse():
+                self._hover = False
+                self._apply_slide()
         else:
             # Ein Klick ohne Bewegung -- also klappen.
             self._collapsed = not self._collapsed
@@ -201,9 +263,54 @@ class CollapsibleSectionBar(QWidget):
             else:
                 self._container.setMaximumHeight(self._max_expanded_height)
         self._update_text()
+        if self._slide_left:
+            # Auf- und Zuklappen sofort; animiert wird nur beim Darüberfahren
+            self._apply_slide(animate=False)
+
+    def _slid_in(self) -> bool:
+        """Steht die Leiste gerade schmal (nur Strich und ▶)?"""
+        return (self._slide_left and self._collapsed and not self._hover
+                and slide_enabled())
+
+    def _stub_width(self) -> int:
+        fm = self._label.fontMetrics()
+        m = self._label.contentsMargins()
+        return fm.horizontalAdvance("▶") + m.left() + m.right() + _SLIDE_RAND
+
+    def _apply_slide(self, animate: bool = True) -> None:
+        if not getattr(self, "_slide_left", False) or not hasattr(self, "_collapsed"):
+            return  # noch im Aufbau
+        self._update_text()
+        ziel = self._stub_width() if self._slid_in() else _MAX_HEIGHT
+        if self._anim is None:
+            self._anim = QPropertyAnimation(self, b"maximumWidth", self)
+            self._anim.setDuration(_SLIDE_MS)
+            self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+            self._anim.finished.connect(self._slide_done)
+        self._anim.stop()
+        self._slide_ziel = ziel
+        start = min(self.maximumWidth(), max(self.width(), self._stub_width()))
+        breit = (self.parentWidget().width() if self.parentWidget() is not None
+                 else self.width())
+        if not animate or not self.isVisible() or breit <= 0:
+            self.setMaximumWidth(ziel)
+            eltern = self.parentWidget()
+            if eltern is not None and eltern.layout() is not None:
+                eltern.layout().activate()  # Knöpfe sofort an ihrem Platz
+            return
+        self._anim.setStartValue(start)
+        self._anim.setEndValue(min(ziel, breit))
+        self._anim.start()
+
+    def _slide_done(self) -> None:
+        # Ganz offen: danach wieder frei mit dem Fenster mitwachsen
+        self.setMaximumWidth(self._slide_ziel)
 
     def _update_text(self) -> None:
         arrow = "▶" if self._collapsed else "▼"
+        if self._slid_in():
+            self._label.setText(arrow)
+            return
         text = f"{arrow} {self._title}"
         if self._count is not None:
             text += f" ({self._count})"

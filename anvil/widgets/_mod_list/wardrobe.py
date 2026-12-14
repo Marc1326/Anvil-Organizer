@@ -77,7 +77,7 @@ class WardrobePane(QWidget):
         self.bar = CollapsibleSectionBar(
             tr("wardrobe.title"), "wardrobe", self.content,
             container=self, default_collapsed=True,
-            bar_height=_SECTION_BAR_HEIGHT,
+            bar_height=_SECTION_BAR_HEIGHT, slide_left=True,
         )
         self.bar.set_count(0)
         layout.addWidget(self.bar)

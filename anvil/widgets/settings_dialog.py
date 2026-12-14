@@ -27,6 +27,7 @@ from anvil.plugins.plugin_loader import PluginLoader
 from anvil.styles import cyber_red
 from anvil.styles.dark_theme import apply_theme
 from anvil.core.translator import Translator, tr
+from anvil.widgets.collapsible_bar import SLIDE_KEY, CollapsibleSectionBar
 from anvil.widgets._settings_dialog.general import _GeneralTabMixin
 from anvil.widgets._settings_dialog.style import _StyleTabMixin
 from anvil.widgets._settings_dialog.modlist import _ModListTabMixin
@@ -257,6 +258,7 @@ class SettingsDialog(
         # Tab Mod Liste
         settings.setValue("ModList/remember_filters", self._cb_remember_filters.isChecked())
         settings.setValue("ModList/new_mods_top", self._cb_new_mods_top.isChecked())
+        settings.setValue(SLIDE_KEY, self._cb_slide_bars.isChecked())
         settings.setValue("ModList/collapsible_asc", self._cb_collapsible_asc.isChecked())
         settings.setValue("ModList/collapsible_dsc", self._cb_collapsible_dsc.isChecked())
         settings.setValue("ModList/collapse_per_profile", self._cb_collapse_per_profile.isChecked())
@@ -294,6 +296,7 @@ class SettingsDialog(
         # Tab-Index merken
         settings.setValue("SettingsDialog/tab_index", self._tabs.currentIndex())
         settings.sync()  # Sicherstellen dass Änderungen geschrieben werden
+        CollapsibleSectionBar.refresh_slide()
 
         # Pfade in Instanz-Config speichern
         if self._instance_manager is not None:

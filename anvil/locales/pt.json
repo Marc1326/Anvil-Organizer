@@ -881,6 +881,8 @@
     "use_wardrobe_desc": "A roupa fica em todos os perfis cujo corpo serve e só aparece na secção «Guarda-roupa» abaixo da lista de mods. Precisa de «Separar perfis». Desligado, a roupa fica onde está e volta a aparecer na lista.",
     "new_mods_top": "Inserir mods novos no topo",
     "new_mods_top_tip": "Sem seleção, os mods novos vão logo abaixo do separador coletor em vez de para o fim dele. Com o separador coletor no topo (clique direito → «Mover para o topo»), os mods novos aparecem no topo.",
+    "slide_bars": "Recolher as barras para a esquerda",
+    "slide_bars_tip": "As barras fechadas (presets ACU, guarda-roupa) recolhem-se para a esquerda até restarem só a faixa e ▶. Ao passar o rato, voltam a abrir.",
     "use_translations": "Vincular mods de tradução ao seu mod",
     "use_translations_desc": "As traduções vinculadas não aparecem mais na lista de mods, mas na janela do mod original. A coluna «Marcadores» mostra o idioma (ex. DE) e ⚠ após uma atualização."
   },

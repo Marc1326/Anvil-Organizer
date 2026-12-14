@@ -881,6 +881,8 @@
     "use_wardrobe_desc": "Kleidung liegt in allen Profilen, deren Körper passt, und steht nur im Bereich „Kleiderschrank“ unter der Mod-Liste. Braucht „Profile trennen“. Ausgeschaltet bleibt die Kleidung, wo sie ist, und steht wieder in der Liste.",
     "new_mods_top": "Neue Mods oben einfügen",
     "new_mods_top_tip": "Ohne Auswahl landen neue Mods direkt unter dem Auffang-Trenner statt an seinem Ende. Liegt der Auffang-Trenner oben (Rechtsklick → „Ganz nach oben“), stehen neue Mods ganz oben.",
+    "slide_bars": "Leisten nach links einklappen",
+    "slide_bars_tip": "Zugeklappte Leisten (ACU-Presets, Kleiderschrank) ziehen sich nach links zurück, bis nur Strich und ▶ zu sehen sind. Mit der Maus darüber fahren sie wieder auf.",
     "use_translations": "Übersetzungs-Mods an ihre Mod hängen",
     "use_translations_desc": "Verknüpfte Übersetzungen stehen nicht mehr in der Mod-Liste, sondern im Mod-Fenster des Originals. Die Spalte „Markierungen“ zeigt die Sprache (z. B. DE) und ⚠ nach einem Update."
   },

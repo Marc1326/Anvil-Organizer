@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from anvil.core.translator import tr
+from anvil.widgets.collapsible_bar import slide_enabled
 
 
 class _ModListTabMixin:
@@ -40,6 +41,10 @@ class _ModListTabMixin:
         self._cb_new_mods_top.setChecked(
             settings.value("ModList/new_mods_top", False, type=bool))
         ml_layout.addWidget(self._setting_row(self._cb_new_mods_top))
+        self._cb_slide_bars = QCheckBox(tr("settings.slide_bars"))
+        self._cb_slide_bars.setToolTip(tr("settings.slide_bars_tip"))
+        self._cb_slide_bars.setChecked(slide_enabled())
+        ml_layout.addWidget(self._setting_row(self._cb_slide_bars))
         self._cb_auto_collapse_drag = QCheckBox(tr("settings.auto_collapse_on_drag"))
         self._cb_auto_collapse_drag.setChecked(
             settings.value("ModList/auto_collapse_on_drag", False, type=bool))

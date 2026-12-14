@@ -881,6 +881,8 @@
     "use_wardrobe_desc": "Les vêtements sont dans tous les profils dont le corps convient et n'apparaissent que dans la section « Garde-robe » sous la liste des mods. Nécessite « Séparer les profils ». Désactivée, les vêtements restent où ils sont et réapparaissent dans la liste.",
     "new_mods_top": "Insérer les nouveaux mods en haut",
     "new_mods_top_tip": "Sans sélection, les nouveaux mods vont juste sous le séparateur de réception au lieu d'à sa fin. Si ce séparateur est en haut (clic droit → « Tout en haut »), les nouveaux mods apparaissent tout en haut.",
+    "slide_bars": "Replier les barres vers la gauche",
+    "slide_bars_tip": "Les barres repliées (préréglages ACU, garde-robe) se rétractent vers la gauche jusqu'à ne laisser que le trait et ▶. Au survol de la souris, elles se déploient à nouveau.",
     "use_translations": "Rattacher les mods de traduction à leur mod",
     "use_translations_desc": "Les traductions rattachées n'apparaissent plus dans la liste des mods mais dans la fenêtre du mod d'origine. La colonne « Marqueurs » affiche la langue (p. ex. DE) et ⚠ après une mise à jour."
   },

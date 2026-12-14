@@ -881,6 +881,8 @@
     "use_wardrobe_desc": "I vestiti stanno in tutti i profili il cui corpo è adatto e compaiono solo nella sezione «Guardaroba» sotto la lista delle mod. Richiede «Separa i profili». Disattivato, i vestiti restano dove sono e tornano nella lista.",
     "new_mods_top": "Inserisci le nuove mod in alto",
     "new_mods_top_tip": "Senza selezione, le nuove mod vanno subito sotto il separatore di raccolta invece che alla sua fine. Con il separatore di raccolta in cima (clic destro → «Sposta in cima»), le nuove mod compaiono in cima.",
+    "slide_bars": "Ritrai le barre a sinistra",
+    "slide_bars_tip": "Le barre chiuse (preset ACU, guardaroba) si ritraggono a sinistra finché restano solo la striscia e ▶. Passandoci sopra con il mouse si riaprono.",
     "use_translations": "Collega le mod di traduzione alla loro mod",
     "use_translations_desc": "Le traduzioni collegate non compaiono più nella lista mod ma nella finestra della mod originale. La colonna «Marcatori» mostra la lingua (es. DE) e ⚠ dopo un aggiornamento."
   },

@@ -881,6 +881,8 @@
     "use_wardrobe_desc": "Clothing lies in every profile whose body fits and is shown only in the \"Wardrobe\" section below the mod list. Needs \"Separate profiles\". When off, the clothing stays where it is and is shown in the list again.",
     "new_mods_top": "Insert new mods at the top",
     "new_mods_top_tip": "Without a selection, new mods go right below the catch-all separator instead of to its end. With the catch-all separator at the top (right-click → “Move to top”), new mods appear at the very top.",
+    "slide_bars": "Slide collapsed bars to the left",
+    "slide_bars_tip": "Collapsed bars (ACU presets, wardrobe) slide to the left until only the stripe and ▶ remain. Hovering slides them back out.",
     "use_translations": "Attach translation mods to their mod",
     "use_translations_desc": "Linked translations no longer appear in the mod list but in the original's mod window. The “Markers” column shows the language (e.g. DE) and ⚠ after an update."
   },
