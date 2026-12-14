@@ -160,8 +160,8 @@ class CollapsibleSectionBar(QWidget):
     def set_tool_allowed(self, widget: QWidget, allowed: bool,
                          when_collapsed: bool = False) -> None:
         """Knopf nur zeigen, wenn er etwas zu tun hat -- und auch dann nur
-        bei offener Leiste. *when_collapsed*: auch zugeklappt, solange die
-        Leiste in voller Breite steht (nicht als Stummel)."""
+        bei offener Leiste. *when_collapsed*: auch zugeklappt, aber nur ohne
+        Stummel-Betrieb (Einstellung „Leisten nach links einklappen“ aus)."""
         if allowed:
             self._tools_off.discard(id(widget))
         else:

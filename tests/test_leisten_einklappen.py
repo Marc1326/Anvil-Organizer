@@ -489,3 +489,21 @@ def test_unpassende_knopf_ohne_stummel_auch_zugeklappt(ansicht):
     CollapsibleSectionBar.refresh_slide()
     _rund()
     assert not w.unfitting.isVisible()
+
+
+def test_pfeil_hoch_ganz_unten_springt_nicht_zurueck(ansicht):
+    from PySide6.QtTest import QTest
+    v = ansicht
+    t = v._tree
+    m = t.model()
+    sb = t.verticalScrollBar()
+    t.setCurrentIndex(m.index(m.rowCount() - 3, 0))
+    sb.setValue(sb.maximum())
+    _rund()
+    ganz = sb.value()
+    QTest.keyClick(t, Qt.Key.Key_Up)
+    _rund()
+    assert sb.value() == ganz          # sichtbare Zeile: nichts verschiebt sich
+    QTest.keyClick(t, Qt.Key.Key_Down)
+    _rund()
+    assert sb.value() == ganz
