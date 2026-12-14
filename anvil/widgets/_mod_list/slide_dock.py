@@ -91,6 +91,7 @@ class SlideDock(QWidget):
         for bar, container, mindest in self._eintraege:
             soll = (an and bar._slide_left and bar.collapsed
                     and not container.isHidden())
+            vorher = bar._docked
             if soll:
                 if not bar._docked:
                     bar._docked = True
@@ -103,6 +104,8 @@ class SlideDock(QWidget):
                 container.setMaximumHeight(
                     bar._bar_height if bar.collapsed else bar._max_expanded_height)
             self._set_handle(container, not bar._docked)
+            if bar._docked != vorher:  # laufende Hover-Überblendung nicht abwürgen
+                bar.update_opacity(animate=False)
         if not self._umzug_geplant:
             self._umzug_geplant = True
             QTimer.singleShot(0, self, self._move_bars)
@@ -143,6 +146,7 @@ class SlideDock(QWidget):
         self._umzug_geplant = False
         lay = self.layout()
         wartet = False
+        umgehaengt = []
         for bar, container, _ in self._eintraege:
             if bar._press_y is not None:
                 if (self._warten < _MAX_WARTEN
@@ -165,10 +169,19 @@ class SlideDock(QWidget):
                 lay.removeWidget(bar)
                 container.layout().insertWidget(0, bar)
                 bar.show()
+            else:
+                continue
+            umgehaengt.append(bar)
         if not wartet:
             self._warten = 0
         # Reihenfolge wie im Splitter: oben, was oben stand
         self._place()
+        for bar in umgehaengt:
+            # Die Leiste steht jetzt woanders: Hover nach Qts Stand neu setzen
+            if bar.isVisible():
+                bar._hover = bar.underMouse()
+                bar._apply_slide(animate=False)
+            bar.update_opacity(animate=False)
 
     def _sort_layout(self) -> None:
         lay = self.layout()

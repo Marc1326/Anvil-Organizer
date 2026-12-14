@@ -9,7 +9,7 @@ import shiboken6
 
 from PySide6.QtCore import QEasingCurve, QEvent, QPropertyAnimation, QSettings, Qt, Signal
 from PySide6.QtGui import QMouseEvent
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
+from PySide6.QtWidgets import QGraphicsOpacityEffect, QHBoxLayout, QLabel, QWidget
 
 
 # Hoehe der Leiste. Zugeklappt ist der Bereich genau so hoch -- sonst
@@ -25,6 +25,8 @@ _DRAG_SCHWELLE = 4
 SLIDE_KEY = "ModList/slide_bars"
 _SLIDE_MS = 150
 _SLIDE_RAND = 14  # Platz für Strich und Innenabstand neben dem ▶
+# Schwebende Stummel sind halb durchsichtig, bis die Maus darüber ist
+STUB_OPACITY = 0.5
 
 
 def slide_enabled() -> bool:
@@ -97,6 +99,8 @@ class CollapsibleSectionBar(QWidget):
         self._hover = False
         self._anim: QPropertyAnimation | None = None
         self._slide_ziel = _MAX_HEIGHT
+        self._fx: QGraphicsOpacityEffect | None = None
+        self._fx_anim: QPropertyAnimation | None = None
         # Steht die Leiste schwebend über der Liste, ist ihr Bereich 0 hoch
         self._docked = False
 
@@ -316,6 +320,7 @@ class CollapsibleSectionBar(QWidget):
             return  # noch im Aufbau
         self._update_text()
         self._update_tools()
+        self.update_opacity(animate)
         ziel = self._stub_width() if self._slid_in() else _MAX_HEIGHT
         if self._anim is None:
             self._anim = QPropertyAnimation(self, b"maximumWidth", self)
@@ -336,6 +341,27 @@ class CollapsibleSectionBar(QWidget):
         self._anim.setStartValue(start)
         self._anim.setEndValue(min(ziel, breit))
         self._anim.start()
+
+    def update_opacity(self, animate: bool = True) -> None:
+        """Schwebender Stummel halb durchsichtig, sonst voll sichtbar."""
+        ziel = (STUB_OPACITY if getattr(self, "_docked", False) and self._slid_in()
+                else 1.0)
+        if self._fx is None:
+            if ziel >= 1.0:
+                return  # nie durchsichtig gewesen: kein Effekt nötig
+            self._fx = QGraphicsOpacityEffect(self)
+            self._fx.setOpacity(1.0)
+            self.setGraphicsEffect(self._fx)
+            self._fx_anim = QPropertyAnimation(self._fx, b"opacity", self)
+            self._fx_anim.setDuration(_SLIDE_MS)
+            self._fx_anim.setEasingCurve(QEasingCurve.Type.OutCubic)  # wie die Breite
+        self._fx_anim.stop()
+        if not animate or not self.isVisible():
+            self._fx.setOpacity(ziel)
+            return
+        self._fx_anim.setStartValue(self._fx.opacity())
+        self._fx_anim.setEndValue(ziel)
+        self._fx_anim.start()
 
     def _slide_done(self) -> None:
         # Ganz offen: danach wieder frei mit dem Fenster mitwachsen

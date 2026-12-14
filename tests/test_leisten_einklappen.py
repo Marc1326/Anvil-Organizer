@@ -507,3 +507,100 @@ def test_pfeil_hoch_ganz_unten_springt_nicht_zurueck(ansicht):
     QTest.keyClick(t, Qt.Key.Key_Down)
     _rund()
     assert sb.value() == ganz
+
+
+def _deckkraft(bar):
+    fx = bar.graphicsEffect()
+    return 1.0 if fx is None else round(fx.opacity(), 2)
+
+
+def test_stummel_halb_durchsichtig_hover_voll(ansicht):
+    from anvil.widgets.collapsible_bar import STUB_OPACITY
+    v = ansicht
+    bar = v.wardrobe.bar
+    assert _deckkraft(bar) == STUB_OPACITY
+    _rein(bar)
+    if bar._fx_anim is not None:
+        bar._fx_anim.setCurrentTime(bar._fx_anim.duration())
+    assert _deckkraft(bar) == 1.0
+    _raus(bar)
+    if bar._fx_anim is not None:
+        bar._fx_anim.setCurrentTime(bar._fx_anim.duration())
+    assert _deckkraft(bar) == STUB_OPACITY
+    # Offen: immer voll sichtbar
+    bar.expand()
+    _rund()
+    assert _deckkraft(bar) == 1.0
+
+
+def test_einstellung_aus_nie_durchsichtig(ansicht):
+    v = ansicht
+    _conf().setValue(SLIDE_KEY, False)
+    _conf().sync()
+    CollapsibleSectionBar.refresh_slide()
+    _rund()
+    assert _deckkraft(v.wardrobe.bar) == 1.0
+    assert _deckkraft(v._ps_label) == 1.0
+
+
+def test_stummel_ist_wirklich_durchsichtig_und_animiert(ansicht):
+    from anvil.widgets.collapsible_bar import STUB_OPACITY
+    assert 0 < STUB_OPACITY < 1
+    bar = ansicht.wardrobe.bar
+    assert _deckkraft(bar) < 1.0
+    bar.enterEvent(QEnterEvent(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5)))
+    assert bar._fx_anim.state() == bar._fx_anim.State.Running   # sanft, nicht hart
+    bar._fx_anim.setCurrentTime(bar._fx_anim.duration())
+    assert _deckkraft(bar) == 1.0
+
+
+def test_aufklappen_und_gleich_wieder_zu_wird_wieder_durchsichtig(ansicht):
+    from anvil.widgets.collapsible_bar import STUB_OPACITY
+    bar = ansicht.wardrobe.bar
+    bar.expand()
+    _rund()
+    assert _deckkraft(bar) == 1.0
+    bar._hover = True            # zugeklappt per Klick: Maus stand auf der Leiste
+    bar.set_collapsed(True)
+    ansicht._slide_dock.update_all()
+    _rund()
+    assert bar.parentWidget() is ansicht._slide_dock
+    assert _deckkraft(bar) == STUB_OPACITY
+    assert bar.maximumWidth() == bar._stub_width()   # Maus ist nicht mehr da: schmal
+
+
+def test_aufklappen_und_sofort_zu_ohne_ereignisschleife(ansicht):
+    from anvil.widgets.collapsible_bar import STUB_OPACITY
+    bar = ansicht.wardrobe.bar
+    bar.expand()
+    bar.set_collapsed(True)
+    ansicht._slide_dock.update_all()
+    assert _deckkraft(bar) == STUB_OPACITY
+
+
+def test_echter_klick_zum_zuklappen_wird_schmal_und_durchsichtig(ansicht):
+    from PySide6.QtTest import QTest
+    from anvil.widgets.collapsible_bar import STUB_OPACITY
+    bar = ansicht.wardrobe.bar
+    bar.expand()
+    _rund()
+    QTest.mouseClick(bar._label, Qt.MouseButton.LeftButton)
+    _rund()
+    QTest.mouseMove(ansicht._tree.viewport(), QPoint(300, 20))
+    _rund()
+    _fertig(bar)
+    if bar._fx_anim is not None:
+        bar._fx_anim.setCurrentTime(bar._fx_anim.duration())
+    assert bar.collapsed and bar.parentWidget() is ansicht._slide_dock
+    assert bar.maximumWidth() == bar._stub_width()
+    assert _deckkraft(bar) == STUB_OPACITY
+
+
+def test_abbruch_der_ueberblendung_laeuft_vom_zwischenwert_zurueck(ansicht):
+    bar = ansicht.wardrobe.bar
+    bar.enterEvent(QEnterEvent(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5)))
+    bar._fx_anim.setCurrentTime(bar._fx_anim.duration() // 2)
+    mitte = bar.graphicsEffect().opacity()
+    assert 0.5 < mitte < 1.0
+    bar.leaveEvent(QEvent(QEvent.Type.Leave))
+    assert abs(bar._fx_anim.startValue() - mitte) < 0.01   # kein Sprung
