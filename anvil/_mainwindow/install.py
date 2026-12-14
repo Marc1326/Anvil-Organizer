@@ -204,6 +204,9 @@ class _InstallMixin:
             mods_path=_active_instance_paths(self).mods,
         )
         installed = []
+        # Für den Kleiderschrank: nur Ordner, die es vorher nicht gab
+        _vorher = {p.name for p in installer.mods_path.iterdir()} if installer.mods_path.is_dir() else set()
+        neu_installiert = []
         frameworks_installed = []
         framework_meldungen: list[str] = []
         # „Alle ersetzen“: weitere vorhandene Mods ohne Rueckfrage ersetzen
@@ -638,6 +641,8 @@ class _InstallMixin:
                           else self._ensure_catch_all_separator())
                 mod_names = _read_order(self)
                 if mod_path.name not in mod_names:
+                    if mod_path.name not in _vorher:
+                        neu_installiert.append(mod_path.name)
                     if insert_at is not None:
                         if _prev_inserted_name and _prev_inserted_name in mod_names:
                             # 2nd+ mod: insert right after the previously
@@ -723,6 +728,8 @@ class _InstallMixin:
             names = ", ".join(installed)
             self.statusBar().showMessage(tr("status.installed", names=names), 5000)
             self._schedule_redeploy()
+            # Kleidung kommt gleich in den Kleiderschrank
+            self._wardrobe_after_install(neu_installiert)
 
     def _write_install_meta(self, archive: Path, mod_name: str) -> None:
         """Write installed=true and installationFile=mod_name to the archive's .meta file."""

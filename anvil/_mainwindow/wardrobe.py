@@ -430,6 +430,7 @@ class _WardrobeMixin:
         self._refresh_shared_view()
 
     def _wardrobe_stop(self, wait: bool = False) -> None:
+        self._wardrobe_new_stop(wait)
         worker = getattr(self, "_wr_worker", None)
         if worker is None:
             return

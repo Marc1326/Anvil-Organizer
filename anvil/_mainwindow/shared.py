@@ -270,6 +270,7 @@ class _SharedModsMixin:
         self._adopt_new_mods()
         # Kleiderschrank: passende Kleidung für den Körper des Profils eintragen
         self._wardrobe_auto()
+        self._wardrobe_new_later()
         if self._sync_shared_mods():
             # Reihenfolge oder An/Aus hat sich geaendert -- die Anzeige folgt
             reihenfolge = {id(e): i for i, e in enumerate(self._current_mod_entries)}

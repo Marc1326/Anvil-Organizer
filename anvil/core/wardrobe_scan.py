@@ -101,8 +101,10 @@ def _archive_hashes(mod_dir: Path) -> list[tuple[Path, frozenset[int]]]:
 
 
 def scan_mods(mods_dir: Path, names: list[str], tool: str | None,
-              cancelled=lambda: False) -> dict[str, tuple[set[str], str, str, str]]:
-    """Körper und Art je Mod: {Name: (Kürzel, Quelle, Stand, Art)}. Schreibt nichts."""
+              cancelled=lambda: False, found: dict | None = None
+              ) -> dict[str, tuple[set[str], str, str, str]]:
+    """Körper und Art je Mod: {Name: (Kürzel, Quelle, Stand, Art)}. Schreibt nichts.
+    *found*: bekommt je Mod (Mesh-Pfade, Prüfsummen aller Archive, WolvenKit gelesen)."""
     archive: dict[str, list[tuple[Path, frozenset[int]]]] = {}
     for name in names:
         if cancelled():
@@ -133,6 +135,8 @@ def scan_mods(mods_dir: Path, names: list[str], tool: str | None,
         sig = W.signature(mod_dir)
         # Was die .xl nennt (patch/link), zählt wie gelesene Meshes
         pfade = meshes[name] + W.meshes_from_xl(mod_dir)
+        if found is not None:
+            found[name] = (pfade, frozenset().union(*(h for _a, h in archive[name])), gelesen)
         art = K.detect(mod_dir, name, pfade)
         tags = W.bodies_from_meshes(pfade)
         # Archiv- und Download-Dateinamen: was die Mod selbst sagt

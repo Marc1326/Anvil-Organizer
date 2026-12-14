@@ -51,6 +51,7 @@ def _bind_unlock_helpers(window: Any) -> Any:
     """Wire the real MainWindow helpers _unlock_ui delegates to."""
     window._purge_after_game = lambda: MainWindow._purge_after_game(window)
     window._crash_help_game_ended = lambda **_k: None
+    window._wardrobe_new_later = lambda: None
     window._store_profile_settings = lambda _purge: None
     window._release_ui_lock = lambda: MainWindow._release_ui_lock(window)
     window._game_glasses = lambda: [window._lock_overlay]
@@ -1074,6 +1075,7 @@ class SandboxedProcessLookupTests(unittest.TestCase):
             _default_launch_blocked=lambda: False,
             _purge_after_game=lambda: calls.append("purge"),
             _crash_help_game_ended=lambda **_k: None,
+            _wardrobe_new_later=lambda: None,
             _release_ui_lock=lambda: None,
         )
 

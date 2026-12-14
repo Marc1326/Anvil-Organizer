@@ -294,17 +294,18 @@ class _WardrobeSyncMixin:
         return fertig, geblieben
 
     def _wardrobe_put_in(self, names: list[str], group: str | None, separator: str = "",
-                         origin: str = "") -> None:
+                         origin: str = "", switch_on: bool = False) -> bool:
         """*names* in das Fach *group* legen (None: jede ins feste Fach ihrer Art).
         Neue werden Kleidung: sie kommen aus der Liste und in alle passenden
         Profile. *separator*: danach leer gewordenen Trenner entfernen.
-        *origin*: Name des Trenners, aus dem sie kommen."""
+        *origin*: Name des Trenners, aus dem sie kommen. *switch_on*: auch dort
+        anschalten, wo sie jetzt liegt (frisch installiert). True: hineingelegt."""
         if group is not None:
             group = group.strip()
             if not group:
-                return
+                return False
         if not names:
-            return
+            return False
         profiles_dir = _active_instance_paths(self).profiles
         s = self._wardrobe_settings()
         fest = group is None or group in s["kinds"]
@@ -314,15 +315,23 @@ class _WardrobeSyncMixin:
         if neu:
             if self._wardrobe_game_running():
                 Toast(self, tr("wardrobe.game_running"))
-                return
-            fehler = self._wardrobe_backup()
-            if fehler:
-                self._log_panel.add_log("warning", tr("wardrobe.backup_failed", error=fehler))
-                return
+                return False
+            # Beim Installieren einmal je Programmstart (wie der Abgleich) --
+            # sonst verdrängt jede neue Kleidung eine eigene Sicherung
+            if not switch_on or getattr(self, "_wr_backup_for", None) != self._current_instance_path:
+                fehler = self._wardrobe_backup()
+                # Beim Installieren: später noch einmal versuchen
+                self._wr_backup_failed = bool(fehler)
+                if fehler:
+                    self._log_panel.add_log("warning", tr("wardrobe.backup_failed", error=fehler))
+                    return False
             self._wr_backup_for = self._current_instance_path
             self._write_current_modlist()
             if not self._wardrobe_ensure_separator(s):
-                return
+                return False
+            if switch_on:
+                # Frisch installiert: gleich in den Profilen mit passendem Körper
+                self._wardrobe_new_homes(neu)
             # Körper zur Not aus dem Namen: eigenes Fach, sonst der Trenner
             fertig, geblieben = self._wardrobe_take_ownership(
                 neu, origin if fest else group, arten or None)
@@ -330,7 +339,7 @@ class _WardrobeSyncMixin:
             for teil in _teile(geblieben):
                 self._log_panel.add_log("warning", tr("wardrobe.put_skipped", names=teil))
         if not angenommen:
-            return
+            return False
         # Aus einem eigenen Fach in ein festes: sein Name bleibt als Hinweis auf den Körper
         if fest:
             for n in angenommen:
@@ -350,7 +359,9 @@ class _WardrobeSyncMixin:
             log = tr("wardrobe.put_log", count=len(angenommen), group=group)
         if not W.save_settings(profiles_dir, s):
             Toast(self, tr("toast.shared_save_failed"))
-            return
+            return False
+        if switch_on:
+            self._wardrobe_switch_on(angenommen, s)
         self._log_panel.add_log("info", log)
         for teil in _teile(angenommen):
             self._log_panel.add_log("info", tr("wardrobe.auto_on", names=teil))
@@ -358,6 +369,25 @@ class _WardrobeSyncMixin:
             self._wardrobe_remove_empty_separator(separator, set(s["mods"]))
         self._mod_list_view.wardrobe.bar.expand()
         self._reload_mod_list()
+        return True
+
+    def _wardrobe_switch_on(self, names: list[str], s: dict) -> None:
+        """*names* in ihren Profilen anschalten, wo der Körper passt (die
+        übrigen passenden Profile schaltet der Abgleich an)."""
+        profiles_dir = _active_instance_paths(self).profiles
+        owners = mod_owners.load_owners(profiles_dir)
+        also = mod_owners.load_also(profiles_dir, owners)
+        koerper = self._wardrobe_profile_bodies(s)
+        an: dict[str, set[str]] = {}
+        for name in names:
+            tags = self._wardrobe_tags(name, s)[0]
+            for p in mod_owners.profiles_of(name, owners, also) - {shared_mods.DEFAULT_PROFILE}:
+                if W.fits(koerper.get(p, ""), tags) is not False:
+                    an.setdefault(p, set()).add(name)
+        for p, namen in an.items():
+            aktiv = read_active_mods(profiles_dir / p)
+            if not namen <= aktiv:
+                write_active_mods(profiles_dir / p, aktiv | namen)
 
     def _wardrobe_put_in_new_group(self, names: list[str]) -> None:
         name, ok = get_text_input(self, tr("wardrobe.new_group_title"),

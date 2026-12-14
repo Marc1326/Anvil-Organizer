@@ -270,6 +270,8 @@ class _GameStartMixin:
             self._game_panel.clear_watch_target()
             self._crash_help_game_ended()
         self._release_ui_lock()
+        # Kleidung, die während des Spiels installiert wurde
+        self._wardrobe_new_later()
 
     def _refuse_while_game_runs(self, title: str) -> bool:
         """Block deletions in the game directory while the game is up."""

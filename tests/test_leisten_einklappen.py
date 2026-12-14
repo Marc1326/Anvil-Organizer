@@ -1,5 +1,6 @@
 """Leisten ACU-Presets/Kleiderschrank ziehen sich zugeklappt nach links zurück."""
 
+import gc
 import pathlib
 
 import pytest
@@ -31,6 +32,9 @@ def _conf():
 def leiste():
     # Andere Tests lassen ein App-Stylesheet stehen -- hier ohne starten
     vorher = _app.styleSheet()
+    # Reste anderer Tests jetzt aufräumen -- räumt der Garbage Collector sie
+    # mitten im Neu-Stylen weg, stürzt Qt ab
+    gc.collect()
     _app.setStyleSheet("")
     box = QWidget()
     lay = QVBoxLayout(box)
@@ -194,6 +198,9 @@ def _rund():
 @pytest.fixture
 def ansicht():
     vorher = _app.styleSheet()
+    # Reste anderer Tests jetzt aufräumen -- räumt der Garbage Collector sie
+    # mitten im Neu-Stylen weg, stürzt Qt ab
+    gc.collect()
     _app.setStyleSheet("")
     from anvil.widgets.mod_list import ModListView
     from anvil.models._mod_list_model.rows import ModRow
