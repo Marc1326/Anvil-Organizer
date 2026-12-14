@@ -44,6 +44,44 @@ class _DropTreeView(QTreeView):
     archives_dropped_at = Signal(list, int)  # list of file paths + target source row
     reorder_blocked = Signal()  # Ziehversuch, waehrend nicht nach Priorität sortiert ist
     update_clicked = Signal(str)  # Klick auf das Update-Symbol (Ordnername)
+    # Ziehen über der Liste: schwebende Leisten lassen die Maus dann durch
+    drag_active = Signal(bool)
+
+    def set_extra_bottom(self, px: int) -> None:
+        """So viele Pixel lässt sich die Liste unter die letzte Zeile rollen --
+        damit die letzten Mods nicht unter den schwebenden Leisten bleiben."""
+        if px != self._extra_bottom:
+            self._extra_bottom = px
+            self.updateGeometries()
+
+    def _content_bottom(self) -> int:
+        """Unterkante der letzten sichtbaren Zeile (im Viewport)."""
+        model = self.model()
+        if model is None or model.rowCount() == 0:
+            return 0
+        idx = model.index(model.rowCount() - 1, 0)
+        while self.isExpanded(idx) and model.rowCount(idx) > 0:
+            idx = model.index(model.rowCount(idx) - 1, 0, idx)
+        return self.visualRect(idx).bottom() + 1
+
+    def updateGeometries(self) -> None:  # noqa: N802
+        sb = self.verticalScrollBar()
+        # super() kürzt den Wert auf das natürliche Maximum -- danach zurück
+        alt = sb.value()
+        super().updateGeometries()
+        extra = getattr(self, "_extra_bottom", 0)
+        if extra <= 0:
+            return
+        if sb.maximum() > 0:
+            sb.setMaximum(sb.maximum() + extra)
+        else:
+            # Alles passt hinein: nur rollen, wenn die Leisten Zeilen verdecken
+            unten = self._content_bottom()
+            frei = self.viewport().height() - unten
+            if unten > 0 and frei < extra:
+                sb.setMaximum(extra - frei)
+        if alt > sb.value():
+            sb.setValue(min(alt, sb.maximum()))
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -63,6 +101,9 @@ class _DropTreeView(QTreeView):
         self._collapsible_asc: bool = True
         self._collapsible_dsc: bool = True
         self._extra_extensions: set[str] = set()
+        # Platz zum Weiterrollen unter der letzten Zeile (schwebende Leisten)
+        self._extra_bottom = 0
+        self._own_drag = False
 
         # Install custom scrollbar for separator markings
         self._sep_scrollbar = SeparatorMarkingScrollBar(self)
@@ -351,7 +392,13 @@ class _DropTreeView(QTreeView):
         # Make highlight transparent AFTER pixmap is created (QTimer fires inside drag event loop)
         self._orig_highlight = self.palette().color(QPalette.ColorRole.Highlight)
         QTimer.singleShot(0, self._hide_drag_highlight)
-        super().startDrag(supportedActions)  # blocks until drag ends
+        self._own_drag = True
+        self.drag_active.emit(True)
+        try:
+            super().startDrag(supportedActions)  # blocks until drag ends
+        finally:
+            self._own_drag = False
+            self.drag_active.emit(False)
         # Restore highlight color
         pal = self.palette()
         pal.setColor(QPalette.ColorRole.Highlight, self._orig_highlight)
@@ -382,6 +429,7 @@ class _DropTreeView(QTreeView):
 
     def dragEnterEvent(self, event):
         super().dragEnterEvent(event)
+        self.drag_active.emit(True)
         if event.mimeData().hasUrls():
             for url in event.mimeData().urls():
                 if url.isLocalFile():
@@ -456,10 +504,14 @@ class _DropTreeView(QTreeView):
         self._stop_auto_scroll()
         self._stop_expand_timer()
         super().dragLeaveEvent(event)
+        if not self._own_drag:
+            self.drag_active.emit(False)
 
     def dropEvent(self, event):
         self._stop_auto_scroll()
         self._stop_expand_timer()
+        if not self._own_drag:
+            self.drag_active.emit(False)
         if event.mimeData().hasUrls():
             paths = []
             for url in event.mimeData().urls():

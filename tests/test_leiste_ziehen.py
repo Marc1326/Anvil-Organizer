@@ -13,12 +13,14 @@ wollte, hatte den Bereich sofort zu.
 
 from __future__ import annotations
 
+import pathlib
+
 import pytest
 from PySide6.QtCore import QEvent, QPointF, QSettings, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QWidget
 
-from anvil.widgets.collapsible_bar import _BAR_HEIGHT, CollapsibleSectionBar
+from anvil.widgets.collapsible_bar import _BAR_HEIGHT, SLIDE_KEY, CollapsibleSectionBar
 from anvil.widgets.mod_list import (
     _SECTION_BAR_HEIGHT, _TREE_MIN_VISIBLE, ModListView,
 )
@@ -30,6 +32,18 @@ def app(tmp_path_factory):
     QSettings.setPath(QSettings.Format.NativeFormat, QSettings.Scope.UserScope,
                       str(tmp_path_factory.mktemp("qsettings")))
     return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture(autouse=True)
+def _eigenes_home(tmp_path, monkeypatch):
+    """Eigenes Home; die Leisten bleiben hier in ihrem Bereich (Einstellung
+    „nach links einklappen“ aus) -- das Schweben prüft test_leisten_einklappen."""
+    monkeypatch.setattr(pathlib.Path, "home", classmethod(lambda cls: tmp_path))
+    conf = tmp_path / ".config" / "AnvilOrganizer" / "AnvilOrganizer.conf"
+    s = QSettings(str(conf), QSettings.Format.IniFormat)
+    s.setValue(SLIDE_KEY, False)
+    s.sync()
+    yield tmp_path
 
 
 def _maus(art, global_y):
@@ -864,5 +878,27 @@ def test_kleineres_fenster_laesst_der_mod_liste_ihren_rest(app) -> None:
         v.resize(1200, 420)
         app.processEvents()
         assert v._splitter.sizes()[0] >= 120, v._splitter.sizes()
+    finally:
+        v.deleteLater()
+
+
+def test_zugeklappter_bereich_bleibt_beim_einblenden_angedockt(app, _eigenes_home) -> None:
+    """Mit „nach links einklappen“: der zugeklappte Bereich bleibt 0 hoch."""
+    conf = _eigenes_home / ".config" / "AnvilOrganizer" / "AnvilOrganizer.conf"
+    s = QSettings(str(conf), QSettings.Format.IniFormat)
+    s.setValue(SLIDE_KEY, True)
+    s.sync()
+    v = _ansicht(app, ps_zu=True, fw_zu=False)
+    try:
+        v.load_presets([])
+        app.processEvents()
+        v.load_presets([
+            {"folder": "P", "name": "P", "variant": "weiblich", "enabled": True}
+        ])
+        for _ in range(4):
+            app.processEvents()
+        assert v._ps_label.collapsed
+        assert v._splitter.sizes()[1] == 0
+        assert v._ps_label.parentWidget() is v._slide_dock
     finally:
         v.deleteLater()

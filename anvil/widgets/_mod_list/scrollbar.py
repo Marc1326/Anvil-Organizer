@@ -69,6 +69,14 @@ class SeparatorMarkingScrollBar(QScrollBar):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
 
+        # Weiterrollen unter die letzte Zeile (schwebende Leisten): die Zeilen
+        # füllen dann nur den oberen Teil der Rille
+        rille = groove_rect.height()
+        extra = getattr(self._tree_view, "_extra_bottom", 0)
+        gesamt = self.maximum() + self.pageStep()
+        if extra > 0 and gesamt > extra:
+            rille = int(rille * (gesamt - extra) / gesamt)
+
         marker_height = max(3, groove_rect.height() // max(total_rows, 1))
         marker_height = min(marker_height, 6)
 
@@ -87,9 +95,7 @@ class SeparatorMarkingScrollBar(QScrollBar):
                 color = self._DEFAULT_COLOR
 
             # Calculate Y position proportional to row position
-            y = groove_rect.y() + int(
-                (row / total_rows) * groove_rect.height()
-            )
+            y = groove_rect.y() + int((row / total_rows) * rille)
 
             # Draw marker rectangle
             painter.setPen(Qt.PenStyle.NoPen)

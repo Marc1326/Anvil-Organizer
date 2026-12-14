@@ -293,17 +293,20 @@ warten()
 (prof / "lx" / "active_mods.json").write_text(json.dumps(["Hyst EBB RB"] + kleidung))
 gehe("lx")
 knopf = fenster._mod_list_view.wardrobe.unfitting
-ergebnis["vorher"] = (knopf.isVisibleTo(fenster._mod_list_view.wardrobe), fenster._wardrobe_unfitting_now())
+# Der Knopf steht nur in der offenen Leiste
+fenster._mod_list_view.wardrobe.bar.expand()
+warten()
+ergebnis["vorher"] = (knopf.isVisibleTo(fenster._mod_list_view.wardrobe.bar), fenster._wardrobe_unfitting_now())
 # Im Kleiderschrank aus- und wieder angeschaltet: Knopf folgt sofort
 fenster._wardrobe_toggle_mod("Rock EBB", False)
-ergebnis["haken_aus"] = knopf.isVisibleTo(fenster._mod_list_view.wardrobe)
+ergebnis["haken_aus"] = knopf.isVisibleTo(fenster._mod_list_view.wardrobe.bar)
 fenster._wardrobe_toggle_mod("Rock EBB", True)
-ergebnis["haken_an"] = knopf.isVisibleTo(fenster._mod_list_view.wardrobe)
+ergebnis["haken_an"] = knopf.isVisibleTo(fenster._mod_list_view.wardrobe.bar)
 fenster._wardrobe_unfitting_off()
 warten()
 ergebnis["gezeigt"] = gezeigt
 ergebnis["lx"] = an("lx")
-ergebnis["nachher"] = (knopf.isVisibleTo(fenster._mod_list_view.wardrobe), fenster._wardrobe_unfitting_now())
+ergebnis["nachher"] = (knopf.isVisibleTo(fenster._mod_list_view.wardrobe.bar), fenster._wardrobe_unfitting_now())
 # „Trotzdem in diesem Profil“ zählt nicht als unpassend
 (prof / "lx" / "active_mods.json").write_text(json.dumps(["Hyst EBB RB"] + kleidung))
 fenster._wardrobe_set_pin(["Rock EBB"], "lx", True)

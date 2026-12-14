@@ -104,6 +104,7 @@ class WardrobePane(QWidget):
                 knopf.setFlat(True)
             knopf.setObjectName("sectionBarTool")
             self.bar.add_tool(knopf)
+        self.bar.set_tool_allowed(self.unfitting, False)  # erst bei Unpassenden
         self.hint = QLabel(self.content)
         self.hint.setWordWrap(True)
         self.hint.setVisible(False)
@@ -258,7 +259,7 @@ class WardrobePane(QWidget):
     def set_unfitting(self, count: int) -> None:
         """Knopf „Unpassende aus (N)“ -- nur, wenn etwas an ist, das nicht passt."""
         self.unfitting.setText(tr("wardrobe.unfitting_button", count=count))
-        self.unfitting.setVisible(count > 0)
+        self.bar.set_tool_allowed(self.unfitting, count > 0)
 
     # ── Ereignisse ───────────────────────────────────────────────────
 

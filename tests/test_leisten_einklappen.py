@@ -291,3 +291,151 @@ def test_ziehen_am_stummel_tut_nichts(ansicht):
     _rund()
     assert v.wardrobe.bar.collapsed
     assert v._splitter.sizes() == vorher
+
+
+def test_letzte_mods_lassen_sich_ueber_die_stummel_rollen(ansicht):
+    v = ansicht
+    t, d = v._tree, v._slide_dock
+    t.scrollToBottom()
+    _rund()
+    sb = t.verticalScrollBar()
+    sb.setValue(sb.maximum())
+    _rund()
+    m = t.model()
+    letzte = t.visualRect(m.index(m.rowCount() - 1, 0))
+    dock_oben = d.mapTo(v, QPoint(0, 0)).y() - t.viewport().mapTo(v, QPoint(0, 0)).y()
+    assert letzte.bottom() < dock_oben      # die letzte Mod steht über den Stummeln
+    # Alles aufgeklappt (kein Dock): kein zusätzlicher Platz
+    v._ps_label.expand()
+    v.wardrobe.bar.expand()
+    _rund()
+    assert t._extra_bottom == 0
+
+
+def _griff_sichtbar(v, container):
+    """Sichtbar = hat Höhe im Splitter (ein flacher Griff ist 0 px hoch)."""
+    griff = v._splitter.handle(v._splitter.indexOf(container))
+    return griff.isVisible() and griff.height() > 0
+
+
+def test_griffe_bleiben_versteckt(ansicht):
+    v = ansicht
+    for _ in range(3):
+        # Größenänderungen lassen den Splitter neu rechnen
+        v.resize(820, 520)
+        _rund()
+        v.resize(800, 500)
+        _rund()
+        assert not _griff_sichtbar(v, v._ps_container)
+        assert not _griff_sichtbar(v, v.wardrobe)
+    # Aufgeklappt: der Griff ist wieder da
+    _klick(v.wardrobe.bar)
+    _rund()
+    assert _griff_sichtbar(v, v.wardrobe)
+
+
+def test_rollwert_bleibt_nach_neu_layout(ansicht):
+    v = ansicht
+    sb = v._tree.verticalScrollBar()
+    sb.setValue(sb.maximum())
+    _rund()
+    ganz_unten = sb.value()
+    assert ganz_unten == sb.maximum() > 0
+    v.resize(810, 500)
+    _rund()
+    v._tree.setColumnWidth(1, v._tree.columnWidth(1) + 20)
+    _rund()
+    assert sb.value() == sb.maximum()
+    from anvil.models._mod_list_model.rows import ModRow
+    v._source_model.set_mods([ModRow(True, f"Mod {i}", folder_name=f"m{i}", priority=i)
+                              for i in range(40)])
+    _rund()
+    assert sb.value() == sb.maximum()
+
+
+def _mods(v, n):
+    from anvil.models._mod_list_model.rows import ModRow
+    v._source_model.set_mods([ModRow(True, f"Mod {i}", folder_name=f"m{i}", priority=i)
+                              for i in range(n)])
+    _rund()
+
+
+def test_kurze_liste(ansicht):
+    v = ansicht
+    sb = v._tree.verticalScrollBar()
+    _mods(v, 3)     # passt weit über die Stummel: kein Rollen nötig
+    assert sb.maximum() == 0
+    # So viele, dass die letzten Zeilen gerade unter den Stummeln stehen
+    zeile = v._tree.visualRect(v._tree.model().index(0, 0)).height()
+    passt = v._tree.viewport().height() // zeile
+    _mods(v, passt)
+    assert sb.maximum() > 0
+    sb.setValue(sb.maximum())
+    _rund()
+    m = v._tree.model()
+    letzte = v._tree.visualRect(m.index(m.rowCount() - 1, 0))
+    dock_oben = (v._slide_dock.mapTo(v, QPoint(0, 0)).y()
+                 - v._tree.viewport().mapTo(v, QPoint(0, 0)).y())
+    assert letzte.bottom() < dock_oben
+
+
+def test_leere_liste(ansicht):
+    v = ansicht
+    _mods(v, 0)
+    assert v._tree.verticalScrollBar().maximum() == 0
+
+
+def test_einstellung_aus_kein_zusatzplatz(ansicht):
+    v = ansicht
+    assert v._tree._extra_bottom > 0
+    _conf().setValue(SLIDE_KEY, False)
+    _conf().sync()
+    CollapsibleSectionBar.refresh_slide()
+    _rund()
+    assert v._tree._extra_bottom == 0
+
+
+def test_unpassende_knopf_nur_in_offener_leiste(ansicht):
+    v = ansicht
+    w = v.wardrobe
+    w.set_unfitting(3)
+    _rund()
+    assert not w.unfitting.isVisibleTo(w.bar)
+    assert w.bar._label.text() == "▶"
+    w.bar.expand()
+    _rund()
+    assert w.unfitting.isVisibleTo(w.bar)
+    w.set_unfitting(0)
+    assert not w.unfitting.isVisibleTo(w.bar)
+    w.bar.set_collapsed(True)
+    w.bar.expand()
+    _rund()
+    assert not w.unfitting.isVisibleTo(w.bar)   # Zähler 0: bleibt weg
+
+
+def test_beim_ziehen_laesst_das_dock_die_maus_durch(ansicht):
+    v = ansicht
+    d = v._slide_dock
+    auf = d.mapTo(v, QPoint(5, 5))
+    v._tree.drag_active.emit(True)
+    getroffen = v.childAt(auf)
+    assert getroffen is not d and not d.isAncestorOf(getroffen)
+    v._tree.drag_active.emit(False)
+    getroffen = v.childAt(auf)
+    assert getroffen is d or d.isAncestorOf(getroffen)
+
+
+def test_haengender_druck_blockiert_nicht_ewig(ansicht, monkeypatch):
+    v = ansicht
+    bar = v.wardrobe.bar
+    import anvil.widgets._mod_list.slide_dock as sd
+    monkeypatch.setattr(sd, "_MAX_WARTEN", 2)
+    bar._press_y = 10        # Loslassen kommt nie an
+    bar.expand()             # will zurück in den Bereich
+    import time
+    ende = time.time() + 2
+    while bar.parentWidget() is not v.wardrobe and time.time() < ende:
+        _app.processEvents()
+        time.sleep(0.02)
+    assert bar.parentWidget() is v.wardrobe
+    assert bar._press_y is None

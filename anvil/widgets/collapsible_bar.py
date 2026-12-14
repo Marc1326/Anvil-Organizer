@@ -91,6 +91,7 @@ class CollapsibleSectionBar(QWidget):
         self._press_y: int | None = None
         self._zieht = False
         self._tools: list[QWidget] = []
+        self._tools_off: set[int] = set()  # Knöpfe, die gerade nichts zu tun haben
         self._slide_left = slide_left
         self._hover = False
         self._anim: QPropertyAnimation | None = None
@@ -154,6 +155,15 @@ class CollapsibleSectionBar(QWidget):
         self.layout().addWidget(widget)
         self._tools.append(widget)
         widget.setVisible(not self._collapsed)
+
+    def set_tool_allowed(self, widget: QWidget, allowed: bool) -> None:
+        """Knopf nur zeigen, wenn er etwas zu tun hat -- und auch dann nur
+        bei offener Leiste."""
+        if allowed:
+            self._tools_off.discard(id(widget))
+        else:
+            self._tools_off.add(id(widget))
+        widget.setVisible(allowed and not self._collapsed)
 
     def set_title(self, title: str) -> None:
         """Change the base title."""
@@ -265,7 +275,7 @@ class CollapsibleSectionBar(QWidget):
         """Apply collapsed/expanded state to target widget and update text."""
         self._target.setVisible(not self._collapsed)
         for tool in self._tools:
-            tool.setVisible(not self._collapsed)
+            tool.setVisible(not self._collapsed and id(tool) not in self._tools_off)
         if self._container is not None:
             if self._collapsed:
                 self._container.setMaximumHeight(0 if self._docked else self._bar_height)

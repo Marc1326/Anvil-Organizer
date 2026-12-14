@@ -10,13 +10,36 @@ Aufklappen kehrt die Leiste in ihren Bereich zurück.
 from __future__ import annotations
 
 import shiboken6
-from PySide6.QtCore import QEvent, QObject, QPoint, QTimer
+from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QRegion
-from PySide6.QtWidgets import QSplitter, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QSplitter, QSplitterHandle, QVBoxLayout, QWidget
 
 from anvil.widgets.collapsible_bar import CollapsibleSectionBar, slide_enabled
 
 _ABSTAND = 4  # zwischen den Leisten und zum unteren Rand der Liste
+_MAX_WARTEN = 20  # so oft (je 50 ms) auf das Loslassen der Maus warten
+
+
+class _FlatHandle(QSplitterHandle):
+    """Griff, der 0 px hoch wird, solange sein Bereich angedockt ist.
+    Verstecken hält nicht: der Splitter blendet Griffe bei jedem
+    Neuberechnen wieder ein."""
+
+    def __init__(self, orientation, parent) -> None:
+        super().__init__(orientation, parent)
+        self.flat = False
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        if self.flat:
+            return QSize(0, 0)
+        return super().sizeHint()
+
+
+class DockSplitter(QSplitter):
+    """Splitter unter der Mod-Liste, dessen Griffe flach werden können."""
+
+    def createHandle(self) -> QSplitterHandle:  # noqa: N802
+        return _FlatHandle(self.orientation(), self)
 
 
 class SlideDock(QWidget):
@@ -31,12 +54,16 @@ class SlideDock(QWidget):
         # (Leiste, Bereich, Mindesthöhe des Bereichs)
         self._eintraege: list[tuple[CollapsibleSectionBar, QWidget, int]] = []
         self._umzug_geplant = False
+        self._warten = 0
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(_ABSTAND)
         tree.installEventFilter(self)
         tree.viewport().installEventFilter(self)
         CollapsibleSectionBar._slide_listeners.add(self)
+        drag = getattr(tree, "drag_active", None)
+        if drag is not None:
+            drag.connect(self._on_drag)
         self.hide()
 
     # ── Öffentlich ──────────────────────────────────────────────────
@@ -97,18 +124,39 @@ class SlideDock(QWidget):
         if i <= 0 or container.isHidden():
             return
         griff = self._splitter.handle(i)
-        if griff is not None and griff.isVisibleTo(self._splitter) != sichtbar:
-            griff.setVisible(sichtbar)
+        if not isinstance(griff, _FlatHandle) or griff.flat == (not sichtbar):
+            return
+        griff.flat = not sichtbar
+        griff.setEnabled(sichtbar)   # flach: kein Ziehen, kein Größen-Zeiger
+        griff.updateGeometry()
+        self._splitter.refresh()
+
+    def _on_drag(self, aktiv: bool) -> None:
+        """Beim Ziehen über die Liste lassen die Leisten die Maus durch --
+        sonst bricht das Rollen am Stummel ab und Ablegen geht dort nicht."""
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, aktiv)
+        for bar, _, _ in self._eintraege:
+            if bar.parentWidget() is self:
+                bar.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, aktiv)
 
     def _move_bars(self) -> None:
         self._umzug_geplant = False
         lay = self.layout()
+        wartet = False
         for bar, container, _ in self._eintraege:
             if bar._press_y is not None:
-                # Maus hält die Leiste noch: später nochmal
-                self._umzug_geplant = True
-                QTimer.singleShot(50, self, self._move_bars)
-                continue
+                if (self._warten < _MAX_WARTEN
+                        or QApplication.mouseButtons() != Qt.MouseButton.NoButton):
+                    # Maus hält die Leiste noch: später nochmal
+                    self._warten += 1
+                    wartet = True
+                    if not self._umzug_geplant:
+                        self._umzug_geplant = True
+                        QTimer.singleShot(50, self, self._move_bars)
+                    continue
+                # Das Loslassen kam nie an (z. B. ein Dialog dazwischen)
+                bar._press_y = None
+                bar._zieht = False
             if bar._docked and bar.parentWidget() is not self:
                 lay.addWidget(bar)
                 self._sort_layout()
@@ -117,6 +165,8 @@ class SlideDock(QWidget):
                 lay.removeWidget(bar)
                 container.layout().insertWidget(0, bar)
                 bar.show()
+        if not wartet:
+            self._warten = 0
         # Reihenfolge wie im Splitter: oben, was oben stand
         self._place()
 
@@ -130,10 +180,13 @@ class SlideDock(QWidget):
 
     def _place(self) -> None:
         """Unten links über die sichtbare Fläche der Liste legen."""
+        if not (shiboken6.isValid(self._view) and shiboken6.isValid(self._tree)):
+            return
         angedockt = [b for b, _, _ in self._eintraege
                      if b.parentWidget() is self and b._docked]
         if not angedockt or not self._tree.isVisible():
             self.hide()
+            self._tree.set_extra_bottom(0)
             return
         vp = self._tree.viewport()
         ecke = vp.mapTo(self._view, QPoint(0, 0))
@@ -146,6 +199,8 @@ class SlideDock(QWidget):
         self._update_mask()
         self.show()
         self.raise_()
+        # Die letzten Mods lassen sich über die Leisten hinaus hochrollen
+        self._tree.set_extra_bottom(hoehe + _ABSTAND)
 
     def _update_mask(self) -> None:
         bereich = QRegion()
@@ -159,8 +214,9 @@ class SlideDock(QWidget):
 
     def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802
         art = event.type()
-        if not shiboken6.isValid(self._tree):
-            return False  # beim Beenden
+        if not (shiboken6.isValid(self) and shiboken6.isValid(self._view)
+                and shiboken6.isValid(self._tree)):
+            return False  # beim Beenden: die Liste wird gerade abgebaut
         if obj is self._tree or obj is self._tree.viewport():
             if art in (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show):
                 if not self._umzug_geplant:
@@ -168,6 +224,10 @@ class SlideDock(QWidget):
         elif any(obj is c for _, c, _ in self._eintraege):
             if art in (QEvent.Type.Show, QEvent.Type.Hide):
                 self.update_all()
+                if art == QEvent.Type.Show:
+                    # Der Splitter gibt einem eingeblendeten Bereich erst danach
+                    # seine alte Höhe zurück -- dann noch einmal auf 0
+                    QTimer.singleShot(0, self, self.update_all)
         elif isinstance(obj, CollapsibleSectionBar) and obj.parentWidget() is self:
             if art in (QEvent.Type.Resize, QEvent.Type.Move):
                 self._update_mask()

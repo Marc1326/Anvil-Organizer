@@ -5,7 +5,6 @@ from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
     QTreeWidget,
-    QSplitter,
     QAbstractItemView,
     QHeaderView,
 )
@@ -56,7 +55,7 @@ from anvil.widgets._mod_list.sections import _SectionsMixin
 from anvil.widgets._mod_list.columns import _ColumnsMixin
 from anvil.widgets._mod_list.extras import _ExtrasMixin
 from anvil.widgets._mod_list.wardrobe import WardrobePane
-from anvil.widgets._mod_list.slide_dock import SlideDock
+from anvil.widgets._mod_list.slide_dock import DockSplitter, SlideDock
 
 
 class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
@@ -259,7 +258,7 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         self._ps_container = ps_container
 
         # Splitter: mod list (top) + presets + frameworks
-        self._splitter = QSplitter(Qt.Orientation.Vertical)
+        self._splitter = DockSplitter(Qt.Orientation.Vertical)
         self._tree.setMinimumHeight(_MOD_LIST_MIN)
         self._splitter.addWidget(self._tree)
         self._splitter.addWidget(ps_container)
