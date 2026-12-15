@@ -8,8 +8,8 @@ In ``wardrobe.json``::
     "addon_none": ["Zusatz"]     # von Hand gelöst oder „gehört zu keiner“
 
 Erkannt wird am Namen (Grundname der Haupt-Mod vorn im Namen des Zusatzes),
-an den Archivnamen und an der Nexus-Nummer. Sicher ist nur ein starker
-Treffer; sonst fragt Anvil.
+an den Archivnamen und an der Nexus-Nummer. Sicher ist ein starker Treffer
+oder eine Mesh-Fassung nach der Seiten-Regel (``judge``); sonst fragt Anvil.
 """
 
 from __future__ import annotations
@@ -30,6 +30,10 @@ _CORE_PREFIX = re.compile(r"^main\s+files?\s*-\s*", re.I)
 _ADDON_WORDS = re.compile(
     r"(?<![a-z])(?:add-?ons?|alt\.?|alternate|colou?rs?|recolou?rs?|garment\s+support"
     r"|mesh\s+replacer|replacer|refit|variants?|textures?)(?![a-z])|^mesh\s*-", re.I)
+# Fassung für einen anderen Körper: „MESH - EBB (F)“, „Mesh Replacer“, „Mesh Refit“.
+# Nicht „Mesh“ allein (Stoff: „Mesh Shirt Recolors“), nicht „Replacer“ allein
+# (Schminke: „NEW EYEBROWS REPLACER (replaces slot 01)“)
+_MESH_FIT = re.compile(r"^\s*mesh\s+-|(?<![a-z])mesh\s+(?:replacer|refit)(?![a-z])", re.I)
 # Kürzere Grundnamen („EBB“, „Angel“) sagen nichts
 _MIN_BASE = 6
 # Teile eines Archivnamens ohne Bedeutung
@@ -72,6 +76,13 @@ def archive_tokens(name: str) -> list[str]:
     return [t for t in teile if t and not t.isdigit()]
 
 
+def archive_numbers(name: str) -> frozenset[str]:
+    """Reine Zahlen im Archivnamen („auth_outfit_02“ → {"2"}); ``archive_tokens`` lässt sie
+    weg. Eine 0 zählt nicht: „PinkyDude_0_BohoCroptop_Mesh“ -- die 0 lädt das Mesh zuerst."""
+    return frozenset(str(int(t)) for t in re.split(r"[^0-9a-z]+", name.lower())
+                     if t.isdigit() and int(t))
+
+
 def _archive_match(addon_archives: list[list[str]], core_archives: list[list[str]]) -> bool:
     for kern in core_archives:
         k = [t for t in kern if t not in _ARCHIVE_SKIP]
@@ -90,6 +101,7 @@ class ModInfo:
     name: str
     nexus_id: str = ""
     archives: list[list[str]] = field(default_factory=list)   # archive_tokens je Archiv
+    numbers: list[frozenset[str]] = field(default_factory=list)  # archive_numbers je Archiv
 
 
 def read_info(mods_dir: Path, name: str, archives: list[str] | None = None) -> ModInfo:
@@ -104,7 +116,8 @@ def read_info(mods_dir: Path, name: str, archives: list[str] | None = None) -> M
         stems = [p.stem for p in archives_of(ordner)]
     else:
         stems = [Path(a).stem for a in archives if a.lower().endswith(".archive")]
-    return ModInfo(name, mid, [archive_tokens(st) for st in stems])
+    return ModInfo(name, mid, [archive_tokens(st) for st in stems],
+                   [archive_numbers(st) for st in stems])
 
 
 SURE = "sure"
@@ -137,8 +150,13 @@ def candidates(addon: ModInfo, others: list[ModInfo]) -> list[tuple[str, bool]]:
     return treffer
 
 
-def judge(addon: ModInfo, others: list[ModInfo]) -> tuple[str, str, list[str]]:
-    """(SURE/ASK/"", Haupt-Mod bei SURE, alle Vorschläge)."""
+def judge(addon: ModInfo, others: list[ModInfo], page: list[ModInfo] | None = None,
+          known=None) -> tuple[str, str, list[str]]:
+    """(SURE/ASK/"", Haupt-Mod bei SURE, alle Vorschläge).
+
+    *page*: alle Mods, die für „einzige Mod dieser Nexus-Seite“ zählen (auch die,
+    die nicht Haupt-Mod sein dürfen; Standard *others*). *known*: nur diese
+    Haupt-Mods darf die Seiten-Regel sicher wählen (None: alle)."""
     treffer = candidates(addon, others)
     if not treffer:
         return "", "", []
@@ -146,7 +164,55 @@ def judge(addon: ModInfo, others: list[ModInfo]) -> tuple[str, str, list[str]]:
     namen = [n for n, _s in treffer]
     if len(stark) == 1:
         return SURE, stark[0], namen
+    if (len(treffer) == 1 and (known is None or namen[0] in known)
+            and _only_page_mod(addon, namen[0], others if page is None else page)
+            and _archive_inside(addon, next(i for i in others if i.name == namen[0]))):
+        return SURE, namen[0], namen
     return ASK, "", namen
+
+
+def is_mesh_fit(name: str) -> bool:
+    return bool(_MESH_FIT.search(name))
+
+
+def _only_page_mod(addon: ModInfo, core: str, page: list[ModInfo]) -> bool:
+    """Mesh-Fassung, deren einziger Treffer über die Nexus-Nummer kommt: *core*
+    ist in *page* die einzige Mod mit dieser modid (Mesh-Fassungen zählen nicht).
+    Mods ohne modid sieht das nicht -- darum zusätzlich ``_archive_inside``."""
+    if not (addon.nexus_id and is_mesh_fit(addon.name)):
+        return False
+    gleich = {i.name for i in page if i.nexus_id == addon.nexus_id
+              and i.name != addon.name and not is_mesh_fit(i.name)}
+    return gleich == {core}
+
+
+# Was im Archiv einer Mesh-Fassung neben dem Namen der Haupt-Mod stehen darf. Nur
+# eindeutige Wörter: „big“, „small“, „angel“ … sind auch Kleidergrößen und -namen
+_FIT_TOKENS = frozenset({"mesh", "refit", "replacer", "hyst", "vtk"})
+_EBB_TOKEN = re.compile(r"^ebb(?:p|n|pn)?(?:rb)?$")
+
+
+def _fit_token(t: str) -> bool:
+    return t in _FIT_TOKENS or bool(_EBB_TOKEN.match(t))
+
+
+def _archive_inside(addon: ModInfo, core: ModInfo) -> bool:
+    """Jedes Archiv des Zusatzes enthält alle Teile eines Archivnamens der
+    Haupt-Mod, und der Rest sind nur Mesh- und EBB-Wörter
+    („pinkydude_fancywrinkledress“ in „pinkydude_fancywrinkledress_mesh_ebb“;
+    führende Ziffern zählen nicht: „halk_0sweetheartsweater_ebb“).
+    „pinky_dress_long_mesh_ebb“ gehört nicht zu „pinky_dress“ -- „long“ ist ein
+    anderes Kleid."""
+    def teile(info: ModInfo) -> list[tuple[set[str], frozenset[str]]]:
+        zahlen = info.numbers if len(info.numbers) == len(info.archives) else []
+        return [({t.lstrip("0123456789") for t in a if t not in _ARCHIVE_SKIP} - {""},
+                 zahlen[i] if zahlen else frozenset()) for i, a in enumerate(info.archives)]
+    kerne = [(k, n) for k, n in teile(core) if len(k) >= 2]
+    zusatz = teile(addon)
+    # Zahlen müssen gleich sein: „auth_outfit_2_mesh_ebb“ gehört nicht zu „auth_outfit_1“
+    return bool(zusatz) and all(
+        any(k <= z and nk == nz and all(_fit_token(t) for t in z - k) for k, nk in kerne)
+        for z, nz in zusatz)
 
 
 def could_be_core(name: str, is_body=lambda _n: False) -> bool:

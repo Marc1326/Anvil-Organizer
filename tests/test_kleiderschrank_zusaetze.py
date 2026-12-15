@@ -10,7 +10,8 @@ from anvil.core import wardrobe_addons as A
 
 
 def _info(name, nexus="", archive=()):
-    return A.ModInfo(name, nexus, [A.archive_tokens(a) for a in archive])
+    return A.ModInfo(name, nexus, [A.archive_tokens(a) for a in archive],
+                     [A.archive_numbers(a) for a in archive])
 
 
 _ALLE = [
@@ -19,7 +20,7 @@ _ALLE = [
     _info("Military Armor Pads", "12044", ["scorpion_zenitex_armor_pads"]),
     _info("Military Accessories - Modular Armor Pads Pack", "12044", ["zenitex_pack"]),
     _info("Chain Halter - Main file", "12128", ["Cubfan82_ChainHalterTop_Main"]),
-    _info("Fancy Wrinkle Dress - Vanilla Body (F)", "777", ["fancy_wrinkle"]),
+    _info("Fancy Wrinkle Dress - Vanilla Body (F)", "777", ["pinkydude_fancywrinkledress"]),
     _info("Strapped Bustier Vanilla", "555", ["bustier_vanilla"]),
     _info("Vanilla Dress", "", ["vdress"]),
     _info("Elegant Dress - Archive XL", "", ["elegant"]),
@@ -44,8 +45,29 @@ _ALLE = [
      (A.SURE, "Military Armor Pads")),
     (_info("Chain Halter - EBB", "12128", ["00_Cubfan82_ChainHalter_EBB"]),
      (A.SURE, "Chain Halter - Main file")),
-    # Nur die Nexus-Nummer: unsicher -- fragen
+    # Nur die Nexus-Nummer, eine Körper-Fassung („Mesh“) und genau eine Mod dieser
+    # Nexus-Seite: sicher
+    (_info("MESH - EBB (F)", "777", ["pinkydude_fancywrinkledress_mesh_ebb"]),
+     (A.SURE, "Fancy Wrinkle Dress - Vanilla Body (F)")),
+    (_info("Mesh Refit - EBB (FV)", "777", ["0pinkydude_fancywrinkledress_ebb"]),
+     (A.SURE, "Fancy Wrinkle Dress - Vanilla Body (F)")),
+    # ... aber nur, wenn der Archivname der Haupt-Mod im Archiv des Zusatzes steckt
     (_info("MESH - EBB (F)", "777", ["other"]), (A.ASK, "")),
+    (_info("MESH - EBB (F)", "777", []), (A.ASK, "")),
+    # ... ohne „Mesh/Replacer/Refit“ (nur Farben): weiter fragen
+    (_info("Recolor - EBB (F)", "777", ["other"]), (A.ASK, "")),
+    # ... zwei Mods auf derselben Nexus-Seite: fragen
+    (_info("MESH - EBB", "12044", []), (A.ASK, "")),
+    # ... einziger Treffer nur über den Namen, Nexus-Nummer anders: fragen
+    (_info("Little Devil Lace Set Mesh Replacer - EBBN", "999", []), (A.ASK, "")),
+    # ... „Replacer“ ohne „Mesh“ (Schminke auf derselben Seite): fragen
+    (_info("NEW EYEBROWS REPLACER (replaces slot 01)", "777", []), (A.ASK, "")),
+    # ... „Mesh“ nur mitten im Namen, kein Zusatz-Wort: nichts
+    (_info("Boho Mesh Top", "777", []), ("", "")),
+    # ... und neben einer Haupt-Mod derselben Seite nicht sicher (Geschwister?)
+    (_info("Boho Mesh Top", "12128", []), (A.ASK, "")),
+    # ... ohne Nexus-Nummer: nichts
+    (_info("MESH - EBB (F)", "", []), ("", "")),
     # Geschwister (Fassung für einen anderen Körper, ohne Haupt-Mod): nichts
     (_info("Strapped Bustier EBB", "555", ["bustier_ebb"]), ("", "")),
     (_info("Vanilla Dress 1", "", ["vdress1"]), ("", "")),
@@ -58,8 +80,98 @@ def test_erkennung(zusatz, erwartet):
     assert (urteil, kern) == erwartet
 
 
+@pytest.mark.parametrize("name", ["Mesh Shirt Recolors - Neon", "Meshes - EBB",
+                                  "Fishmesh Replacer - EBB", "Boho Mesh Top Alt",
+                                  "Mesh-Top Replacer", "Mesh-Shirt Recolors",
+                                  "Mesh Refits - EBB", "Mesh Replacers - EBB",
+                                  "Lace Top Mesh - Black"])
+def test_mesh_nur_als_fassung(name):
+    # „Mesh“ als Stoff oder in einem anderen Wort: die Seiten-Regel greift nicht
+    assert A.is_mesh_fit(name) is False
+    zusatz = _info(name, "777", ["pinkydude_fancywrinkledress_mesh_ebb"])
+    assert A.judge(zusatz, _ALLE)[0] != A.SURE
+
+
+def test_seiten_regel_zaehlt_alle_mods_der_seite():
+    zusatz = _info("MESH - EBB", "500", ["cub_glittergloves_ebb"])
+    handschuhe = _info("Glitter Gloves", "500", ["cub_glittergloves"])
+    # Die echte Haupt-Mod trägt ein Zusatz-Wort und darf darum nicht Haupt-Mod sein
+    kleid = _info("Glitter Dress - All Colors", "500", ["cub_glitterdress"])
+    assert A.judge(zusatz, [handschuhe])[0] == A.SURE
+    assert A.judge(zusatz, [handschuhe], [handschuhe, kleid])[0] == A.ASK
+    # Andere Mesh-Fassungen derselben Seite stören nicht
+    andere = _info("MESH - EBBPN", "500", [])
+    assert A.judge(zusatz, [handschuhe], [handschuhe, andere]) == (A.SURE, "Glitter Gloves",
+                                                                  ["Glitter Gloves"])
+    # Nur zu einer Haupt-Mod, die schon im Kleiderschrank liegt
+    assert A.judge(zusatz, [handschuhe], None, {"Glitter Gloves"})[0] == A.SURE
+    assert A.judge(zusatz, [handschuhe], None, set())[0] == A.ASK
+
+
+def test_seiten_regel_haupt_mod_ohne_nexus_nummer():
+    # Die echte Haupt-Mod hat keine modid -- die Zählung sieht sie nicht; der
+    # Archivname des Zusatzes passt aber nicht zu den Handschuhen: fragen
+    zusatz = _info("MESH - EBB (F)", "500", ["cub_glitterdress_mesh_ebb"])
+    handschuhe = _info("Glitter Gloves", "500", ["cub_glittergloves"])
+    kleid = _info("Glitter Dress", "", ["cub_glitterdress"])
+    assert A.judge(zusatz, [handschuhe, kleid])[0] == A.ASK
+    # Ein Teil allein reicht nicht („cub“)
+    assert A.judge(_info("MESH - EBB", "500", ["cub_ebb"]), [_info("Gloves", "500", ["cub"])])[0] == A.ASK
+
+
+@pytest.mark.parametrize("kern, zusatz", [
+    ("pinky_dress", "pinky_dress_long_mesh_ebb"),      # langes Kleid, nicht das kurze
+    ("pinky_top", "pinky_crop_top_mesh_ebb"),
+    ("v_top", "v_top_cropped_mesh_ebb"),
+    # Körper-Kürzel, die auch Größen oder Namen sind, zählen nicht
+    ("pinky_hoodie", "pinky_hoodie_big_mesh_ebb"),
+    ("pinky_hoodie", "pinky_hoodie_small_mesh"),
+    ("pinky_hoodie", "pinky_hoodie_angel_mesh"),
+    ("pinky_dress", "pinky_dress_ebbtide_mesh"),
+    # Nummerierte Kleider derselben Seite
+    ("auth_outfit_1", "auth_outfit_2_mesh_ebb"),
+    ("auth_outfit", "auth_outfit_2_mesh_ebb"),
+])
+def test_archiv_probe_rest_nur_mesh_und_koerper(kern, zusatz):
+    assert A.judge(_info("MESH - EBB (Long)", "500", [zusatz]),
+                   [_info("Pinky Dress", "500", [kern])])[0] == A.ASK
+
+
+def test_archiv_probe_beispiele_die_passen():
+    # Rest nur Körper-/Mesh-Wörter; „Main“ im Archiv der Haupt-Mod zählt nicht
+    for kern, zusatz in [("pinkydude_bohocroptop", "pinkydude_bohocroptop_mesh_hyst"),
+                         ("halk_sweetheartsweater", "halk_0sweetheartsweater_ebb"),
+                         ("Cub_ChainTop_Main", "cub_chaintop_mesh_ebbpn"),
+                         ("pinky_top", "pinky_top_mesh_ebbprb"),
+                         ("pinky_top", "pinky_top_refit_vtk"),
+                         ("auth_outfit_02", "auth_outfit_2_mesh_ebb"),
+                         # echte Namen: die 0 lädt das Mesh zuerst
+                         ("PinkyDude_BohoCroptop", "PinkyDude_0_BohoCroptop_Mesh_hyst"),
+                         ("PinkyDude_SilkyLaceLingerie", "PinkyDude_0_SilkyLaceLingerie_Mesh_EBBN"),
+                         ("HALK_SweetheartSweater", "HALK_0SweetheartSweater_EBB")]:
+        assert A.judge(_info("MESH - EBB", "500", [zusatz]),
+                       [_info("Top", "500", [kern])])[0] == A.SURE, kern
+
+
+def test_archiv_probe_jedes_archiv_des_zusatzes():
+    kleid = _info("Pinky Dress", "500", ["pinky_dress"])
+    # Ein zweites Archiv für andere Kleidung (Handschuhe ohne modid): fragen
+    zusatz = _info("MESH - EBB (all)", "500", ["pinky_dress_mesh_ebb", "glitter_gloves_mesh_ebb"])
+    assert A.judge(zusatz, [kleid])[0] == A.ASK
+    zwei = _info("MESH - EBB (all)", "500", ["pinky_dress_mesh_ebb", "pinky_dress_mesh_ebbn"])
+    assert A.judge(zwei, [kleid])[0] == A.SURE
+
+
+def test_seiten_regel_nur_bei_einem_treffer():
+    # Zwei Treffer (Handschuhe über die Nummer, Kleid über den Namen): fragen
+    zusatz = _info("Glitter Dress Mesh Replacer - EBB", "500", ["cub_glitter_ebb"])
+    handschuhe = _info("Aaa Gloves", "500", ["cub_glitter"])
+    kleid = _info("Glitter Dress - Core", "600", ["cub_dress"])
+    assert A.judge(zusatz, [handschuhe, kleid])[0] == A.ASK
+
+
 def test_frage_bietet_die_vorschlaege_an():
-    urteil, _kern, vorschlaege = A.judge(_info("MESH - EBB (F)", "777", []), _ALLE)
+    urteil, _kern, vorschlaege = A.judge(_info("Recolor - EBB (F)", "777", []), _ALLE)
     assert urteil == A.ASK and vorschlaege == ["Fancy Wrinkle Dress - Vanilla Body (F)"]
 
 
@@ -343,6 +455,69 @@ ergebnis["addons_raus"] = s["addons"]
     assert ergebnis["raus"] == ["Fancy Wrinkle Dress - Vanilla Body (F)", "MESH - EBB (F)",
                                 "Party Dress - Alt. Colors"]
     assert "Party Dress - Core" not in ergebnis["addons_raus"].values()
+
+
+_MESH_DATEIEN = """
+(mods / KLEID / "pinkydude_fancywrinkledress.archive").write_bytes(b"")
+(mods / FRAGE / "pinkydude_fancywrinkledress_mesh_ebb.archive").write_bytes(b"")
+"""
+_MESH_ARCHIVE = _MESH_DATEIEN + """
+FARBEN = "Fancy Wrinkle Dress - All Colors"
+(mods / FARBEN).mkdir()
+meta(FARBEN, "", quelle="name", nexus="777")
+with open(prof / "modlist.txt", "a", encoding="utf-8") as f:
+    f.write(f"+{FARBEN}\\n")
+fenster._reload_mod_list()
+app.processEvents()
+# Im Profil van an (erst nach dem Einlesen, das kennt sie dort noch nicht)
+_an = json.loads((prof / "van" / "active_mods.json").read_text())
+(prof / "van" / "active_mods.json").write_text(json.dumps(_an + [FARBEN]))
+"""
+
+
+def test_mesh_fassung_ohne_frage_wenn_haupt_mod_im_schrank(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_FENSTER + _MESH_ARCHIVE + """
+# Die Farben-Mod derselben Seite ist schon mit dem Kleid verbunden: zählt nicht
+fenster._wardrobe_put_in([KLEID, FARBEN], None, switch_on=True)
+warten()
+fenster._wardrobe_addons_link([(FARBEN, KLEID)])
+warten()
+ergebnis["vorher"] = schrank().get("addons")
+fenster._wardrobe_put_in([FRAGE], None, switch_on=True)
+warten(2)
+ergebnis["addons"] = schrank().get("addons")
+ergebnis["frage"] = [z for l in links for z in l if z == FRAGE]
+""")
+    assert ergebnis["vorher"] == {"Fancy Wrinkle Dress - All Colors": "Fancy Wrinkle Dress - Vanilla Body (F)"}
+    # Einzige Mod der Nexus-Seite 777, schon im Kleiderschrank: gleich verbunden
+    assert ergebnis["addons"]["MESH - EBB (F)"] == "Fancy Wrinkle Dress - Vanilla Body (F)"
+    assert ergebnis["frage"] == []
+
+
+def test_mesh_fassung_fragt_wenn_haupt_mod_nicht_im_schrank(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_FENSTER + _MESH_DATEIEN + """
+ANTWORT = 0
+# Das Kleid liegt in Default, nicht im Kleiderschrank: nie ungefragt hineinholen
+fenster._wardrobe_put_in([FRAGE], None, switch_on=True)
+warten(2)
+ergebnis["addons"] = schrank().get("addons")
+ergebnis["kleid_drin"] = KLEID in schrank()["mods"]
+ergebnis["frage"] = [z for l in links for z in l if z == FRAGE]
+""")
+    assert ergebnis["frage"] == ["MESH - EBB (F)"]
+    assert ergebnis["addons"] == {} and ergebnis["kleid_drin"] is False
+
+
+def test_mesh_fassung_fragt_bei_zweiter_mod_der_seite(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_FENSTER + _MESH_ARCHIVE + """
+# Die Farben-Mod derselben Seite liegt lose da (darf nicht Haupt-Mod sein): fragen
+fenster._wardrobe_put_in([KLEID], None, switch_on=True)
+warten()
+fenster._wardrobe_put_in([FRAGE], None, switch_on=True)
+warten(2)
+ergebnis["frage"] = [z for l in links for z in l if z == FRAGE]
+""")
+    assert ergebnis["frage"] == ["MESH - EBB (F)"]
 
 
 def test_spaeter_fragt_beim_naechsten_mal(hauptfenster_prozess):

@@ -98,10 +98,13 @@ class _WardrobeAddonsMixin:
         fragen: list[tuple[str, list[str]]] = []
         gefragt = self._wardrobe_addons_asked()
         owners = mod_owners.load_owners(_active_instance_paths(self).profiles)
+        # „Einzige Mod der Nexus-Seite“ zählt alle Mods außer schon verbundenen Zusätzen;
+        # sicher nur zu einer Haupt-Mod, die schon im Kleiderschrank liegt
+        seite = [i for n, i in infos.items() if n not in s["addons"]]
         for name in pruefen:
             if name not in infos:
                 continue
-            urteil, kern, vorschlaege = A.judge(infos[name], andere)
+            urteil, kern, vorschlaege = A.judge(infos[name], andere, seite, s["mods"])
             if urteil == A.SURE and kern not in s["mods"] and kern in owners:
                 # Haupt-Mod gehört einem Profil: in den Kleiderschrank nur nach Rückfrage
                 urteil = A.ASK
