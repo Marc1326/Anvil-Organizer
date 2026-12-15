@@ -2452,6 +2452,7 @@
     "addon_ask_header": "Con {count} mods, Anvil no está seguro de si son complementos de otro mod (otros colores, piezas o una versión para otro cuerpo). Un complemento solo se coloca en los perfiles de su mod principal.",
     "addon_ask_col_addon": "Complemento",
     "addon_ask_col_core": "Pertenece a",
+    "addon_ask_open_nexus": "Haz clic para abrir la página de Nexus del mod en el navegador.",
     "addon_none_choice": "Ninguno: mod independiente",
     "addon_ask_note": "«Más tarde» vuelve a preguntar en el próximo inicio. Puedes cambiarlo cuando quieras con clic derecho en el armario («Pertenece a …»).",
     "addon_ask_later": "Más tarde",

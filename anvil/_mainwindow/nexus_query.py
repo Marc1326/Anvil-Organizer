@@ -536,15 +536,18 @@ class _NexusQueryMixin:
             return
         self._open_nexus_mod(entry.nexus_id)
 
-    def _open_nexus_mod(self, nexus_id: int) -> None:
+    def _nexus_mod_url(self, nexus_id: int) -> str:
         if nexus_id <= 0:
-            return
+            return ""
         # Get Nexus game slug from plugin (self._current_plugin, NOT _game_panel)
         nexus_slug = ""
         if self._current_plugin:
             nexus_slug = getattr(self._current_plugin, "GameNexusName", "") or getattr(self._current_plugin, "GameShortName", "")
         if not nexus_slug:
             nexus_slug = "site"
+        return f"https://www.nexusmods.com/{nexus_slug}/mods/{nexus_id}"
 
-        url = f"https://www.nexusmods.com/{nexus_slug}/mods/{nexus_id}"
-        host_open_url(url)
+    def _open_nexus_mod(self, nexus_id: int) -> None:
+        url = self._nexus_mod_url(nexus_id)
+        if url:
+            host_open_url(url)

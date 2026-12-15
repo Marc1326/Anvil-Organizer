@@ -130,7 +130,9 @@ class _WardrobeAddonsMixin:
         if self._wardrobe_new_busy():
             QTimer.singleShot(1500, lambda: self._wardrobe_addons_ask(rows, instanz))
             return
-        dlg = AddonAskDialog(self, rows)
+        ids = {e.name: e.nexus_id for e in self._current_mod_entries if not e.is_foreign}
+        seiten = {z: self._nexus_mod_url(ids.get(z, 0)) for z, _v in rows}
+        dlg = AddonAskDialog(self, rows, {z: u for z, u in seiten.items() if u})
         ok = dlg.exec()
         wahl = dlg.choices()
         dlg.deleteLater()

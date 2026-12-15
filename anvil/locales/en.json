@@ -2452,6 +2452,7 @@
     "addon_ask_header": "For {count} mods Anvil is not sure whether they are add-ons of another mod (other colors, parts or a version for another body). An add-on is only placed in the profiles of its main mod.",
     "addon_ask_col_addon": "Add-on",
     "addon_ask_col_core": "Belongs to",
+    "addon_ask_open_nexus": "Click to open the mod's Nexus page in your browser.",
     "addon_none_choice": "None – a mod of its own",
     "addon_ask_note": "“Later” asks again at the next start. You can change it any time by right-clicking in the wardrobe (“Belongs to …”).",
     "addon_ask_later": "Later",

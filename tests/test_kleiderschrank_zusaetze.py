@@ -253,9 +253,11 @@ def item(name):
         it += 1
 fenster._wardrobe_backup = lambda: ""
 gefragt = []
+links = []
 import anvil.dialogs.wardrobe_addon_dialog as D
 def _frage(self):
     gefragt.append([self._boxen[z].itemText(i) for z in self._boxen for i in range(self._boxen[z].count())])
+    links.append({z: self._namen[z].text() for z in self._namen})
     return ANTWORT
 D.AddonAskDialog.exec = _frage
 ANTWORT = 1
@@ -274,6 +276,7 @@ s = schrank()
 ergebnis["addons"] = s.get("addons")
 ergebnis["kern_drin"] = KERN in s["mods"]
 ergebnis["frage"] = gefragt
+ergebnis["links"] = links
 ergebnis["wo"] = {n: wo(n) for n in (KERN, ZUSATZ, FARBE, FRAGE)}
 ergebnis["an_ebbn"] = an("ebbn")
 ergebnis["an_van"] = an("van")
@@ -313,6 +316,11 @@ ergebnis["addons_raus"] = s["addons"]
     assert ergebnis["kern_drin"] is True
     # Unsicher (nur die Nexus-Nummer) → gefragt, Vorschlag zuerst
     assert ergebnis["frage"] == [["Fancy Wrinkle Dress - Vanilla Body (F)", "Keine – eigene Mod"]]
+    # Der Zusatz-Name ist ein Link zu seiner Nexus-Seite
+    assert len(ergebnis["links"]) == 1
+    link = ergebnis["links"][0]["MESH - EBB (F)"]
+    assert link.startswith('<a href="https://www.nexusmods.com/') and '/mods/777"' in link
+    assert ">MESH - EBB (F)</a>" in link
     wo_ = ergebnis["wo"]
     # Haupt-Mod: eigene Körper + die ihres EBBN-Zusatzes; nie EVE
     assert wo_["Party Dress - Core"] == ["ebb", "ebbn", "van"]
@@ -572,3 +580,36 @@ ergebnis["an_ebbn"] = an("ebbn")
     assert "ebbn" not in ergebnis["zusatz_weg"]
     assert "ebbn" in ergebnis["zusatz_wieder"]
     assert "Party Dress Mesh Replacer - EBBN" not in ergebnis["an_ebbn"], ergebnis["an_ebbn"]
+
+
+def test_frage_fenster_name_als_link_und_kopierbar():
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    import anvil.dialogs.wardrobe_addon_dialog as D
+    geoeffnet = []
+    alt = D.host_open_url
+    D.host_open_url = lambda url, parent=None: geoeffnet.append(url) or True
+    try:
+        dlg = D.AddonAskDialog(None, [("Mesh <EBBN>", ["Kern"]), ("Ohne Seite", ["Kern"])],
+                               {"Mesh <EBBN>": "https://www.nexusmods.com/cyberpunk2077/mods/5"})
+        mit, ohne = dlg._namen["Mesh <EBBN>"], dlg._namen["Ohne Seite"]
+        # Name bleibt lesbar (kein HTML aus dem Mod-Namen), Link führt zur Seite
+        assert "Mesh &lt;EBBN&gt;</a>" in mit.text()
+        # Echter Mausklick auf den angezeigten Namen öffnet die Seite
+        from PySide6.QtCore import QPoint
+        from PySide6.QtTest import QTest
+        dlg.show()
+        QTest.qWaitForWindowExposed(dlg)
+        QTest.mouseClick(mit, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         QPoint(5, mit.height() // 2))
+        QApplication.processEvents()
+        assert geoeffnet == ["https://www.nexusmods.com/cyberpunk2077/mods/5"]
+        # Ohne Nexus-Seite: reiner Text
+        assert ohne.textFormat() == Qt.TextFormat.PlainText and ohne.text() == "Ohne Seite"
+        # Beide Namen lassen sich markieren und kopieren
+        for lab in (mit, ohne):
+            assert lab.textInteractionFlags() & Qt.TextInteractionFlag.TextSelectableByMouse
+        dlg.deleteLater()
+    finally:
+        D.host_open_url = alt

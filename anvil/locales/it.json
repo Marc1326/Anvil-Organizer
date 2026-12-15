@@ -2452,6 +2452,7 @@
     "addon_ask_header": "Per {count} mod Anvil non è sicuro che siano aggiunte di un'altra mod (altri colori, parti o una versione per un altro corpo). Un'aggiunta viene messa solo nei profili della sua mod principale.",
     "addon_ask_col_addon": "Aggiunta",
     "addon_ask_col_core": "Appartiene a",
+    "addon_ask_open_nexus": "Clicca per aprire la pagina Nexus della mod nel browser.",
     "addon_none_choice": "Nessuna – mod a sé",
     "addon_ask_note": "«Più tardi» chiede di nuovo al prossimo avvio. Puoi cambiarlo in ogni momento con il clic destro nel guardaroba («Appartiene a …»).",
     "addon_ask_later": "Più tardi",

@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import html
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
@@ -22,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from anvil.core.subprocess_env import host_open_url
 from anvil.core.translator import tr
 
 # Auswahl „gehört zu keiner“ (eigene Mod)
@@ -30,9 +33,11 @@ NONE = ""
 
 class AddonAskDialog(QDialog):
     """*rows*: [(Zusatz, [mögliche Haupt-Mods])]. Vorgewählt ist der erste
-    Vorschlag. ``choices()``: {Zusatz: Haupt-Mod oder NONE}."""
+    Vorschlag. *pages*: {Zusatz: Nexus-Adresse} -- der Name wird ein Link.
+    ``choices()``: {Zusatz: Haupt-Mod oder NONE}."""
 
-    def __init__(self, parent, rows: list[tuple[str, list[str]]]):
+    def __init__(self, parent, rows: list[tuple[str, list[str]]],
+                 pages: dict[str, str] | None = None):
         super().__init__(parent)
         self.setWindowTitle(tr("wardrobe.addon_ask_title"))
         self.setMinimumWidth(720)
@@ -55,9 +60,23 @@ class AddonAskDialog(QDialog):
             titel.setFont(schrift)
             raster.addWidget(titel, 0, spalte)
         self._boxen: dict[str, QComboBox] = {}
+        self._namen: dict[str, QLabel] = {}
         for zeile, (zusatz, kerne) in enumerate(rows, start=1):
-            name = QLabel(zusatz)
+            name = QLabel()
             name.setWordWrap(True)
+            url = (pages or {}).get(zusatz, "")
+            if url:
+                name.setTextFormat(Qt.TextFormat.RichText)
+                name.setText(f'<a href="{html.escape(url)}">{html.escape(zusatz)}</a>')
+                name.setToolTip(tr("wardrobe.addon_ask_open_nexus"))
+                name.linkActivated.connect(lambda adresse: host_open_url(adresse, self))
+            else:
+                name.setTextFormat(Qt.TextFormat.PlainText)
+                name.setText(zusatz)
+            # Markieren + Strg+C, damit man den Namen selbst suchen kann
+            name.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse
+                                         | Qt.TextInteractionFlag.LinksAccessibleByMouse)
+            self._namen[zusatz] = name
             raster.addWidget(name, zeile, 0)
             box = QComboBox()
             for kern in kerne:
