@@ -302,10 +302,11 @@ class _SearchMixin:
         src.active = {p: read_active_mods(profiles_dir / p) for p in src.profiles}
         src.owners = mod_owners.load_owners(profiles_dir)
         src.also = mod_owners.load_also(profiles_dir, src.owners)
-        src.wardrobe, src.subgroups = {}, {}
+        src.wardrobe, src.subgroups, src.addons = {}, {}, {}
         if self._wardrobe_on():
             einstellungen = self._wardrobe_settings()
             src.wardrobe = dict(einstellungen.get("mods", {}))
+            src.addons = dict(einstellungen.get("addons", {}))
             src.subgroups = {h: list(u) for h, u in wardrobe_groups.tree(einstellungen) if u}
         geteilt = shared_mods.load_shared(profiles_dir)
         src.shared = {}

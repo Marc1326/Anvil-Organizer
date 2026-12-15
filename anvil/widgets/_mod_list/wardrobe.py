@@ -28,6 +28,12 @@ GROUP_ROLE = Qt.ItemDataRole.UserRole + 102
 UPDATE_ROLE = Qt.ItemDataRole.UserRole + 103
 COL_CHECK, COL_NAME, COL_VERSION, COL_BODIES, COL_FIT = range(5)
 _CLOSED_KEY = "wardrobe/closed_groups"     # zugeklappte Fächer (über den Neustart)
+_MOD_KEY = "mod:"                           # davor: zugeklappte Haupt-Mod (Zusätze)
+
+
+def _rows(zeilen: list[dict]) -> int:
+    """Zeilen samt Zusätzen."""
+    return sum(1 + len(z.get("children") or []) for z in zeilen)
 
 
 class _SwitchDelegate(CheckboxDelegate):
@@ -138,8 +144,9 @@ class WardrobePane(QWidget):
         kopf.setSectionResizeMode(COL_CHECK, QHeaderView.ResizeMode.Fixed)
         kopf.setSectionResizeMode(COL_NAME, QHeaderView.ResizeMode.Stretch)
         # In dieser Spalte liegen auch der Pfeil der Gruppe und die Einrückung
+        # Tiefste Ebene: Fach › Unterfach › Haupt-Mod › Zusatz
         self.tree.setColumnWidth(COL_CHECK, _check_col_width(with_grip=False)
-                                 + 2 * self.tree.indentation())
+                                 + 3 * self.tree.indentation())
         self.tree.setColumnWidth(COL_VERSION, 110)
         self.tree.setColumnWidth(COL_BODIES, 220)
         self.tree.setColumnWidth(COL_FIT, 160)
@@ -159,7 +166,7 @@ class WardrobePane(QWidget):
         wieder als (Fach, Zeilen, []). Zeilen: {"folder", "name", "version",
         "update": Tooltip oder "", "check": an/aus oder None (kein Haken),
         "here": liegt im Profil, "bodies", "fit": True/False/None, "fit_text",
-        "shared": liegt in mehreren Profilen}."""
+        "shared": liegt in mehreren Profilen, "children": Zusätze (Zeilen)}."""
         self.hint.setText(hint)
         self.hint.setVisible(bool(hint))
         zu = self._closed
@@ -176,20 +183,18 @@ class WardrobePane(QWidget):
         for eintrag in groups:
             trenner, zeilen = eintrag[0], eintrag[1]
             kinder = eintrag[2] if len(eintrag) > 2 else []
-            kopf = self._group_item(trenner, len(zeilen) + sum(len(k[1]) for k in kinder))
+            kopf = self._group_item(trenner, _rows(zeilen) + sum(_rows(k[1]) for k in kinder))
             self.tree.addTopLevelItem(kopf)
             kopf.setFirstColumnSpanned(True)
             for kind_name, kind_zeilen, _x in kinder:
-                unter = self._group_item(kind_name, len(kind_zeilen))
+                unter = self._group_item(kind_name, _rows(kind_zeilen))
                 kopf.addChild(unter)
                 unter.setFirstColumnSpanned(True)
                 for z in kind_zeilen:
-                    unter.addChild(self._mod_item(z))
-                    anzahl += 1
+                    anzahl += self._add_mod(unter, z)
                 unter.setExpanded(kind_name not in zu)
             for z in zeilen:
-                kopf.addChild(self._mod_item(z))
-                anzahl += 1
+                anzahl += self._add_mod(kopf, z)
             kopf.setExpanded(trenner not in zu)
         self._filling = False
         self.bar.set_count(anzahl)
@@ -204,6 +209,17 @@ class WardrobePane(QWidget):
         kopf.setFont(0, schrift)
         kopf.setFlags(Qt.ItemFlag.ItemIsEnabled)
         return kopf
+
+    def _add_mod(self, parent: QTreeWidgetItem, z: dict) -> int:
+        """Zeile unter *parent*, ihre Zusätze darunter. Anzahl der Zeilen."""
+        item = self._mod_item(z)
+        parent.addChild(item)
+        kinder = z.get("children") or []
+        for k in kinder:
+            item.addChild(self._mod_item(k))
+        if kinder:
+            item.setExpanded(_MOD_KEY + z["folder"] not in self._closed)
+        return 1 + len(kinder)
 
     def _mod_item(self, z: dict) -> QTreeWidgetItem:
         from anvil.models.mod_list_model import _update_icon
@@ -266,6 +282,8 @@ class WardrobePane(QWidget):
 
     def _remember_open(self, item, offen: bool) -> None:
         name = item.data(0, GROUP_ROLE)
+        if name is None and item.data(0, FOLDER_ROLE):
+            name = _MOD_KEY + item.data(0, FOLDER_ROLE)
         if self._filling or name is None:
             return
         if offen:
@@ -273,6 +291,10 @@ class WardrobePane(QWidget):
         else:
             self._closed.add(name)
         QSettings().setValue(_CLOSED_KEY, sorted(self._closed))
+
+    def rename_mod_state(self, old: str, new: str) -> None:
+        """Eine Mod heißt jetzt anders: ihre zugeklappten Zusätze bleiben zu."""
+        self.rename_state(_MOD_KEY + old, _MOD_KEY + new)
 
     def rename_state(self, old: str, new: str) -> None:
         """Ein Fach heißt jetzt anders: zugeklappt bleibt zugeklappt."""

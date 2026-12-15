@@ -45,6 +45,7 @@ class Source:
     also: dict[str, list[str]] = field(default_factory=dict)
     wardrobe: dict[str, str] = field(default_factory=dict)       # Kleidung -> Fach
     subgroups: dict[str, list[str]] = field(default_factory=dict)  # Hauptfach -> Unterfächer
+    addons: dict[str, str] = field(default_factory=dict)         # Zusatz -> Haupt-Mod
     presets: set[str] = field(default_factory=set)
     shared: dict[str, list[str]] = field(default_factory=dict)   # aus Default -> Profile
     skip: set[str] = field(default_factory=set)      # Frameworks, fremde Einträge
@@ -165,10 +166,43 @@ def _wardrobe_hits(src: Source, words: list[str]) -> list[Hit]:
         if folder in src.labels and folder not in src.skip:
             faecher.setdefault(fach, []).append(folder)
 
+    # Zusätze stehen bei ihrer Haupt-Mod, nicht in ihrem eigenen Fach
+    zusaetze: dict[str, list[str]] = {}
+    for z, k in src.addons.items():
+        if (z in src.wardrobe and k in src.wardrobe and z in src.labels and k in src.labels
+                and z not in src.skip and k not in src.skip):
+            zusaetze.setdefault(k, []).append(z)
+    haengt = {z for liste in zusaetze.values() for z in liste}
+
+    def nach_name(namen) -> list[str]:
+        return sorted(namen, key=lambda f: src.labels.get(f, f).lower())
+
+    def kleid(f: str) -> Hit:
+        return Hit(folder=f, label=src.labels.get(f, f), group=src.wardrobe.get(f, ""),
+                   targets=_wardrobe_targets(src, f))
+
+    def eigene(fach: str) -> list[str]:
+        return nach_name(f for f in faecher.get(fach, []) if f not in haengt)
+
     def kleider(fach: str) -> list[Hit]:
-        namen = sorted(faecher.get(fach, []), key=lambda f: src.labels.get(f, f).lower())
-        return [Hit(folder=f, label=src.labels.get(f, f), group=fach,
-                    targets=_wardrobe_targets(src, f)) for f in namen]
+        hits = []
+        for f in eigene(fach):
+            hits.append(kleid(f))
+            hits += [kleid(z) for z in nach_name(zusaetze.get(f, []))]
+        return hits
+
+    def einzeln(fach: str) -> list[Hit]:
+        """Passende Kleidung; eine Haupt-Mod bringt ihre Zusätze als Zeilen mit."""
+        hits = []
+        for f in eigene(fach):
+            mit = [kleid(z) for z in nach_name(zusaetze.get(f, []))]
+            if _mod_fits(src, words, f):
+                h = kleid(f)
+                h.children = mit
+                hits.append(h)
+            else:
+                hits += [z for z in mit if _mod_fits(src, words, z.folder)]
+        return hits
 
     unter_von = {u: h for h, unter in src.subgroups.items() for u in unter}
     # Ein Hauptfach wie „Kopf & Gesicht“ hat oft nur Unterfächer, keine eigene Kleidung
@@ -185,7 +219,7 @@ def _wardrobe_hits(src: Source, words: list[str]) -> list[Hit]:
                 treffer.append(Hit(folder=fach, label=fach, kind=KIND_GROUP, group=fach,
                                    children=hits))
         else:
-            treffer.extend(h for h in kleider(fach) if _mod_fits(src, words, h.folder))
+            treffer.extend(einzeln(fach))
     return treffer
 
 
@@ -262,4 +296,5 @@ def forwarding_rows(hit: Hit) -> list[tuple[str, list[str]]]:
     """Zeilen für das Fenster „Wohin weitergeleitet?“: (Name, Profile)."""
     if hit.kind in (KIND_SEPARATOR, KIND_GROUP):
         return [(h.label, list(h.targets)) for h in hit.children]
-    return [(hit.label, list(hit.targets))]
+    # Haupt-Mod im Kleiderschrank: ihre Zusätze mit
+    return [(hit.label, list(hit.targets))] + [(h.label, list(h.targets)) for h in hit.children]

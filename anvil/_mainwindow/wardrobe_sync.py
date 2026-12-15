@@ -13,10 +13,12 @@ from __future__ import annotations
 import shutil
 from datetime import datetime
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QMessageBox
 
 from anvil.core import mod_owners, shared_mods
 from anvil.core import wardrobe as W
+from anvil.core import wardrobe_addons as A
 from anvil.core import wardrobe_groups as G
 from anvil.core.mod_list_io import (
     read_active_mods, read_profile_modlist, remove_mod_globally, separator_label,
@@ -53,14 +55,50 @@ class _WardrobeSyncMixin:
         koerper = self._wardrobe_profile_bodies(s)
         alle = self._wardrobe_profile_all_bodies(s)
         plan: dict[str, tuple[set[str], set[str]]] = {}
-        for name in s["mods"]:
+        ziele: dict[str, set[str]] = {}
+        jetzt_von: dict[str, set[str]] = {}
+        # Eigene Körper der Zusätze (aus der Mod, nicht aus dem Fachnamen)
+        eigen = {n: self._wardrobe_addon_bodies(n, s) for n in s["addons"]}
+        aktiv: dict[str, set[str]] = {}
+
+        def ist_an(n: str, p: str) -> bool:
+            if p not in aktiv:
+                aktiv[p] = read_active_mods(paths.profiles / p)
+            return n in aktiv[p]
+
+        def rang(n: str) -> int:
+            # Zusätze mit eigenem Körper, dann Haupt-Mods, dann Zusätze ohne
+            if n in s["addons"]:
+                return 0 if eigen[n] else 2
+            return 1
+
+        for name in sorted(s["mods"], key=rang):
             if not (paths.mods / name).is_dir():
                 continue
             jetzt = (mod_owners.profiles_of(name, owners, also) - {shared_mods.DEFAULT_PROFILE}
                      if name in owners else set())
-            tags, quelle = self._wardrobe_tags(name, s)
-            ziel = W.targets(tags, bool(quelle), alle, jetzt, s["pins"].get(name))
-            ziel = {p for p in ziel if p in alle} or jetzt
+            jetzt_von[name] = jetzt
+            pins = s["pins"].get(name) or {}
+            kern = A.core_of(s, name)
+            if kern and kern in ziele and not eigen[name]:
+                # Ohne eigenen Körper: wo die Haupt-Mod liegt
+                ziel = {p for p in ziele[kern] if pins.get(p) is not False} or jetzt
+            else:
+                tags, quelle = self._wardrobe_tags_own(name, s)[1:3]
+                ziel = W.targets(tags, bool(quelle), alle, jetzt, pins)
+                ziel = {p for p in ziel if p in alle} or jetzt
+                # Haupt-Mod: auch, wo ein Körper-Zusatz passt oder an ist
+                # (außer von Hand „nicht“)
+                for z in A.addons_of(s, name):
+                    ziel |= {p for p in ziele.get(z, set()) if pins.get(p) is not False
+                             and (W.fits_any(alle.get(p), eigen[z]) is True or ist_an(z, p))}
+            ziele[name] = ziel
+        for zusatz, kern in s["addons"].items():
+            if zusatz in ziele and kern in ziele and eigen[zusatz]:
+                ziele[zusatz] = A.restrict(ziele[zusatz], ziele[kern],
+                                           s["pins"].get(zusatz) or {})
+        for name, ziel in ziele.items():
+            jetzt = jetzt_von[name]
             if ziel != jetzt or not jetzt:
                 plan[name] = (jetzt, ziel)
         ordnen: dict[str, list[str]] = {}
@@ -85,6 +123,7 @@ class _WardrobeSyncMixin:
         if not s["mods"] and not s["separator"]:
             return
         self._wardrobe_separator_to_default(s["separator"])
+        self._wardrobe_addons_auto()
         if self._wardrobe_resort(s):
             s = self._wardrobe_settings()
         plan, ordnen, koerper = self._wardrobe_plan(s)
@@ -126,11 +165,37 @@ class _WardrobeSyncMixin:
 
         gelesen: dict[str, set[str]] = {}
 
-        def passt_jetzt(name: str, p: str) -> bool:
+        def koerper_passt(name: str, p: str) -> bool:
             # Profil mit mehreren Körpern: an nur, was zum eingeschalteten passt
             if name not in gelesen:
                 gelesen[name] = self._wardrobe_tags(name, s)[0]
             return W.fits(koerper.get(p, ""), gelesen[name]) is not False
+
+        def ist_an(name: str, p: str) -> bool:
+            return name in read_active_mods(profiles_dir / p)
+
+        def geht_an(name: str, p: str) -> bool:
+            alt_x, neu_x = plan.get(name, (set(), set()))
+            return p in neu_x - alt_x
+
+        def kern_passt(name: str, p: str) -> bool:
+            if koerper_passt(name, p):
+                return True
+            # Haupt-Mod: an, wo einer ihrer Zusätze an ist oder ein Körper-Zusatz angeht
+            return any(ist_an(z, p) or (geht_an(z, p) and self._wardrobe_addon_bodies(z, s)
+                                        and koerper_passt(z, p))
+                       for z in A.addons_of(s, name))
+
+        def passt_jetzt(name: str, p: str) -> bool:
+            kern = A.core_of(s, name)
+            if not kern:
+                return kern_passt(name, p)
+            # Zusatz: nie ohne seine Haupt-Mod, nie gegen sein eigenes „nicht“
+            if (s["pins"].get(name) or {}).get(p) is False:
+                return False
+            if not (ist_an(kern, p) or (geht_an(kern, p) and kern_passt(kern, p))):
+                return False
+            return not self._wardrobe_addon_bodies(name, s) or koerper_passt(name, p)
 
         for name, (alt, neu) in plan.items():
             if not alt:
@@ -156,6 +221,8 @@ class _WardrobeSyncMixin:
             write_profile_modlist(profiles_dir / p, reihe, profiles_dir, propagate=False)
         if heimatlos:
             s = W.load_settings(profiles_dir)
+            # Ohne Haupt-Mod nützen die Zusätze nichts: sie kommen mit heraus
+            heimatlos = A.with_addons(s, heimatlos)
             W.take_out(s, heimatlos)
             W.save_settings(profiles_dir, s)
             for teil in _teile(heimatlos):
@@ -369,6 +436,9 @@ class _WardrobeSyncMixin:
             self._wardrobe_remove_empty_separator(separator, set(s["mods"]))
         self._mod_list_view.wardrobe.bar.expand()
         self._reload_mod_list()
+        if neu:
+            # Neue Kleidung: Zusatz einer Haupt-Mod -- oder Haupt-Mod schon liegender Zusätze?
+            QTimer.singleShot(0, lambda: self._wardrobe_addons_check(None))
         return True
 
     def _wardrobe_switch_on(self, names: list[str], s: dict) -> None:
@@ -477,6 +547,8 @@ class _WardrobeSyncMixin:
         und stehen dort wieder in der Liste (über dem Kleiderschrank-Block)."""
         profiles_dir = _active_instance_paths(self).profiles
         s = self._wardrobe_settings()
+        # Zusätze wandern mit ihrer Haupt-Mod
+        names = A.with_addons(s, names)
         W.take_out(s, names)
         if not W.save_settings(profiles_dir, s):
             Toast(self, tr("toast.shared_save_failed"))
@@ -489,7 +561,8 @@ class _WardrobeSyncMixin:
         profiles_dir = _active_instance_paths(self).profiles
         s = self._wardrobe_settings()
         for n in names:
-            if n not in s["mods"]:
+            if n not in s["mods"] or (value is True and n in s["addons"]):
+                # Ein Zusatz liegt nie ohne seine Haupt-Mod: kein „trotzdem“
                 continue
             je = s["pins"].setdefault(n, {})
             if value is None:

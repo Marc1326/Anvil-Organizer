@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QMenu
 
 from anvil.core import mod_owners, shared_mods
 from anvil.core import wardrobe as W
+from anvil.core import wardrobe_addons as A
 from anvil.core import wardrobe_groups as G
 from anvil.core import wardrobe_kind as K
 from anvil.core import wardrobe_scan as S
@@ -169,7 +170,42 @@ class _WardrobeMixin:
 
     def _wardrobe_tags_both(self, name: str, settings: dict
                             ) -> tuple[set[str], set[str], str, str]:
-        """(was die Mod nennt, worauf sie passt, Quelle, Art) -- einmal gelesen."""
+        """(was die Mod nennt, worauf sie passt, Quelle, Art) -- einmal gelesen.
+        Zusatz ohne eigene Körper: die seiner Haupt-Mod."""
+        roh, tags, quelle, art = self._wardrobe_tags_own(name, settings)
+        kern = A.core_of(settings, name)
+        if kern and not self._wardrobe_addon_bodies(name, settings):
+            k_roh, k_tags, k_quelle, _k_art = self._wardrobe_tags_own(kern, settings)
+            return k_roh, k_tags, k_quelle, art
+        return roh, tags, quelle, art
+
+    def _wardrobe_addon_bodies(self, name: str, settings: dict) -> set[str]:
+        """Eigene Körper eines Zusatzes -- aus der Mod, nicht aus dem Fachnamen."""
+        _roh, tags, quelle, _art = self._wardrobe_tags_own(name, settings)
+        return set() if quelle == W.SOURCE_GROUP else tags
+
+    def _wardrobe_tags_here(self, name: str, settings: dict, tags: set[str],
+                            on: set[str]) -> set[str]:
+        """Körper im Profil (*on*: dort eingeschaltet): Zusatz ohne eigenen Körper
+        wie seine Haupt-Mod, Haupt-Mod auch wie ihre eingeschalteten Zusätze."""
+        kern = A.core_of(settings, name)
+        if kern and not self._wardrobe_addon_bodies(name, settings):
+            return self._wardrobe_core_tags_here(kern, settings, tags, on)
+        return self._wardrobe_core_tags_here(name, settings, tags, on)
+
+    def _wardrobe_core_tags_here(self, name: str, settings: dict, tags: set[str],
+                                 on: set[str]) -> set[str]:
+        """Haupt-Mod mit erkannten Körpern: passt im Profil auch auf die Körper
+        ihrer Zusätze, die dort an sind (sonst wäre sie dort „unpassend“)."""
+        if not tags:
+            return tags
+        for z in A.addons_of(settings, name):
+            if z in on:
+                tags = tags | self._wardrobe_addon_bodies(z, settings)
+        return tags
+
+    def _wardrobe_tags_own(self, name: str, settings: dict
+                           ) -> tuple[set[str], set[str], str, str]:
         tags, quelle, art = W.read_cached_kind(_active_instance_paths(self).mods / name)
         tags, quelle = W.effective(tags, quelle, W.hint_text(settings, name))
         art = self._wardrobe_kind(name, settings, art)
@@ -204,7 +240,9 @@ class _WardrobeMixin:
                    W.SOURCE_GROUP: tr("wardrobe.src_group")}
 
         gruppen: dict[str, list[dict]] = {}
+        zeilen: dict[str, dict] = {}
         hier_tags: dict[str, set[str]] = {}
+        pins = {n: dict(v) for n, v in s["pins"].items()}
         for gruppe, name in W.ordered_mods(s):
             if not (paths.mods / name).is_dir():
                 continue
@@ -213,13 +251,21 @@ class _WardrobeMixin:
                 continue
             # Spalte „Markierungen“: was die Mod nennt; die Hosen-Regel steht im Tooltip
             roh, tags, quelle, art = self._wardrobe_tags_both(name, s)
+            if profil:
+                tags = self._wardrobe_tags_here(name, s, tags, an)
+                kern = A.core_of(s, name)
+                if (kern and not self._wardrobe_addon_bodies(name, s)
+                        and s["pins"].get(kern, {}).get(profil) is True
+                        and pins.get(name, {}).get(profil) is None):
+                    # Haupt-Mod „trotzdem hier“: ihr Zusatz ohne Körper auch
+                    pins.setdefault(name, {})[profil] = True
             if hier:
                 hier_tags[name] = tags
             if profil:
                 fit = W.fits(body, tags)
                 fit_text = {True: tr("wardrobe.fits"), False: tr("wardrobe.fits_not"),
                             None: tr("wardrobe.fits_unknown")}[fit]
-                pin = s["pins"].get(name, {}).get(profil)
+                pin = pins.get(name, {}).get(profil)
                 if pin is not None:
                     fit_text += " · " + tr("wardrobe.pin_yes" if pin else "wardrobe.pin_no")
             else:
@@ -248,18 +294,32 @@ class _WardrobeMixin:
                 tip += "\n" + tr("wardrobe.name_conflict", own=" · ".join(
                     W.BODIES[t] for t in W.BODIES if t in widerspruch), mod=" · ".join(
                     W.BODIES[t] for t in W.BODIES if t in roh))
+            kern = A.core_of(s, name)
+            if kern:
+                tip += "\n" + tr("wardrobe.addon_tip", core=kern)
+            elif name in s["addons"].values():
+                anzahl = len(A.addons_of(s, name))
+                tip += "\n" + (tr("wardrobe.core_tip_one") if anzahl == 1
+                                else tr("wardrobe.core_tip", count=anzahl))
             e = eintraege.get(name)
             neu = mod_entry_to_row(e).update_info if e is not None else ()
             # Liegt in mehreren Profilen (weitergeleitet wie geteilte Mods)
             mehrere = name in owners and len(mod_owners.profiles_of(name, owners, also)) > 1
-            gruppen.setdefault(gruppe, []).append({
+            zeilen[name] = {
                 "folder": name, "name": (e.display_name or e.name) if e is not None else name,
                 "version": (e.version or "") if e is not None else "",
                 "update": (_update_tooltip(neu) + "\n" + tr("tooltip.update_click")) if neu else "",
                 "check": (name in an) if hier else None,
                 "here": hier or not profil,
                 "bodies": text, "bodies_tip": tip.strip(),
-                "fit": fit, "fit_text": fit_text, "shared": mehrere})
+                "fit": fit, "fit_text": fit_text, "shared": mehrere}
+            gruppen.setdefault(gruppe, []).append(zeilen[name])
+        # Zusätze unter ihrer Haupt-Mod (fehlt sie hier, stehen sie in ihrem Fach)
+        for zusatz, kern in s["addons"].items():
+            z, k = zeilen.get(zusatz), zeilen.get(kern)
+            if z is not None and k is not None:
+                gruppen[s["mods"][zusatz]].remove(z)
+                k.setdefault("children", []).append(z)
 
         status = ""
         if getattr(self, "_wr_worker", None) is not None:
@@ -274,7 +334,7 @@ class _WardrobeMixin:
                 baum.append((haupt, gruppen.get(haupt, []), kinder))
         pane.show_data(baum, status, hint="" if s["mods"] else tr("wardrobe.empty_hint"))
         # Was hier nicht passt (an oder aus) -- der Knopf zählt die eingeschalteten
-        self._wr_misfit = (W.unfitting(profil, body, hier_tags, s["pins"])
+        self._wr_misfit = (W.unfitting(profil, body, hier_tags, pins)
                            if profil else [])
         self._wardrobe_show_unfitting()
         pane.set_busy(getattr(self, "_wr_worker", None) is not None)
@@ -290,7 +350,12 @@ class _WardrobeMixin:
         if e is None or e.enabled == on:
             return
         e.enabled = on
-        self._wardrobe_switched([name], on)
+        mit = self._wardrobe_addons_switch(name, on)
+        self._wardrobe_switched([name] + mit, on)
+        if mit or A.core_of(self._wardrobe_settings(), name):
+            # Schalter der Zusätze bzw. „Passt“ der Haupt-Mod neu (nicht mitten
+            # im Signal des Baums)
+            QTimer.singleShot(0, self._wardrobe_fill)
 
     def _wardrobe_switched(self, names: list[str], on: bool) -> None:
         """Nach dem Schalten im Bereich: speichern, zählen, ins Spiel bringen."""
@@ -311,9 +376,13 @@ class _WardrobeMixin:
                 model.index(model.rowCount() - 1, model.columnCount() - 1))
 
     def _wardrobe_unfitting_now(self) -> list[str]:
-        """Unpassende Kleidung, die gerade an ist."""
+        """Unpassende Kleidung, die gerade an ist -- mit den Zusätzen ihrer
+        Haupt-Mods (ohne Haupt-Mod nützen sie nichts)."""
         an = {e.name for e in self._current_mod_entries if e.enabled and not e.is_foreign}
-        return [n for n in getattr(self, "_wr_misfit", []) if n in an]
+        unpassend = getattr(self, "_wr_misfit", [])
+        if unpassend:
+            unpassend = A.with_addons(self._wardrobe_settings(), unpassend)
+        return [n for n in unpassend if n in an]
 
     def _wardrobe_show_unfitting(self) -> None:
         self._mod_list_view.wardrobe.set_unfitting(len(self._wardrobe_unfitting_now()))
@@ -334,7 +403,9 @@ class _WardrobeMixin:
         dlg = UnfittingDialog(self, profil, W.BODIES.get(body, body), zeilen)
         if not dlg.exec():
             return
-        aus = [n for n in dlg.chosen() if n in eintraege and eintraege[n].enabled]
+        # Ohne Haupt-Mod nützen ihre Zusätze nichts: sie gehen mit aus
+        aus = [n for n in A.with_addons(self._wardrobe_settings(), dlg.chosen())
+               if n in eintraege and eintraege[n].enabled]
         if not aus:
             return
         if getattr(self, "_wr_backup_for", None) != self._current_instance_path:
@@ -386,6 +457,9 @@ class _WardrobeMixin:
         # („Neu prüfen“ sucht neu, falls WolvenKit inzwischen installiert ist)
         if force or not hasattr(self, "_wr_tool"):
             self._wr_tool = S.find_wolvenkit()
+        if force:
+            # „Neu prüfen“: auch Zusätze noch einmal (und wieder fragen)
+            self._wardrobe_addons_reset()
         tool = self._wr_tool
         versucht = self._wardrobe_tried()
         namen = []
@@ -399,6 +473,9 @@ class _WardrobeMixin:
                 if versucht.get(name) != W.signature(mods_dir / name):
                     namen.append(name)
         if not namen:
+            if force:
+                # Nichts neu zu lesen: die Zusätze trotzdem gleich prüfen
+                self._wardrobe_addons_auto()
             return
         versucht.update({n: W.signature(mods_dir / n) for n in namen})
         worker = _WardrobeScan(mods_dir, namen, tool, self)
@@ -513,9 +590,10 @@ class _WardrobeMixin:
             self._wardrobe_group_menu(
                 menu.addMenu(tr("wardrobe.change_group")), ordner,
                 next(iter(jetzt)) if len(jetzt) == 1 else None)
+            self._wardrobe_addon_menu(menu, ordner, s)
             if profil:
                 self._wardrobe_pin_menu(menu, ordner, profil, s)
-            raus = menu.addAction(tr("wardrobe.take_out", count=len(ordner)))
+            raus = menu.addAction(tr("wardrobe.take_out", count=len(A.with_addons(s, ordner))))
             raus.triggered.connect(lambda _c=False: self._wardrobe_take_out(ordner))
         if profil:
             if ordner:
@@ -525,8 +603,11 @@ class _WardrobeMixin:
     def _wardrobe_pin_menu(self, menu: QMenu, ordner: list, profil: str, s: dict) -> None:
         unter = menu.addMenu(tr("wardrobe.in_profile", profile=profil))
         jetzt = {s["pins"].get(n, {}).get(profil) for n in ordner}
-        for wert, key in ((None, "wardrobe.pin_auto"), (True, "wardrobe.pin_yes"),
-                          (False, "wardrobe.pin_no")):
+        werte = [(None, "wardrobe.pin_auto"), (True, "wardrobe.pin_yes"), (False, "wardrobe.pin_no")]
+        if all(n in s["addons"] for n in ordner):
+            # Ein Zusatz liegt nie ohne seine Haupt-Mod: „trotzdem“ gibt es nicht
+            werte.pop(1)
+        for wert, key in werte:
             a = unter.addAction(tr(key))
             a.setCheckable(True)
             a.setChecked(jetzt == {wert})

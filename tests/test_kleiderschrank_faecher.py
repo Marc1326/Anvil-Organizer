@@ -108,6 +108,18 @@ def test_hosen_zaehlt_nur_der_po():
     assert W.fits("ebb", W.for_kind({"vanilla"}, K.TOP)) is False
 
 
+def test_schuhe_passen_auf_jeden_koerper():
+    # Die Körper behalten die Vanilla-Füße (EVE hat Togglable Feet): auch EVE,
+    # das sonst streng ist, bekommt Vanilla-Schuhe und Schuhe ohne Körperangabe
+    assert W.fits("eve", W.for_kind({"vanilla"}, K.FEET)) is True
+    assert W.fits("eve", W.for_kind(set(), K.FEET)) is True
+    assert W.fits("ebbrb", W.for_kind({"lush"}, K.FEET)) is True
+    alle = {"eve": "eve", "Vanilla": "vanilla", "ebb": "ebbrb"}
+    assert W.targets(W.for_kind(set(), K.FEET), True, alle, set()) == set(alle)
+    # Hosen: der Po zählt weiter
+    assert W.fits("eve", W.for_kind({"vanilla"}, K.LEGS)) is False
+
+
 def test_oberteile_zaehlt_nur_die_brust():
     # EBB RB hat die Brust von EBB -- ein EBB-Oberteil passt
     assert W.fits("ebbrb", W.for_kind({"ebb"}, K.TOP)) is True

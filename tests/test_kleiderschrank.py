@@ -164,7 +164,8 @@ def test_profil_koerper_oberste_koerper_mod(tmp_path):
 def test_einstellungen_speichern_umbenennen(tmp_path):
     prof = tmp_path / ".profiles"
     assert W.load_settings(prof) == {"separator": "", "groups": [], "mods": {},
-                                     "pins": {}, "profile_bodies": {}, "choices": {}, "kinds": {}, "auto": [], "origin": {}}
+                                     "pins": {}, "profile_bodies": {}, "choices": {}, "kinds": {}, "auto": [], "origin": {},
+        "addons": {}, "addon_none": []}
     s = W.load_settings(prof)
     s["separator"] = "Kleiderschrank_separator"
     W.add_mods(s, ["Kleid A", "Rock"], "Kleider")
@@ -180,7 +181,8 @@ def test_einstellungen_speichern_umbenennen(tmp_path):
         "separator": "Kleiderschrank_separator", "groups": ["Kleider", "Jacken"],
         "mods": {"Kleid A2": "Kleider", "Jacke B": "Jacken"},
         "pins": {"Kleid A2": {"EBB neu": True}}, "profile_bodies": {"EBB neu": "ebbrb"},
-        "choices": {}, "kinds": {}, "auto": [], "origin": {}}
+        "choices": {}, "kinds": {}, "auto": [], "origin": {},
+        "addons": {}, "addon_none": []}
     assert W.ordered_mods(W.load_settings(prof)) == [
         ("Kleider", "Kleid A2"), ("Jacken", "Jacke B")]
     # Leere Gruppen fallen weg, Herausnehmen nimmt auch die Wahl von Hand mit
@@ -200,7 +202,8 @@ def test_kaputte_einstellungen_brechen_nichts(tmp_path):
         "profile_bodies": {"p": "quatsch", "q": "eve"}}))
     assert W.load_settings(prof) == {
         "separator": "", "groups": ["A", "B"], "mods": {"m": "B"},
-        "pins": {"m": {"eve": False}}, "profile_bodies": {"q": "eve"}, "choices": {}, "kinds": {}, "auto": [], "origin": {}}
+        "pins": {"m": {"eve": False}}, "profile_bodies": {"q": "eve"}, "choices": {}, "kinds": {}, "auto": [], "origin": {},
+        "addons": {}, "addon_none": []}
     (prof / "Default" / W.WARDROBE_FILE).write_text("{kaputt")
     assert W.load_settings(prof)["mods"] == {}
 

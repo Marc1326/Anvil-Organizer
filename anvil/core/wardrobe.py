@@ -27,6 +27,7 @@ Wechsel zurück auf diesen Körper kommt das wieder.
 frei, sortiert wird nach der Art. ``auto``: von Anvil einsortierte Kleidung
 (wandert mit, wenn die Art genauer erkannt wird). ``origin``: Name des Trenners,
 aus dem eine Kleidung kam (Notlösung für den Körper in festen Fächern).
+``addons``/``addon_none``: Zusätze an ihrer Haupt-Mod (``wardrobe_addons``).
 
 Je Mod in der meta.ini: ``wardrobeBodies`` (Kürzel, Komma), ``wardrobeSource``
 (archive, name, name_only, own, own_only, pwa, manual), ``wardrobeSig`` (Stand
@@ -401,7 +402,7 @@ def _path(profiles_dir: Path) -> Path:
 
 def _empty() -> dict:
     return {"separator": "", "groups": [], "mods": {}, "pins": {}, "profile_bodies": {},
-            "choices": {}, "kinds": {}, "auto": [], "origin": {}}
+            "choices": {}, "kinds": {}, "auto": [], "origin": {}, "addons": {}, "addon_none": []}
 
 
 def load_settings(profiles_dir: Path) -> dict:
@@ -478,6 +479,8 @@ def load_settings(profiles_dir: Path) -> dict:
         ergebnis["origin"] = {m: t for m, t in herkunft.items()
                               if isinstance(m, str) and m in ergebnis["mods"]
                               and isinstance(t, str) and t}
+    from anvil.core.wardrobe_addons import clean
+    clean(ergebnis, daten.get("addons"), daten.get("addon_none"))
     return ergebnis
 
 
@@ -497,6 +500,8 @@ def save_settings(profiles_dir: Path, settings: dict) -> bool:
         "kinds": dict(settings.get("kinds", {})),
         "auto": [m for m in settings.get("auto", []) if m in mods],
         "origin": {m: t for m, t in settings.get("origin", {}).items() if m in mods},
+        "addons": {z: k for z, k in settings.get("addons", {}).items() if z in mods and k in mods},
+        "addon_none": [m for m in settings.get("addon_none", []) if m in mods],
     }
     if datei.is_symlink():
         print(f"wardrobe: {datei} is a symlink, not written", file=sys.stderr)
@@ -522,6 +527,8 @@ def rename_mod(profiles_dir: Path, old: str, new: str) -> None:
         s["auto"] = [new if m == old else m for m in s["auto"]]
         if old in s["origin"]:
             s["origin"][new] = s["origin"].pop(old)
+        from anvil.core.wardrobe_addons import rename
+        rename(s, old, new)
         geaendert = True
     if s["separator"] == old:
         s["separator"] = new
@@ -602,6 +609,8 @@ def take_out(settings: dict, names) -> None:
         settings.get("origin", {}).pop(n, None)
     if "auto" in settings:
         settings["auto"] = [m for m in settings["auto"] if m not in raus]
+    from anvil.core.wardrobe_addons import forget
+    forget(settings, raus)
 
 
 def ordered_mods(settings: dict) -> list[tuple[str, str]]:
@@ -614,8 +623,11 @@ def ordered_mods(settings: dict) -> list[tuple[str, str]]:
 def for_kind(tags: set[str], kind: str, name: str = "") -> set[str]:
     """Körper, auf die eine Kleidung dieser Art passt. Hosen und Röcke: nur der
     Po zählt -- Vanilla-Beine passen auf EBB & Co., RB auf alle RB-Körper.
-    Oberteile (keine Kleider, *name*): nur die Brust -- EBB passt auf EBB RB."""
-    from anvil.core.wardrobe_kind import LEGS, TOP, is_dress
+    Oberteile (keine Kleider, *name*): nur die Brust -- EBB passt auf EBB RB.
+    Schuhe: auf jeden Körper (die Körper behalten die Vanilla-Füße)."""
+    from anvil.core.wardrobe_kind import FEET, LEGS, TOP, is_dress
+    if kind == FEET:
+        return set(BODIES)
     ergebnis = set(tags)
     if kind == TOP:
         if not is_dress(name):

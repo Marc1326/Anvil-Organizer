@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QDialog
 from anvil.core import body_choice as C
 from anvil.core import mod_owners, shared_mods
 from anvil.core import wardrobe as W
+from anvil.core import wardrobe_addons as A
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist, write_active_mods
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
@@ -86,10 +87,46 @@ class _BodyChoiceMixin:
         an = read_active_mods(paths.profiles / profil)
         bodies = self._body_same_family(W.body_mods(paths.mods, eigene, holen), an)
         d = _ProfileBodies(on=an, bodies=bodies)
+        # Haupt-Mods passen auch auf die Körper ihrer Zusätze hier, Zusätze
+        # ohne eigenen Körper wie ihre Haupt-Mod
+        hier = set(reihe)
         for n in reihe:
             if n in s["mods"]:
-                d.clothing[n] = self._wardrobe_tags(n, s)[0]
+                d.clothing[n] = self._wardrobe_tags_here(n, s, self._wardrobe_tags(n, s)[0], hier)
         return d
+
+    def _body_switch(self, d: _ProfileBodies, chosen: str, saved) -> set[str]:
+        """Wie ``C.switch`` -- mit den Zusätzen: eine Haupt-Mod, die selbst nicht
+        passt, bleibt nur an, wenn ein passender Zusatz an ist; ein Zusatz nie
+        ohne seine Haupt-Mod."""
+        s = self._wardrobe_settings()
+        tag = dict(d.bodies).get(chosen, "")
+        umgedeutet: set[str] = set()
+        if saved and s["addons"]:
+            # Gemerkt „Haupt-Mod aus“ (passte allein nicht), ihr Zusatz aber an oder
+            # (neu, nicht gemerkt) passend: jetzt an
+            saved = dict(saved)
+            for z, k in s["addons"].items():
+                if saved.get(k) is not False or z not in d.clothing:
+                    continue
+                passt = W.fits(tag, self._wardrobe_addon_bodies(z, s))
+                if (saved.get(z) is True and passt is not False) or (z not in saved and passt is True):
+                    saved[k] = True
+                    umgedeutet.add(k)
+        neu = C.switch(d.on, d.bodies, chosen, d.clothing, saved)
+        if not s["addons"]:
+            return neu
+        for kern in umgedeutet:
+            # Nur, wenn danach auch ein Zusatz an ist
+            if not any(z in neu for z in A.addons_of(s, kern)):
+                neu.discard(kern)
+        for kern in {k for k in s["addons"].values() if k in neu and k in d.clothing}:
+            if W.fits(tag, self._wardrobe_tags(kern, s)[0]) is False and not any(
+                    z in neu and W.fits(tag, self._wardrobe_addon_bodies(z, s)) is True
+                    for z in A.addons_of(s, kern)):
+                neu.discard(kern)
+        return neu - {z for z, k in s["addons"].items()
+                      if z in neu and k in d.clothing and k not in neu}
 
     def _body_label(self, name: str) -> str:
         e = next((x for x in self._current_mod_entries if x.name == name), None)
@@ -167,8 +204,8 @@ class _BodyChoiceMixin:
             return False
         alt = C.active_body(d.on - {chosen}, d.bodies) or (chosen if chosen in d.on else "")
         gemerkt_vorher = self._wardrobe_settings()["choices"].get(profil, {})
-        probe = C.switch(d.on, d.bodies, chosen, d.clothing,
-                         gemerkt_vorher.get(chosen) if alt != chosen else None)
+        probe = self._body_switch(d, chosen,
+                                  gemerkt_vorher.get(chosen) if alt != chosen else None)
         if probe == d.on:
             # Nichts zu tun (z. B. „Aktiviere alle“ mit dem Körper, der schon an ist)
             self._refresh_shared_view()
@@ -189,7 +226,7 @@ class _BodyChoiceMixin:
         if alt and alt != chosen:
             je[alt] = C.remember(d.on, d.clothing)
         gemerkt = je.get(chosen) if alt != chosen else None
-        neu = C.switch(d.on, d.bodies, chosen, d.clothing, gemerkt)
+        neu = self._body_switch(d, chosen, gemerkt)
         je[chosen] = C.remember(neu, d.clothing)
         W.save_settings(paths.profiles, s)
         if neu != d.on:

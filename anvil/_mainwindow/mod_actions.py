@@ -326,6 +326,9 @@ class _ModActionsMixin:
         self._crash_help_mod_renamed(old_name, new_name)
         self._follow_separator_rename(old_name, new_name)
         self._translations_follow_rename(old_name, new_name)
+        schrank = getattr(self._mod_list_view, "wardrobe", None)
+        if schrank is not None:
+            schrank.rename_mod_state(old_name, new_name)
         self._update_install_meta_name(old_name, new_name)
         # Anzeigename (meta.ini "name") nachziehen, sonst zeigt die Liste den alten Namen
         from anvil.core.mod_metadata import write_meta_ini
