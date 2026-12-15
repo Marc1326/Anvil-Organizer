@@ -2476,6 +2476,9 @@
     "addon_ask_later_log_one": "Guarda-roupa: 1 possível extra – decidir mais tarde"
   },
   "body_buttons": {
+    "already": "{body} já está ativado e ligado ao Default.",
+    "undo_coupling": "Não foi possível desfazer: o Default não pôde ser ligado novamente a «{profile}».",
+    "undo_changed": "Já não é possível desfazer: algo mais mudou desde a mudança.",
     "shared_blocks": "{body} está num perfil onde está ativado um corpo partilhado do Default. Esse muda-se no Default.",
     "shared_active": "{body} vem do Default e está ativado no perfil ligado. Podes mudá-lo no Default.",
     "other_family": "{body} está num perfil onde está ativado um corpo de outra família. Move o mod do corpo para um perfil adequado.",
@@ -2483,7 +2486,9 @@
     "not_linked": "{body} está ativado, mas o Default não está ligado a «{profile}».",
     "tip": "{body} está no perfil «{profile}». Clique: ativar {body} e ligar o Default a ele.",
     "missing": "Nenhum corpo {body} instalado.",
-    "done": "{body} está ativado e ligado ao Default."
+    "done": "{body} ativado · {on} roupas ativadas, {off} desativadas · perfil de jogo: {profile} · Clique: desfazer",
+    "undone": "Mudança de corpo desfeita.",
+    "undo_failed": "Não foi possível desfazer: {error}"
   },
   "body_choice": {
     "button": "Escolher corpo …",

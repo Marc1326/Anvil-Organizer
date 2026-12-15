@@ -2476,6 +2476,9 @@
     "addon_ask_later_log_one": "Wardrobe: 1 possible add-on – decide later"
   },
   "body_buttons": {
+    "already": "{body} is already on and linked to Default.",
+    "undo_coupling": "Undo failed: Default could not be linked to “{profile}” again.",
+    "undo_changed": "Undo is no longer possible: something else changed since the switch.",
     "shared_blocks": "{body} is in a profile where a body shared from Default is on. Switch that one in Default.",
     "shared_active": "{body} comes from Default and is on in the linked profile. You can switch it in Default.",
     "other_family": "{body} is in a profile where a body of another family is on. Move the body mod to a matching profile.",
@@ -2483,7 +2486,9 @@
     "not_linked": "{body} is on, but Default is not linked to “{profile}”.",
     "tip": "{body} is in the profile “{profile}”. Click: turn {body} on and link Default to it.",
     "missing": "No {body} body installed.",
-    "done": "{body} is active and linked to Default."
+    "done": "{body} is on · {on} clothes on, {off} off · game profile now: {profile} · Click: undo",
+    "undone": "Body switch undone.",
+    "undo_failed": "Undo failed: {error}"
   },
   "body_choice": {
     "button": "Choose body …",

@@ -2476,6 +2476,9 @@
     "addon_ask_later_log_one": "Guardaroba: 1 possibile aggiunta – decidere più tardi"
   },
   "body_buttons": {
+    "already": "{body} è già attivo e collegato a Default.",
+    "undo_coupling": "Annullamento non riuscito: Default non si è potuto ricollegare a «{profile}».",
+    "undo_changed": "Non si può più annullare: dopo il cambio è cambiato qualcos’altro.",
     "shared_blocks": "{body} si trova in un profilo in cui è attivo un corpo condiviso da Default. Quello si cambia in Default.",
     "shared_active": "{body} viene da Default ed è attivo nel profilo collegato. Puoi cambiarlo in Default.",
     "other_family": "{body} si trova in un profilo in cui è attivo un corpo di un’altra famiglia. Sposta la mod del corpo in un profilo adatto.",
@@ -2483,7 +2486,9 @@
     "not_linked": "{body} è attivo, ma Default non è collegato a «{profile}».",
     "tip": "{body} si trova nel profilo «{profile}». Clic: attiva {body} e collega Default.",
     "missing": "Nessun corpo {body} installato.",
-    "done": "{body} è attivo e collegato a Default."
+    "done": "{body} attivo · {on} vestiti attivati, {off} disattivati · profilo di gioco: {profile} · Clic: annulla",
+    "undone": "Cambio di corpo annullato.",
+    "undo_failed": "Annullamento non riuscito: {error}"
   },
   "body_choice": {
     "button": "Scegli corpo …",

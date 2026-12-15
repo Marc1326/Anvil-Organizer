@@ -140,7 +140,7 @@ class _BodyChoiceMixin:
         """Klick aufs Profil: hat es mehrere Körper, gleich fragen -- außer
         es ist mit Default gekoppelt (dann über den Kleiderschrank).
         Im Experiment aus, wo es die Körper-Knöpfe über der Suche gibt."""
-        if self._body_choice_on_profile_off and getattr(self, "_body_buttons", None):
+        if self._body_choice_on_profile_off and getattr(self, "_body_buttons_head", None) is not None:
             return
         if (not self._wardrobe_on() or name == shared_mods.DEFAULT_PROFILE
                 or name == self._coupled_profile()):

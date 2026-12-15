@@ -1,14 +1,17 @@
 """Körper-Knöpfe über der Suche (Cyberpunk, Kleiderschrank an).
 
-Jeder Knopf steht für genau einen Körper. Ein Klick schaltet ihn in dem Profil
-an, in dem seine Körper-Mod liegt (die Kleidung schaltet mit), und koppelt
-Default mit diesem Profil. Anvil bleibt im offenen Profil.
+Jeder installierte Körper bekommt einen Knopf -- kein Körper, kein Knopf. Ein
+Klick schaltet ihn in dem Profil an, in dem seine Körper-Mod liegt (die
+Kleidung schaltet mit), und koppelt Default mit diesem Profil. Anvil bleibt im
+offenen Profil. Die Meldung danach macht den Wechsel per Klick rückgängig.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QPushButton
+import os
+
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtWidgets import QApplication, QPushButton
 
 from anvil.core import shared_mods
 from anvil.core import wardrobe as W
@@ -17,41 +20,128 @@ from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _active_instance_paths
 
-# (Text, Körper) -- EBB ist nur EBB, nicht EBBP oder EBB RB
-BODY_BUTTONS = (("EBB", "ebb"), ("Eve", "eve"), ("Angel", "angel"), ("Solo", "solo"))
-_NAMES = dict((t, x) for x, t in BODY_BUTTONS)
+# Marcs Reihenfolge zuerst, dann die übrigen Körper wie in W.BODIES
+_FIRST = ("ebb", "eve", "angel", "solo")
+ORDER = _FIRST + tuple(t for t in W.BODIES if t not in _FIRST)
+_LABELS = {"eve": "Eve"}
+UNDO_MS = 12000
+ORDER_KEY = "body_buttons/order"      # von Hand gezogene Reihenfolge
+
+
+def body_button_label(tag: str) -> str:
+    return _LABELS.get(tag) or W.BODIES.get(tag, tag)
+
+
+class _DragSorter(QObject):
+    """Knöpfe mit der Maus verschieben. Wer zieht, klickt nicht: das Loslassen
+    nach dem Ziehen erreicht den Knopf nicht."""
+
+    def __init__(self, window):
+        super().__init__(window)
+        self._window = window
+        self._start = None
+        self._moved = False
+
+    def eventFilter(self, obj, event):
+        art = event.type()
+        if (art in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and self._start is not None
+                and QApplication.mouseButtons() & Qt.MouseButton.LeftButton):
+            # keine Taste, solange die Maus gedrückt ist (ein Loslassen, das nie
+            # ankam, sperrt danach nichts: es zählt die echte Maustaste)
+            return True
+        if art == QEvent.Type.MouseButtonDblClick and self._start is None:
+            return True            # Doppelklick zählt als ein Klick
+        if art == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+            self._start, self._moved = event.globalPosition().toPoint(), False
+        elif (art == QEvent.Type.MouseMove and self._start is not None
+              and event.buttons() & Qt.MouseButton.LeftButton):
+            punkt = event.globalPosition().toPoint()
+            if self._moved or (punkt - self._start).manhattanLength() >= QApplication.startDragDistance():
+                self._moved = True
+                self._window._body_buttons_drag(obj, punkt)
+                return True
+        elif art in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease,
+                     QEvent.Type.MouseButtonDblClick) and self._start is not None:
+            if event.button() != Qt.MouseButton.LeftButton:
+                return True        # andere Taste während des Ziehens: nichts tun
+            if art == QEvent.Type.MouseButtonRelease:
+                gezogen, self._start, self._moved = self._moved, None, False
+                if gezogen:
+                    obj.setDown(False)
+                    self._window._body_buttons_save_order()
+                    return True
+        return False
 
 
 class _BodyButtonsMixin:
 
     def _body_buttons_build(self, box) -> None:
-        """Knöpfe in die Kopfzeile, etwas eingerückt über das Suchfeld."""
+        """Platz in der Kopfzeile, etwas eingerückt über das Suchfeld. Die
+        Knöpfe selbst entstehen beim Auffrischen (je installiertem Körper)."""
         self._body_buttons: dict[str, QPushButton] = {}
         box._head_layout.insertSpacing(1, 0)
-        # Einrückung nur, solange die Knöpfe sichtbar sind
+        # Einrückung nur, solange Knöpfe sichtbar sind
         self._body_buttons_head = box._head_layout
         self._body_buttons_spacer = box._head_layout.itemAt(1).spacerItem()
-        for i, (text, tag) in enumerate(BODY_BUTTONS):
-            knopf = QPushButton(text)
-            knopf.setObjectName("bodyBtn")
-            knopf.setFlat(True)
-            knopf.setCheckable(True)
-            knopf.setCursor(Qt.CursorShape.PointingHandCursor)
-            knopf.clicked.connect(lambda _checked=False, t=tag: self._body_button_clicked(t))
-            # Bis Anvil weiß, welche Körper es gibt, bleiben sie verborgen
-            knopf.setVisible(False)
-            box._head_layout.insertWidget(2 + i, knopf)
-            self._body_buttons[tag] = knopf
         self._body_buttons_timer = QTimer(self)
         self._body_buttons_timer.setSingleShot(True)
         self._body_buttons_timer.setInterval(150)
         self._body_buttons_timer.timeout.connect(self._body_buttons_refresh)
+        self._body_buttons_sorter = _DragSorter(self)
         self._body_buttons_schedule()
 
     def _body_buttons_schedule(self) -> None:
         timer = getattr(self, "_body_buttons_timer", None)
         if timer is not None:
             timer.start()
+
+    def _body_buttons_order(self, tags: list[str]) -> list[str]:
+        """Von Hand gezogene Reihenfolge zuerst, neue Körper wie in ORDER dahinter."""
+        gemerkt = [str(t) for t in (self._settings().value(ORDER_KEY, []) or [])]
+        rang = {t: i for i, t in enumerate(gemerkt)}
+        return sorted(tags, key=lambda t: (rang.get(t, len(rang)), ORDER.index(t)))
+
+    def _body_buttons_drag(self, knopf, punkt) -> None:
+        """*knopf* an die Stelle unter dem Mauszeiger (global *punkt*)."""
+        reihe = [k for k in self._body_buttons.values() if k is not knopf]
+        x = punkt.x()
+        ziel = sum(1 for k in reihe if k.mapToGlobal(k.rect().center()).x() < x)
+        tags = [t for t, k in self._body_buttons.items() if k is not knopf]
+        tag = next(t for t, k in self._body_buttons.items() if k is knopf)
+        tags.insert(ziel, tag)
+        if tags == list(self._body_buttons):
+            return
+        self._body_buttons = {t: self._body_buttons[t] for t in tags}
+        for k in self._body_buttons.values():
+            self._body_buttons_head.removeWidget(k)
+        for i, k in enumerate(self._body_buttons.values()):
+            self._body_buttons_head.insertWidget(2 + i, k)
+
+    def _body_buttons_save_order(self) -> None:
+        """Die sichtbaren in ihrer neuen Reihenfolge, die übrigen gemerkten dahinter."""
+        jetzt = list(self._body_buttons)
+        alt = [str(t) for t in (self._settings().value(ORDER_KEY, []) or [])]
+        self._settings().setValue(ORDER_KEY, jetzt + [t for t in alt if t not in jetzt])
+
+    def _body_buttons_sync(self, tags: list[str]) -> None:
+        """Genau diese Knöpfe, in dieser Reihenfolge."""
+        if list(self._body_buttons) == tags:
+            return
+        for knopf in self._body_buttons.values():
+            self._body_buttons_head.removeWidget(knopf)
+            knopf.hide()
+            knopf.deleteLater()
+        self._body_buttons = {}
+        for i, tag in enumerate(tags):
+            knopf = QPushButton(body_button_label(tag))
+            knopf.setObjectName("bodyBtn")
+            knopf.setFlat(True)
+            knopf.setCheckable(True)
+            knopf.setCursor(Qt.CursorShape.PointingHandCursor)
+            knopf.clicked.connect(lambda _checked=False, t=tag: self._body_button_clicked(t))
+            knopf.installEventFilter(self._body_buttons_sorter)
+            self._body_buttons_head.insertWidget(2 + i, knopf)
+            self._body_buttons[tag] = knopf
 
     # ── Wo liegt welcher Körper ──────────────────────────────────────
 
@@ -86,7 +176,7 @@ class _BodyButtonsMixin:
             koerper = moeglich
             koerper.sort(key=lambda mt: mt[0] not in an)
             for n, tag in koerper:
-                if tag in _NAMES and tag not in gefunden:
+                if tag in W.BODIES and tag not in gefunden:
                     gefunden[tag] = (p, n)
         nur_default = {W.body_of_mod(paths.mods, n)
                        for n in self._body_mod_names(shared_mods.DEFAULT_PROFILE, s, shared=False)}
@@ -94,7 +184,7 @@ class _BodyButtonsMixin:
         grund = {t: "body_buttons.in_default" for t in nur_default}
         grund.update((t, "body_buttons.shared_blocks") for t in geteilt_sperrt)
         grund.update((t, "body_buttons.other_family") for t in andere_familie)
-        return gefunden, {t: k for t, k in grund.items() if t in _NAMES and t not in gefunden}
+        return gefunden, {t: k for t, k in grund.items() if t in W.BODIES and t not in gefunden}
 
     def _body_buttons_active(self) -> tuple[str, bool]:
         """(Körper, der im gekoppelten Profil an ist, aus Default geteilt?) --
@@ -111,21 +201,22 @@ class _BodyButtonsMixin:
     # ── Anzeige ──────────────────────────────────────────────────────
 
     def _body_buttons_refresh(self) -> None:
-        knoepfe = getattr(self, "_body_buttons", None)
-        if not knoepfe:
+        if getattr(self, "_body_buttons_head", None) is None:
             return
         try:
-            sichtbar = self._current_profile_path is not None and self._wardrobe_on()
-            gefunden, grund = self._body_buttons_find() if sichtbar else ({}, {})
-            aktiv, geteilt = self._body_buttons_active() if sichtbar else ("", False)
+            an = self._current_profile_path is not None and self._wardrobe_on()
+            gefunden, grund = self._body_buttons_find() if an else ({}, {})
+            aktiv, geteilt = self._body_buttons_active() if an else ("", False)
         except Exception as exc:     # Anzeige darf das Fenster nie stören
             print(f"[BODY] buttons refresh failed: {exc}", flush=True)
-            sichtbar, gefunden, grund, aktiv, geteilt = False, {}, {}, "", False
-        self._body_buttons_spacer.changeSize(80 if sichtbar else 0, 0)
+            gefunden, grund, aktiv, geteilt = {}, {}, "", False
+        # Kein Körper, kein Knopf
+        self._body_buttons_sync(self._body_buttons_order(
+            [t for t in ORDER if t in gefunden or t in grund or t == aktiv]))
+        self._body_buttons_spacer.changeSize(80 if self._body_buttons else 0, 0)
         self._body_buttons_head.invalidate()
-        for tag, knopf in knoepfe.items():
-            knopf.setVisible(sichtbar)
-            name = _NAMES[tag]
+        for tag, knopf in self._body_buttons.items():
+            name = body_button_label(tag)
             if tag == aktiv and geteilt:
                 # Kommt aus Default: geschaltet wird er dort -- ein Klick hier
                 # würde Default auf ein anderes Profil umkoppeln
@@ -144,12 +235,14 @@ class _BodyButtonsMixin:
 
     def _body_button_clicked(self, tag: str) -> None:
         try:
-            name = _NAMES[tag]
+            name = body_button_label(tag)
             ort = self._body_buttons_find()[0].get(tag)
             if ort is None:
                 Toast(self, tr("body_buttons.missing", body=name))
                 return
             profil, mod = ort
+            stand = self._body_snapshot()
+            vorher = read_active_mods(_active_instance_paths(self).profiles / profil)
             if not self._body_apply(profil, mod):
                 return
             if not self._set_coupling(profil):
@@ -157,8 +250,96 @@ class _BodyButtonsMixin:
                 Toast(self, tr("body_buttons.not_linked", body=name, profile=profil))
                 return
             print(f"[BODY] button {tag}: {mod} in {profil}, Default coupled", flush=True)
-            Toast(self, tr("body_buttons.done", body=name))
+            danach = self._body_snapshot()
+            rueck = {"instance": stand["instance"], "coupling": stand["coupling"],
+                     "coupling_after": danach["coupling"], "done": False,
+                     # Nur, was der Wechsel geändert hat: (vorher, nachher), None = fehlte
+                     "changes": {d: (stand["files"].get(d), danach["files"].get(d))
+                                 for d in set(stand["files"]) | set(danach["files"])
+                                 if stand["files"].get(d) != danach["files"].get(d)}}
+            if not rueck["changes"] and rueck["coupling"] == rueck["coupling_after"]:
+                # War schon so: nichts zum Zurücknehmen
+                Toast(self, tr("body_buttons.already", body=name))
+                return
+            kleidung = set(self._wardrobe_settings()["mods"])
+            nachher = read_active_mods(_active_instance_paths(self).profiles / profil)
+            meldung = Toast(self, tr("body_buttons.done", body=name, profile=profil,
+                                     on=len((nachher - vorher) & kleidung),
+                                     off=len((vorher - nachher) & kleidung)),
+                            duration=UNDO_MS, clickable=True)
+            meldung.clicked.connect(lambda: self._body_undo(rueck))
         finally:
             # Auch nach Abbruch: der angeklickte Knopf zeigt wieder den echten Stand
             self._body_buttons_refresh()
             self._body_buttons_timer.stop()
+
+    # ── Rückgängig ───────────────────────────────────────────────────
+
+    def _body_snapshot(self) -> dict:
+        """Was ein Wechsel ändern kann: Listen und Schalter aller Profile, der
+        Kleiderschrank (Default) und die Kopplung."""
+        profiles = _active_instance_paths(self).profiles
+        dateien = {}
+        for ordner in [profiles, *sorted(d for d in profiles.iterdir() if d.is_dir())]:
+            for datei in [*ordner.glob("*.json"), *ordner.glob("*.txt")]:
+                try:
+                    dateien[datei] = datei.read_bytes()
+                except OSError:
+                    continue
+        return {"instance": self._current_instance_path, "coupling": self._coupled_profile(),
+                "files": dateien}
+
+    def _body_undo(self, rueck: dict) -> None:
+        """Den Wechsel zurücknehmen -- nur, wenn seitdem nichts anderes an den
+        betroffenen Dateien oder an der Kopplung geändert wurde."""
+        if rueck["done"] or rueck["instance"] != self._current_instance_path:
+            return
+        rueck["done"] = True      # Doppelklick: nur einmal
+        if self._wardrobe_game_running():
+            Toast(self, tr("body_choice.game_running"))
+            return
+
+        def jetzt(datei):
+            try:
+                return datei.read_bytes() if datei.is_file() else None
+            except OSError:
+                return b""         # unlesbar: zählt als geändert
+
+        alt = rueck["coupling"]
+        profiles = _active_instance_paths(self).profiles
+        geaendert = (self._coupled_profile() != rueck["coupling_after"]
+                     or (alt and not (profiles / alt).is_dir())) or any(
+            jetzt(d) != nach or not d.parent.is_dir() for d, (_vor, nach) in rueck["changes"].items())
+        if geaendert:
+            Toast(self, tr("body_buttons.undo_changed"))
+            return
+        # Erst die alte Kopplung (sonst gleicht das Neuladen das Profil gleich
+        # wieder an Default an), dann die Dateien, dann neu laden
+        if not self._set_coupling(alt):
+            text = tr("body_buttons.undo_coupling", profile=alt)
+            self._log_panel.add_log("warning", text)
+            Toast(self, text)
+            return
+        fehler = ""
+        for datei, (vor, _nach) in rueck["changes"].items():
+            try:
+                if vor is None:
+                    datei.unlink(missing_ok=True)
+                else:
+                    tmp = datei.with_name(datei.name + ".anvil-undo")
+                    tmp.write_bytes(vor)
+                    os.replace(tmp, datei)
+            except OSError as exc:
+                fehler = fehler or str(exc)
+        self._reload_mod_list()
+        self._refresh_profile_counts()
+        self._refresh_shared_view()
+        self._schedule_redeploy()
+        self._body_buttons_refresh()
+        if fehler:
+            self._log_panel.add_log("warning", tr("body_buttons.undo_failed", error=fehler))
+            Toast(self, tr("body_buttons.undo_failed", error=fehler))
+            return
+        print("[BODY] button switch undone", flush=True)
+        self._log_panel.add_log("info", tr("body_buttons.undone"))
+        Toast(self, tr("body_buttons.undone"))
