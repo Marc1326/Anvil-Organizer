@@ -313,7 +313,7 @@
     "share_title": "Activer dans les profils",
     "share_header": "« {name} » est activé dans ces profils :",
     "share_header_many": "{count} entrées sélectionnées sont activées dans ces profils :",
-    "share_explanation": "Là-bas, le mod apparaît sur fond coloré – tout nouveau partage va tout en bas, les mods propres au profil l’emportent. Il y est activé tant qu’il l’est dans Default ; on ne l’active ou le désactive que dans Default. Un séparateur inclut tous les mods placés en dessous, y compris les suivants.",
+    "share_explanation": "Là-bas, le mod a un fond coloré – les nouveaux partages vont tout en bas, les mods propres au profil l’emportent. Il y est activé tant qu’il est activé dans Default. Décocher le retire de ce profil, même s’il vient par son séparateur. Un séparateur inclut tous les mods en dessous – même ceux ajoutés plus tard.",
     "share_via_separator": "{name} (via le séparateur)",
     "also_title": "Utiliser aussi dans le profil",
     "also_header": "« {name} » est dans ces profils :",
@@ -324,7 +324,10 @@
     "share_partly": "{name} (activé pour certains des éléments choisis)",
     "create_subseparator_title": "Créer un sous-séparateur",
     "create_subseparator_prompt": "Nom du sous-séparateur :",
-    "separator_bad_name": "Le nom ne doit pas contenir / ni \\."
+    "separator_bad_name": "Le nom ne doit pas contenir / ni \\.",
+    "take_out_separator_title": "Retirer des profils",
+    "take_out_separator_message": "Vous retirez le séparateur {names} de {profiles}. Mods en dessous retirés avec lui : {count}.\n\nDefault et les autres profils restent inchangés. Vous pouvez le récupérer dans le profil Default : clic droit → « Activer dans les profils … ».\n\nLe retirer quand même ?",
+    "take_out_separators_message": "Vous retirez les séparateurs {names} de {profiles}. Mods en dessous retirés avec eux : {count}.\n\nDefault et les autres profils restent inchangés. Vous pouvez les récupérer dans le profil Default : clic droit → « Activer dans les profils … ».\n\nLes retirer quand même ?"
   },
   "button": {
     "replace_all": "Tout remplacer",
@@ -367,7 +370,7 @@
     "update_newer_version": "Une version plus récente existe sur Nexus : {current} → {newest}",
     "update_changed_on_nexus": "Modifié sur Nexus le {date}, après ton installation. Il y a peut-être une mise à jour.",
     "keep_file_names": "Anvil laisse les noms de fichiers de ce mod inchangés.\nSa position dans la liste n'a plus d'effet, et un fichier du même nom provenant d'un autre mod peut aussi se trouver dans le jeu.",
-    "shared_from_default": "Ce mod a été activé pour ce profil depuis le profil Default. Tu ne peux le modifier que là-bas (clic droit → Activer dans les profils …).",
+    "shared_from_default": "Ce mod a été activé pour ce profil depuis le profil Default. Décocher le retire seulement de ce profil ; on le récupère dans le profil Default (clic droit → Activer dans les profils …).",
     "shared_separator_from_default": "Ce séparateur est partagé avec ce profil depuis le profil Default. Les mods que tu places en dessous là-bas sont activés ici automatiquement.",
     "header_also_in": "Dans quels autres profils le mod se trouve aussi, avec sa priorité là-bas. Gris : désactivé là-bas.",
     "also_in_on": "{profile} : priorité {priority}, activé",
@@ -531,7 +534,9 @@
     "profile_orders_created_no_backup": "Chaque profil a désormais son propre ordre de chargement ; rien ne change dans le jeu. La sauvegarde préalable a échoué.",
     "fw_migrated": "Frameworks déplacés dans leur propre stockage : {names}. Sauvegarde : {backup}",
     "fw_migration_failed": "Déplacement des frameworks annulé, rien n'a été modifié : {error}",
-    "fw_migration_postponed": "Frameworks pas encore déplacés : des mods sont encore dans le jeu. Le déplacement se fera dès qu'Anvil les aura retirés (par exemple après avoir désactivé « laisser les mods après le jeu »)."
+    "fw_migration_postponed": "Frameworks pas encore déplacés : des mods sont encore dans le jeu. Le déplacement se fera dès qu'Anvil les aura retirés (par exemple après avoir désactivé « laisser les mods après le jeu »).",
+    "shared_taken_out": "Retiré du profil « {profile} » : {names}",
+    "shared_backup_failed": "La sauvegarde a échoué, rien n’a été retiré : {error}"
   },
   "batch_query": {
     "title": "Interroger toutes les infos Nexus",
@@ -573,13 +578,13 @@
     "game_path_missing": "Chemin du jeu introuvable — modifiez-le dans les paramètres.",
     "storage_path_unavailable": "Emplacement de stockage indisponible : {path}",
     "profiles_hint": "Les profils se gèrent dans la barre de profils au-dessus de la liste des mods.",
-    "shared_only_in_default": "Ce mod se règle dans le profil Default (clic droit → Activer dans les profils …).",
     "shared_save_failed": "La sélection n'a pas pu être enregistrée.",
-    "shared_kept_by_separator": "Certains mods restent activés dans le profil décoché, car tout leur séparateur y est partagé.",
     "moved_to_profile": "{count} entrées déplacées vers « {profile} »",
     "also_in_changed": "Profils modifiés",
     "multi_not_to_default": "Encore dans d’autres profils, reste ici : {names}. Il ne peut aller dans Default que s’il n’est plus que dans un seul profil (clic droit → Utiliser aussi dans le profil …).",
-    "moved_one_to_profile": "1 entrée déplacée vers « {profile} »"
+    "moved_one_to_profile": "1 entrée déplacée vers « {profile} »",
+    "shared_taken_out": "« {name} » est maintenant désactivé dans ce profil. Pour le récupérer : profil Default → clic droit → « Activer dans les profils … ».",
+    "shared_taken_out_many": "{count} entrées de Default sont maintenant désactivées dans ce profil. Pour les récupérer : profil Default → clic droit → « Activer dans les profils … »."
   },
   "error": {
     "install_failed_title": "Installation échouée",
@@ -2488,7 +2493,7 @@
     "no_bodies": "Le profil « {profile} » n’a aucun mod de corps.",
     "log": "Corps dans « {profile} » : {body} – {on} mods activés, {off} désactivés.",
     "family_blocked": "Bloqué : {names} ne va pas dans « {profile} ». Il contient déjà un corps d’une autre famille ({bodies}). Un profil ne contient que des corps d’une seule famille.",
-    "shared_body": "« {name} » vient de Default et est actif ici. Désactivez ce corps là-bas, puis choisissez ici.",
+    "shared_body": "« {name} » vient de Default et est actif ici. Désactivez ce corps là-bas ou retirez-le ici (décochez-le), puis choisissez ici.",
     "shared_in": "Corps partagé depuis Default dans « {profile} » – désactivé là : {names}"
   },
   "translation": {

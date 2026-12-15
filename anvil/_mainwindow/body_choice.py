@@ -265,8 +265,9 @@ class _BodyChoiceMixin:
     # ── Sperre: nur eine Körper-Familie je Profil ────────────────────
 
     def _body_shared_refused(self, profil: str) -> bool:
-        """Ist ein aus Default geteilter Körper an, schaltet man ihn nur dort --
-        ein Wechsel hier ließe zwei an. True: abgelehnt (mit Hinweis)."""
+        """Ist ein aus Default geteilter Körper an, muss er erst weg (in Default
+        aus oder hier herausnehmen) -- ein Wechsel hier ließe zwei an.
+        True: abgelehnt (mit Hinweis)."""
         eigene = set(self._body_mod_names(profil, only_on=True, shared=False))
         geteilt = [n for n in self._body_mod_names(profil, only_on=True) if n not in eigene]
         if not geteilt:

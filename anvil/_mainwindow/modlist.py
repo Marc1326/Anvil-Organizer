@@ -151,7 +151,7 @@ class _ModlistMixin:
         _write_order(self, [e.name for e in eigene])
 
         # 2. Write active mods to current profile. Was aus Default geteilt
-        # ist, bleibt an -- geschaltet wird es nur dort.
+        # ist, bleibt an -- ausschalten nimmt es vorher aus dem Profil heraus.
         erzwungen = getattr(self, "_shared_forced", set())
         # Bei getrennten Profilen: was einem anderen Profil gehoert, ist aus
         verboten = getattr(self, "_owner_forbidden", set())
@@ -202,8 +202,8 @@ class _ModlistMixin:
             return
 
         # ── Standard path ──
-        # Aus Default Geteiltes schaltet man nur dort
-        if self._refuse_shared_toggle(row):
+        # Aus Default Geteiltes: aus nimmt es nur aus diesem Profil heraus
+        if self._toggle_shared_row(row):
             return
         # Körper einer anderen Familie lässt sich im Profil nicht anschalten
         if enabled and self._body_family_blocked([row_data.folder_name], only_on=True):

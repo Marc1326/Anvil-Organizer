@@ -313,7 +313,7 @@
     "share_title": "In Profilen aktivieren",
     "share_header": "„{name}“ ist in diesen Profilen an:",
     "share_header_many": "{count} ausgewählte Einträge sind in diesen Profilen an:",
-    "share_explanation": "Dort ist die Mod farbig hinterlegt – neu geteilt ganz unten, die eigenen Mods des Profils gewinnen. Sie ist dort an, solange sie in Default an ist; geschaltet wird nur in Default. Ein Trenner nimmt alle Mods mit, die unter ihm liegen – auch spätere.",
+    "share_explanation": "Dort ist die Mod farbig hinterlegt – neu geteilt ganz unten, die eigenen Mods des Profils gewinnen. Sie ist dort an, solange sie in Default an ist. Haken raus nimmt sie aus diesem Profil heraus, auch wenn sie über ihren Trenner kommt. Ein Trenner nimmt alle Mods mit, die unter ihm liegen – auch spätere.",
     "share_via_separator": "{name} (über den Trenner)",
     "also_title": "Auch in Profil nutzen",
     "also_header": "„{name}“ liegt in diesen Profilen:",
@@ -324,7 +324,10 @@
     "share_partly": "{name} (bei manchen der gewählten an)",
     "create_subseparator_title": "Unter-Trenner erstellen",
     "create_subseparator_prompt": "Name des Unter-Trenners:",
-    "separator_bad_name": "Der Name darf kein / oder \\ enthalten."
+    "separator_bad_name": "Der Name darf kein / oder \\ enthalten.",
+    "take_out_separator_title": "Aus Profilen herausnehmen",
+    "take_out_separator_message": "Du nimmst den Trenner {names} aus {profiles} heraus. Mods darunter, die dabei mit herausgehen: {count}.\n\nIn Default und den anderen Profilen bleibt alles, wie es ist. Zurückholen kannst du ihn im Profil Default: Rechtsklick → „In Profilen aktivieren …“.\n\nTrotzdem herausnehmen?",
+    "take_out_separators_message": "Du nimmst die Trenner {names} aus {profiles} heraus. Mods darunter, die dabei mit herausgehen: {count}.\n\nIn Default und den anderen Profilen bleibt alles, wie es ist. Zurückholen kannst du sie im Profil Default: Rechtsklick → „In Profilen aktivieren …“.\n\nTrotzdem herausnehmen?"
   },
   "button": {
     "replace_all": "Alle ersetzen",
@@ -367,7 +370,7 @@
     "update_newer_version": "Auf Nexus gibt es eine neuere Version: {current} → {newest}",
     "update_changed_on_nexus": "Auf Nexus am {date} geändert – nach deiner Installation. Vielleicht gibt es ein Update.",
     "keep_file_names": "Anvil lässt die Dateinamen dieser Mod unverändert.\nIhre Position in der Liste wirkt dadurch nicht mehr, und eine gleichnamige Datei einer anderen Mod kann zusätzlich im Spiel liegen.",
-    "shared_from_default": "Diese Mod wurde im Profil Default für dieses Profil eingeschaltet. Ändern kannst du das nur dort (Rechtsklick → In Profilen aktivieren …).",
+    "shared_from_default": "Diese Mod wurde im Profil Default für dieses Profil eingeschaltet. Haken raus nimmt sie nur aus diesem Profil heraus; zurückholen geht im Profil Default (Rechtsklick → In Profilen aktivieren …).",
     "shared_separator_from_default": "Dieser Trenner ist im Profil Default für dieses Profil geteilt. Mods, die du dort unter ihn legst, sind hier automatisch an.",
     "header_also_in": "In welchen anderen Profilen die Mod auch liegt, mit ihrer Priorität dort. Grau: dort aus.",
     "also_in_on": "{profile}: Priorität {priority}, an",
@@ -531,7 +534,9 @@
     "profile_orders_created_no_backup": "Jedes Profil hat jetzt seine eigene Ladereihenfolge; im Spiel ändert sich nichts. Eine Sicherung ließ sich vorher nicht anlegen.",
     "fw_migrated": "Frameworks in die eigene Ablage umgezogen: {names}. Sicherung: {backup}",
     "fw_migration_failed": "Framework-Umzug abgebrochen, alles bleibt wie es war: {error}",
-    "fw_migration_postponed": "Frameworks noch nicht umgezogen: Es liegen noch Mods im Spiel. Der Umzug läuft, sobald Anvil sie abgeräumt hat (z. B. nach dem Ausschalten von „Mods nach Spielende liegen lassen“)."
+    "fw_migration_postponed": "Frameworks noch nicht umgezogen: Es liegen noch Mods im Spiel. Der Umzug läuft, sobald Anvil sie abgeräumt hat (z. B. nach dem Ausschalten von „Mods nach Spielende liegen lassen“).",
+    "shared_taken_out": "Aus Profil „{profile}“ herausgenommen: {names}",
+    "shared_backup_failed": "Sicherung fehlgeschlagen, nichts herausgenommen: {error}"
   },
   "batch_query": {
     "title": "Alle Nexus-Infos abrufen",
@@ -573,13 +578,13 @@
     "game_path_missing": "Spielpfad nicht gefunden — bitte in den Einstellungen anpassen.",
     "storage_path_unavailable": "Speicherort nicht verfügbar: {path}",
     "profiles_hint": "Profile werden in der Profil-Leiste über der Mod-Liste verwaltet.",
-    "shared_only_in_default": "Diese Mod schaltest du im Profil Default (Rechtsklick → In Profilen aktivieren …).",
     "shared_save_failed": "Die Auswahl konnte nicht gespeichert werden.",
-    "shared_kept_by_separator": "Manche Mods bleiben im abgewählten Profil an, weil ihr ganzer Trenner dorthin geteilt ist.",
     "moved_to_profile": "{count} Einträge nach „{profile}“ verschoben",
     "also_in_changed": "Profile geändert",
     "multi_not_to_default": "Liegt noch in anderen Profilen, bleibt hier: {names}. Nach Default erst, wenn sie nur noch in einem Profil liegt (Rechtsklick → Auch in Profil nutzen …).",
-    "moved_one_to_profile": "1 Eintrag nach „{profile}“ verschoben"
+    "moved_one_to_profile": "1 Eintrag nach „{profile}“ verschoben",
+    "shared_taken_out": "„{name}“ ist in diesem Profil jetzt aus. Zurückholen: im Profil Default → Rechtsklick → „In Profilen aktivieren …“.",
+    "shared_taken_out_many": "{count} Einträge aus Default sind in diesem Profil jetzt aus. Zurückholen: im Profil Default → Rechtsklick → „In Profilen aktivieren …“."
   },
   "error": {
     "install_failed_title": "Installation fehlgeschlagen",
@@ -2488,7 +2493,7 @@
     "no_bodies": "Im Profil „{profile}“ liegt keine Körper-Mod.",
     "log": "Körper in „{profile}“: {body} – {on} Mods an, {off} aus.",
     "family_blocked": "Gesperrt: {names} passt nicht in „{profile}“. Dort liegt schon ein Körper einer anderen Familie ({bodies}). In ein Profil gehören nur Körper einer Familie.",
-    "shared_body": "„{name}“ kommt aus Default und ist hier an. Den Körper dort ausschalten, dann hier wählen.",
+    "shared_body": "„{name}“ kommt aus Default und ist hier an. Den Körper dort ausschalten oder hier herausnehmen (Haken raus), dann hier wählen.",
     "shared_in": "Körper aus Default in „{profile}“ geteilt – dort aus: {names}"
   },
   "translation": {

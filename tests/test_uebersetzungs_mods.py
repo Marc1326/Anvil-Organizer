@@ -183,9 +183,8 @@ ergebnis["oben"] = read_profile_modlist(profiles / "Default", profiles)
 fenster._owner_hidden = {"RedWindows"}
 ergebnis["fremd"] = fenster._translation_links()
 fenster._owner_hidden = set()
-# Aus Default geteilt: der Schalter im Reiter darf nichts ändern
+# Aus Default geteilt: in Default selbst ändert der Schalter im Reiter nichts
 fenster._shared_forced = {"DE - RedWindows Texte"}
-fenster._on_shared_toggle_refused = lambda _n: None
 ergebnis["geteilt"] = (fenster._translation_toggle("DE - RedWindows Texte", False),
                        "DE - RedWindows Texte" in read_active_mods(profiles / "Default"))
 fenster._shared_forced = set()

@@ -313,7 +313,7 @@
     "share_title": "Enable in profiles",
     "share_header": "“{name}” is enabled in these profiles:",
     "share_header_many": "{count} selected entries are enabled in these profiles:",
-    "share_explanation": "There the mod has a tinted background – newly shared ones go to the very bottom, so the profile’s own mods win. It is enabled there as long as it is enabled in Default; you switch it only in Default. A separator includes every mod below it – later ones too.",
+    "share_explanation": "There the mod has a tinted background – newly shared ones go to the very bottom, so the profile’s own mods win. It is enabled there as long as it is enabled in Default. Unticking removes it from that profile, even if it comes through its separator. A separator includes every mod below it – later ones too.",
     "share_via_separator": "{name} (via the separator)",
     "also_title": "Also use in profile",
     "also_header": "“{name}” is in these profiles:",
@@ -324,7 +324,10 @@
     "share_partly": "{name} (enabled for some of the selected)",
     "create_subseparator_title": "Create Subseparator",
     "create_subseparator_prompt": "Subseparator name:",
-    "separator_bad_name": "The name must not contain / or \\."
+    "separator_bad_name": "The name must not contain / or \\.",
+    "take_out_separator_title": "Remove from Profiles",
+    "take_out_separator_message": "You are removing the separator {names} from {profiles}. Mods below it that are removed with it: {count}.\n\nDefault and the other profiles stay as they are. You can bring it back in the Default profile: right-click → “Enable in profiles …”.\n\nRemove it anyway?",
+    "take_out_separators_message": "You are removing the separators {names} from {profiles}. Mods below them that are removed with them: {count}.\n\nDefault and the other profiles stay as they are. You can bring them back in the Default profile: right-click → “Enable in profiles …”.\n\nRemove them anyway?"
   },
   "button": {
     "replace_all": "Replace all",
@@ -367,7 +370,7 @@
     "update_newer_version": "A newer version is on Nexus: {current} → {newest}",
     "update_changed_on_nexus": "Changed on Nexus on {date} – after you installed it. There may be an update.",
     "keep_file_names": "Anvil leaves this mod's file names untouched.\nIts position in the list no longer has any effect, and a file of the same name from another mod may end up in the game as well.",
-    "shared_from_default": "This mod was enabled for this profile from the Default profile. You can only change that there (right-click → Enable in profiles …).",
+    "shared_from_default": "This mod was enabled for this profile from the Default profile. Unticking removes it from this profile only; bring it back in the Default profile (right-click → Enable in profiles …).",
     "shared_separator_from_default": "This separator is shared with this profile from the Default profile. Mods you put below it there are enabled here automatically.",
     "header_also_in": "Which other profiles the mod is also in, with its priority there. Grey: off there.",
     "also_in_on": "{profile}: priority {priority}, on",
@@ -531,7 +534,9 @@
     "profile_orders_created_no_backup": "Every profile now has its own load order; nothing changes in the game. A backup could not be made first.",
     "fw_migrated": "Frameworks moved to their own storage: {names}. Backup: {backup}",
     "fw_migration_failed": "Framework move aborted, nothing was changed: {error}",
-    "fw_migration_postponed": "Frameworks not moved yet: mods are still deployed in the game. The move runs once Anvil has removed them (for example after turning off “keep mods deployed after the game”)."
+    "fw_migration_postponed": "Frameworks not moved yet: mods are still deployed in the game. The move runs once Anvil has removed them (for example after turning off “keep mods deployed after the game”).",
+    "shared_taken_out": "Removed from profile “{profile}”: {names}",
+    "shared_backup_failed": "Backup failed, nothing removed: {error}"
   },
   "batch_query": {
     "title": "Query All Nexus Info",
@@ -573,13 +578,13 @@
     "game_path_missing": "Game path not found — please update it in settings.",
     "storage_path_unavailable": "Storage location unavailable: {path}",
     "profiles_hint": "Profiles are managed in the profile bar above the mod list.",
-    "shared_only_in_default": "Switch this mod in the Default profile (right-click → Enable in profiles …).",
     "shared_save_failed": "The selection could not be saved.",
-    "shared_kept_by_separator": "Some mods stay enabled in the deselected profile because their whole separator is shared with it.",
     "moved_to_profile": "{count} entries moved to “{profile}”",
     "also_in_changed": "Profiles changed",
     "multi_not_to_default": "Still in other profiles, stays here: {names}. It can only go to Default once it is in just one profile (right-click → Also use in profile …).",
-    "moved_one_to_profile": "1 entry moved to “{profile}”"
+    "moved_one_to_profile": "1 entry moved to “{profile}”",
+    "shared_taken_out": "“{name}” is now off in this profile. To bring it back: Default profile → right-click → “Enable in profiles …”.",
+    "shared_taken_out_many": "{count} entries from Default are now off in this profile. To bring them back: Default profile → right-click → “Enable in profiles …”."
   },
   "error": {
     "install_failed_title": "Installation Failed",
@@ -2488,7 +2493,7 @@
     "no_bodies": "Profile “{profile}” has no body mod.",
     "log": "Body in “{profile}”: {body} – {on} mods on, {off} off.",
     "family_blocked": "Blocked: {names} does not fit into “{profile}”. It already has a body of another family ({bodies}). A profile only holds bodies of one family.",
-    "shared_body": "“{name}” comes from Default and is active here. Turn that body off there, then choose here.",
+    "shared_body": "“{name}” comes from Default and is active here. Turn that body off there or remove it here (untick it), then choose here.",
     "shared_in": "Body shared from Default into “{profile}” – turned off there: {names}"
   },
   "translation": {

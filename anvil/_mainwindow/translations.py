@@ -11,6 +11,7 @@ from anvil.core._mod_deployer.paths import matches_direct_install
 from anvil.core.mod_metadata import write_meta_ini
 from anvil.core.subprocess_env import host_open_path
 from anvil.core.translator import tr
+from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _active_instance_paths
 
 
@@ -320,7 +321,11 @@ class _TranslationsMixin:
         if e.enabled == on:
             return True
         if name in getattr(self, "_shared_forced", set()):
-            self._on_shared_toggle_refused(name)
+            # Aus Default geteilt: aus nimmt sie nur aus diesem Profil heraus
+            return not on and bool(self._take_out_here([name]))
+        if on and name in getattr(self, "_owner_forbidden", set()):
+            # Eben herausgenommen: zurück nur über Default
+            Toast(self, tr("toast.shared_taken_out", name=e.display_name or name))
             return False
         if on and self._body_family_blocked([name], only_on=True):
             self._body_family_toast([name], only_on=True)
@@ -355,7 +360,9 @@ class _TranslationsMixin:
         if not uebers:
             return []
         orig = next((x for x in self._current_mod_entries if x.name == original), None)
-        gesperrt = getattr(self, "_owner_forbidden", set()) | getattr(self, "_shared_forced", set())
+        gesperrt = set(getattr(self, "_owner_forbidden", set()))
+        # Geteiltes lässt sich hier nur ausschalten
+        geteilt = getattr(self, "_shared_forced", set())
         seite = QWidget()
         lay = QVBoxLayout(seite)
         for u in uebers:
@@ -372,7 +379,8 @@ class _TranslationsMixin:
             z.addWidget(label, 1)
             schalter = QCheckBox(tr("translation.enabled_here"))
             schalter.setChecked(bool(u.enabled))
-            schalter.setEnabled(u.name not in gesperrt)
+            schalter.setEnabled(u.name not in gesperrt
+                                and not (u.name in geteilt and not u.enabled))
             schalter.toggled.connect(
                 lambda an, n=u.name, s=schalter: self._translation_switch(s, n, an))
             z.addWidget(schalter)

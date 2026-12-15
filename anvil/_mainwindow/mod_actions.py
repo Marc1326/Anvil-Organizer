@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import shutil
 
 from PySide6.QtWidgets import (
@@ -18,6 +16,8 @@ from anvil.core.subprocess_env import host_open_path
 from anvil.core.ui_helpers import _center_on_parent, get_text_input
 from anvil.core.mod_entry import scan_mods_directory
 from anvil.core.mod_list_io import rename_mod_globally, remove_mod_globally
+from anvil.core.shared_mods import separator_of
+from anvil.core.subseparators import is_subseparator
 from anvil.models.mod_list_model import mod_entry_to_row
 from anvil.core import framework_state, framework_store
 from anvil.core.translator import tr
@@ -26,10 +26,13 @@ from anvil._mainwindow.helpers import _active_instance_paths
 
 
 def _schaltbar(fenster, r) -> bool:
-    """Mod-Zeile, die hier geschaltet werden darf -- kein Trenner,
-    nichts aus Default Geteiltes (das schaltet man nur dort)."""
-    return not (r.is_separator or r.is_subseparator
-                or r.folder_name in getattr(fenster, "_shared_forced", set()))
+    """Mod-Zeile, die hier wie eine eigene geschaltet wird -- kein Trenner,
+    nichts aus Default Geteiltes (das geht beim Ausschalten nur heraus)."""
+    return not (r.is_separator or r.is_subseparator or _geteilt(fenster, r))
+
+
+def _geteilt(fenster, r) -> bool:
+    return r.folder_name in getattr(fenster, "_shared_forced", set())
 
 
 class _ModActionsMixin:
@@ -72,10 +75,19 @@ class _ModActionsMixin:
         self._reload_mod_list()
         self.statusBar().showMessage(tr("status.empty_mod_created", name=name), 5000)
 
-    def _ctx_enable_selected(self, rows: list[int], enabled: bool) -> list[str]:
-        """Enable or disable selected mods. Gibt die geschalteten Namen zurück."""
+    def _ctx_enable_selected(self, rows: list[int], enabled: bool,
+                             take_out: bool = False) -> list[str]:
+        """Enable or disable selected mods. Gibt die geschalteten Namen zurück.
+
+        *take_out* (nur „Deaktiviere Ausgewählte“): Geteiltes aus Default geht
+        beim Ausschalten aus diesem Profil heraus; sonst bleibt es an.
+        """
         model = self._mod_list_view.source_model()
         geschaltet: list[str] = []
+        heraus = [] if enabled or not take_out else [
+            model._rows[r].folder_name for r in rows
+            if 0 <= r < len(model._rows) and not model._rows[r].is_separator
+            and not model._rows[r].is_subseparator and _geteilt(self, model._rows[r])]
         gesperrt: list[str] = []
         if enabled and self._bg3_installer is None:
             gesperrt = self._body_family_blocked(
@@ -119,6 +131,8 @@ class _ModActionsMixin:
             self._after_own_toggle(geschaltet, enabled)
             self._schedule_redeploy()
         self._update_active_count()
+        if heraus:
+            geschaltet += self._take_out_here(heraus)
         return geschaltet
 
     def _ctx_enable_all(self, enabled: bool) -> None:
@@ -136,43 +150,88 @@ class _ModActionsMixin:
             )
             if reply != QMessageBox.StandardButton.Yes:
                 return
+        # Geteiltes bleibt: sonst gingen still ganze Trenner aus dem Profil
         self._ctx_enable_selected(all_rows, enabled)
         msg = tr("status.all_mods_enabled") if enabled else tr("status.all_mods_disabled")
         self.statusBar().showMessage(msg, 3000)
 
     def _ctx_enable_separators(self, rows: list[int], enabled: bool) -> None:
-        """Alle Mods der gewählten Trenner schalten, Unter-Trenner eingeschlossen."""
+        """Alle Mods der gewählten Trenner schalten, Unter-Trenner eingeschlossen.
+
+        Ausschalten nimmt Geteiltes aus Default nur aus diesem Profil heraus;
+        ein geteilter Trenner geht dabei nach Rückfrage als Ganzes.
+        """
         model = self._mod_list_view.source_model()
         zeilen = model._rows
-        ziel: list[int] = []
-        if not any(0 <= r < len(zeilen) and (zeilen[r].is_separator
-                                             or zeilen[r].is_subseparator)
-                   for r in rows):
+        koepfe = [r for r in rows if 0 <= r < len(zeilen)
+                  and (zeilen[r].is_separator or zeilen[r].is_subseparator)]
+        if not koepfe:
             return
-        for row in rows:
-            if not 0 <= row < len(zeilen):
-                continue
-            kopf = zeilen[row]
-            if kopf.is_subseparator:
-                kinder = model._get_separator_children(row)
-            elif kopf.is_separator:
-                # Bis zum naechsten Trenner, wie die Anzeige -- child_count
-                # hinkt nach Drag & Drop bis zum Neuladen hinterher
-                kinder = []
-                for i in range(row + 1, len(zeilen)):
-                    if zeilen[i].is_separator:
-                        break
-                    kinder.append(i)
-            else:
-                continue
-            ziel.extend(k for k in kinder if k not in ziel and _schaltbar(self, zeilen[k])
-                        and zeilen[k].enabled != enabled)
-        if ziel:
-            anzahl = len(self._ctx_enable_selected(ziel, enabled))
-        else:
-            anzahl = 0
+        trenner_raus: list[str] = []
+        if not enabled:
+            trenner_raus = self._shared_separators_here(
+                [zeilen[r].folder_name for r in koepfe if zeilen[r].is_separator])
+        eigene: list[int] = []
+        geteilt: dict[str, bool] = {}     # Name -> kommt mit seinem Trenner heraus
+        unter_raus: set[str] = set()      # steht hier unter einem Trenner, der herausgeht
+        # Was ein Trenner mitnimmt, entscheidet die Reihenfolge von Default --
+        # im Profil kann eine geteilte Mod unter einem anderen Trenner stehen
+        order = self._shared_order() if not enabled else []
+        for row in koepfe:
+            # Ein geteilter Unter-Trenner ginge sonst als leere Überschrift nicht mehr weg
+            if not enabled and zeilen[row].is_subseparator and _geteilt(self, zeilen[row]):
+                geteilt[zeilen[row].folder_name] = False
+            for k in self._separator_rows(model, row):
+                z = zeilen[k]
+                if zeilen[row].folder_name in trenner_raus:
+                    unter_raus.add(z.folder_name)
+                if z.is_subseparator and not enabled and _geteilt(self, z):
+                    geteilt[z.folder_name] = separator_of(z.folder_name, order) in trenner_raus
+                if z.is_separator or z.is_subseparator:
+                    continue
+                if _geteilt(self, z):
+                    if not enabled:
+                        geteilt[z.folder_name] = separator_of(z.folder_name, order) in trenner_raus
+                elif k not in eigene and _schaltbar(self, z) and z.enabled != enabled:
+                    eigene.append(k)
+        # Die Zahl in der Rückfrage = was unter diesen Trennern danach aus ist
+        # (auch eigene Mods darunter, nicht die unter mitmarkierten eigenen Trennern)
+        if trenner_raus and not self._confirm_take_out_separators(
+                trenner_raus, [self._shared_profile()],
+                [n for n, mit in geteilt.items() if not mit and n in unter_raus]
+                + [zeilen[k].folder_name for k in eigene
+                   if zeilen[k].folder_name in unter_raus]):
+            # „Nein“: der geteilte Trenner und alles unter ihm bleibt, der Rest gilt
+            trenner_raus = []
+            geteilt = {n: False for n in geteilt if n not in unter_raus}
+            eigene = [k for k in eigene if zeilen[k].folder_name not in unter_raus]
+        anzahl = 0
+        if eigene:
+            # Vor dem Herausnehmen: das baut die Liste neu
+            anzahl += len(self._ctx_enable_selected(eigene, enabled))
+        if trenner_raus or geteilt:
+            einzeln = [n for n, mit in geteilt.items() if not mit]
+            vorher = set(getattr(self, "_shared_forced", set()))
+            if self._take_out_here(trenner_raus + einzeln):
+                weg = vorher - set(getattr(self, "_shared_forced", set()))
+                anzahl += sum(1 for n in weg if not is_subseparator(n))
         key = "status.separator_mods_enabled" if enabled else "status.separator_mods_disabled"
         self.statusBar().showMessage(tr(key, count=anzahl), 3000)
+
+    @staticmethod
+    def _separator_rows(model, row: int) -> list[int]:
+        """Zeilen unter einem Trenner oder Unter-Trenner."""
+        zeilen = model._rows
+        if zeilen[row].is_subseparator:
+            return model._get_separator_children(row)
+        # Bis zum naechsten Trenner, wie die Anzeige -- child_count
+        # hinkt nach Drag & Drop bis zum Neuladen hinterher
+        kinder = []
+        for i in range(row + 1, len(zeilen)):
+            if zeilen[i].is_separator:
+                break
+            kinder.append(i)
+        return kinder
 
     def _ctx_move_to_separator(self, source_rows: list[int], separator_folder: str) -> None:
         """Move selected mods to the end of the given separator's children."""

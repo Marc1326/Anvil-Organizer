@@ -978,7 +978,7 @@ def test_dialog_sperrt_nicht_bei_ausnahme(qt_widgets, tmp_path, monkeypatch):
     gesehen = {}
 
     class _Dlg:
-        def __init__(self, parent, titel, ziele, zustand, gesperrt):
+        def __init__(self, parent, titel, ziele, zustand, gesperrt, **_k):
             gesehen.update(gesperrt=gesperrt, zustand=zustand)
 
         def exec(self):

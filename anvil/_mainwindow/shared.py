@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QMessageBox
 
 from anvil.core import mod_owners, shared_mods
+from anvil.core import shared_take_out
+from anvil.core.subseparators import is_any_separator
 from anvil.core.mod_list_io import (
     merge_hidden_order, read_active_mods, read_profile_modlist,
     write_active_mods,
@@ -257,7 +260,7 @@ class _SharedModsMixin:
         """Geteiltes abgleichen und kennzeichnen.
 
         Aus Default Geteiltes bleibt an seinem Platz in der Reihenfolge des
-        Profils, eingefaerbt und nur in Default schaltbar. Bei getrennten
+        Profils, eingefaerbt; ausschalten nimmt es nur hier heraus. Bei getrennten
         Profilen fehlen danach die Mods der anderen Profile.
         """
         self._shared_namen: set[str] = set()
@@ -319,8 +322,9 @@ class _SharedModsMixin:
         self._mod_list_view._tree._apply_separator_filter()
         self._update_active_count()
 
-    def _refuse_shared_toggle(self, row: int) -> bool:
-        """Klick auf eine Mod aus Default zuruecknehmen.
+    def _toggle_shared_row(self, row: int) -> bool:
+        """Klick auf eine Mod aus Default: ausschalten nimmt sie nur aus
+        diesem Profil heraus.
 
         Returns:
             True, wenn die Zeile aus Default kommt (dann ist nichts zu tun).
@@ -329,14 +333,112 @@ class _SharedModsMixin:
         zeile = model._rows[row]
         if zeile.folder_name not in getattr(self, "_shared_forced", set()):
             return False
-        zeile.enabled = True
-        index = model.index(row, 0)
-        model.dataChanged.emit(index, model.index(row, model.columnCount() - 1))
-        self._on_shared_toggle_refused(zeile.folder_name)
+        if zeile.enabled or not self._take_out_here([zeile.folder_name]):
+            zeile.enabled = True
+            index = model.index(row, 0)
+            model.dataChanged.emit(index, model.index(row, model.columnCount() - 1))
         return True
 
-    def _on_shared_toggle_refused(self, _folder: str) -> None:
-        Toast(self, tr("toast.shared_only_in_default"))
+    # ── Im Zielprofil herausnehmen ────────────────────────────────
+
+    def _take_out_backup(self) -> bool:
+        """Sicherung vor dem ersten Herausnehmen -- einmal je Instanz und Sitzung."""
+        if getattr(self, "_take_out_backup_for", None) == self._current_instance_path:
+            return True
+        fehler = self._wardrobe_backup()
+        if fehler:
+            self._log_panel.add_log("warning", tr("log.shared_backup_failed", error=fehler))
+            Toast(self, tr("log.shared_backup_failed", error=fehler))
+            return False
+        self._take_out_backup_for = self._current_instance_path
+        return True
+
+    def _take_out_here(self, names) -> list[str]:
+        """Geteilte Mods oder Trenner nur in diesem Profil ausschalten.
+
+        Ein Trenner nimmt alle Mods unter sich mit. Gibt die Namen zurueck,
+        die herausgenommen wurden.
+        """
+        if (not names or not self._shared_available()
+                or self._in_default_profile()):
+            return []
+        profiles_dir = _active_instance_paths(self).profiles
+        profil = self._shared_profile()
+        data = shared_mods.load_shared(profiles_dir)
+        order = self._shared_order()
+        # Nur, was vorher hereinkam, geht hier aus -- eine eigene Mod unter
+        # dem Trenner (früher herausgenommen, wieder angehakt) bleibt
+        kandidaten = {k for n in names for k in (
+            shared_mods.separator_children(n, order)
+            if shared_mods.is_separator(n) else [n])}
+        # Wirklich hereingekommen: geteilt, in Default an, Default gehörend
+        vorher = kandidaten & set(shared_mods.shared_names(
+            data, profil, order, self._shared_exclude()))
+        raus = [n for n in names
+                if shared_take_out.take_out(data, n, profil, order)]
+        if not raus or not self._take_out_backup():
+            return []
+        if not shared_mods.save_shared(profiles_dir, data):
+            Toast(self, tr("toast.shared_save_failed"))
+            return []
+        weg = vorher - set(shared_mods.shared_names(
+            data, profil, order, self._shared_exclude()))
+        self._sync_all_profiles()
+        pfad = self._current_profile_path
+        aktiv = read_active_mods(pfad)
+        if aktiv & weg:
+            write_active_mods(pfad, aktiv - weg)
+        aktiv = read_active_mods(pfad)
+        for e in self._current_mod_entries:
+            if not e.is_foreign:
+                e.enabled = e.name in aktiv
+        self._refresh_profile_counts()
+        self._refresh_shared_view()
+        self._schedule_redeploy()
+        anzeige = {e.name: e.display_name or e.name for e in self._current_mod_entries}
+        namen = ", ".join(anzeige.get(n, n) for n in raus[:3]) + (" …" if len(raus) > 3 else "")
+        self._log_panel.add_log("info", tr("log.shared_taken_out", profile=profil, names=namen))
+        if len(raus) == 1:
+            Toast(self, tr("toast.shared_taken_out", name=anzeige.get(raus[0], raus[0])))
+        else:
+            Toast(self, tr("toast.shared_taken_out_many", count=len(raus)))
+        return raus
+
+    def _shared_separators_here(self, names) -> list[str]:
+        """Die Trenner aus *names*, die Default in dieses Profil teilt und die
+        hier gerade ankommen (sonst gibt es nichts herauszunehmen)."""
+        if not self._shared_available() or self._in_default_profile():
+            return []
+        data = shared_mods.load_shared(_active_instance_paths(self).profiles)
+        profil = self._shared_profile()
+        kommt = set(shared_mods.shared_names(
+            data, profil, self._shared_order(), self._shared_exclude()))
+        return [n for n in names if shared_mods.is_separator(n)
+                and profil in data.separators.get(n, ()) and n in kommt]
+
+    def _confirm_take_out_separators(self, separators, profiles, extra=()) -> bool:
+        """Nachfragen, bevor ein ganzer Trenner aus Profilen herausgeht.
+        *extra*: weitere Mods, die dabei mit herausgehen (zählen mit)."""
+        if not separators:
+            return True
+        order = self._shared_order()
+        anzeige = {e.name: e.display_name or e.name for e in self._current_mod_entries}
+        data = shared_mods.load_shared(_active_instance_paths(self).profiles)
+        # Nur, was dort gerade wirklich ankommt (in Default an, nicht schon heraus)
+        kommt = {n for p in profiles for n in shared_mods.shared_names(
+            data, p, order, self._shared_exclude())}
+        mit = {k for t in separators for k in shared_mods.separator_children(t, order)
+               if k in kommt}
+        anzahl = sum(1 for k in mit | set(extra) if not is_any_separator(k))
+        antwort = QMessageBox.question(
+            self, tr("dialog.take_out_separator_title"),
+            tr("dialog.take_out_separator_message" if len(separators) == 1
+               else "dialog.take_out_separators_message",
+               names=", ".join(f"„{anzeige.get(t, t)}“" for t in separators),
+               count=anzahl, profiles=", ".join(f"„{p}“" for p in profiles)),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No)
+        return antwort == QMessageBox.StandardButton.Yes
 
     # ── Rechtsklick in Default ────────────────────────────────────
 
@@ -390,15 +492,12 @@ class _SharedModsMixin:
                     - set(data.exceptions.get(e.name, ())))
 
         zustand: dict[str, Qt.CheckState] = {}
-        gesperrt: set[str] = set()
+        via: set[str] = set()
         for profil in ziele:
-            ueber = sum(1 for e in eintraege if profil in ueber_trenner(e))
-            if ueber == len(eintraege):
-                # Kommt schon ganz ueber den Trenner -- hier nichts zu tun
-                gesperrt.add(profil)
-                continue
+            if all(profil in ueber_trenner(e) for e in eintraege):
+                via.add(profil)
             an = sum(1 for e in eintraege
-                     if profil in data.targets(e.name) or profil in ueber_trenner(e))
+                     if shared_take_out.comes_in(data, e.name, profil, order))
             if an == 0:
                 zustand[profil] = Qt.CheckState.Unchecked
             elif an == len(eintraege):
@@ -412,25 +511,34 @@ class _SharedModsMixin:
         else:
             titel = tr("dialog.share_header_many", count=len(eintraege))
 
-        dlg = ShareProfilesDialog(self, titel, ziele, zustand, gesperrt)
+        dlg = ShareProfilesDialog(self, titel, ziele, zustand, set(), via=via)
         _center_on_parent(dlg)
         if not dlg.exec():
             return
 
         auswahl = dlg.auswahl()
-        bleibt_an = False
-        for e in eintraege:
-            jetzt = set(data.targets(e.name))
-            ueber = ueber_trenner(e)
-            for profil, stand in auswahl.items():
-                if profil in ueber:
-                    # Kommt schon ueber den Trenner -- „an“ legt keinen
-                    # eigenen Eintrag an, ein unberuehrter Teilzustand aendert
-                    # nichts. Nur „aus“ entfernt ihn; an bleibt sie trotzdem.
-                    if stand == Qt.CheckState.Unchecked:
-                        jetzt.discard(profil)
-                        bleibt_an = True
-                elif stand == Qt.CheckState.Checked:
+        # Ein ganzer Trenner geht heraus: erst fragen
+        weg = {p for p, stand in auswahl.items()
+               if stand == Qt.CheckState.Unchecked and stand != zustand.get(p)}
+        trenner_raus = [e.name for e in eintraege if e.is_separator
+                        and any(p in data.separators.get(e.name, ()) for p in weg)]
+        profile_raus = sorted({p for p in weg
+                               if any(p in data.separators.get(t, ())
+                                      for t in trenner_raus)})
+        # Nein: der Trenner bleibt samt mitmarkierten Mods geteilt, alles andere gilt
+        trenner_bleibt = (set() if self._confirm_take_out_separators(
+            trenner_raus, profile_raus) else set(trenner_raus))
+        bleibt = trenner_bleibt | {k for t in trenner_bleibt
+                                   for k in shared_mods.separator_children(t, order)}
+        # Nur, was am Schalter geändert wurde -- „aus“ heißt sonst bei einem
+        # Trenner auch: einzeln Geteiltes darunter aus unberührten Profilen nehmen
+        geaendert = {p: stand for p, stand in auswahl.items() if stand != zustand.get(p)}
+        # Trenner zuerst: eine Mod darunter sieht dann schon den neuen Stand
+        for e in sorted(eintraege, key=lambda x: not x.is_separator):
+            for profil, stand in geaendert.items():
+                if stand == Qt.CheckState.Checked:
+                    if shared_take_out.comes_in(data, e.name, profil, order):
+                        continue
                     # Körper einer anderen Familie nicht in dieses Profil
                     kommt = ([e.name] if not e.is_separator
                              else shared_mods.separator_children(e.name, order))
@@ -438,18 +546,10 @@ class _SharedModsMixin:
                     if gesperrt:
                         self._body_family_toast(gesperrt, profil)
                         continue
-                    jetzt.add(profil)
-                elif stand == Qt.CheckState.Unchecked:
-                    jetzt.discard(profil)
-            if e.is_separator:
-                # Ab jetzt regelt der Trenner diese Profile. Ein eigener
-                # Eintrag einer Mod darunter liesse sie sonst an, wenn das
-                # Teilen des Trenners aufgehoben wird.
-                betroffen = jetzt | set(data.targets(e.name))
-                for mod in shared_mods.separator_children(e.name, order):
-                    rest = set(data.targets(mod)) - betroffen
-                    data.set_targets(mod, rest)
-            data.set_targets(e.name, jetzt)
+                    shared_take_out.put_back(data, e.name, profil, order)
+                elif stand == Qt.CheckState.Unchecked and not (
+                        e.name in bleibt and profil in profile_raus):
+                    shared_take_out.take_out(data, e.name, profil, order)
         if not shared_mods.save_shared(profiles_dir, data):
             Toast(self, tr("toast.shared_save_failed"))
             return
@@ -459,5 +559,3 @@ class _SharedModsMixin:
         if len(eintraege) > 3:
             namen += " …"
         self._log_panel.add_log("info", tr("log.shared_changed", names=namen))
-        if bleibt_an:
-            Toast(self, tr("toast.shared_kept_by_separator"))

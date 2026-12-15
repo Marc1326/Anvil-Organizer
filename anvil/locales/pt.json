@@ -313,7 +313,7 @@
     "share_title": "Ativar em perfis",
     "share_header": "«{name}» está ativado nestes perfis:",
     "share_header_many": "{count} entradas selecionadas estão ativadas nestes perfis:",
-    "share_explanation": "Lá o mod aparece com fundo colorido – o que é partilhado de novo vai para o fim, ganham os mods próprios do perfil. Está ativado enquanto estiver ativado no Default; só se ativa ou desativa no Default. Um separador inclui todos os mods abaixo dele, também os posteriores.",
+    "share_explanation": "Lá o mod tem fundo colorido – os recém-compartilhados vão para o final, assim os mods próprios do perfil vencem. Ele fica ativado lá enquanto estiver ativado no Default. Desmarcar o retira daquele perfil, mesmo que venha pelo separador. Um separador inclui todos os mods abaixo dele – também os adicionados depois.",
     "share_via_separator": "{name} (pelo separador)",
     "also_title": "Usar também no perfil",
     "also_header": "“{name}” está nestes perfis:",
@@ -324,7 +324,10 @@
     "share_partly": "{name} (ativado em alguns dos selecionados)",
     "create_subseparator_title": "Criar subseparador",
     "create_subseparator_prompt": "Nome do subseparador:",
-    "separator_bad_name": "O nome não pode conter / nem \\."
+    "separator_bad_name": "O nome não pode conter / nem \\.",
+    "take_out_separator_title": "Retirar de perfis",
+    "take_out_separator_message": "Você está retirando o separador {names} de {profiles}. Mods abaixo dele que saem junto: {count}.\n\nO Default e os outros perfis ficam como estão. Você pode recuperá-lo no perfil Default: clique direito → “Ativar em perfis …”.\n\nRetirar mesmo assim?",
+    "take_out_separators_message": "Você está retirando os separadores {names} de {profiles}. Mods abaixo deles que saem junto: {count}.\n\nO Default e os outros perfis ficam como estão. Você pode recuperá-los no perfil Default: clique direito → “Ativar em perfis …”.\n\nRetirar mesmo assim?"
   },
   "button": {
     "replace_all": "Substituir todos",
@@ -367,7 +370,7 @@
     "update_newer_version": "Há uma versão mais recente no Nexus: {current} → {newest}",
     "update_changed_on_nexus": "Alterado no Nexus em {date}, depois da tua instalação. Talvez haja uma atualização.",
     "keep_file_names": "O Anvil deixa os nomes de ficheiro deste mod inalterados.\nA sua posição na lista deixa de ter efeito e um ficheiro com o mesmo nome de outro mod pode ficar também no jogo.",
-    "shared_from_default": "Este mod foi ativado para este perfil a partir do perfil Default. Só podes alterar isso lá (clique direito → Ativar em perfis …).",
+    "shared_from_default": "Este mod foi ativado para este perfil a partir do perfil Default. Desmarcar o retira só deste perfil; para recuperá-lo, use o perfil Default (clique direito → Ativar em perfis …).",
     "shared_separator_from_default": "Este separador está partilhado com este perfil a partir do perfil Default. Os mods que colocares por baixo dele lá ficam ativados aqui automaticamente.",
     "header_also_in": "Em que outros perfis o mod também está, com a sua prioridade lá. Cinzento: desativado lá.",
     "also_in_on": "{profile}: prioridade {priority}, ativado",
@@ -531,7 +534,9 @@
     "profile_orders_created_no_backup": "Cada perfil tem agora a sua própria ordem de carregamento; no jogo nada muda. Não foi possível criar antes uma cópia de segurança.",
     "fw_migrated": "Frameworks movidos para o próprio armazenamento: {names}. Cópia de segurança: {backup}",
     "fw_migration_failed": "Mudança dos frameworks cancelada, nada foi alterado: {error}",
-    "fw_migration_postponed": "Frameworks ainda não movidos: ainda há mods no jogo. A mudança acontece assim que o Anvil os retirar (por exemplo, ao desativar «manter os mods após o jogo»)."
+    "fw_migration_postponed": "Frameworks ainda não movidos: ainda há mods no jogo. A mudança acontece assim que o Anvil os retirar (por exemplo, ao desativar «manter os mods após o jogo»).",
+    "shared_taken_out": "Retirado do perfil “{profile}”: {names}",
+    "shared_backup_failed": "O backup falhou, nada foi retirado: {error}"
   },
   "batch_query": {
     "title": "Consultar info do Nexus de todos",
@@ -573,13 +578,13 @@
     "game_path_missing": "Caminho do jogo não encontrado — ajuste-o nas configurações.",
     "storage_path_unavailable": "Local de armazenamento indisponível: {path}",
     "profiles_hint": "Os perfis são geridos na barra de perfis acima da lista de mods.",
-    "shared_only_in_default": "Este mod é alterado no perfil Default (clique direito → Ativar em perfis …).",
     "shared_save_failed": "Não foi possível guardar a seleção.",
-    "shared_kept_by_separator": "Alguns mods continuam ativados no perfil desmarcado porque todo o separador deles está partilhado com ele.",
     "moved_to_profile": "{count} entradas movidas para «{profile}»",
     "also_in_changed": "Perfis alterados",
     "multi_not_to_default": "Ainda noutros perfis, fica aqui: {names}. Só pode ir para Default quando estiver num único perfil (clique direito → Usar também no perfil …).",
-    "moved_one_to_profile": "1 entrada movida para «{profile}»"
+    "moved_one_to_profile": "1 entrada movida para «{profile}»",
+    "shared_taken_out": "“{name}” agora está desativado neste perfil. Para recuperá-lo: perfil Default → clique direito → “Ativar em perfis …”.",
+    "shared_taken_out_many": "{count} entradas do Default agora estão desativadas neste perfil. Para recuperá-las: perfil Default → clique direito → “Ativar em perfis …”."
   },
   "error": {
     "install_failed_title": "Instalação falhou",
@@ -2488,7 +2493,7 @@
     "no_bodies": "O perfil “{profile}” não tem nenhum mod de corpo.",
     "log": "Corpo em “{profile}”: {body} – {on} mods ativados, {off} desativados.",
     "family_blocked": "Bloqueado: {names} não cabe em “{profile}”. Já existe um corpo de outra família ({bodies}). Um perfil só tem corpos de uma família.",
-    "shared_body": "“{name}” vem do Default e está ativo aqui. Desative esse corpo lá e depois escolha aqui.",
+    "shared_body": "“{name}” vem do Default e está ativo aqui. Desative esse corpo lá ou retire-o aqui (desmarque) e depois escolha aqui.",
     "shared_in": "Corpo compartilhado do Default em “{profile}” – desativado lá: {names}"
   },
   "translation": {

@@ -47,13 +47,15 @@ class ShareProfilesDialog(QDialog):
     geteilt sind: alle (an), keiner (aus) oder ein Teil. Ein Teil steht als
     „aus“ mit dem Zusatz „bei manchen“ da; solange man den Schalter nicht
     anfasst, aendert sich in diesem Profil nichts.
-    *gesperrt* sind Profile, in denen die Mod schon ueber ihren Trenner
-    geteilt ist; dort laesst sich hier nichts ausschalten.
+    *gesperrt* sind Profile, die sich hier nicht schalten lassen.
+    *via*: Profile, in die die Mod ueber ihren Trenner kommt -- sie stehen
+    mit diesem Zusatz da und lassen sich trotzdem abwaehlen.
     """
 
     def __init__(self, parent, titel: str, profile: list[str],
                  zustand: dict[str, Qt.CheckState],
                  gesperrt: set[str] | None = None, *,
+                 via: set[str] | None = None,
                  window_title: str = "", explanation: str = "",
                  locked_key: str = "dialog.share_via_separator",
                  partly_key: str = "dialog.share_partly"):
@@ -61,6 +63,7 @@ class ShareProfilesDialog(QDialog):
         self.setWindowTitle(window_title or tr("dialog.share_title"))
         self.setMinimumWidth(540)
         gesperrt = gesperrt or set()
+        via = via or set()
 
         layout = QVBoxLayout(self)
 
@@ -99,6 +102,8 @@ class ShareProfilesDialog(QDialog):
                 text = tr(locked_key, name=name)
             elif stand == Qt.CheckState.PartiallyChecked:
                 text = tr(partly_key, name=name)
+            elif name in via:
+                text = tr("dialog.share_via_separator", name=name)
             item.setFlags(flags)
             item.setText(1, text)
             item.setData(1, _ROLE_PROFIL, name)
