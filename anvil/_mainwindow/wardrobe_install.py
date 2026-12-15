@@ -192,7 +192,10 @@ class _WardrobeInstallMixin:
             fragen = not tags or quelle != W.SOURCE_ARCHIVE
             zeilen.append((name, grund, G.group_of_kind(s, art) if art else "",
                            fragen, set(tags) if fragen else set()))
-        dlg = WardrobeAskDialog(self, zeilen, faecher, list(W.BODIES.items()))
+        # Schuhe passen auf jeden Körper: dort keine Körperwahl
+        schuhe = G.group_of_kind(s, K.FEET)
+        ohne_koerper = {g for h, unter in G.tree(s) if h == schuhe for g in [h, *unter]}
+        dlg = WardrobeAskDialog(self, zeilen, faecher, list(W.BODIES.items()), ohne_koerper)
         _center_on_parent(dlg)
         try:
             angenommen = dlg.exec() == QDialog.DialogCode.Accepted

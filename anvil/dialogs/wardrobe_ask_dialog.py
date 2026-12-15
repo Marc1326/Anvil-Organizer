@@ -80,10 +80,11 @@ class BodiesDialog(QDialog):
 class WardrobeAskDialog(QDialog):
     """*groups*: Fächer zur Wahl (Anzeige, Fach). *bodies*: (Kürzel, Anzeige).
     „Abbrechen“ (nach Rückfrage) heißt: die Mods nicht installieren. Esc oder
-    Schließen lassen sie in der Mod-Liste."""
+    Schließen lassen sie in der Mod-Liste. *any_body*: Fächer, in denen der
+    Körper egal ist (Schuhe) -- dort keine Körperwahl."""
 
     def __init__(self, parent, rows: list[Row], groups: list[tuple[str, str]],
-                 bodies: list[tuple[str, str]]):
+                 bodies: list[tuple[str, str]], any_body=frozenset()):
         super().__init__(parent)
         self.setWindowTitle(tr("wardrobe.ask_title"))
         self.setMinimumWidth(720)
@@ -92,6 +93,7 @@ class WardrobeAskDialog(QDialog):
         self._koerper: dict[str, set[str]] = {}
         self._vorher: dict[str, set[str]] = {}
         self._knoepfe: dict[str, QPushButton] = {}
+        self._any_body = set(any_body)
         self._entfernen = False
 
         layout = QVBoxLayout(self)
@@ -132,6 +134,8 @@ class WardrobeAskDialog(QDialog):
                 raster.addWidget(knopf, zeile, 3)
                 self._knoepfe[mod] = knopf
                 self._show_bodies(mod)
+                box.currentIndexChanged.connect(lambda _i, m=mod: self._body_visible(m))
+                self._body_visible(mod)
         raster.setColumnStretch(0, 3)
         raster.setColumnStretch(1, 2)
         rollen = QScrollArea()
@@ -173,6 +177,9 @@ class WardrobeAskDialog(QDialog):
         """Mit „Abbrechen“ bestätigt: die Mods wieder entfernen."""
         return self._entfernen
 
+    def _body_visible(self, mod: str) -> None:
+        self._knoepfe[mod].setVisible(self._faecher[mod].currentData() not in self._any_body)
+
     def _show_bodies(self, mod: str) -> None:
         gewaehlt = [anzeige for t, anzeige in self._bodies if t in self._koerper[mod]]
         self._knoepfe[mod].setText(", ".join(gewaehlt) if gewaehlt
@@ -195,7 +202,8 @@ class WardrobeAskDialog(QDialog):
         aus: dict[str, tuple[str, set[str] | None]] = {}
         for mod, box in self._faecher.items():
             koerper = self._koerper.get(mod)
-            if koerper is not None and koerper == self._vorher.get(mod):
+            if koerper is not None and (koerper == self._vorher.get(mod)
+                                        or box.currentData() in self._any_body):
                 koerper = None
             aus[mod] = (box.currentData() or "", koerper)
         return aus

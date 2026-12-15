@@ -2406,6 +2406,7 @@
     "renamed_log": "Guarda-roupa: o compartimento \"{old}\" agora chama-se \"{new}\"",
     "src_pwa": "Só uma peça do jogo sem corpo no nome – assume-se Vanilla",
     "legs_tip": "Calças/saia – para as pernas só conta o traseiro. Serve em: {bodies}",
+    "feet_tip": "Calçado – serve em qualquer corpo.",
     "top_tip": "Parte de cima – só conta o peito. Serve em: {bodies}",
     "unfitting_button": "Desativar incompatíveis ({count})",
     "unfitting_tip": "Roupas ativas aqui que não servem no corpo do perfil – clique para desativar",

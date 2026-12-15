@@ -26,6 +26,18 @@ from anvil._mainwindow.wardrobe_sync import _teile
 GAME = "cyberpunk2077"
 
 
+def rule_tip(art: str, tags: set[str], roh: set[str]) -> str:
+    """Zeile für den Tooltip, wenn eine Kleidung durch ihre Art auf mehr Körper
+    passt, als sie nennt (Oberteile: Brust, Hosen: Po, Schuhe: alle)."""
+    if not tags - roh:
+        return ""
+    if art == K.FEET:
+        return tr("wardrobe.feet_tip")
+    if art not in (K.TOP, K.LEGS):
+        return ""
+    return tr("wardrobe.top_tip" if art == K.TOP else "wardrobe.legs_tip",
+              bodies=" · ".join(W.BODIES[t] for t in W.BODIES if t in tags))
+
 class _WardrobeScan(QThread):
     done = Signal(object, object)          # (Worker, Ergebnisse)
 
@@ -171,17 +183,19 @@ class _WardrobeMixin:
     def _wardrobe_tags_both(self, name: str, settings: dict
                             ) -> tuple[set[str], set[str], str, str]:
         """(was die Mod nennt, worauf sie passt, Quelle, Art) -- einmal gelesen.
-        Zusatz ohne eigene Körper: die seiner Haupt-Mod."""
+        Zusatz ohne eigene Körper: die seiner Haupt-Mod (auch ihre Art)."""
         roh, tags, quelle, art = self._wardrobe_tags_own(name, settings)
         kern = A.core_of(settings, name)
         if kern and not self._wardrobe_addon_bodies(name, settings):
-            k_roh, k_tags, k_quelle, _k_art = self._wardrobe_tags_own(kern, settings)
-            return k_roh, k_tags, k_quelle, art
+            return self._wardrobe_tags_own(kern, settings)
         return roh, tags, quelle, art
 
     def _wardrobe_addon_bodies(self, name: str, settings: dict) -> set[str]:
-        """Eigene Körper eines Zusatzes -- aus der Mod, nicht aus dem Fachnamen."""
-        _roh, tags, quelle, _art = self._wardrobe_tags_own(name, settings)
+        """Eigene Körper eines Zusatzes -- aus der Mod, nicht aus dem Fachnamen.
+        Schuhe passen auf jeden Körper: ein Schuh-Zusatz folgt seiner Haupt-Mod."""
+        _roh, tags, quelle, art = self._wardrobe_tags_own(name, settings)
+        if art == K.FEET and quelle != W.SOURCE_MANUAL:
+            return set()
         return set() if quelle == W.SOURCE_GROUP else tags
 
     def _wardrobe_tags_here(self, name: str, settings: dict, tags: set[str],
@@ -274,10 +288,9 @@ class _WardrobeMixin:
                 fit, fit_text = None, ", ".join(liegt) or "–"
             text = " · ".join(W.BODIES[t] for t in W.BODIES if t in roh)
             tip = quellen.get(quelle, "")
-            if tags - roh:
-                regel = "wardrobe.top_tip" if art == K.TOP else "wardrobe.legs_tip"
-                tip += "\n" + tr(regel, bodies=" · ".join(
-                    W.BODIES[t] for t in W.BODIES if t in tags))
+            regel = rule_tip(art, tags, roh)
+            if regel:
+                tip += "\n" + regel
             if quelle == W.SOURCE_GROUP:
                 text = tr("wardrobe.from_group", bodies=text)
                 # RB nur, wenn es in der Mod steht -- sonst von Hand

@@ -14,6 +14,8 @@ from PySide6.QtWidgets import QMenu
 from anvil.core import mod_owners, shared_mods
 from anvil.core import wardrobe as W
 from anvil.core import wardrobe_addons as A
+from anvil.core import wardrobe_groups as G
+from anvil.core import wardrobe_kind as K
 from anvil.core.mod_list_io import read_active_mods, write_active_mods
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
@@ -197,7 +199,8 @@ class _WardrobeAddonsMixin:
         return True
 
     def _wardrobe_addons_take_cores(self, pairs: list[tuple[str, str]], s: dict) -> None:
-        """Haupt-Mods in den Kleiderschrank: ins Fach ihres (ersten) Zusatzes. Aus
+        """Haupt-Mods in den Kleiderschrank: ins Fach ihres (ersten) Zusatzes --
+        ist das ein festes, ins feste Fach ihrer eigenen Art. Aus
         Default in die Profile aller ihrer Zusätze und in die, in denen sie schon
         an ist; an, wo einer von ihnen oder sie an ist."""
         profiles_dir = _active_instance_paths(self).profiles
@@ -233,9 +236,18 @@ class _WardrobeAddonsMixin:
                     aktiv = read_active_mods(profiles_dir / p)
                     if kern not in aktiv:
                         write_active_mods(profiles_dir / p, aktiv | {kern})
-            W.add_mods(s, [kern], s["mods"][zusatz])
-            if zusatz in s["auto"] and kern not in s["auto"]:
-                s["auto"].append(kern)
+            fach = s["mods"][zusatz]
+            if fach in s["kinds"]:
+                # Festes Fach: nicht die Art des Zusatzes übernehmen -- ein
+                # Schuh-Zusatz machte das Outfit sonst zum Schuh (passt überall)
+                art = self._wardrobe_detected_kind(kern) or K.OTHER
+                W.add_mods(s, [kern], G.group_of_kind(s, art) or fach)
+                if kern not in s["auto"]:
+                    s["auto"].append(kern)
+            else:
+                W.add_mods(s, [kern], fach)
+                if zusatz in s["auto"] and kern not in s["auto"]:
+                    s["auto"].append(kern)
 
     def _wardrobe_addons_unlink(self, names: list[str], refresh: bool = True) -> None:
         """Gehören zu keiner Haupt-Mod (Anvil fragt nicht mehr)."""

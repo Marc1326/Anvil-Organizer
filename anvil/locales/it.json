@@ -2406,6 +2406,7 @@
     "renamed_log": "Guardaroba: lo scomparto «{old}» ora si chiama «{new}»",
     "src_pwa": "Solo un capo del gioco senza corpo nel nome – si assume Vanilla",
     "legs_tip": "Pantaloni/gonna – per le gambe conta solo il sedere. Adatto a: {bodies}",
+    "feet_tip": "Scarpe – vanno bene su ogni corpo.",
     "top_tip": "Parte superiore – conta solo il seno. Adatto a: {bodies}",
     "unfitting_button": "Disattiva non adatti ({count})",
     "unfitting_tip": "Vestiti attivi qui che non si adattano al corpo del profilo – clic per disattivarli",

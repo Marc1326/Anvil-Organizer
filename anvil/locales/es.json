@@ -2406,6 +2406,7 @@
     "renamed_log": "Armario: el compartimento «{old}» ahora se llama «{new}»",
     "src_pwa": "Solo una prenda del juego sin cuerpo en el nombre – se supone Vanilla",
     "legs_tip": "Pantalón/falda – para las piernas solo cuenta el trasero. Encaja con: {bodies}",
+    "feet_tip": "Calzado – sirve para cualquier cuerpo.",
     "top_tip": "Parte de arriba – solo cuenta el pecho. Encaja con: {bodies}",
     "unfitting_button": "Desactivar incompatibles ({count})",
     "unfitting_tip": "Ropa activada aquí que no encaja con el cuerpo del perfil – clic para desactivarla",

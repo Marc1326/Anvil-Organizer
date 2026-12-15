@@ -2406,6 +2406,7 @@
     "renamed_log": "Kleiderschrank: Fach „{old}“ heißt jetzt „{new}“",
     "src_pwa": "Nur ein Kleidungsstück des Spiels ohne Körper im Namen – Vanilla angenommen",
     "legs_tip": "Hose/Rock – für die Beine zählt nur der Po. Passt zu: {bodies}",
+    "feet_tip": "Schuhe – passen auf jeden Körper.",
     "top_tip": "Oberteil – nur die Brust zählt. Passt zu: {bodies}",
     "unfitting_button": "Unpassende aus ({count})",
     "unfitting_tip": "Kleidung, die hier an ist, aber nicht zum Körper des Profils passt – zum Ausschalten",

@@ -2406,6 +2406,7 @@
     "renamed_log": "Garde-robe : le compartiment « {old} » s'appelle maintenant « {new} »",
     "src_pwa": "Seulement un vêtement du jeu sans corps dans le nom – Vanilla supposé",
     "legs_tip": "Pantalon/jupe – pour les jambes, seules les fesses comptent. Convient à : {bodies}",
+    "feet_tip": "Chaussures – conviennent à tous les corps.",
     "top_tip": "Haut – seule la poitrine compte. Convient à : {bodies}",
     "unfitting_button": "Désactiver les inadaptés ({count})",
     "unfitting_tip": "Vêtements activés ici qui ne conviennent pas au corps du profil – cliquer pour les désactiver",

@@ -2406,6 +2406,7 @@
     "renamed_log": "Wardrobe: compartment \"{old}\" is now \"{new}\"",
     "src_pwa": "Only a game garment without a body in the name – Vanilla assumed",
     "legs_tip": "Pants/skirt – for the legs only the butt counts. Fits: {bodies}",
+    "feet_tip": "Shoes – fit every body.",
     "top_tip": "Top – only the chest counts. Fits: {bodies}",
     "unfitting_button": "Turn off unfitting ({count})",
     "unfitting_tip": "Clothing that is on here but does not fit the profile's body – click to turn it off",

@@ -643,9 +643,11 @@ def test_fenster_zeilen_und_abbrechen(hauptfenster_prozess):
 import anvil.dialogs.wardrobe_ask_dialog as AD
 from PySide6.QtWidgets import QDialog
 zeilen = []
+ohne_koerper = []
 class _Frage:
-    def __init__(self, _p, z, *_a):
+    def __init__(self, _p, z, _g, _b, any_body=()):
         zeilen.extend(z)
+        ohne_koerper.extend(sorted(any_body))
     def exec(self):
         return QDialog.DialogCode.Rejected
     def wants_removal(self):
@@ -659,6 +661,7 @@ del fenster._wardrobe_new_ask
 fenster._do_redeploy = lambda *a, **k: None
 neue_mod("Top ohne Koerper", yaml=YAML)
 neue_mod("Lederjacke Jacket EBB")
+neue_mod("Lederstiefel Boots EBB")
 # Nach dem Installieren ausgeblendeter Download
 from anvil._mainwindow.helpers import _active_instance_paths
 dl = _active_instance_paths(fenster).downloads
@@ -667,10 +670,11 @@ dl.mkdir(parents=True, exist_ok=True)
 (dl / "top.zip.meta").write_text("[General]\\ninstallationFile=Top ohne Koerper\\ninstalled=true\\nremoved=true\\n")
 (dl / "alt.zip").write_bytes(b"")
 (dl / "alt.zip.meta").write_text("[General]\\ninstallationFile=Top ohne Koerper\\ninstalled=false\\nremoved=true\\n")
-installieren("Top ohne Koerper", "Lederjacke Jacket EBB")
+installieren("Top ohne Koerper", "Lederjacke Jacket EBB", "Lederstiefel Boots EBB")
 ergebnis["meta"] = (dl / "top.zip.meta").read_text()
 ergebnis["alt"] = (dl / "alt.zip.meta").read_text()
 ergebnis["zeilen"] = [[n, g, f, k, sorted(v)] for n, g, f, k, v in zeilen]
+ergebnis["ohne_koerper"] = ohne_koerper
 ergebnis["drin"] = [n for n in ("Top ohne Koerper", "Lederjacke Jacket EBB") if n in schrank()]
 ergebnis["wartet"] = fenster._wr_new_pending
 ergebnis["ordner"] = [n for n in ("Top ohne Koerper", "Lederjacke Jacket EBB") if (mods / n).exists()]
@@ -684,9 +688,12 @@ ergebnis["pistole"] = (mods / "Pistole").exists()
     # Ein selbst verstecktes, älteres Archiv bleibt versteckt
     assert "removed = true" in ergebnis.pop("alt")
     assert "installed = false" in meta and "removed" not in meta
-    # Ohne WolvenKit ist der Körper nur geraten: er steht als Vorschlag im Fenster
+    # Ohne WolvenKit ist der Körper nur geraten: er steht als Vorschlag im Fenster.
+    # Im Schuh-Fach blendet das Fenster die Körperwahl aus
     assert ergebnis == {"zeilen": [["Lederjacke Jacket EBB", "name", "Oberteile", True, ["ebb"]],
+                                   ["Lederstiefel Boots EBB", "name", "Schuhe", True, ["ebb"]],
                                    ["Top ohne Koerper", "body", "Oberteile", True, []]],
+                        "ohne_koerper": ["Schuhe"],
                         "drin": [], "wartet": {}, "ordner": [], "liste": [], "pistole": True}
 
 
