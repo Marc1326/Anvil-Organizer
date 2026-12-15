@@ -415,12 +415,14 @@ QApplication.processEvents()
 fenster._search_set_scope("shared")
 feld = fenster._mod_search
 suchen("o")
-eltern = feld.parentWidget()
+rahmen = fenster._search_box
+eltern = rahmen.parentWidget()
 eltern.move(eltern.x(), eltern.y() + 60)       # wie eine gezogene Trennlinie
 QApplication.processEvents()
-unten = feld.mapTo(fenster, QPoint(0, feld.height() + 4)).y()
+# Die Box hängt unter dem ganzen Rahmen (Knopf + Feld), nicht nur unter dem Feld
+unten = rahmen.mapTo(fenster, QPoint(0, rahmen.height() + 4)).y()
 ergebnis["folgt"] = fenster._search_popup.y() == unten
-ergebnis["knopf"] = fenster._search_scope_btn.sizeHint().width() < 200
+ergebnis["knopf"] = fenster._search_scope_btn.sizeHint().width() < 230
 ergebnis["tip"] = "Von Default weitergeleitet" in fenster._search_scope_btn.toolTip()
 """)
     assert ergebnis == {"folgt": True, "knopf": True, "tip": True}
@@ -502,4 +504,67 @@ fenster.resize(1500, 900)
 QTest.qWait(80)
 ergebnis["voll"] = fenster._search_scope_btn.text()
 """, design="Anvil Cyberpunk")
-    assert ergebnis == {"ruhig": [0, 0, 0], "voll": "Von Default weitergeleitet  ▾"}
+    assert ergebnis == {"ruhig": [0, 0, 0], "voll": "⌕  Von Default weitergeleitet  ▾"}
+
+
+def test_auswahl_sitzt_im_suchfeld(hauptfenster_prozess):
+    """Knopf, Strich und Feld stecken in einem Rahmen; der Rahmen zeigt den Fokus."""
+    ergebnis = hauptfenster_prozess(_FENSTER.replace("TRENNEN", "'true'") + """
+fenster.resize(1400, 900)
+fenster.show()
+QApplication.processEvents()
+rahmen = fenster._search_box
+feld = fenster._mod_search
+ergebnis["drin"] = [fenster._search_scope_btn.parentWidget() is rahmen,
+                    fenster._search_divider.parentWidget() is rahmen,
+                    feld.parentWidget() is rahmen]
+ergebnis["strich"] = not fenster._search_divider.isHidden()
+fenster.activateWindow()
+feld.setFocus()
+QApplication.processEvents()
+ergebnis["fokus_an"] = rahmen.property("fieldFocus")
+fenster._search_scope_btn.setFocus()        # Tab auf den Knopf: Rahmen bleibt markiert
+QApplication.processEvents()
+ergebnis["fokus_knopf"] = rahmen.property("fieldFocus")
+fenster._mod_list_view._tree.setFocus()
+QApplication.processEvents()
+ergebnis["fokus_aus"] = rahmen.property("fieldFocus")
+fenster._search_set_scope("all")
+suchen("o")
+ergebnis["box_links"] = fenster._search_popup.x() == rahmen.mapTo(fenster, rahmen.rect().topLeft()).x()
+""")
+    assert ergebnis == {"drin": [True, True, True], "strich": True, "fokus_an": True,
+                        "fokus_knopf": True, "fokus_aus": False, "box_links": True}
+
+
+def test_knopftext_bleibt_bei_jeder_breite_gleich(hauptfenster_prozess):
+    """Zweimal rechnen gibt denselben Text -- sonst wechselt er bei jedem Aufruf."""
+    ergebnis = hauptfenster_prozess(_FENSTER.replace("TRENNEN", "'true'") + """
+from PySide6.QtTest import QTest
+fenster.resize(1700, 900)
+fenster.show()
+QTest.qWait(50)
+fenster._search_set_scope("shared")
+name = "Von Default weitergeleitet"
+wechsel = []
+for breite in range(1700, 990, -10):
+    fenster.resize(breite, 900)
+    QTest.qWait(20)
+    QApplication.processEvents()
+    erst = fenster._search_scope_btn.text()
+    fenster._search_scope_label()
+    QApplication.processEvents()
+    if fenster._search_scope_btn.text() != erst:
+        wechsel.append(breite)
+ergebnis["wechsel"] = wechsel
+ergebnis["name"] = fenster._search_scope_btn.accessibleName().endswith(name)
+""", design="Anvil Cyberpunk")      # dessen Schrift rundet je nach Text anders
+    assert ergebnis == {"wechsel": [], "name": True}
+
+
+def test_ohne_getrennte_profile_kein_strich(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_FENSTER.replace("TRENNEN", "'false'") + """
+ergebnis["knopf"] = fenster._search_scope_btn.isHidden()
+ergebnis["strich"] = fenster._search_divider.isHidden()
+""")
+    assert ergebnis == {"knopf": True, "strich": True}

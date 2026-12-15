@@ -1,6 +1,7 @@
 """Suche mit Auswahl: wo gesucht wird, Trefferbox, Sprung ins Profil.
 
-Nur bei getrennten Profilen gibt es die Auswahl neben dem Suchfeld. „Dieses
+Nur bei getrennten Profilen gibt es die Auswahl -- vorn im Suchfeld, wie die
+Adressleiste im Browser (``#modSearchBox`` umrahmt Knopf, Strich und Feld). „Dieses
 Profil“ filtert die Liste wie immer; alle anderen Wahlen lassen die Liste in
 Ruhe und zeigen die Treffer in einer Box unter dem Suchfeld
 (``anvil/core/mod_search.py`` rechnet, ``SearchPopup`` zeigt).
@@ -10,7 +11,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QActionGroup, QKeySequence, QShortcut
-from PySide6.QtWidgets import QMenu, QToolButton
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QMenu, QToolButton
 
 from anvil.core import mod_owners, mod_search as ms, shared_mods, wardrobe_groups
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
@@ -34,13 +35,19 @@ class _SearchKeys(QObject):
     def eventFilter(self, obj, event):
         art = event.type()
         feld = self._w._mod_search
+        knopf = getattr(self._w, "_search_scope_btn", None)
+        if art in (QEvent.Type.FocusIn, QEvent.Type.FocusOut) and obj in (feld, knopf):
+            # Erst danach steht fest, wer den Fokus hat (offenes Menü: Feld behält ihn)
+            QTimer.singleShot(0, self._w._search_box_focus)
+        if obj is knopf:
+            return False
         if art in (QEvent.Type.Resize, QEvent.Type.Move):
             if obj is not feld and art == QEvent.Type.Resize:
                 self._w._search_scope_relabel()   # Knopftext an die Breite anpassen
-            # Fenster, Filter-Leiste, Trennlinie: die Box bleibt unter dem Feld
+            # Fenster, Filter-Leiste, Trennlinie: die Box bleibt unter dem Suchrahmen
             box = self._w._search_popup
             if not box.isHidden():
-                box.place(feld)
+                box.place(self._w._search_anchor())
             return False
         if obj is not feld:
             return False
@@ -69,8 +76,11 @@ class _SearchMixin:
 
     # ── Aufbau ────────────────────────────────────────────────────
 
-    def _search_setup(self) -> QToolButton:
-        """Auswahlknopf, Box und Tastenkürzel -- nach dem Suchfeld anlegen."""
+    def _search_setup(self) -> QFrame:
+        """Rahmen mit Auswahlknopf und Suchfeld, Box und Tastenkürzel.
+
+        Nach dem Suchfeld anlegen; zurück kommt der Rahmen für die Such-Zeile.
+        """
         from anvil.widgets.search_popup import SearchPopup
 
         self._search_src = None
@@ -104,6 +114,22 @@ class _SearchMixin:
         knopf.setMenu(menu)
         knopf.setVisible(False)
         self._search_scope_btn = knopf
+        knopf.installEventFilter(self._search_keys)
+
+        rahmen = QFrame()
+        rahmen.setObjectName("modSearchBox")
+        reihe = QHBoxLayout(rahmen)
+        reihe.setContentsMargins(0, 0, 0, 0)
+        reihe.setSpacing(0)
+        strich = QFrame()
+        strich.setObjectName("modSearchDivider")
+        strich.setFixedWidth(1)
+        strich.setVisible(False)
+        reihe.addWidget(knopf)
+        reihe.addWidget(strich)
+        reihe.addWidget(self._mod_search, 1)
+        self._search_box = rahmen
+        self._search_divider = strich
         gespeichert = str(self._settings().value(_SCOPE_KEY, ms.SCOPE_PROFILE) or "")
         self._search_scope = gespeichert if gespeichert in ms.SCOPES else ms.SCOPE_PROFILE
         self._search_scope_label()
@@ -113,7 +139,23 @@ class _SearchMixin:
             QShortcut(QKeySequence("Ctrl+Shift+K"), self,
                       activated=lambda: self._search_focus(everywhere=True)),
         )
-        return knopf
+        return rahmen
+
+    def _search_anchor(self):
+        """Darunter liegt die Trefferbox: der ganze Rahmen, nicht nur das Feld."""
+        return getattr(self, "_search_box", None) or self._mod_search
+
+    def _search_box_focus(self) -> None:
+        """Rahmen zeigt den Fokus, solange Feld oder Knopf ihn haben."""
+        rahmen = getattr(self, "_search_box", None)
+        if rahmen is None:
+            return
+        an = self._mod_search.hasFocus() or self._search_scope_btn.hasFocus()
+        if rahmen.property("fieldFocus") == an:
+            return
+        rahmen.setProperty("fieldFocus", an)
+        rahmen.style().unpolish(rahmen)
+        rahmen.style().polish(rahmen)
 
     def _search_available(self) -> dict[str, bool]:
         """Welche Wahlen es im geladenen Spiel gibt."""
@@ -139,6 +181,7 @@ class _SearchMixin:
         for scope, act in self._search_scope_actions.items():
             act.setVisible(da[scope])
         self._search_scope_btn.setVisible(da[ms.SCOPE_ALL])
+        self._search_divider.setVisible(da[ms.SCOPE_ALL])
         self._search_scope_label()
         if self._search_scope_now() != vorher:
             self._on_filter_changed()   # Liste filtert jetzt (nicht mehr) selbst
@@ -171,33 +214,40 @@ class _SearchMixin:
         btn = self._search_scope_btn
         btn.setText(self._search_scope_text(name))
         btn.setToolTip(f"{tr('search.scope_tooltip')}: {name}")
+        btn.setAccessibleName(f"{tr('search.scope_tooltip')}: {name}")
 
     def _search_scope_text(self, name: str) -> str:
         """Text für den Knopf. Schmales Fenster: das Suchfeld braucht den Platz
         mehr als der volle Name (voller Name im Tooltip).
 
-        Gerechnet wird nur mit der Breite der ganzen Such-Zeile und den festen
-        Nachbarn -- nie mit Knopf oder Feld selbst, die der Text ja verändert.
+        Gerechnet wird nur mit der Breite der ganzen Such-Zeile, den festen
+        Nachbarn, Rahmenkanten und Strich -- nie mit Rahmen, Knopf oder Feld
+        selbst, die der Text ja verändert.
         """
         btn = self._search_scope_btn
         zeile = getattr(self, "_search_row", None)
+        rahmen = self._search_box
         fm = btn.fontMetrics()
-        pfeil = "  ▾"
+        lupe, pfeil = "⌕  ", "  ▾"
         if zeile is None or not btn.isVisible() or zeile.geometry().width() <= 0:
-            return name + pfeil
+            return lupe + name + pfeil
         andere = 0
         for nr in range(zeile.count()):
             w = zeile.itemAt(nr).widget()
-            if w is not None and w not in (btn, self._mod_search) and not w.isHidden():
+            if w is not None and w is not rahmen and not w.isHidden():
                 andere += w.sizeHint().width() + zeile.spacing()
-        rand = btn.sizeHint().width() - fm.horizontalAdvance(btn.text())
-        platz = (zeile.geometry().width() - andere - zeile.spacing() - _FIELD_MIN
-                 - rand - fm.horizontalAdvance(pfeil))
+        r = rahmen.contentsMargins()
+        innen = r.left() + r.right() + self._search_divider.width()
+        # So misst auch der Knopf selbst -- mit horizontalAdvance schwankt der Rand
+        # je nach Text um 1-2 px und der gekürzte Text wechselt bei jedem Aufruf
+        rand = btn.sizeHint().width() - fm.size(Qt.TextFlag.TextShowMnemonic, btn.text()).width()
+        platz = (zeile.geometry().width() - andere - innen - _FIELD_MIN
+                 - rand - fm.horizontalAdvance(lupe + pfeil))
         if fm.horizontalAdvance(name) <= platz:
-            return name + pfeil
+            return lupe + name + pfeil
         if platz < 30:
-            return "▾"      # ganz eng: nur der Pfeil
-        return fm.elidedText(name, Qt.TextElideMode.ElideRight, platz) + pfeil
+            return lupe.strip() + "▾"      # ganz eng: Lupe und Pfeil
+        return lupe + fm.elidedText(name, Qt.TextElideMode.ElideRight, platz) + pfeil
 
     def _search_set_scope(self, scope: str) -> None:
         self._search_scope = scope
@@ -300,7 +350,7 @@ class _SearchMixin:
                 zeilen.append((h.label, self._search_place(h, scope, child=nr > 0), nr > 0))
         self._search_keys.watch(self._mod_search)
         self._search_popup.show_rows(
-            zeilen, self._mod_search, tr("search.no_hits"),
+            zeilen, self._search_anchor(), tr("search.no_hits"),
             tr("search.more", count=weitere) if weitere else "")
 
     def _search_place(self, hit: ms.Hit, scope: str, child: bool = False) -> str:

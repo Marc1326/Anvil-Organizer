@@ -130,6 +130,10 @@ QMenuBar::item:selected {
 
 QLineEdit:hover, QLineEdit:focus, QComboBox:hover, QComboBox:on {
   border: 1px solid {{r_select}}; }
+#modSearchBox:hover, #modSearchBox[fieldFocus="true"] {
+  border: 1px solid {{r_select}}; }
+#modSearchScope:hover {
+  color: {{r_select}}; }
 
 #instanceDropdown:hover {
   border-color: {{r_select}}; }

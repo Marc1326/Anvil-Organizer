@@ -145,8 +145,30 @@ QPushButton, QToolButton {
 
 /* ── Suche: Auswahl und Trefferbox (wie im Browser) ──────────── */
 
+#modSearchBox {
+  background: {{panel2}};
+  border: 1px solid {{line}};
+  border-radius: 7px; }
+  #modSearchBox:hover, #modSearchBox[fieldFocus="true"] {
+    border: 1px solid {{accent}}; }
+  #modSearchBox QLineEdit, #modSearchBox QLineEdit:hover, #modSearchBox QLineEdit:focus {
+    background: transparent;
+    border: none; }
+  #modSearchDivider {
+    background: {{line}};
+    border: none;
+    margin: 5px 0; }
 #modSearchScope {
-  padding: 4px 10px; }
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  margin: 0;
+  min-height: 0;
+  padding: 0 10px 0 8px;
+  color: {{txt2}};
+  font-weight: normal; }
+  #modSearchScope:hover {
+    color: {{accent}}; }
   #modSearchScope::menu-indicator {
     image: none;
     width: 0; }

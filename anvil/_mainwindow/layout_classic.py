@@ -82,8 +82,7 @@ class _ClassicLayoutMixin:
         self._mod_search.setToolTip(_with_shortcut(tr("search.tooltip"), "Ctrl+K"))
         search_row = QHBoxLayout()
         search_row.setSpacing(6)
-        search_row.addWidget(self._search_setup())
-        search_row.addWidget(self._mod_search, 1)
+        search_row.addWidget(self._search_setup(), 1)
         mod_list_layout.addLayout(search_row)
         self._search_row = search_row
         mod_list_layout.addWidget(self._mod_list_stack)

@@ -163,7 +163,7 @@ class SearchPopup(QFrame):
         self._current = -1
 
     def place(self, anchor: QWidget) -> None:
-        """Unter *anchor* legen, so breit wie das Feld (mindestens 460 px)."""
+        """Unter *anchor* legen, so breit wie der Anker (mindestens 460 px)."""
         eltern = self.parentWidget()
         unten = anchor.mapTo(eltern, QPoint(0, anchor.height() + 4))
         breite = min(max(anchor.width(), _MIN_WIDTH), eltern.width() - unten.x() - 8)
