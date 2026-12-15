@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QStyledItemDelegate,
     QTreeWidget,
     QTreeWidgetItem,
+    QTreeWidgetItemIterator,
     QVBoxLayout,
     QWidget,
 )
@@ -235,6 +236,33 @@ class WardrobePane(QWidget):
                 # Weitergeleitet in mehrere Profile: Farbe der geteilten Mods
                 item.setForeground(COL_NAME, b["geteilt"])
         return item
+
+    def select(self, folder: str, group: str = "") -> bool:
+        """Kleid (oder ohne *folder* das Fach *group*) zeigen und wählen (Suche).
+
+        Sucht in allen Ebenen, also auch in Unterfächern."""
+        ziel = None
+        it = QTreeWidgetItemIterator(self.tree)
+        while it.value() is not None:
+            item = it.value()
+            if (item.data(0, FOLDER_ROLE) == folder) if folder \
+                    else (item.data(0, GROUP_ROLE) == group):
+                ziel = item
+                break
+            it += 1
+        if ziel is None:
+            return False
+        self.bar.expand()
+        eltern = ziel.parent()
+        while eltern is not None:
+            eltern.setExpanded(True)
+            eltern = eltern.parent()
+        if not folder:
+            ziel.setExpanded(True)
+        self.tree.setCurrentItem(ziel)
+        self.tree.scrollToItem(ziel)
+        self.tree.setFocus()
+        return True
 
     def _remember_open(self, item, offen: bool) -> None:
         name = item.data(0, GROUP_ROLE)

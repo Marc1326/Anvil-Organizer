@@ -512,7 +512,7 @@ class _ModlistMixin:
 
     def _on_filter_changed(self) -> None:
         """Mod search or FilterPanel chip changed — update proxy filter."""
-        text = self._mod_search.text().strip()
+        text = self._search_list_text()
         # BG3 nutzt jetzt das normale ModListView — kein Sonderpfad nötig
         proxy = self._mod_list_view._proxy_model
         proxy.set_filter_state(

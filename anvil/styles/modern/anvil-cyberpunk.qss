@@ -26,6 +26,11 @@ QMenu {
 QToolTip {
   border: 1px solid {{accent}}; }
 
+#searchPopup {
+  border: 1px solid {{accent}}; }
+  #searchHit[current="true"] #searchHitName, #searchHit[current="true"] #searchHitEnter {
+    color: {{accent}}; }
+
 /* ── Knöpfe: umrandet statt gefüllt ────────────────────────── */
 
 QPushButton, QToolButton {

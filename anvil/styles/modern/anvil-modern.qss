@@ -143,6 +143,41 @@ QPushButton, QToolButton {
     background: transparent;
     border: 1px solid {{line}}; }
 
+/* ── Suche: Auswahl und Trefferbox (wie im Browser) ──────────── */
+
+#modSearchScope {
+  padding: 4px 10px; }
+  #modSearchScope::menu-indicator {
+    image: none;
+    width: 0; }
+#searchPopup {
+  background: {{panel}};
+  border: 1px solid {{line}};
+  border-radius: 9px; }
+  #searchPopupScroll, #searchPopupScroll > QWidget, #searchPopupInner {
+    background: transparent; }
+  #searchHit {
+    background: transparent;
+    border-radius: 6px; }
+  #searchHit[current="true"] {
+    background: {{accent_soft}}; }
+  #searchHitIcon {
+    color: {{txt3}};
+    font-size: 15px; }
+  #searchHitName {
+    color: {{txt}};
+    font-weight: 600; }
+  #searchHitPlace {
+    color: {{txt3}}; }
+  #searchHitEnter {
+    color: {{txt2}};
+    font-size: 15px; }
+  #searchPopupEmpty {
+    color: {{txt3}};
+    padding: 8px 12px; }
+#forwardingTitle {
+  color: {{txt2}}; }
+
 /* ── Menüs ─────────────────────────────────────────────────── */
 
 QMenu {

@@ -262,13 +262,17 @@ class _LayoutMixin:
         self._filter_btn.setToolTip(_with_shortcut(tr("menu.filter_panel"), "Ctrl+F"))
         self._filter_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._filter_btn.clicked.connect(self._on_toggle_filter_panel)
+        self._mod_search.setToolTip(_with_shortcut(tr("search.tooltip"), "Ctrl+K"))
+        scope_btn = self._search_setup()
         search_row = QHBoxLayout()
         search_row.setSpacing(6)
+        search_row.addWidget(scope_btn)
         search_row.addWidget(self._mod_search, 1)
         search_row.addWidget(active_prefix)
         search_row.addWidget(active_value)
         search_row.addWidget(self._filter_btn)
         box.body.addLayout(search_row)
+        self._search_row = search_row
 
         self._mod_list_view = ModListView()
         self._mod_list_view._tree.doubleClicked.connect(self._on_mod_double_click)

@@ -14,9 +14,10 @@ und die gespeicherten Größen (``splitter/state``) sind eigene.
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QSplitter, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QSplitter, QStackedWidget, QVBoxLayout, QWidget
 
 from anvil._mainwindow.helpers import _MAIN_HANDLE_MODERN, _CenteredClearLineEdit
+from anvil._mainwindow.layout import _with_shortcut
 from anvil.core.translator import tr
 from anvil.widgets.game_panel import PANEL_MIN_WIDTH, GamePanel
 from anvil.widgets.mod_list import ModListView
@@ -78,7 +79,13 @@ class _ClassicLayoutMixin:
         mod_list_layout = QVBoxLayout(mod_list_wrapper)
         mod_list_layout.setContentsMargins(0, 0, 0, 0)
         mod_list_layout.setSpacing(4)
-        mod_list_layout.addWidget(self._mod_search)
+        self._mod_search.setToolTip(_with_shortcut(tr("search.tooltip"), "Ctrl+K"))
+        search_row = QHBoxLayout()
+        search_row.setSpacing(6)
+        search_row.addWidget(self._search_setup())
+        search_row.addWidget(self._mod_search, 1)
+        mod_list_layout.addLayout(search_row)
+        self._search_row = search_row
         mod_list_layout.addWidget(self._mod_list_stack)
         # Unter dem Stapel, also ausserhalb der Bereiche fuer Presets und
         # Frameworks -- deren Leisten zu ziehen darf die Zeile nicht zerquetschen.

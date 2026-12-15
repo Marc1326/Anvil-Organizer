@@ -27,6 +27,9 @@ QMenu {
 QToolTip, #toast {
   border: 1px solid {{r_frame}}; }
 
+#searchPopup {
+  border: 1px solid {{r_frame}}; }
+
 /* ── Knöpfe ────────────────────────────────────────────────── */
 
 QPushButton, QToolButton {
@@ -116,6 +119,11 @@ QAbstractItemView::branch:selected, QAbstractItemView::item:selected {
 QMenu::item:selected {
   background: {{r_select_soft}};
   color: {{r_select}}; }
+
+#searchHit[current="true"] {
+  background: {{r_select_soft}}; }
+  #searchHit[current="true"] #searchHitName, #searchHit[current="true"] #searchHitEnter {
+    color: {{r_select}}; }
 
 QMenuBar::item:selected {
   color: {{r_select}}; }

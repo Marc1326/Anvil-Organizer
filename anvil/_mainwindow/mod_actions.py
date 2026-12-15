@@ -631,6 +631,7 @@ class _ModActionsMixin:
             [mod_entry_to_row(e, conflict_data, self._group_manager) for e in visible_entries])
         self._mod_list_view.source_model().set_mods(mod_rows)
         self._mod_list_view._proxy_model.set_mod_entries(visible_entries)
+        self._search_reset()
         self._mod_list_view._tree._apply_separator_filter()
         self._update_active_count()
         self._populate_nexus_filter_chips()

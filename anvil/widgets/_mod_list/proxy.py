@@ -274,7 +274,8 @@ class ModListProxyModel(QSortFilterProxyModel):
             cat_name = ""
             if self._category_manager and entry.primary_category:
                 cat_name = self._category_manager.get_name(entry.primary_category).lower()
-            search_target = f"{search_name} {search_author} {cat_name}"
+            # Auch der Ordnername: eine Mod heißt in der Liste oft anders
+            search_target = f"{search_name} {entry.name.lower()} {search_author} {cat_name}"
             for word in words:
                 if word not in search_target:
                     return False

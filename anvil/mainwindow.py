@@ -54,6 +54,7 @@ from anvil._mainwindow.layout_classic import _ClassicLayoutMixin
 from anvil._mainwindow.layout_switch import _LayoutSwitchMixin
 from anvil._mainwindow.storage import _StorageMixin
 from anvil._mainwindow.storage_missing import _StorageMissingMixin
+from anvil._mainwindow.search import _SearchMixin
 from anvil._mainwindow.tools import _ToolsMixin
 from anvil._mainwindow.view_state import _ViewStateMixin
 from anvil._mainwindow.instances import _InstancesMixin
@@ -105,6 +106,7 @@ class MainWindow(
     _LayoutSwitchMixin,
     _StorageMixin,
     _StorageMissingMixin,
+    _SearchMixin,
     _ToolsMixin,
     _ViewStateMixin,
     _InstancesMixin,

@@ -421,6 +421,64 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
                 folders.append(folder)
         return folders
 
+    def select_preset(self, folder: str) -> bool:
+        """Preset im Presets-Bereich zeigen und wählen (Suche)."""
+        for nr in range(self._ps_tree.topLevelItemCount()):
+            item = self._ps_tree.topLevelItem(nr)
+            daten = item.data(0, Qt.ItemDataRole.UserRole) or {}
+            if daten.get("folder") == folder:
+                self._ps_label.expand()
+                self._ps_tree.setCurrentItem(item)
+                self._ps_tree.scrollToItem(item)
+                self._ps_tree.setFocus()
+                return True
+        return False
+
+    def reveal_mod(self, folder: str) -> bool:
+        """Trenner, Unter-Trenner und Gruppe über *folder* aufklappen, dann wählen.
+
+        False, wenn die Zeile trotzdem nicht zu sehen ist (Filter, anderes Profil).
+        """
+        from anvil.models.mod_list_model import ROLE_GROUP_NAME, ROLE_IS_SUBSEPARATOR
+
+        quelle, tree = self._source_model, self._tree
+        zeile = next((r for r in range(quelle.rowCount())
+                      if quelle.data(quelle.index(r, 0), ROLE_FOLDER_NAME) == folder), -1)
+        if zeile < 0:
+            return False
+        geaendert = False
+        ziel = quelle.index(zeile, 0)
+        # Ein Trenner liegt in keinem Block; ein Unter-Trenner nur im Trenner darüber
+        unter_gesehen = bool(quelle.data(ziel, ROLE_IS_SUBSEPARATOR))
+        oben = -1 if quelle.data(ziel, ROLE_IS_SEPARATOR) else zeile - 1
+        for r in range(oben, -1, -1):
+            idx = quelle.index(r, 0)
+            ist_trenner = quelle.data(idx, ROLE_IS_SEPARATOR)
+            ist_unter = quelle.data(idx, ROLE_IS_SUBSEPARATOR)
+            if not (ist_trenner or (ist_unter and not unter_gesehen)):
+                continue
+            unter_gesehen = unter_gesehen or ist_unter
+            name = quelle.data(idx, ROLE_FOLDER_NAME) or ""
+            if name in tree._collapsed_separators:
+                tree._collapsed_separators.discard(name)
+                geaendert = True
+            if ist_trenner:
+                break
+        gruppe = quelle.data(quelle.index(zeile, 0), ROLE_GROUP_NAME) or ""
+        if gruppe and tree._group_manager and tree._group_manager.is_collapsed(gruppe):
+            tree._group_manager.set_collapsed(gruppe, False)
+            geaendert = True
+        if geaendert:
+            tree._apply_separator_filter()
+        for row in range(self._proxy_model.rowCount()):
+            idx = self._proxy_model.index(row, COL_NAME)
+            if self._proxy_model.data(idx, ROLE_FOLDER_NAME) == folder:
+                tree.setCurrentIndex(idx)
+                tree.scrollTo(idx)
+                tree.setFocus()
+                return True
+        return False
+
     def select_mod_by_folder_name(self, folder: str) -> None:
         """Mod anhand ihres Ordnernamens auswählen."""
         for row in range(self._proxy_model.rowCount()):

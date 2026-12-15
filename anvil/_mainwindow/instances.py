@@ -268,6 +268,7 @@ class _InstancesMixin:
         # Kopplungs-Anzeige des alten Spiels weg -- BG3 und „kein Spiel“
         # setzen sie sonst nie neu
         self._refresh_coupling_ui()
+        self._search_reset()
 
     def switch_instance(self, instance_name: str) -> bool:
         """Switch to a different instance and update all UI components.
@@ -628,6 +629,7 @@ class _InstancesMixin:
         self._mod_list_view.source_model().set_mods(mod_rows)
         # Provide visible entries to proxy for filter logic
         self._mod_list_view._proxy_model.set_mod_entries(visible_entries)
+        self._search_reset()
         self._update_active_count()
 
         # Log mod count
