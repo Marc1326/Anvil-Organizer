@@ -442,6 +442,8 @@ class _WardrobeMixin:
         Profil: ein Körperwechsel (``_body_after_toggle``)."""
         if not self._wardrobe_on():
             return
+        # Körper an oder aus: die Körper-Knöpfe zeigen es
+        self._body_buttons_schedule()
         if self._body_after_toggle(names, enabled):
             return
         holen = self._body_archives()

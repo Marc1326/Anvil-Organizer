@@ -901,8 +901,8 @@ QMessageBox QPushButton {
   #sectionBar QPushButton#sectionBarTool:disabled {
     color: {{txt3}}; }
 
-/* SICHTTEST (nicht committen): Körper-Schalter über der Suche */
-QPushButton#bodyTestBtn {
+/* Körper-Knöpfe über der Suche */
+QPushButton#bodyBtn {
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
@@ -910,9 +910,17 @@ QPushButton#bodyTestBtn {
   font-size: 12px;
   padding: 3px 10px;
   min-height: 0; }
-  QPushButton#bodyTestBtn:hover {
+  QPushButton#bodyBtn:hover {
     color: {{txt}}; }
-  QPushButton#bodyTestBtn:checked {
+  QPushButton#bodyBtn:checked {
+    color: {{accent}};
+    border-bottom: 2px solid {{accent}};
+    font-weight: 600; }
+  QPushButton#bodyBtn:disabled {
+    color: {{txt3}};
+    border: none;
+    border-bottom: 2px solid transparent; }
+  QPushButton#bodyBtn:checked:disabled {
     color: {{accent}};
     border-bottom: 2px solid {{accent}};
     font-weight: 600; }

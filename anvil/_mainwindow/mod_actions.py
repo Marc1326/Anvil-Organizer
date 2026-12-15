@@ -646,3 +646,5 @@ class _ModActionsMixin:
                 for fw, installed in self._current_plugin.get_installed_frameworks()
             ]
             self._mod_list_view.load_frameworks(fw_list)
+        # Neu installierter Körper: sein Knopf wird aktiv
+        self._body_buttons_schedule()

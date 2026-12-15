@@ -2475,6 +2475,16 @@
     "addon_ask_header_one": "For one mod Anvil is not sure whether it is an add-on of another mod (other colors, parts or a version for another body). An add-on is only placed in the profiles of its main mod.",
     "addon_ask_later_log_one": "Wardrobe: 1 possible add-on – decide later"
   },
+  "body_buttons": {
+    "shared_blocks": "{body} is in a profile where a body shared from Default is on. Switch that one in Default.",
+    "shared_active": "{body} comes from Default and is on in the linked profile. You can switch it in Default.",
+    "other_family": "{body} is in a profile where a body of another family is on. Move the body mod to a matching profile.",
+    "in_default": "{body} is only in Default. Move the body mod to a profile to use this button.",
+    "not_linked": "{body} is on, but Default is not linked to “{profile}”.",
+    "tip": "{body} is in the profile “{profile}”. Click: turn {body} on and link Default to it.",
+    "missing": "No {body} body installed.",
+    "done": "{body} is active and linked to Default."
+  },
   "body_choice": {
     "button": "Choose body …",
     "button_tip": "Which body is on in the profile – clothing switches along.",

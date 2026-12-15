@@ -2475,6 +2475,16 @@
     "addon_ask_header_one": "Num mod o Anvil não tem a certeza se é um extra de outro mod (outras cores, peças ou uma versão para outro corpo). Um extra só fica nos perfis do seu mod principal.",
     "addon_ask_later_log_one": "Guarda-roupa: 1 possível extra – decidir mais tarde"
   },
+  "body_buttons": {
+    "shared_blocks": "{body} está num perfil onde está ativado um corpo partilhado do Default. Esse muda-se no Default.",
+    "shared_active": "{body} vem do Default e está ativado no perfil ligado. Podes mudá-lo no Default.",
+    "other_family": "{body} está num perfil onde está ativado um corpo de outra família. Move o mod do corpo para um perfil adequado.",
+    "in_default": "{body} está apenas no Default. Move o mod do corpo para um perfil para usar este botão.",
+    "not_linked": "{body} está ativado, mas o Default não está ligado a «{profile}».",
+    "tip": "{body} está no perfil «{profile}». Clique: ativar {body} e ligar o Default a ele.",
+    "missing": "Nenhum corpo {body} instalado.",
+    "done": "{body} está ativado e ligado ao Default."
+  },
   "body_choice": {
     "button": "Escolher corpo …",
     "button_tip": "Qual corpo está ativo no perfil – as roupas acompanham.",

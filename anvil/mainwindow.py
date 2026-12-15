@@ -67,6 +67,7 @@ from anvil._mainwindow.wardrobe_groups import _WardrobeGroupsMixin
 from anvil._mainwindow.wardrobe_install import _WardrobeInstallMixin
 from anvil._mainwindow.wardrobe_addons import _WardrobeAddonsMixin
 from anvil._mainwindow.body_choice import _BodyChoiceMixin
+from anvil._mainwindow.body_buttons import _BodyButtonsMixin
 from anvil._mainwindow.shared import _SharedModsMixin
 from anvil._mainwindow.owners import _ModOwnersMixin
 from anvil._mainwindow.multi_profile import _MultiProfileMixin
@@ -120,6 +121,7 @@ class MainWindow(
     _WardrobeInstallMixin,
     _WardrobeAddonsMixin,
     _BodyChoiceMixin,
+    _BodyButtonsMixin,
     _SharedModsMixin,
     _CouplingMixin,
     _ModOwnersMixin,

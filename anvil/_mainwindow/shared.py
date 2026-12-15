@@ -122,6 +122,9 @@ class _SharedModsMixin:
         # Ein geteilter Körper, der jetzt an ist, gewinnt (eigene Körper aus)
         for profil in sorted(geaendert):
             self._body_shared_wins(profil)
+        knoepfe = getattr(self, "_body_buttons_schedule", None)
+        if geaendert and knoepfe is not None:
+            knoepfe()
         return geaendert
 
     def _align_coupled(self, backup: bool = False) -> str:
