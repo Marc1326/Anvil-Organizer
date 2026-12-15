@@ -174,8 +174,10 @@ def _fenster(entries):
         _updates_slug=lambda: "cyberpunk2077", _install_archives=mock.Mock(),
         _current_plugin=None, _collection_link_failed=lambda _tag, _msg: False,
         _fw_update_download_failed=lambda _tag, _msg: False,
-        _collection_active=lambda: False,
+        _collection_active=lambda: False, _downloads_ready=lambda: True,
     )
+    from anvil._mainwindow.storage_missing import _StorageMissingMixin
+    w._nexus_download_ready = _StorageMissingMixin._nexus_download_ready.__get__(w)
     w._game_panel.is_game_running.return_value = False
     w._game_panel.download_manager.return_value = dm
     for name in ("_update_get_entry", "_update_download_failed", "_update_install_later",
@@ -333,6 +335,17 @@ def test_spiel_laeuft_vor_der_naechsten(sofort):
     w._update_batch_next()
     w._handle_nxm_link.assert_not_called()
     assert st.grund == tr("updates.batch_stopped_game_now") and st.uebersprungen == ["A"]
+
+
+def test_download_ordner_weg_beendet_den_stapel(sofort):
+    w, _ = _fenster([_mod("A"), _mod("B")])
+    st = _stapel(w, ["A", "B"])
+    w._downloads_ready = mock.Mock(return_value=False)
+    w._update_batch_next()
+    w._handle_nxm_link.assert_not_called()
+    w._downloads_ready.assert_called_once()     # nur einmal fragen, nicht je Mod
+    assert st.grund == tr("status.no_downloads_folder")
+    assert st.uebersprungen == ["A", "B"]
 
 
 def test_schon_einzeln_angefordert_nicht_doppelt(sofort):
@@ -521,7 +534,8 @@ def test_instanzwechsel_bricht_den_stapel_ab():
         _update_requests={}, _update_mod_requests={}, _game_panel=mock.MagicMock(),
         _current_instance_path=None, _game_running=False,
         instance_manager=SimpleNamespace(current_instance=lambda: "A"),
-        _lift_keep_deployed=mock.Mock(), _mod_list_view=mock.MagicMock())
+        _lift_keep_deployed=mock.Mock(), _mod_list_view=mock.MagicMock(),
+        _close_missing_windows=mock.Mock())
     w._game_panel.is_game_running.return_value = False
     w._purge_on_leave = lambda n, w=w: MainWindow._purge_on_leave(w, n)
     try:

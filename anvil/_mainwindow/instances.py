@@ -26,7 +26,9 @@ from anvil.widgets.instance_wizard import CreateInstanceWizard
 from anvil.core import framework_state
 from anvil.core.translator import tr
 from anvil.core.mod_deployer import matches_direct_install as _matches_direct_install
-from anvil._mainwindow.helpers import _ensure_list, _first_unavailable_storage
+from anvil._mainwindow.helpers import (
+    _blocking_unavailable_storage, _ensure_list, _missing_downloads,
+)
 
 
 class _InstancesMixin:
@@ -184,6 +186,8 @@ class _InstancesMixin:
         """
         # ── Schritt 1: Timer stoppen ──
         self._redeploy_timer.stop()
+        # Ein Fenster „Ordner fehlt“ gehört zum alten Stand
+        self._close_missing_windows()
 
         # ── Schritt 2: Asynchrone Operationen abbrechen ──
         # Nexus-API Queues leeren + active-Flags auf False
@@ -301,7 +305,7 @@ class _InstancesMixin:
         self.instance_manager.set_current_instance(instance_name)
         if hasattr(self, "_instance_dropdown"):
             self._instance_dropdown.refresh_current()
-        if gleich and self.keeps_mods_deployed():
+        if gleich and deploy_ok and self.keeps_mods_deployed():
             # Der Abbau hat aufgeraeumt -- im Dauer-Modus muessen die Mods
             # wieder hinaus (ausser Default ist die Sammlung)
             self._do_redeploy()
@@ -403,7 +407,7 @@ class _InstancesMixin:
         instance_path = self._current_instance_path
         self._current_instance_paths = resolve_instance_paths(instance_path, data)
         instance_paths = self._current_instance_paths
-        unavailable_storage = _first_unavailable_storage(instance_paths, data)
+        unavailable_storage = _blocking_unavailable_storage(instance_paths, data)
         if unavailable_storage is not None:
             self._current_profile_path = None
             self._current_downloads_path = instance_paths.downloads
@@ -435,12 +439,18 @@ class _InstancesMixin:
                 "toast.storage_path_unavailable",
                 path=str(unavailable_storage.path),
             )
-            Toast(self, message)
             self._log_panel.add_log("error", message)
+            # Eine leere Liste sieht aus, als wäre alles gelöscht -- deutlich sagen, was fehlt
+            self._storage_missing_later(instance_name, unavailable_storage)
+            # Keine Reiter des vorigen Spiels: ein Klick darauf höbe die Sperre auf
+            self._profile_bar.set_profiles([])
+            self._profile_bar.setEnabled(False)
+            self._mod_list_view.load_frameworks([])
             self._status_bar.update_instance(game_name, short_name, store)
             return False
         # Frameworks sind nur gesperrt, solange das Spiel läuft (Glas über der Liste)
         framework_state.unlock_all(instance_path)
+        self._profile_bar.setEnabled(True)
 
         self._crash_help_update_action()
         # 4. Downloads tab — zentral aufgelöste Pfade verwenden
@@ -454,7 +464,16 @@ class _InstancesMixin:
             instance_paths.profiles,
             instance_paths.overwrite,
         )
-        self._game_panel.download_manager().set_downloads_dir(downloads_dir)
+        fehlt = _missing_downloads(instance_paths, data)
+        if fehlt is None:
+            self._game_panel.download_manager().set_downloads_dir(downloads_dir)
+        else:
+            # Nicht anlegen: liegt er auf einer fehlenden Platte, landete er
+            # unter dem Mountpunkt. Die Mods laden trotzdem, das Fenster fragt.
+            self._game_panel.download_manager().clear_downloads_dir()
+            self._log_panel.add_log(
+                "warning", tr("storage.missing_downloads_log", path=str(fehlt.path)))
+            self._downloads_missing_later(instance_name, fehlt.path)
 
         # ── BG3-specific path ─────────────────────────────────────
         if short_name == "baldursgate3":

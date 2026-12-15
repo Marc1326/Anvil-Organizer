@@ -129,12 +129,11 @@ class _UpdatesBatchMixin:
             self.statusBar().showMessage(tr("collections.busy" if self._collection_active()
                                             else "updates.batch_already"), 5000)
             return
-        if not self._nexus_api.has_api_key():
-            QMessageBox.warning(self, "Nexus API", tr("status.nexus_api_key_missing"))
-            return
         if self._game_running or self._game_panel.is_game_running():
             QMessageBox.information(self, tr("updates.batch_title"),
                                     tr("updates.batch_game_running"))
+            return
+        if not self._nexus_download_ready():
             return
         gruppen = self._updates_batch_groups()
         if not self._updates_batch_count():
@@ -221,6 +220,12 @@ class _UpdatesBatchMixin:
             # dieser Download ersetzt die Mod selbst
             self._update_requests.setdefault(schluessel, entry.name)
             _ausgelassen(st, ordner, name)
+            QTimer.singleShot(0, self._update_batch_next)
+            return
+        if not self._downloads_ready():
+            st.offen.insert(0, ordner)
+            st.nummer -= 1
+            st.grund = tr("status.no_downloads_folder")
             QTimer.singleShot(0, self._update_batch_next)
             return
         st.aktuell = (ordner, name, schluessel)

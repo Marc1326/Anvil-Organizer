@@ -106,6 +106,8 @@ class _FrameworkMenuMixin:
 
     def _on_fw_context_menu(self, global_pos, fw_data: dict) -> None:
         """Context menu for framework mods."""
+        if self._storage_blocked_notice():
+            return
         if not fw_data:
             self._fw_empty_menu(global_pos)
             return

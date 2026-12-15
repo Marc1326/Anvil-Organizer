@@ -293,6 +293,8 @@ class _FwUpdatesMixin:
             self.statusBar().showMessage(tr("fwupd.none"), 5000)
 
     def _fw_update_get(self, fw_data: dict) -> None:
+        if not self._downloads_ready():
+            return
         name = fw_data.get("name", "")
         installiert = fw_data.get("version", "")
         res = self._fw_update_for(name, installiert)

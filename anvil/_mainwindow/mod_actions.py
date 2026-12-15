@@ -580,6 +580,8 @@ class _ModActionsMixin:
         if self._bg3_installer is not None:
             self._bg3_reload_mod_list()
             return
+        if self._current_profile_path is None:
+            return      # gesperrt (Ordner fehlt) oder kein Spiel: nichts zu lesen
 
         # Rebuild mod file index (only re-scans changed mods)
         if self._mod_index is not None:

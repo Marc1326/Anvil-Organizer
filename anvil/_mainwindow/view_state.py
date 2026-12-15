@@ -225,14 +225,20 @@ class _ViewStateMixin:
             collapsed_list = sorted(self._mod_list_view._tree._collapsed_separators)
         except AttributeError:
             collapsed_list = []
-        if s.value("ModList/collapse_per_profile", False, type=bool) and self._current_profile_path:
+        gesperrt = (getattr(self, "_current_instance_path", None) is not None
+                    and getattr(self, "_current_profile_path", None) is None)
+        if gesperrt:
+            pass    # leere Liste einer gesperrten Instanz löschte den Stand
+        elif s.value("ModList/collapse_per_profile", False, type=bool) and self._current_profile_path:
             ui_state_file = self._current_profile_path / "ui_state.json"
             ui_state_file.write_text(json.dumps({"collapsed_separators": collapsed_list}))
         else:
             s.setValue("ModList/collapsed_separators", collapsed_list)
 
-        # Filter merken
-        if s.value("ModList/remember_filters", False, type=bool):
+        # Filter merken (gesperrt: wie oben nichts überschreiben)
+        if gesperrt:
+            pass
+        elif s.value("ModList/remember_filters", False, type=bool):
             prop_ids = [int(x) for x in self._filter_panel.active_property_ids()]
             cat_ids = [int(x) for x in self._filter_panel.active_category_ids()]
             nexus_ids = [int(x) for x in self._filter_panel.active_nexus_category_ids()]

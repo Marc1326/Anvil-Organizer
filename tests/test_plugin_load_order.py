@@ -1228,6 +1228,10 @@ def test_active_profile_rename_updates_game_panel_and_instance_metadata(
     class FakeWindow:
         _current_instance_path = instance_path
         _current_profile_path = old_path
+
+        def _storage_blocked_notice(self) -> bool:
+            return False
+
         instance_manager = FakeInstanceManager()
         _game_panel = FakeGamePanel()
         _profile_bar: ProfileBar | ProfileCards
@@ -1462,6 +1466,10 @@ def test_profile_rename_collision_rolls_back_ui_and_metadata(
     class FakeWindow:
         _current_instance_path = instance_path
         _current_profile_path = old_path
+
+        def _storage_blocked_notice(self) -> bool:
+            return False
+
         instance_manager = FakeInstanceManager()
         _game_panel = FakeGamePanel()
         _profile_bar = bar

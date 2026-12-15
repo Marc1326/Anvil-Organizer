@@ -139,6 +139,8 @@ class _ModlistMixin:
         """
         if self._current_profile_path is None or self._current_instance_path is None:
             return
+        if not self._current_profile_path.is_dir():
+            return      # Platte abgezogen: nichts unter dem Mountpunkt anlegen
 
         # Fremde Eintraege liegen ausserhalb von .mods/ und werden ueber
         # ihren Dateinamen geschaltet. Kaemen sie hier mit hinein, wuerde

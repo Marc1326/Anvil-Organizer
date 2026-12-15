@@ -126,6 +126,37 @@ def _first_unavailable_storage(
     return unavailable[0] if unavailable else None
 
 
+# Ohne Download-Ordner lassen sich die Mods trotzdem zeigen -- nur neue
+# Downloads gehen nicht. Alle anderen Ordner braucht die Liste.
+_NOT_BLOCKING = frozenset({"downloads"})
+
+
+def _blocking_unavailable_storage(
+    paths: InstancePaths,
+    instance_data: dict,
+) -> StorageComponentStatus | None:
+    """Der erste fehlende Ordner, ohne den das Spiel nicht geladen wird.
+
+    Fehlen Profile und Mods, kommen die Profile zuerst: an ihrer Reihenfolge
+    lässt sich danach prüfen, ob ein gewählter Mod-Ordner der richtige ist.
+    """
+    fehlend = [s for s in unavailable_configured_storage(paths, instance_data)
+               if s.component not in _NOT_BLOCKING]
+    fehlend.sort(key=lambda s: s.component != "profiles")
+    return fehlend[0] if fehlend else None
+
+
+def _missing_downloads(
+    paths: InstancePaths,
+    instance_data: dict,
+) -> StorageComponentStatus | None:
+    """Der selbst gewählte Download-Ordner, wenn er fehlt."""
+    for status in unavailable_configured_storage(paths, instance_data):
+        if status.component == "downloads":
+            return status
+    return None
+
+
 def _active_instance_paths(window) -> InstancePaths:
     """Return active roots, with legacy defaults for lightweight test doubles."""
     paths = getattr(window, "_current_instance_paths", None)

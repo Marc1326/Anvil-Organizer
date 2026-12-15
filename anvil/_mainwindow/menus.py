@@ -293,6 +293,8 @@ class _MenusMixin:
 
     def _on_menu_refresh(self) -> None:
         """Ansicht → Neu laden (F5)."""
+        if self._storage_retry_if_blocked():
+            return
         self._reload_mod_list()
         self.statusBar().showMessage(tr("status.mod_list_reloaded"), 3000)
 

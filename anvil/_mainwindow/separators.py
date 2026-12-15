@@ -279,6 +279,8 @@ class _SeparatorsMixin:
 
     def _ctx_create_separator(self) -> None:
         """Create a new separator in the mod list."""
+        if self._storage_blocked_notice():
+            return
         name, ok = get_text_input(
             self, tr("dialog.create_separator_title"), tr("dialog.create_separator_prompt"),
         )
@@ -373,6 +375,8 @@ class _SeparatorsMixin:
 
     def _ctx_create_subseparator(self) -> None:
         """Unter-Trenner anlegen: unter einem gewaehlten Trenner, sonst vor der Auswahl."""
+        if self._storage_blocked_notice():
+            return
         if self._bg3_installer is not None:
             return
         name, ok = get_text_input(

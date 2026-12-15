@@ -25,9 +25,7 @@ from anvil.core.fomod_parser import (
 )
 from anvil.dialogs.fomod_dialog import FomodDialog
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import (
-    _active_instance_paths, _read_order, _write_order,
-)
+from anvil._mainwindow.helpers import _active_instance_paths, _read_order, _write_order
 
 
 # Schluessel der meta.ini, die zur ersetzten Fassung gehoeren
@@ -195,6 +193,8 @@ class _InstallMixin:
 
         Framework mods are detected and installed directly into the game directory.
         """
+        if self._storage_blocked_notice():
+            return      # Ordner fehlt: nichts unter einem fehlenden Mountpunkt anlegen
         flatten = getattr(self._current_plugin, "GameFlattenArchive", True) if self._current_plugin else True
         se_dir = getattr(self._current_plugin, "ScriptExtenderDir", "") if self._current_plugin else ""
         installer = ModInstaller(

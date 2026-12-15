@@ -237,7 +237,8 @@ def test_framework_vorfilter_raeumt_bei_fehler_auf(basis, tmp_path, name):
     plugin = mock.Mock(GameFlattenArchive=True, ScriptExtenderDir="")
     plugin.is_framework_mod.side_effect = OSError(errno.ENOSPC, "voll")
     w = SimpleNamespace(_current_plugin=plugin, _current_game_path=tmp_path / "spiel",
-                        _current_instance_path=tmp_path / "instanz")
+                        _current_instance_path=tmp_path / "instanz",
+                        _storage_blocked_notice=lambda: False)
     with mock.patch("anvil._mainwindow.frameworks._active_instance_paths",
                     return_value=SimpleNamespace(mods=tmp_path / "instanz" / ".mods")):
         with pytest.raises(OSError):

@@ -10,6 +10,7 @@ from anvil.core.collection_io import CollectionManifest, apply_collection
 from anvil.core.mod_deployer import ModDeployer
 from anvil.core.mod_list_io import write_active_mods, write_global_modlist
 from anvil.mainwindow import _first_unavailable_storage
+from anvil._mainwindow.helpers import _blocking_unavailable_storage, _missing_downloads
 
 
 def test_missing_custom_root_is_reported_without_creating_it(tmp_path: Path) -> None:
@@ -130,3 +131,26 @@ def test_profile_guard_rejects_missing_external_profiles_root(tmp_path: Path) ->
         )
 
     assert not missing_profiles.exists()
+
+
+def test_fehlender_download_ordner_sperrt_das_laden_nicht(tmp_path: Path) -> None:
+    instance = tmp_path / "Instance"
+    downloads = tmp_path / "weg" / "Downloads"
+    mods = tmp_path / "offline" / "Mods"
+    data = {"path_downloads_directory": str(downloads)}
+    paths = resolve_instance_paths(instance, data)
+
+    assert _blocking_unavailable_storage(paths, data) is None
+    assert _missing_downloads(paths, data).path == downloads.absolute()
+
+    data["path_mods_directory"] = str(mods)
+    paths = resolve_instance_paths(instance, data)
+    assert _blocking_unavailable_storage(paths, data).component == "mods"
+    assert not downloads.exists() and not mods.exists()
+
+
+def test_fehlen_profile_und_mods_kommen_die_profile_zuerst(tmp_path: Path) -> None:
+    data = {"path_mods_directory": str(tmp_path / "weg" / "Mods"),
+            "path_profiles_directory": str(tmp_path / "weg" / "Profiles")}
+    paths = resolve_instance_paths(tmp_path / "Instance", data)
+    assert _blocking_unavailable_storage(paths, data).component == "profiles"

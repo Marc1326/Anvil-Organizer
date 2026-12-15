@@ -98,6 +98,8 @@ class _ModContextMenuMixin:
         """Build and show the mod list context menu."""
         if not self._current_instance_path:
             return
+        if self._storage_blocked_notice():
+            return
 
         selected_rows = self._mod_list_view.get_selected_source_rows()
         has_selection = len(selected_rows) > 0

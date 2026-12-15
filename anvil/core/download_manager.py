@@ -43,6 +43,9 @@ class _DownloadWorker(QThread):
     def run(self) -> None:
         part_path = Path(str(self._save_path) + ".part")
         try:
+            # Ordner weg (Platte abgezogen)? Nicht auf der Systemplatte anlegen
+            if not self._save_path.parent.is_dir():
+                raise FileNotFoundError(str(self._save_path.parent))
             parsed = urlparse(self._url)
             safe_path = quote(parsed.path, safe="/:@!$&'()*+,;=-._~")
             clean_url = urlunparse(parsed._replace(path=safe_path))
@@ -54,7 +57,6 @@ class _DownloadWorker(QThread):
                 total = int(resp.headers.get("Content-Length", 0))
                 received = 0
 
-                self._save_path.parent.mkdir(parents=True, exist_ok=True)
                 with open(part_path, "wb") as f:
                     while True:
                         if self._cancelled:

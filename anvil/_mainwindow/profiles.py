@@ -47,6 +47,8 @@ class _ProfilesMixin:
         if not self._current_instance_path:
             self._profile_creation_failed(name, tr("toast.profile_no_instance"))
             return
+        if self._storage_blocked_notice():
+            return
         if not is_valid_profile_name(name):
             self._profile_creation_failed(name, tr("toast.profile_invalid_name"))
             return
@@ -121,6 +123,8 @@ class _ProfilesMixin:
             or not is_valid_profile_name(new_name)
         ):
             return
+        if self._storage_blocked_notice():
+            return
 
         profiles_dir = _active_instance_paths(self).profiles
         try:
@@ -194,6 +198,8 @@ class _ProfilesMixin:
         """Handle profile switch - every profile has its own order and
         active mods, so the list is read in again."""
         if not self._current_instance_path or not is_valid_profile_name(name):
+            return
+        if self._storage_blocked_notice():
             return
 
         profiles_dir = _active_instance_paths(self).profiles
@@ -387,6 +393,8 @@ class _ProfilesMixin:
         """Handle profile deletion request."""
         if not self._current_instance_path or not is_valid_profile_name(name):
             return
+        if self._storage_blocked_notice():
+            return
 
         profiles_dir = _active_instance_paths(self).profiles
         try:
@@ -488,6 +496,8 @@ class _ProfilesMixin:
     def _on_profiles_reordered(self, order: list[str]) -> None:
         """Handle profile reorder via drag & drop."""
         if not self._current_instance_path:
+            return
+        if self._storage_blocked_notice():
             return
 
         profiles_dir = _active_instance_paths(self).profiles

@@ -34,6 +34,11 @@ class _NexusMixin:
             )
             return
         schluessel = (nxm_link.mod_id, nxm_link.file_id)
+        if not self._downloads_ready():
+            # Sonst warteten Update-Aufträge auf einen Download, der nie kommt
+            self._update_requests.pop(schluessel, None)
+            self._fw_update_requests.pop(schluessel, None)
+            return
         offen = getattr(self, "_pending_nxm_links", {}).get(schluessel)
         if isinstance(offen, dict) and offen.get("verworfen"):
             # Die verworfene Anfrage laeuft noch: ihre Antwort gilt wieder

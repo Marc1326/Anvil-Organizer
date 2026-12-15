@@ -15,12 +15,7 @@ from PySide6.QtWidgets import QDialog, QInputDialog, QLabel, QMessageBox, QProgr
 from anvil.core import mod_owners, shared_mods
 from anvil.core.collection_plan import InstalledMod, PlanItem, anvil_order, build_plan
 from anvil.core.nexus_collections import (
-    Collection,
-    CollectionError,
-    download_bundle,
-    extract_manifest,
-    fetch_revision,
-    parse_link,
+    Collection, CollectionError, download_bundle, extract_manifest, fetch_revision, parse_link,
     parse_manifest,
 )
 from anvil.core.subprocess_env import host_open_url
@@ -132,13 +127,12 @@ class _CollectionsMixin:
             QMessageBox.information(self, tr("collections.title"),
                                     tr("collections.err_plugin_games"))
             return
-        if not self._nexus_api.has_api_key():
-            QMessageBox.warning(self, "Nexus API", tr("status.nexus_api_key_missing"))
-            return
         slug = self._updates_slug()
         if link.game != slug:
             QMessageBox.information(self, tr("collections.title"),
                                     tr("collections.err_wrong_game", game=link.game))
+            return
+        if not self._nexus_download_ready():
             return
         from anvil._mainwindow.updates import _user_agent
         abruf = _Abruf(link, self._nexus_api.api_key(), _user_agent(), parent=self)
@@ -436,6 +430,9 @@ class _CollectionsMixin:
         if self._update_is_loading(schluessel):
             self._collection_done(idx, tr("collections.reason_loading"))
             return
+        if not self._downloads_ready():     # Ordner weg: Lauf beenden statt je Mod warten
+            lauf.grund = tr("status.no_downloads_folder")
+            return self._collection_done(idx, "", ausgelassen=True)
         from anvil.core.nxm_handler import NxmLink
         lauf.wache.start(_LINK_WARTEZEIT_MS)
         self._handle_nxm_link(NxmLink(game=self._updates_slug(), mod_id=mod.mod_id,

@@ -21,6 +21,17 @@ from anvil.core.modindex import ModIndex
 from anvil.core.translator import tr
 
 
+COMPONENT_KEYS = {
+    "mods": "path_mods_directory",
+    "downloads": "path_downloads_directory",
+    "profiles": "path_profiles_directory",
+    "overwrite": "path_overwrite_directory",
+    "backups": "path_backups_directory",
+    "cache": "path_cache_directory",
+    "frameworks": "path_frameworks_directory",
+}
+
+
 class _StorageMixin:
     def _on_locate_storage(self) -> None:
         name = self.instance_manager.current_instance()
@@ -63,15 +74,7 @@ class _StorageMixin:
         try:
             instance_id = self.instance_manager.ensure_instance_id(name)
             verify_location_marker(Path(candidate), instance_id, component)
-            key = {
-                "mods": "path_mods_directory",
-                "downloads": "path_downloads_directory",
-                "profiles": "path_profiles_directory",
-                "overwrite": "path_overwrite_directory",
-                "backups": "path_backups_directory",
-                "cache": "path_cache_directory",
-                "frameworks": "path_frameworks_directory",
-            }[component]
+            key = COMPONENT_KEYS[component]
             old_values = self.instance_manager.update_instance_paths_atomic(
                 name,
                 {key: candidate},

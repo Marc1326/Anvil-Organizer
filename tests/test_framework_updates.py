@@ -405,6 +405,7 @@ def test_framework_installation_ohne_rueckfrage(tmp_path, monkeypatch):
         _current_plugin=SimpleNamespace(is_framework_mod=lambda files: fw),
         _current_game_path=tmp_path, _current_instance_path=tmp_path,
         _current_instance_paths=SimpleNamespace(mods=tmp_path),
+        _storage_blocked_notice=lambda: False,
         _after_framework_install=lambda *a: "ok", statusBar=mock.Mock(),
         _reload_mod_list=mock.Mock(),
         _fw_already_installed=lambda fw: True,
@@ -514,6 +515,7 @@ def test_anderes_framework_im_archiv_wird_nicht_installiert(tmp_path, monkeypatc
             is_framework_mod=lambda files: SimpleNamespace(name="TweakXL", detect_installed=[])),
         _current_game_path=tmp_path, _current_instance_path=tmp_path,
         _current_instance_paths=SimpleNamespace(mods=tmp_path),
+        _storage_blocked_notice=lambda: False,
         _fw_already_installed=lambda fw: True,
         _fw_store_root=lambda: tmp_path / ".frameworks",
     )
@@ -646,6 +648,7 @@ def test_gescheiterte_installation_mit_expect_ist_false(tmp_path, monkeypatch):
             is_framework_mod=lambda files: SimpleNamespace(name="Codeware", detect_installed=["x"])),
         _current_game_path=tmp_path, _current_instance_path=tmp_path,
         _current_instance_paths=SimpleNamespace(mods=tmp_path),
+        _storage_blocked_notice=lambda: False,
         _fw_already_installed=lambda fw: True,
         _fw_store_root=lambda: tmp_path / ".frameworks",
     )

@@ -333,6 +333,8 @@ class _FrameworksMixin:
         ``expect``: name of the framework an update was confirmed for (update
         window) -- no second question; anything else or a failed install -> False.
         """
+        if self._storage_blocked_notice():
+            return False    # danach lehnt auch die normale Installation ab
         if self._current_plugin is None or not self._current_game_path:
             return False
 
@@ -416,6 +418,8 @@ class _FrameworksMixin:
 
     def _on_fw_active_toggle(self, fw_data: dict) -> None:
         """Click on the status column toggles active/inactive."""
+        if self._storage_blocked_notice():
+            return
         name = fw_data.get("name", "")
         if not name or not fw_data.get("installed"):
             return
@@ -425,6 +429,8 @@ class _FrameworksMixin:
     def _on_fw_archives_dropped(self, paths: list) -> None:
         """Handle archives dropped onto the framework tree."""
         if not self._current_instance_path or not self._current_plugin:
+            return
+        if self._storage_blocked_notice():
             return
 
         # Filter: only install archives that are actually framework mods

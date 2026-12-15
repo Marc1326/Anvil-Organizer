@@ -468,6 +468,7 @@ def _wechsel_fenster(tmp_path, dateien, *, purge, bg3=False, laeuft=False,
     fenster = SimpleNamespace(
         _current_instance_path=instanz,
         _current_profile_path=instanz / ".profiles" / "Default",
+        _storage_blocked_notice=lambda: False,
         _bg3_installer=SimpleNamespace(_state_file_path=lambda: None) if bg3 else None,
         _bg3_save_separators=lambda: None,
         _bg3_reload_mod_list=lambda: None,

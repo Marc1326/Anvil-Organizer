@@ -218,6 +218,7 @@ def test_abbau_hebt_dauer_modus_nur_beim_spielwechsel_auf():
             instance_manager=SimpleNamespace(current_instance=lambda: "Cyberpunk 2077"),
             _lift_keep_deployed=mock.Mock(),
             _mod_list_view=mock.MagicMock(),
+            _close_missing_windows=mock.Mock(),
         )
         w._purge_on_leave = lambda n, w=w: MainWindow._purge_on_leave(w, n)
         try:
