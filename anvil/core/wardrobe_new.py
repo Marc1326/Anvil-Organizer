@@ -24,6 +24,7 @@ NO = "no"
 WHY_NAME = "name"          # Art nur aus dem Namen
 WHY_SCRIPTS = "scripts"    # bringt Skripte mit
 WHY_BODY = "body"          # Körper nicht erkannt
+WHY_BODY_NAME = "body_name"  # Körper nur am Namen erraten, nicht im Archiv
 WHY_PARTS = "parts"        # nur Körperteile im Archiv, aber als Kleidung eingetragen
 
 # Körper, Köpfe, Haare liegen hier -- das ist keine Kleidung
@@ -70,6 +71,9 @@ def judge(mod_dir: Path, name: str, paths, hashes, tags) -> tuple[str, str, str]
         return ASK, art, WHY_SCRIPTS
     if not tags:
         return ASK, art, WHY_BODY
+    # Körper nur aus dem Namen geraten (nicht in den Dateien): nicht selbst ablegen
+    if not W.bodies_from_meshes(paths):
+        return ASK, art, WHY_BODY_NAME
     return SURE, art, ""
 
 

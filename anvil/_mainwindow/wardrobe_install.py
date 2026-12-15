@@ -11,7 +11,7 @@ from __future__ import annotations
 from PySide6.QtCore import QThread, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QDialog
 
-from anvil.core import mod_owners
+from anvil.core import mod_owners, shared_mods
 from anvil.core import wardrobe as W
 from anvil.core import wardrobe_groups as G
 from anvil.core import wardrobe_kind as K
@@ -184,17 +184,20 @@ class _WardrobeInstallMixin:
             for gruppe in ([haupt] if s["kinds"].get(haupt) != K.HEAD else []) + unter:
                 faecher.append((gruppe if gruppe == haupt else f"{haupt} › {gruppe}", gruppe))
         zeilen = []
+        mods_dir = _active_instance_paths(self).mods
         for name in sorted(frage):
             _v, art, grund = frage[name]
+            tags, quelle, _sig = W.read_cached(mods_dir / name)
+            # Nicht von WolvenKit im Archiv gefunden: als Vorschlag zeigen
+            fragen = not tags or quelle != W.SOURCE_ARCHIVE
             zeilen.append((name, grund, G.group_of_kind(s, art) if art else "",
-                           not W.read_cached(_active_instance_paths(self).mods / name)[0]))
+                           fragen, set(tags) if fragen else set()))
         dlg = WardrobeAskDialog(self, zeilen, faecher, list(W.BODIES.items()))
         _center_on_parent(dlg)
         try:
-            if dlg.exec() != QDialog.DialogCode.Accepted:
-                self._log_panel.add_log("info", tr("wardrobe.ask_cancelled", names=", ".join(sorted(frage))))
-                return
-            wahl = dlg.choices()
+            angenommen = dlg.exec() == QDialog.DialogCode.Accepted
+            wahl = dlg.choices() if angenommen else {}
+            entfernen = not angenommen and dlg.wants_removal()
         finally:
             dlg.deleteLater()
         if self._wardrobe_game_running():
@@ -202,9 +205,38 @@ class _WardrobeInstallMixin:
             Toast(self, tr("wardrobe.game_running"))
             self._wr_new_pending.update(frage)
             return
+        if entfernen:
+            self._wardrobe_new_cancel(sorted(frage))
+            return
+        if not angenommen:
+            # Nur geschlossen: bleiben in der Mod-Liste
+            self._log_panel.add_log("info", tr("wardrobe.ask_closed", names=", ".join(sorted(frage))))
+            return
         self._wardrobe_new_take(wahl, frage)
 
-    def _wardrobe_new_take(self, wahl: dict[str, tuple[str, str]],
+    def _wardrobe_new_cancel(self, names: list[str]) -> None:
+        """Abgebrochen: die frisch installierten Mods wieder entfernen (das
+        Download-Archiv bleibt -- neu installieren geht jederzeit)."""
+        paths = _active_instance_paths(self)
+        drin = set(self._wardrobe_settings()["mods"])
+        kandidaten = [n for n in names if n not in drin and (paths.mods / n).is_dir()]
+        # Inzwischen irgendwo angeschaltet: das war der Nutzer -- behalten
+        benutzt = set()
+        for p in [shared_mods.DEFAULT_PROFILE, *self._get_profile_list()]:
+            benutzt |= read_active_mods(paths.profiles / p) & set(kandidaten)
+        weg = [n for n in kandidaten if n not in benutzt]
+        for teil in _teile(sorted(benutzt)):
+            self._log_panel.add_log("info", tr("wardrobe.ask_kept_used", names=teil))
+        if not weg:
+            return
+        # Vor dem Löschen (das setzt installed=false): ausgeblendete Archive wieder zeigen
+        for name in weg:
+            self._clear_install_meta(name, unhide=True)
+        self._delete_mod_folders(weg)
+        for teil in _teile(weg):
+            self._log_panel.add_log("info", tr("wardrobe.ask_cancelled", names=teil))
+
+    def _wardrobe_new_take(self, wahl: dict[str, tuple[str, set[str] | None]],
                            frage: dict[str, tuple[str, str, str]]) -> None:
         """Antworten aus dem Fenster: {Mod: (Fach, Körper)}. Klappt das Hineinlegen
         wegen Spiel oder Sicherung nicht, wird später noch einmal gefragt."""
@@ -216,7 +248,14 @@ class _WardrobeInstallMixin:
                 nein.append(name)
                 continue
             if koerper:
-                W.write_cached(mods_dir / name, {koerper}, W.SOURCE_MANUAL, "")
+                W.write_cached(mods_dir / name, koerper, W.SOURCE_MANUAL, "")
+            elif koerper is not None:
+                # Alle abgewählt: unbekannt -- wie nichts gefunden (Fach-Regel gilt;
+                # ohne WolvenKit geprüft: kommt es dazu, wird nachgeprüft)
+                quelle = W.read_cached(mods_dir / name)[1]
+                ohne = quelle in (W.SOURCE_NAME_ONLY, W.SOURCE_OWN_ONLY)
+                W.write_cached(mods_dir / name, set(), W.SOURCE_NAME_ONLY if ohne else W.SOURCE_NAME,
+                               W.signature(mods_dir / name))
             je_fach.setdefault(fach, []).append(name)
         for teil in _teile(nein):
             self._log_panel.add_log("info", tr("wardrobe.ask_kept", names=teil))

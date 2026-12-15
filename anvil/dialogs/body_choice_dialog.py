@@ -23,6 +23,25 @@ from anvil.widgets._mod_list.wardrobe import _SwitchDelegate
 _ROLE_MOD = Qt.ItemDataRole.UserRole + 101
 
 
+def switch_tree(parent, indented: bool = False) -> QTreeWidget:
+    """Liste mit Schiebeschaltern in Spalte 0 (wie in der Mod-Liste), Text in
+    Spalte 1. *indented*: mit Gruppen-Köpfen (Zeilen eingerückt)."""
+    tree = QTreeWidget(parent)
+    tree.setHeaderHidden(True)
+    tree.setColumnCount(2)
+    tree.setRootIsDecorated(False)
+    tree.setUniformRowHeights(True)
+    tree.setAllColumnsShowFocus(True)
+    tree.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+    tree.setItemDelegateForColumn(0, _SwitchDelegate(tree, show_grip=False))
+    spalten = tree.header()
+    spalten.setStretchLastSection(True)
+    spalten.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
+    tree.setColumnWidth(0, _check_col_width(with_grip=False)
+                        + (tree.indentation() if indented else 0))
+    return tree
+
+
 class BodyChoiceDialog(QDialog):
     """*bodies*: [(Mod, Anzeige)], *current*: die eingeschaltete. Es ist
     immer genau eine an."""
@@ -42,18 +61,7 @@ class BodyChoiceDialog(QDialog):
         erklaerung.setWordWrap(True)
         layout.addWidget(erklaerung)
 
-        self.tree = QTreeWidget(self)
-        self.tree.setHeaderHidden(True)
-        self.tree.setColumnCount(2)
-        self.tree.setRootIsDecorated(False)
-        self.tree.setUniformRowHeights(True)
-        self.tree.setAllColumnsShowFocus(True)
-        self.tree.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
-        self.tree.setItemDelegateForColumn(0, _SwitchDelegate(self.tree, show_grip=False))
-        spalten = self.tree.header()
-        spalten.setStretchLastSection(True)
-        spalten.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
-        self.tree.setColumnWidth(0, _check_col_width(with_grip=False) + self.tree.indentation())
+        self.tree = switch_tree(self, indented=True)
 
         self._add_group(tr("body_choice.bodies"),
                         [(m, label, m == current) for m, label in bodies])

@@ -751,49 +751,16 @@ class _InstallMixin:
         except OSError:
             pass
 
-    def _clear_install_meta(self, mod_name: str) -> None:
-        """Find the .meta file that references mod_name and set installed=false."""
+    def _clear_install_meta(self, mod_name: str, unhide: bool = False) -> None:
+        """Set installed=false in the .meta files that reference mod_name."""
         if not self._current_instance_path:
             return
-        downloads_path = _active_instance_paths(self).downloads
-        if not downloads_path.is_dir():
-            return
-        for meta_file in downloads_path.glob("*.meta"):
-            cp = configparser.ConfigParser(interpolation=None)
-            cp.optionxform = str  # CamelCase-Keys beibehalten
-            try:
-                cp.read(str(meta_file), encoding="utf-8")
-            except Exception:
-                continue
-            if cp.get("General", "installationFile", fallback="") == mod_name:
-                cp.set("General", "installed", "false")
-                try:
-                    with open(meta_file, "w", encoding="utf-8") as f:
-                        cp.write(f)
-                except OSError:
-                    pass
-                break
+        from anvil.core.download_meta import mark_not_installed
+        mark_not_installed(_active_instance_paths(self).downloads, mod_name, unhide)
 
     def _update_install_meta_name(self, old_name: str, new_name: str) -> None:
-        """Update installationFile in the .meta file when a mod is renamed."""
+        """Update installationFile in the .meta files when a mod is renamed."""
         if not self._current_instance_path:
             return
-        downloads_path = _active_instance_paths(self).downloads
-        if not downloads_path.is_dir():
-            return
-        for meta_file in downloads_path.glob("*.meta"):
-            cp = configparser.ConfigParser(interpolation=None)
-            cp.optionxform = str  # CamelCase-Keys beibehalten
-            try:
-                cp.read(str(meta_file), encoding="utf-8")
-            except Exception as exc:
-                print(f"[META] parse failed: {meta_file}: {exc}", flush=True)
-                continue
-            if cp.get("General", "installationFile", fallback="") == old_name:
-                cp.set("General", "installationFile", new_name)
-                try:
-                    with open(meta_file, "w", encoding="utf-8") as f:
-                        cp.write(f)
-                except OSError:
-                    pass
-                break
+        from anvil.core.download_meta import rename_installed
+        rename_installed(_active_instance_paths(self).downloads, old_name, new_name)

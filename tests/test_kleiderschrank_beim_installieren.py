@@ -29,7 +29,7 @@ def _mod(tmp_path: Path, name: str, archiv=True, yaml="", skript=False) -> Path:
 
 def test_sicher_mit_yaml_und_koerper(tmp_path) -> None:
     d = _mod(tmp_path, "Mein Top", yaml=_TOP_YAML)
-    assert N.judge(d, "Mein Top", [], frozenset(), {"ebb"}) == (N.SURE, "top", "")
+    assert N.judge(d, "Mein Top", ["mod\\top_ebb.mesh"], frozenset(), {"ebb"}) == (N.SURE, "top", "")
 
 
 def test_sicher_aus_den_meshes(tmp_path) -> None:
@@ -78,6 +78,7 @@ def test_ohne_archiv_oder_ohne_art_keine_kleidung(tmp_path) -> None:
 
 def test_check_new_liest_einmal(tmp_path) -> None:
     _mod(tmp_path, "Top EBB", yaml=_TOP_YAML)
+    (tmp_path / "Top EBB" / "archive" / "pc" / "mod" / "x.xl").write_text("mod\\x_ebb.mesh\n")
     _mod(tmp_path, "Pistole")
     ergebnis, urteile = N.check_new(tmp_path, ["Top EBB", "Pistole"], None)
     assert set(ergebnis) == {"Top EBB", "Pistole"}
@@ -100,10 +101,16 @@ inst = im.create_instance(plugin, "Test")
 mods = inst / ".mods"
 prof = inst / ".profiles"
 YAML = "Items.MeinTop:\\n  $base: Items.GenericInnerChestClothing\\n"
-def neue_mod(n, yaml="", skript=False):
+def neue_mod(n, yaml="", skript=False, nur_name=False):
     d = mods / n
     (d / "archive" / "pc" / "mod").mkdir(parents=True)
     (d / "archive" / "pc" / "mod" / "x.archive").write_bytes(b"")
+    # Der Körper steht in den Dateien (wie ihn WolvenKit findet), nicht nur im Namen
+    from anvil.core import wardrobe as _W
+    koerper = _W.bodies_from_name(n) if nur_name is False else set()
+    if koerper:
+        (d / "archive" / "pc" / "mod" / "x.xl").write_text(
+            "".join(f"mod\\\\x_{k}.mesh\\n" for k in sorted(koerper)), encoding="utf-8")
     if yaml:
         (d / "r6" / "tweaks").mkdir(parents=True)
         (d / "r6" / "tweaks" / "x.yaml").write_text(yaml, encoding="utf-8")
@@ -203,8 +210,8 @@ write_profile_modlist(prof / "Default", read_profile_modlist(prof / "Default", p
                       + ["Top ohne Koerper", "Keine Kleidung Jacket"], prof)
 fenster._reload_mod_list()
 app.processEvents()
-fenster._wardrobe_new_take({"Top ohne Koerper": ("Oberteile", "eve"),
-                            "Keine Kleidung Jacket": ("", "")}, {})
+fenster._wardrobe_new_take({"Top ohne Koerper": ("Oberteile", {"eve"}),
+                            "Keine Kleidung Jacket": ("", None)}, {})
 warten()
 ergebnis["fach"] = schrank().get("Top ohne Koerper")
 ergebnis["wo"] = wo("Top ohne Koerper")
@@ -371,15 +378,42 @@ ergebnis["danach"] = fenster._wr_new_pending
 def test_fenster_gibt_wahl_zurueck(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess("""
 from anvil.dialogs.wardrobe_ask_dialog import WardrobeAskDialog
-dlg = WardrobeAskDialog(fenster, [("Top A", "body", "Oberteile", True), ("Jacke B", "name", "", False)],
+dlg = WardrobeAskDialog(fenster, [("Top A", "body", "Oberteile", True, set()),
+                                  ("Jacke B", "name", "", False, set()),
+                                  ("Kleid C", "body_name", "Oberteile", True, {"ebb"})],
                         [("Oberteile", "Oberteile"), ("Hosen", "Hosen")], [("ebb", "EBB"), ("eve", "EVE")])
-ergebnis["vorher"] = {k: list(v) for k, v in dlg.choices().items()}
-dlg._koerper["Top A"].setCurrentIndex(2)
+def wahl():
+    return {k: [f, sorted(b) if b is not None else None] for k, (f, b) in dlg.choices().items()}
+ergebnis["vorher"] = wahl()
+ergebnis["knopf"] = dlg._knoepfe["Kleid C"].text()
+dlg._koerper["Top A"] = {"ebb", "eve"}
+dlg._koerper["Kleid C"] = set()
 dlg._faecher["Jacke B"].setCurrentIndex(2)
-ergebnis["nachher"] = {k: list(v) for k, v in dlg.choices().items()}
+ergebnis["nachher"] = wahl()
 """)
-    assert ergebnis == {"vorher": {"Top A": ["Oberteile", ""], "Jacke B": ["", ""]},
-                        "nachher": {"Top A": ["Oberteile", "eve"], "Jacke B": ["Hosen", ""]}}
+    assert ergebnis == {
+        # Unveränderter Vorschlag: None (bleibt, wie erkannt -- kein „von Hand“)
+        "vorher": {"Top A": ["Oberteile", None], "Jacke B": ["", None], "Kleid C": ["Oberteile", None]},
+        "knopf": "EBB",
+        # Mehrere Körper; alle abgewählt heißt: unbekannt (leer, nicht der Vorschlag)
+        "nachher": {"Top A": ["Oberteile", ["ebb", "eve"]], "Jacke B": ["Hosen", None],
+                    "Kleid C": ["Oberteile", []]}}
+
+
+def test_koerper_fenster_schiebeschalter(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess("""
+from PySide6.QtCore import Qt
+from anvil.dialogs.wardrobe_ask_dialog import BodiesDialog
+from anvil.widgets._mod_list.wardrobe import _SwitchDelegate
+dlg = BodiesDialog(fenster, "Kleid", [("vanilla", "Vanilla"), ("ebb", "EBB"), ("lush", "Lush")], {"ebb"})
+ergebnis["schalter"] = isinstance(dlg.tree.itemDelegateForColumn(0), _SwitchDelegate)
+ergebnis["vorher"] = sorted(dlg.chosen())
+dlg.tree.topLevelItem(0).setCheckState(0, Qt.CheckState.Checked)
+dlg.tree.topLevelItem(2).setCheckState(0, Qt.CheckState.Checked)
+ergebnis["nachher"] = sorted(dlg.chosen())
+""")
+    # Alle Körper zur Wahl, auch nicht installierte (Lush), mehrere zugleich an
+    assert ergebnis == {"schalter": True, "vorher": ["ebb"], "nachher": ["ebb", "lush", "vanilla"]}
 
 
 def test_koerperteile_und_uebersetzungen(tmp_path) -> None:
@@ -453,7 +487,7 @@ class _Frage:
         fenster._game_running = True
         return QDialog.DialogCode.Accepted
     def choices(self):
-        return {z[0]: ("Oberteile", "eve") for z in self._z}
+        return {z[0]: ("Oberteile", {"eve"}) for z in self._z}
     def deleteLater(self):
         pass
 AD.WardrobeAskDialog = _Frage
@@ -475,7 +509,7 @@ fenster._wardrobe_backup = lambda: "Platte voll"
 fenster._wr_backup_for = None
 neue_mod("Top ohne Koerper", yaml=YAML)
 frage = {"Top ohne Koerper": ("ask", "top", "body")}
-fenster._wardrobe_new_take({"Top ohne Koerper": ("Oberteile", "eve")}, frage)
+fenster._wardrobe_new_take({"Top ohne Koerper": ("Oberteile", {"eve"})}, frage)
 ergebnis["drin"] = "Top ohne Koerper" in schrank()
 ergebnis["wartet"] = fenster._wr_new_pending
 """)
@@ -614,22 +648,139 @@ class _Frage:
         zeilen.extend(z)
     def exec(self):
         return QDialog.DialogCode.Rejected
+    def wants_removal(self):
+        return True
     def choices(self):
-        return {z[0]: ("Oberteile", "") for z in zeilen}
+        return {z[0]: ("Oberteile", None) for z in zeilen}
     def deleteLater(self):
         pass
 AD.WardrobeAskDialog = _Frage
 del fenster._wardrobe_new_ask
+fenster._do_redeploy = lambda *a, **k: None
 neue_mod("Top ohne Koerper", yaml=YAML)
 neue_mod("Lederjacke Jacket EBB")
+# Nach dem Installieren ausgeblendeter Download
+from anvil._mainwindow.helpers import _active_instance_paths
+dl = _active_instance_paths(fenster).downloads
+dl.mkdir(parents=True, exist_ok=True)
+(dl / "top.zip").write_bytes(b"")
+(dl / "top.zip.meta").write_text("[General]\\ninstallationFile=Top ohne Koerper\\ninstalled=true\\nremoved=true\\n")
+(dl / "alt.zip").write_bytes(b"")
+(dl / "alt.zip.meta").write_text("[General]\\ninstallationFile=Top ohne Koerper\\ninstalled=false\\nremoved=true\\n")
 installieren("Top ohne Koerper", "Lederjacke Jacket EBB")
-ergebnis["zeilen"] = [list(z) for z in zeilen]
+ergebnis["meta"] = (dl / "top.zip.meta").read_text()
+ergebnis["alt"] = (dl / "alt.zip.meta").read_text()
+ergebnis["zeilen"] = [[n, g, f, k, sorted(v)] for n, g, f, k, v in zeilen]
 ergebnis["drin"] = [n for n in ("Top ohne Koerper", "Lederjacke Jacket EBB") if n in schrank()]
 ergebnis["wartet"] = fenster._wr_new_pending
+ergebnis["ordner"] = [n for n in ("Top ohne Koerper", "Lederjacke Jacket EBB") if (mods / n).exists()]
+from anvil.core.mod_list_io import read_profile_modlist
+ergebnis["liste"] = [n for n in read_profile_modlist(prof / "Default", prof)
+                     if n in ("Top ohne Koerper", "Lederjacke Jacket EBB")]
+ergebnis["pistole"] = (mods / "Pistole").exists()
 """)
-    assert ergebnis == {"zeilen": [["Lederjacke Jacket EBB", "name", "Oberteile", False],
-                                   ["Top ohne Koerper", "body", "Oberteile", True]],
-                        "drin": [], "wartet": {}}
+    # Abbrechen: nicht installieren -- die neuen Mods sind wieder weg, alte bleiben
+    meta = ergebnis.pop("meta")
+    # Ein selbst verstecktes, älteres Archiv bleibt versteckt
+    assert "removed = true" in ergebnis.pop("alt")
+    assert "installed = false" in meta and "removed" not in meta
+    # Ohne WolvenKit ist der Körper nur geraten: er steht als Vorschlag im Fenster
+    assert ergebnis == {"zeilen": [["Lederjacke Jacket EBB", "name", "Oberteile", True, ["ebb"]],
+                                   ["Top ohne Koerper", "body", "Oberteile", True, []]],
+                        "drin": [], "wartet": {}, "ordner": [], "liste": [], "pistole": True}
+
+
+def test_fenster_nur_geschlossen_oder_mod_schon_an(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_FENSTER + """
+import anvil.dialogs.wardrobe_ask_dialog as AD
+from PySide6.QtWidgets import QDialog
+entfernen = []
+class _Frage:
+    def __init__(self, _p, z, *_a):
+        pass
+    def exec(self):
+        return QDialog.DialogCode.Rejected
+    def wants_removal(self):
+        return entfernen[-1]
+    def choices(self):
+        return {}
+    def deleteLater(self):
+        pass
+AD.WardrobeAskDialog = _Frage
+del fenster._wardrobe_new_ask
+fenster._do_redeploy = lambda *a, **k: None
+# Esc / Fenster-X: bleibt in der Liste
+entfernen.append(False)
+neue_mod("Top ohne Koerper", yaml=YAML)
+installieren("Top ohne Koerper")
+ergebnis["geschlossen"] = (mods / "Top ohne Koerper").exists()
+# Abbrechen, aber inzwischen angeschaltet: behalten
+entfernen.append(True)
+neue_mod("Zweites Top", yaml=YAML)
+(prof / "Default" / "active_mods.json").write_text(json.dumps(reihe + ["Zweites Top"]))
+installieren("Zweites Top")
+ergebnis["benutzt"] = (mods / "Zweites Top").exists()
+""")
+    assert ergebnis == {"geschlossen": True, "benutzt": True}
+
+
+def test_abbrechen_fragt_nach(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess("""
+from PySide6.QtWidgets import QMessageBox
+import anvil.dialogs.wardrobe_ask_dialog as AD
+antworten = [QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes]
+texte = []
+def frage(_p, _t, text, *a, **k):
+    texte.append(text)
+    return antworten.pop(0)
+AD.QMessageBox.question = staticmethod(frage)
+dlg = AD.WardrobeAskDialog(fenster, [("Top A", "body", "Oberteile", True, set())],
+                           [("Oberteile", "Oberteile")], [("ebb", "EBB")])
+dlg.show()
+dlg._cancel()
+ergebnis["nein"] = [dlg.isVisible(), dlg.wants_removal()]
+dlg._cancel()
+ergebnis["ja"] = [dlg.isVisible(), dlg.wants_removal()]
+dlg2 = AD.WardrobeAskDialog(fenster, [("Top A", "body", "Oberteile", True, set())],
+                            [("Oberteile", "Oberteile")], [("ebb", "EBB")])
+dlg2.show()
+dlg2.reject()
+ergebnis["esc"] = dlg2.wants_removal()
+ergebnis["eine"] = texte[0] == tr("wardrobe.ask_remove_confirm_one")
+""")
+    # Eine Mod: eigener Satz (nicht „1 Mods“)
+    assert ergebnis == {"nein": [True, False], "ja": [False, True], "esc": False, "eine": True}
+
+
+def test_koerper_nur_am_namen_wird_gefragt(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_FENSTER + """
+import anvil.dialogs.wardrobe_ask_dialog as AD
+from PySide6.QtWidgets import QDialog
+zeilen = []
+class _Frage:
+    def __init__(self, _p, z, *_a):
+        zeilen.extend(z)
+    def exec(self):
+        return QDialog.DialogCode.Accepted
+    def choices(self):
+        return {z[0]: ("Oberteile", {"ebb", "ebbp"}) for z in zeilen}
+    def deleteLater(self):
+        pass
+AD.WardrobeAskDialog = _Frage
+del fenster._wardrobe_new_ask
+neue_mod("Vanilla Clothes - EBB PUSH ONLY", yaml=YAML, nur_name=True)
+installieren("Vanilla Clothes - EBB PUSH ONLY")
+ergebnis["zeilen"] = [[n, g, f, k, sorted(v)] for n, g, f, k, v in zeilen]
+ergebnis["fach"] = schrank().get("Vanilla Clothes - EBB PUSH ONLY")
+from anvil.core import wardrobe as W
+tags, quelle, _s = W.read_cached(mods / "Vanilla Clothes - EBB PUSH ONLY")
+ergebnis["koerper"] = [sorted(tags), quelle]
+ergebnis["wo"] = wo("Vanilla Clothes - EBB PUSH ONLY")
+""")
+    # Nicht still einsortiert: gefragt, EBB (ohne Vanilla) vorgewählt; die Antwort gilt
+    assert ergebnis == {"zeilen": [["Vanilla Clothes - EBB PUSH ONLY", "body_name", "Oberteile",
+                                    True, ["ebb"]]],
+                        "fach": "Oberteile", "koerper": [["ebb", "ebbp"], "manual"], "wo": ["ebb"]}
 
 
 def test_waehrend_der_pruefung_installiert(hauptfenster_prozess):
@@ -657,9 +808,98 @@ write_profile_modlist(prof / "Default", read_profile_modlist(prof / "Default", p
                       + ["Neues Top Solo"], prof)
 fenster._reload_mod_list()
 app.processEvents()
-fenster._wardrobe_new_take({"Neues Top Solo": ("Oberteile", "")},
+fenster._wardrobe_new_take({"Neues Top Solo": ("Oberteile", None)},
                            {"Neues Top Solo": ("ask", "top", "name")})
 ergebnis["drin"] = "Neues Top Solo" in schrank()
 ergebnis["wartet"] = fenster._wr_new_pending
 """)
     assert ergebnis == {"drin": False, "wartet": {}}
+
+
+def test_koerper_vor_dem_geschlecht() -> None:
+    from anvil.core import wardrobe as W
+    pfade = [r"veegee_tactical_pt2\mesh_stuff\tactical_pt2_suit_" + k + ".mesh"
+             for k in ("angel_w", "base_body_m", "base_body_w", "ebb_w", "ebbp_w", "ebbprb_w",
+                       "ebbrb_w", "gymfiend_m", "rb_w", "small")]
+    assert W.bodies_from_meshes(pfade) == {"angel", "vanilla", "ebb", "ebbp", "ebbprb", "ebbrb", "rb"}
+    # Wie bisher: Körper am Ende, „w“ davor
+    assert W.bodies_from_meshes(["top_w_ebb.mesh", "top_w_big.mesh"]) == {"ebb", "big"}
+    # Daneben ohne Körper: die Vanilla-Fassung -- in beiden Schreibweisen
+    assert W.bodies_from_meshes(["top_w.mesh", "top_w_ebb.mesh"]) == {"ebb", "vanilla"}
+    assert W.bodies_from_meshes(["suit_w.mesh", "suit_ebb_w.mesh"]) == {"ebb", "vanilla"}
+
+
+def test_vanilla_clothes_ist_kein_koerper() -> None:
+    from anvil.core import wardrobe as W
+    assert W.bodies_from_name("Vanilla Clothes - EBB PUSH ONLY") == {"ebb"}
+    assert W.bodies_from_name("Goth Dress - Vanilla") == {"vanilla"}
+
+
+def test_koerper_kommt_spaeter_kleidung_wandert() -> None:
+    from anvil.core import wardrobe as W
+    # Noch kein Profil mit Lush: sie bleibt, wo sie liegt
+    assert W.targets({"lush"}, True, {"Vanilla": "vanilla"}, {"Vanilla"}) == {"Vanilla"}
+    # Lush kommt dazu: die Kleidung wird dorthin weitergereicht
+    assert W.targets({"lush"}, True, {"Vanilla": "vanilla", "Lush": "lush"}, {"Vanilla"}) == {"Lush"}
+
+
+def test_abbrechen_waehrend_das_spiel_startet(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_FENSTER + """
+import anvil.dialogs.wardrobe_ask_dialog as AD
+from PySide6.QtWidgets import QDialog
+class _Frage:
+    def __init__(self, *_a):
+        pass
+    def exec(self):
+        fenster._game_running = True
+        return QDialog.DialogCode.Rejected
+    def wants_removal(self):
+        return True
+    def choices(self):
+        return {}
+    def deleteLater(self):
+        pass
+AD.WardrobeAskDialog = _Frage
+del fenster._wardrobe_new_ask
+neue_mod("Top ohne Koerper", yaml=YAML)
+installieren("Top ohne Koerper")
+ergebnis["da"] = (mods / "Top ohne Koerper").exists()
+ergebnis["wartet"] = sorted(fenster._wr_new_pending)
+""")
+    # Läuft das Spiel, wird nichts gelöscht -- nach dem Spiel wird noch einmal gefragt
+    assert ergebnis == {"da": True, "wartet": ["Top ohne Koerper"]}
+
+
+def test_alle_koerper_abgewaehlt_ist_unbekannt(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_FENSTER + """
+from anvil.core import wardrobe as W
+neue_mod("Geraten EBB", yaml=YAML, nur_name=True)
+W.write_cached(mods / "Geraten EBB", {"ebb"}, W.SOURCE_NAME_ONLY, W.signature(mods / "Geraten EBB"))
+neue_mod("Geraten Zwei EBB", yaml=YAML, nur_name=True)
+W.write_cached(mods / "Geraten Zwei EBB", {"ebb"}, W.SOURCE_NAME, W.signature(mods / "Geraten Zwei EBB"))
+fenster._wardrobe_new_take({"Geraten EBB": ("Oberteile", set()),
+                            "Geraten Zwei EBB": ("Oberteile", set())}, {})
+ergebnis["ohne"] = [sorted(t) for t in [W.read_cached(mods / "Geraten EBB")[0]]] + [W.read_cached(mods / "Geraten EBB")[1]]
+ergebnis["mit"] = [sorted(t) for t in [W.read_cached(mods / "Geraten Zwei EBB")[0]]] + [W.read_cached(mods / "Geraten Zwei EBB")[1]]
+ergebnis["nachpruefen"] = W.needs_scan(mods / "Geraten EBB", True)
+""")
+    # Unbekannt statt „von Hand“; ohne WolvenKit Geprüftes wird später nachgeprüft
+    assert ergebnis == {"ohne": [[], "name_only"], "mit": [[], "name"], "nachpruefen": True}
+
+
+def test_download_meta_alle_passenden(tmp_path) -> None:
+    from anvil.core import download_meta as D
+    for n, text in (("a", "installationFile=Mod\ninstalled=true\nremoved=true\n"),
+                    ("b", "installationFile=Mod\ninstalled=true\n"),
+                    ("c", "installationFile=Andere\ninstalled=true\n")):
+        (tmp_path / f"{n}.zip.meta").write_text("[General]\n" + text, encoding="utf-8")
+    (tmp_path / "kaputt.zip.meta").write_bytes(b"\xff\xfe[General]\x00")
+    D.rename_installed(tmp_path, "Mod", "Mod Neu")
+    D.mark_not_installed(tmp_path, "Mod Neu", unhide=True)
+    a = (tmp_path / "a.zip.meta").read_text(encoding="utf-8")
+    b = (tmp_path / "b.zip.meta").read_text(encoding="utf-8")
+    c = (tmp_path / "c.zip.meta").read_text(encoding="utf-8")
+    # Beide umbenannt und zurückgesetzt (nicht nur die erste), die andere bleibt
+    assert "Mod Neu" in a and "installed = false" in a and "removed" not in a
+    assert "Mod Neu" in b and "installed = false" in b
+    assert c == "[General]\ninstallationFile=Andere\ninstalled=true\n"

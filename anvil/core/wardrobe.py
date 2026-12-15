@@ -121,11 +121,11 @@ _PREFIX_ALIASES = frozenset(MESH_ALIASES) - {"angel", "eve", "uv", "rb", "lush",
 
 # Namensmuster, die genaueren zuerst: ein Treffer wird ausgeblendet, damit
 # „EBBP“ nicht zusätzlich als „EBB“ zählt. "" = nur ausblenden („Vanilla Butt“
-# ist ein Po-Zusatz, kein Vanilla-Körper).
+# ist ein Po-Zusatz, „Vanilla Clothes“ Spiel-Kleidung -- kein Vanilla-Körper).
 _RB = r"(?:rb|big\s*b(?:utt|ooty))"
 _NAME_PATTERNS: tuple[tuple[str, re.Pattern], ...] = tuple(
     (tag, re.compile(rx, re.I)) for tag, rx in (
-        ("", r"vanilla\s*(?:butt|booty)"),
+        ("", r"vanilla\s*(?:butt|booty|cloth(?:es|ing)|outfits?|garments?)"),
         ("ebbprb", r"ebb\s*p\s*" + _RB),
         ("ebbnrb", r"ebb\s*n\s*" + _RB),
         ("ebbrb", r"ebb\s*" + _RB),
@@ -185,6 +185,9 @@ def bodies_from_meshes(paths) -> set[str]:
         if not name.endswith(".mesh"):
             continue
         teile = [t for t in re.split(r"[_&\-.\s]+", name[:-5]) if t]
+        # Körper vor dem Geschlecht: suit_ebb_w.mesh, suit_base_body_w.mesh
+        if len(teile) >= 2 and teile[-1] == "w":
+            teile = teile[:-1]
         if not teile:
             continue
         treffer = ""
@@ -206,6 +209,9 @@ def bodies_from_meshes(paths) -> set[str]:
             # skirt.mesh + skirt_rb.mesh ist meist dieselbe Mod mit/ohne Big Butt
             # -- dann ist skirt.mesh nicht sicher Vanilla
             if not treffer.endswith("rb"):
+                # top_w_ebb.mesh gehört zu top_w.mesh (oben schon ohne „w“)
+                if len(rest) >= 2 and rest[-1] == "w":
+                    rest = rest[:-1]
                 mit_endung.add("_".join(rest))
         else:
             ohne_endung.add("_".join(teile))

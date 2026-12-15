@@ -3,34 +3,96 @@ Anvil nicht sicher ist, ob und wohin sie in den Kleiderschrank gehören."""
 
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QScrollArea,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
 from anvil.core.translator import tr
+from anvil.dialogs.body_choice_dialog import switch_tree
 
-# Zeile: (Mod, Grund, vorgewähltes Fach oder "", Körper fragen?)
-Row = tuple[str, str, str, bool]
+# Zeile: (Mod, Grund, vorgewähltes Fach oder "", Körper fragen?, vorgewählte Körper)
+Row = tuple[str, str, str, bool, set[str]]
+
+# In Spalte 1: Spalte 0 liest der Schalter
+_ROLE_TAG = Qt.ItemDataRole.UserRole + 101
+
+
+class BodiesDialog(QDialog):
+    """Körper einer Kleidung wählen: alle Körper mit Schiebeschaltern,
+    beliebig viele an (auch keiner = unbekannt)."""
+
+    def __init__(self, parent, mod: str, bodies: list[tuple[str, str]], chosen: set[str]):
+        super().__init__(parent)
+        self.setWindowTitle(tr("wardrobe.ask_bodies_title"))
+        self.setMinimumWidth(420)
+
+        layout = QVBoxLayout(self)
+        kopf = QLabel(tr("wardrobe.ask_bodies_header", name=mod))
+        kopf.setWordWrap(True)
+        layout.addWidget(kopf)
+
+        self.tree = switch_tree(self)
+        # Auch ein Klick auf den Namen schaltet
+        self.tree.itemClicked.connect(self._on_clicked)
+        for tag, anzeige in bodies:
+            item = QTreeWidgetItem(["", anzeige])
+            item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setData(1, _ROLE_TAG, tag)
+            item.setCheckState(0, Qt.CheckState.Checked if tag in chosen
+                               else Qt.CheckState.Unchecked)
+            self.tree.addTopLevelItem(item)
+        layout.addWidget(self.tree, 1)
+
+        knoepfe = QHBoxLayout()
+        knoepfe.addStretch()
+        ok = QPushButton(tr("button.ok"))
+        ok.setDefault(True)
+        ok.clicked.connect(lambda _checked=False: self.accept())
+        abbrechen = QPushButton(tr("button.cancel"))
+        abbrechen.clicked.connect(lambda _checked=False: self.reject())
+        knoepfe.addWidget(ok)
+        knoepfe.addWidget(abbrechen)
+        layout.addLayout(knoepfe)
+
+    @staticmethod
+    def _on_clicked(item, column: int) -> None:
+        if column == 1:
+            item.setCheckState(0, Qt.CheckState.Unchecked if item.checkState(0) == Qt.CheckState.Checked
+                               else Qt.CheckState.Checked)
+
+    def chosen(self) -> set[str]:
+        return {self.tree.topLevelItem(i).data(1, _ROLE_TAG)
+                for i in range(self.tree.topLevelItemCount())
+                if self.tree.topLevelItem(i).checkState(0) == Qt.CheckState.Checked}
 
 
 class WardrobeAskDialog(QDialog):
-    """*groups*: Fächer zur Wahl (Anzeige, Fach). *bodies*: (Kürzel, Anzeige)."""
+    """*groups*: Fächer zur Wahl (Anzeige, Fach). *bodies*: (Kürzel, Anzeige).
+    „Abbrechen“ (nach Rückfrage) heißt: die Mods nicht installieren. Esc oder
+    Schließen lassen sie in der Mod-Liste."""
 
     def __init__(self, parent, rows: list[Row], groups: list[tuple[str, str]],
                  bodies: list[tuple[str, str]]):
         super().__init__(parent)
         self.setWindowTitle(tr("wardrobe.ask_title"))
         self.setMinimumWidth(720)
+        self._bodies = bodies
         self._faecher: dict[str, QComboBox] = {}
-        self._koerper: dict[str, QComboBox] = {}
+        self._koerper: dict[str, set[str]] = {}
+        self._vorher: dict[str, set[str]] = {}
+        self._knoepfe: dict[str, QPushButton] = {}
+        self._entfernen = False
 
         layout = QVBoxLayout(self)
         kopf = QLabel(tr("wardrobe.ask_header", count=len(rows)))
@@ -46,7 +108,7 @@ class WardrobeAskDialog(QDialog):
             schrift.setBold(True)
             titel.setFont(schrift)
             raster.addWidget(titel, 0, spalte)
-        for zeile, (mod, grund, fach, koerper_fragen) in enumerate(rows, start=1):
+        for zeile, (mod, grund, fach, koerper_fragen, vorschlag) in enumerate(rows, start=1):
             name = QLabel(mod)
             name.setWordWrap(True)
             raster.addWidget(name, zeile, 0)
@@ -61,12 +123,15 @@ class WardrobeAskDialog(QDialog):
             raster.addWidget(box, zeile, 2)
             self._faecher[mod] = box
             if koerper_fragen:
-                kbox = QComboBox()
-                kbox.addItem(tr("wardrobe.ask_body_unknown"), "")
-                for tag, anzeige in bodies:
-                    kbox.addItem(anzeige, tag)
-                raster.addWidget(kbox, zeile, 3)
-                self._koerper[mod] = kbox
+                self._koerper[mod] = set(vorschlag)
+                self._vorher[mod] = set(vorschlag)
+                knopf = QPushButton()
+                # Enter löst OK aus, nicht wieder dieses Fenster
+                knopf.setAutoDefault(False)
+                knopf.clicked.connect(lambda _checked=False, m=mod: self._choose_bodies(m))
+                raster.addWidget(knopf, zeile, 3)
+                self._knoepfe[mod] = knopf
+                self._show_bodies(mod)
         raster.setColumnStretch(0, 3)
         raster.setColumnStretch(1, 2)
         rollen = QScrollArea()
@@ -77,6 +142,9 @@ class WardrobeAskDialog(QDialog):
         hinweis = QLabel(tr("wardrobe.ask_note"))
         hinweis.setWordWrap(True)
         layout.addWidget(hinweis)
+        abbruch = QLabel(tr("wardrobe.ask_cancel_note"))
+        abbruch.setWordWrap(True)
+        layout.addWidget(abbruch)
 
         knoepfe = QHBoxLayout()
         knoepfe.addStretch()
@@ -84,13 +152,50 @@ class WardrobeAskDialog(QDialog):
         ok.setDefault(True)
         ok.clicked.connect(lambda _checked=False: self.accept())
         abbrechen = QPushButton(tr("button.cancel"))
-        abbrechen.clicked.connect(lambda _checked=False: self.reject())
+        abbrechen.setAutoDefault(False)
+        abbrechen.clicked.connect(lambda _checked=False: self._cancel())
         knoepfe.addWidget(ok)
         knoepfe.addWidget(abbrechen)
         layout.addLayout(knoepfe)
 
-    def choices(self) -> dict[str, tuple[str, str]]:
-        """{Mod: (Fach, Körper)} -- Fach "" heißt: keine Kleidung, Körper "": unbekannt."""
-        return {mod: (box.currentData() or "",
-                      (self._koerper[mod].currentData() or "") if mod in self._koerper else "")
-                for mod, box in self._faecher.items()}
+    def _cancel(self) -> None:
+        antwort = QMessageBox.question(
+            self, tr("wardrobe.ask_remove_title"),
+            tr("wardrobe.ask_remove_confirm_one") if len(self._faecher) == 1
+            else tr("wardrobe.ask_remove_confirm", count=len(self._faecher)),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No)
+        if antwort == QMessageBox.StandardButton.Yes:
+            self._entfernen = True
+            self.reject()
+
+    def wants_removal(self) -> bool:
+        """Mit „Abbrechen“ bestätigt: die Mods wieder entfernen."""
+        return self._entfernen
+
+    def _show_bodies(self, mod: str) -> None:
+        gewaehlt = [anzeige for t, anzeige in self._bodies if t in self._koerper[mod]]
+        self._knoepfe[mod].setText(", ".join(gewaehlt) if gewaehlt
+                                   else tr("wardrobe.ask_body_unknown"))
+        self._knoepfe[mod].setToolTip(tr("wardrobe.ask_body_tip"))
+
+    def _choose_bodies(self, mod: str) -> None:
+        dlg = BodiesDialog(self, mod, self._bodies, self._koerper[mod])
+        try:
+            if dlg.exec() == QDialog.DialogCode.Accepted:
+                self._koerper[mod] = dlg.chosen()
+                self._show_bodies(mod)
+        finally:
+            dlg.deleteLater()
+
+    def choices(self) -> dict[str, tuple[str, set[str] | None]]:
+        """{Mod: (Fach, Körper)} -- Fach "" heißt: keine Kleidung. Körper None:
+        nicht gefragt oder unverändert (der Vorschlag bleibt, wie erkannt);
+        ein leeres Set: alle abgewählt (unbekannt)."""
+        aus: dict[str, tuple[str, set[str] | None]] = {}
+        for mod, box in self._faecher.items():
+            koerper = self._koerper.get(mod)
+            if koerper is not None and koerper == self._vorher.get(mod):
+                koerper = None
+            aus[mod] = (box.currentData() or "", koerper)
+        return aus
