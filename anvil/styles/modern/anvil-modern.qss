@@ -901,6 +901,22 @@ QMessageBox QPushButton {
   #sectionBar QPushButton#sectionBarTool:disabled {
     color: {{txt3}}; }
 
+/* SICHTTEST (nicht committen): Körper-Schalter über der Suche */
+QPushButton#bodyTestBtn {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: {{txt3}};
+  font-size: 12px;
+  padding: 3px 10px;
+  min-height: 0; }
+  QPushButton#bodyTestBtn:hover {
+    color: {{txt}}; }
+  QPushButton#bodyTestBtn:checked {
+    color: {{accent}};
+    border-bottom: 2px solid {{accent}};
+    font-weight: 600; }
+
 /* ── FOMOD Installer Dialog ────────────────────────────────── */
 
 #fomodStepLabel {

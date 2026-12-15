@@ -17,6 +17,7 @@ from __future__ import annotations
 from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QHBoxLayout,
     QLabel,
     QMenu,
@@ -244,6 +245,18 @@ class _LayoutMixin:
         more_btn.setToolTip(tr("tooltip.menu"))
         more_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         more_btn.setMenu(self._build_mods_more_menu(more_btn))
+        # SICHTTEST (nicht committen): vier Körper-Schalter ohne Funktion
+        self._body_test_group = QButtonGroup(box)
+        self._body_test_group.setExclusive(True)
+        for i, name in enumerate(("EBB", "Eve", "Angel", "Solo")):
+            knopf = QPushButton(name)
+            knopf.setObjectName("bodyTestBtn")
+            knopf.setFlat(True)
+            knopf.setCheckable(True)
+            knopf.setChecked(i == 0)
+            knopf.setCursor(Qt.CursorShape.PointingHandCursor)
+            self._body_test_group.addButton(knopf)
+            box._head_layout.insertWidget(1 + i, knopf)
         self._mods_head_buttons = (install_btn, nexus_btn, self._sort_btn, more_btn)
         for btn in self._mods_head_buttons:
             if not btn.objectName():
