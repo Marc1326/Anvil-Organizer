@@ -174,7 +174,7 @@ def test_mount_übergibt_aktion_und_conf(
     ok, _ = mount(tmp_path, _conf(tmp_path))
     assert ok
     from anvil.core import overlay_mount
-    assert aufrufe[0][:3] == overlay_mount._ALS_ROOT
+    assert aufrufe[0][:len(overlay_mount._ALS_ROOT)] == overlay_mount._ALS_ROOT
     assert "mount" in aufrufe[0]
 
 
@@ -263,11 +263,12 @@ def test_einrichtung_gibt_alles_als_text_an_root(monkeypatch: pytest.MonkeyPatch
                         or subprocess.CompletedProcess(cmd, 0, "", ""))
     assert overlay_mount.install_polkit_rule(Path()) == (True, "")
     (cmd,) = aufrufe
-    assert cmd[:5] == [*overlay_mount._ALS_ROOT, "sh", "-c"]
-    assert cmd[7] == HELPER
+    n = len(overlay_mount._ALS_ROOT)
+    assert cmd[:n + 2] == [*overlay_mount._ALS_ROOT, "sh", "-c"]
+    assert cmd[n + 4] == HELPER
     name = overlay_mount._aktueller_user()
-    assert f"subject.user === \"{name}\" &&" in cmd[8]
-    assert "|| true ||" not in cmd[8]
+    assert f"subject.user === \"{name}\" &&" in cmd[n + 5]
+    assert "|| true ||" not in cmd[n + 5]
 
 
 def test_einrichtung_wirklich_ausführen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -285,7 +286,7 @@ def test_einrichtung_wirklich_ausführen(tmp_path: Path, monkeypatch: pytest.Mon
     monkeypatch.setattr(overlay_mount, "SYSTEM_HELPER", ziel)
     monkeypatch.setattr(overlay_mount, "POLKIT_RULE", regel)
     monkeypatch.setattr(overlay_mount, "_run_host", lambda cmd, **k: subprocess.run(
-        ["unshare", "-r", *cmd[3:]], capture_output=True, text=True))
+        ["unshare", "-r", *cmd[len(overlay_mount._ALS_ROOT):]], capture_output=True, text=True))
     assert overlay_mount.install_polkit_rule(Path()) == (True, "")
     assert ziel.read_text(encoding="utf-8") == HELPER
     assert ziel.stat().st_mode & 0o777 == 0o755

@@ -30,7 +30,7 @@ def test_mount_läuft_im_flatpak_auf_dem_host(tmp_path: Path) -> None:
         ok, _ = overlay_mount.mount(tmp_path, _conf(tmp_path))
     assert ok
     cmd = run.call_args[0][0]
-    assert cmd[:5] == ["flatpak-spawn", "--host", *overlay_mount._ALS_ROOT]
+    assert cmd[:2 + len(overlay_mount._ALS_ROOT)] == ["flatpak-spawn", "--host", *overlay_mount._ALS_ROOT]
 
 
 def test_umount_läuft_im_flatpak_auf_dem_host(tmp_path: Path) -> None:
@@ -42,7 +42,7 @@ def test_umount_läuft_im_flatpak_auf_dem_host(tmp_path: Path) -> None:
         ok, _ = overlay_mount.purge_mounts(tmp_path, _conf(tmp_path))
     assert ok
     cmd = run.call_args[0][0]
-    assert cmd[:5] == ["flatpak-spawn", "--host", *overlay_mount._ALS_ROOT]
+    assert cmd[:2 + len(overlay_mount._ALS_ROOT)] == ["flatpak-spawn", "--host", *overlay_mount._ALS_ROOT]
 
 
 def test_is_mounted_fragt_den_host(tmp_path: Path) -> None:
@@ -80,7 +80,7 @@ def test_polkit_einrichtung_läuft_auf_dem_host(tmp_path: Path) -> None:
         ok, _ = overlay_mount.install_polkit_rule(tmp_path, "marc")
     assert ok
     cmd = run.call_args[0][0]
-    assert cmd[:5] == ["flatpak-spawn", "--host", *overlay_mount._ALS_ROOT]
+    assert cmd[:2 + len(overlay_mount._ALS_ROOT)] == ["flatpak-spawn", "--host", *overlay_mount._ALS_ROOT]
 
 
 def test_helferwahl_nimmt_nur_den_aktuellen_systemhelfer(tmp_path: Path) -> None:

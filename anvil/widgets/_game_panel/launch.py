@@ -21,6 +21,20 @@ from anvil.widgets._game_panel.helpers import (
 )
 
 
+def _deploy_ok_or_warn(parent, deploy_result) -> bool:
+    """False (mit Meldung), wenn der Deploy vor dem Start gescheitert ist."""
+    if deploy_result is not None and getattr(deploy_result, "success", False):
+        return True
+    errors = getattr(deploy_result, "errors", []) if deploy_result else []
+    detail = "\n".join(str(error) for error in errors[:5])
+    QMessageBox.warning(
+        parent,
+        tr("error.deploy_failed_title"),
+        tr("error.deploy_failed_message", details=detail),
+    )
+    return False
+
+
 class _LaunchMixin:
     def set_predeploy_hook(self, hook) -> None:
         """Set the pre-launch deploy callback (reason: str) -> bool.
@@ -131,23 +145,18 @@ class _LaunchMixin:
         # normal games, the Steam path does not pass through MainWindow's
         # generic pre-launch deploy hook.
         if getattr(plugin, "RequiresForgeDeployment", False):
-            deploy_result = self.silent_deploy()
-            if deploy_result is None or not getattr(deploy_result, "success", False):
-                errors = getattr(deploy_result, "errors", []) if deploy_result else []
-                detail = "\n".join(str(error) for error in errors[:5])
-                QMessageBox.warning(
-                    self,
-                    tr("error.deploy_failed_title"),
-                    tr("error.deploy_failed_message", details=detail),
-                )
+            if not _deploy_ok_or_warn(self, self.silent_deploy()):
                 return
 
         # Check if REDmod deploy is needed before launching
         needs_redmod = self._needs_redmod_deploy(plugin)
         print(f"[START] _needs_redmod_deploy={needs_redmod}, binary={binary}", flush=True)
         if needs_redmod:
-            # Sicherstellen dass /mods/ gefuellt ist bevor redMod.exe darueber laeuft
-            self.silent_deploy()
+            # Sicherstellen dass /mods/ gefuellt ist bevor redMod.exe darueber laeuft.
+            # Scheitert das (z. B. Overlay nicht eingehaengt), fehlen dem Spiel
+            # alle Mods -- dann nicht starten.
+            if not _deploy_ok_or_warn(self, self.silent_deploy()):
+                return
             self._run_redmod_deploy_then_launch(plugin, binary, is_steam)
             return
 

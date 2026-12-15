@@ -16,8 +16,9 @@ from anvil.core.overlay_deployer import OverlayDeployer
 
 
 def _ohne_pkexec(cmd, **kwargs):
-    if cmd[:3] == overlay_mount._ALS_ROOT:
-        cmd = cmd[3:]
+    n = len(overlay_mount._ALS_ROOT)
+    if cmd[:n] == overlay_mount._ALS_ROOT:
+        cmd = cmd[n:]
     kwargs.pop("env", None)
     return subprocess.run(cmd, **kwargs)
 

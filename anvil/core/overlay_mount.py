@@ -35,6 +35,8 @@ POLKIT_RULE = Path("/etc/polkit-1/rules.d/50-anvil-overlay.rules")
 # läuft, gilt deshalb ein fester PATH aus Systemordnern.
 _ALS_ROOT = ["/usr/bin/env",
              "PATH=/run/wrappers/bin:/usr/sbin:/usr/bin:/sbin:/bin:/run/current-system/sw/bin",
+             # pkexec verweigert, wenn $SHELL nicht in /etc/shells steht
+             "SHELL=/bin/sh",
              "pkexec"]
 
 
