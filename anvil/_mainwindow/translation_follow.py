@@ -1,0 +1,235 @@
+"""Übersetzungen folgen ihrer Haupt-Mod (Regel in anvil/core/translation_follow.py)."""
+
+from __future__ import annotations
+
+from anvil.core import mod_owners, shared_mods
+from anvil.core import translation_follow as TF
+from anvil.core.mod_list_io import read_active_mods, write_active_mods
+from anvil.core.translator import tr
+from anvil.widgets.toast import Toast
+from anvil._mainwindow.helpers import _active_instance_paths
+
+
+class _TranslationFollowMixin:
+
+    def _translation_needs_main(self, name: str) -> bool:
+        """Anschalten ohne eingeschaltete Haupt-Mod: Hinweis, True = gesperrt."""
+        return bool(self._translations_need_main([name]))
+
+    def _translations_need_main(self, names, also_on=()) -> list[str]:
+        """Übersetzungen aus *names*, deren Haupt-Mod aus ist (und nicht in
+        *also_on* mit angeht) -- die lassen sich nicht anschalten; ein Hinweis."""
+        paare = self._translation_pairs()
+        eintraege = {x.name: x for x in self._current_mod_entries}
+        # Was mit angeht (auch über eine Kette gemerkter Übersetzungen)
+        pfad = getattr(self, "_current_profile_path", None)
+        an = {x.name for x in self._current_mod_entries if x.enabled and not x.is_foreign}
+        inst = self._current_instance_path
+        # Gescheiterte Sicherung: Gemerktes geht vorerst nicht wieder an
+        gescheitert = (inst in getattr(self, "_tr_backup_failed", set())
+                       and getattr(self, "_tr_backup_for", None) != inst)
+        ruht = set() if pfad is None or gescheitert else \
+            TF.read_resting(pfad) - getattr(self, "_owner_forbidden", set())
+        an, _ = TF.follow(an | set(also_on), paare, ruht)
+        gesperrt = [n for n in names if paare.get(n) and paare[n] not in an]
+        if gesperrt:
+            name, haupt = gesperrt[0], paare[gesperrt[0]]
+            e, h = eintraege.get(name), eintraege.get(haupt)
+            # Gehört die Haupt-Mod einem anderen Profil, lässt sie sich hier nicht anschalten
+            key = ("translation.main_elsewhere"
+                   if haupt in getattr(self, "_owner_hidden", set()) else "translation.main_off")
+            Toast(self, tr(key, name=(e.display_name or name) if e else name,
+                           main=(h.display_name or haupt) if h else haupt))
+        return gesperrt
+
+    def _translations_follow_in(self, ordner, paare: dict[str, str],
+                                forbidden=frozenset(), vorher=None) -> set[str]:
+        """Ein Profil: Übersetzung aus, wenn ihre Haupt-Mod aus ist; mit ihr
+        wieder an. Sicherung vor dem ersten Schreiben -- nicht, wenn nur
+        zurückgeht, was der Abgleich eben geschrieben hat (*vorher*: An vor dem
+        Abgleich). Namen der Übersetzungen, deren An/Aus sich geändert hat."""
+        aktiv = read_active_mods(ordner)
+        ruht = TF.read_resting(ordner)
+        an, ruht_neu = TF.follow(aktiv, paare, ruht)
+
+        def nicht_an(namen):
+            # Bleiben aus und gemerkt; was an ihnen hängt (Kette), geht mit aus
+            nonlocal an
+            an -= namen
+            ruht_neu.update(namen)
+            an, extra = TF.follow(an, paare, set())
+            ruht_neu.update(extra)
+
+        # Gehört hier einem anderen Profil: nicht anschalten, weiter merken
+        nicht_an((an - aktiv) & set(forbidden))
+        if an == aktiv and ruht_neu == ruht:
+            return set()
+        uebers = set(paare)
+        nur_zurueck = vorher is not None and an & uebers == vorher & uebers
+        if not nur_zurueck and not self._translation_follow_backup():
+            # Ohne Sicherung nur ausschalten -- eine Übersetzung ohne Haupt-Mod
+            # bricht das Spiel; wieder an erst nach einer gelungenen _translation_backup
+            nicht_an(an - aktiv)
+            if an == aktiv and ruht_neu == ruht:
+                return set()
+        if an != aktiv:
+            write_active_mods(ordner, an)
+        if ruht_neu != ruht:
+            TF.write_resting(ordner, ruht_neu)
+        return an ^ aktiv
+
+    def _translation_follow_backup(self) -> bool:
+        """Wie _translation_backup; ist sie gescheitert, kein neuer Versuch (und
+        keine neue Warnung), bis _translation_backup gelingt (automatisches Verknüpfen,
+        Reihenfolge richten beim Laden) oder Anvil neu startet."""
+        if getattr(self, "_tr_backup_for", None) == self._current_instance_path:
+            return True
+        gescheitert = getattr(self, "_tr_backup_failed", None)
+        if gescheitert is None:
+            gescheitert = self._tr_backup_failed = set()
+        if self._current_instance_path in gescheitert:
+            return False
+        if self._translation_backup("translation.backup_failed_follow"):
+            return True
+        gescheitert.add(self._current_instance_path)
+        return False
+
+    def _translations_unrest(self, names) -> None:
+        """Diese Namen sind keine gemerkten Übersetzungen mehr (gelöscht, gelöst)."""
+        weg = set(names)
+        profiles = _active_instance_paths(self).profiles
+        for p in self._get_profile_list():
+            ruht = TF.read_resting(profiles / p)
+            if ruht & weg:
+                TF.write_resting(profiles / p, ruht - weg)
+
+    def _translations_forbidden(self, namen: set[str]):
+        """Funktion Profil -> Übersetzungen, die dort einem anderen Profil
+        gehören (getrennte Profile) -- dieselbe Regel wie enforce_owners."""
+        if not namen or not self._separation_on():
+            return lambda _p: set()
+        profiles = _active_instance_paths(self).profiles
+        if mod_owners.load_known(profiles) is None:
+            return lambda _p: set()
+        owners = mod_owners.load_owners(profiles)
+        also = mod_owners.load_also(profiles, owners)
+        data = shared_mods.load_shared(profiles)
+        order = self._default_order()
+        keep = self._owner_keep()
+
+        def verboten(profil: str) -> set[str]:
+            geteilt = set(shared_mods.shared_names(data, profil, order, set(owners)))
+            return {t for t in namen if t not in keep and t not in geteilt
+                    and not mod_owners.owns(t, profil, owners, also)}
+        return verboten
+
+    def _translations_follow_all(self, vorher=None) -> dict[str, set[str]]:
+        """Alle Profile nach der Regel (auch die, die gerade nicht offen sind).
+        *vorher*: Stand vor dem Abgleich (_profile_states). {Profil: Namen der
+        Übersetzungen, die der Wächter dort umgeschaltet hat}."""
+        if not getattr(self, "_current_instance_path", None):
+            return {}
+        profiles = _active_instance_paths(self).profiles
+        paare = self._translation_pairs()
+        if not paare:
+            # Keine Verknüpfung (mehr) oder abgeschaltet: was gemerkt war, gilt
+            # nicht mehr
+            for p in self._get_profile_list():
+                TF.write_resting(profiles / p, set())
+            return {}
+        verboten = self._translations_forbidden(set(paare))
+        geaendert = {}
+        for p in self._get_profile_list():
+            alt = (vorher or {}).get(p)
+            namen = self._translations_follow_in(profiles / p, paare, verboten(p),
+                                                 alt[0] if alt else None)
+            if namen:
+                geaendert[p] = namen
+        return geaendert
+
+    def _translations_net(self, gefolgt: dict, vorher: dict, nachher: dict) -> set[str]:
+        """Profile, in denen der Wächter Übersetzungen umgeschaltet hat, die
+        jetzt anders stehen als vor dem Abgleich (Abgleich an, Wächter wieder
+        aus zählt nicht)."""
+        leer = (frozenset(), ())
+        return {p for p, namen in gefolgt.items()
+                if nachher.get(p, leer)[0] & namen != vorher.get(p, leer)[0] & namen}
+
+    def _translations_unshared(self, geteilt_vorher: dict) -> None:
+        """Was der Abgleich eben nicht mehr teilt (Teilen aus, in Default aus),
+        bleibt aus -- auch wenn die Haupt-Mod wieder angeht."""
+        profiles = _active_instance_paths(self).profiles
+        data = shared_mods.load_shared(profiles)
+        order, exclude = self._shared_order(), self._shared_exclude()
+        for p, alt in geteilt_vorher.items():
+            ruht = TF.read_resting(profiles / p)
+            weg = ruht & (set(alt) - set(shared_mods.shared_names(data, p, order, exclude)))
+            if weg and (profiles / p).is_dir():
+                TF.write_resting(profiles / p, ruht - weg)
+
+    def _translations_followed(self, profiles) -> None:
+        """Log-Zeile je Profil, in dem der Wächter wirklich etwas geändert hat;
+        Redeploy, wenn das offene dabei ist."""
+        for p in sorted(profiles):
+            self._log_panel.add_log("info", tr("translation.follow_fixed", profile=p))
+        pfad = getattr(self, "_current_profile_path", None)
+        if pfad is not None and pfad.name in profiles:
+            self._schedule_redeploy()
+
+    def _translations_follow_load(self, linked: bool = False) -> None:
+        """Beim Laden ohne Teilen (dann läuft kein Abgleich, der das erledigt)
+        oder wenn eben neu verknüpft wurde (der Abgleich lief schon vorher),
+        nicht solange das Spiel läuft. Das offene Profil zieht im Speicher mit."""
+        if not ((self._shared_available() and not linked) or self._wardrobe_game_running()):
+            geaendert = self._translations_follow_all()
+            pfad = getattr(self, "_current_profile_path", None)
+            if pfad is not None and pfad.name in geaendert:
+                self._translations_take_state(set(self._translation_pairs()))
+            self._translations_followed(geaendert)
+        if linked:
+            # _split_shared lief vor dem Verknüpfen
+            self._translations_forced()
+
+    def _translations_follow_here(self) -> set[str]:
+        """Offenes Profil nach dem Schreiben: Regel anwenden, Einträge und
+        Zeilen ziehen mit. Namen der Übersetzungen, die sich geändert haben."""
+        pfad = getattr(self, "_current_profile_path", None)
+        paare = self._translation_pairs()
+        if pfad is None or not paare:
+            return set()
+        namen = set()
+        if self._translations_follow_in(
+                pfad, paare, getattr(self, "_owner_forbidden", set())):
+            namen = self._translations_take_state(set(paare))
+        self._translations_forced()
+        return namen
+
+    def _translations_forced(self) -> None:
+        """Geteilt und Haupt-Mod an: erzwungen wie jede geteilte Mod (aus nimmt
+        sie heraus); Haupt-Mod aus: nicht."""
+        geteilt = getattr(self, "_shared_namen", set())
+        if not geteilt:
+            return
+        an = {e.name for e in self._current_mod_entries if e.enabled and not e.is_foreign}
+        for t, haupt in self._translation_pairs().items():
+            if t in geteilt and haupt in an:
+                self._shared_forced.add(t)
+            else:
+                self._shared_forced.discard(t)
+
+    def _translations_take_state(self, names: set[str]) -> set[str]:
+        """An/Aus dieser Übersetzungen von der Platte in Einträge und Zeilen."""
+        aktiv = read_active_mods(self._current_profile_path)
+        namen = set()
+        for e in self._current_mod_entries:
+            if e.name in names and not e.is_foreign and e.enabled != (e.name in aktiv):
+                e.enabled = e.name in aktiv
+                namen.add(e.name)
+        model = self._mod_list_view.source_model()
+        zeilen = [z for z in model._rows if z.folder_name in namen]
+        for z in zeilen:
+            z.enabled = z.folder_name in aktiv
+        if zeilen:
+            model.dataChanged.emit(model.index(0, 0), model.index(
+                model.rowCount() - 1, model.columnCount() - 1))
+        return namen

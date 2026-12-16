@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
 )
 
 from anvil.core import mod_translations as T
+from anvil.core import translation_follow as TF
 from anvil.core._mod_deployer.paths import matches_direct_install
 from anvil.core.mod_metadata import write_meta_ini
 from anvil.core.subprocess_env import host_open_path
@@ -101,15 +102,16 @@ class _TranslationsMixin:
                     x.priority = platz
         return offen_geaendert
 
-    def _translation_backup(self) -> bool:
+    def _translation_backup(self, failed: str = "translation.backup_failed") -> bool:
         """Sicherung vor dem ersten Schreiben -- einmal je Instanz und Sitzung."""
         if getattr(self, "_tr_backup_for", None) == self._current_instance_path:
             return True
         fehler = self._wardrobe_backup()
         if fehler:
-            self._log_panel.add_log("warning", tr("translation.backup_failed", error=fehler))
+            self._log_panel.add_log("warning", tr(failed, error=fehler))
             return False
         self._tr_backup_for = self._current_instance_path
+        getattr(self, "_tr_backup_failed", set()).discard(self._current_instance_path)
         return True
 
     def _translation_candidates(self, name: str) -> list[tuple[str, str]]:
@@ -200,21 +202,29 @@ class _TranslationsMixin:
         return any(getattr(x, "translation_of", "") == name for x in self._current_mod_entries)
 
     def _translations_follow_rename(self, old: str, new: str) -> None:
-        """Original umbenannt: die Verknüpfungen ziehen mit."""
+        """Mod umbenannt: Verknüpfungen und Merk-Liste ziehen mit."""
         mods = _active_instance_paths(self).mods
         for e in self._current_mod_entries:
             if getattr(e, "translation_of", "") == old and (mods / e.name).is_dir():
                 write_meta_ini(mods / e.name, {T.KEY_OF: new})
+        # Eine ruhende Übersetzung umbenannt: das Merken zieht mit
+        profiles = _active_instance_paths(self).profiles
+        for p in self._get_profile_list():
+            TF.rename_resting(profiles / p, old, new)
 
     def _translations_forget(self, removed) -> None:
         """Original gelöscht: Verknüpfung lösen, sonst hinge sich die
         Übersetzung an eine spätere Mod mit demselben Namen."""
         weg = set(removed)
         mods = _active_instance_paths(self).mods
+        geloest = set()
         for e in self._current_mod_entries:
             if getattr(e, "translation_of", "") in weg and e.name not in weg \
                     and (mods / e.name).is_dir():
                 write_meta_ini(mods / e.name, {T.KEY_OF: "", T.KEY_LANG: "", T.KEY_SEEN: ""})
+                geloest.add(e.name)
+        # Gemerkt und gelöscht/gelöst: ginge sonst später von selbst wieder an
+        self._translations_unrest(weg | geloest)
 
     def _split_translations(self, visible_entries: list) -> list:
         """Verknüpfte Übersetzungen aus der Liste nehmen, am Original das Kürzel."""
@@ -236,6 +246,9 @@ class _TranslationsMixin:
                 visible_entries = sorted(visible_entries,
                                          key=lambda e: rang.get(e.name, len(rang)))
                 self._schedule_redeploy()
+        # Übersetzung ohne Haupt-Mod ist aus (auch was andere Wege geschrieben
+        # haben); mit Teilen erledigt das der Abgleich -- außer für eben Verknüpftes
+        self._translations_follow_load(bool(neu))
         for e in self._translation_unsure():
             e.lang_badge = ((T.guess_lang(e.display_name or e.name) or T.guess_lang(e.name))
                             .upper() + " ⚠").strip()
@@ -304,6 +317,7 @@ class _TranslationsMixin:
         # Vom Nutzer gelöst: nie wieder automatisch verknüpfen
         write_meta_ini(_active_instance_paths(self).mods / name,
                        {T.KEY_OF: "", T.KEY_LANG: "", T.KEY_SEEN: "", T.KEY_AUTO: "off"})
+        self._translations_unrest([name])
         self._reload_mod_list()
 
     def _translation_mark_current(self, name: str, original: str) -> None:
@@ -320,6 +334,8 @@ class _TranslationsMixin:
             return False
         if e.enabled == on:
             return True
+        if on and self._translation_needs_main(name):
+            return False
         if name in getattr(self, "_shared_forced", set()):
             # Aus Default geteilt: aus nimmt sie nur aus diesem Profil heraus
             return not on and bool(self._take_out_here([name]))

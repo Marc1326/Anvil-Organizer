@@ -2517,6 +2517,10 @@
     "tip_unsure": "⚠ Translation – original not recognized for sure. Right-click → “Link as translation …”",
     "tip_other_separator": "⚠ Sits under a different separator and may not win there – drag it to the original: {names}",
     "order_fixed": "Translations: order in “{profile}” fixed (translation above its mod)",
-    "backup_failed": "Translations: backup failed, order not changed: {error}"
+    "backup_failed": "Translations: backup failed, order not changed: {error}",
+    "backup_failed_follow": "Translations: backup failed – for now, Anvil only switches off translations without their main mod and switches none back on: {error}",
+    "follow_fixed": "Translations follow their main mod: adjusted on/off in “{profile}”",
+    "main_off": "“{name}” is a translation. Enable the main mod “{main}” first – without it the translation breaks the game.",
+    "main_elsewhere": "“{name}” is a translation of “{main}”. That mod belongs to another profile – without it the translation breaks the game, so it stays off here."
   }
 }

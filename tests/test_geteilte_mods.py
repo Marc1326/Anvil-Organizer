@@ -323,6 +323,14 @@ class _Fenster:
     _coupled_profile = _MW._coupled_profile
     _stored_coupling = _MW._stored_coupling
     _coupling_data = _MW._coupling_data
+    _profile_states = _MW._profile_states
+    # Übersetzungen folgen ihrer Haupt-Mod: eigene Tests in test_uebersetzung_folgt
+    _translation_pairs = lambda self: {}   # noqa: E731
+    _translations_follow_all = lambda self, vorher=None: {}   # noqa: E731
+    _translations_unshared = lambda self, geteilt: None   # noqa: E731
+    _translations_follow_here = lambda self: set()   # noqa: E731
+    _translation_needs_main = lambda self, name: False   # noqa: E731
+    _translations_need_main = lambda self, names, also_on=(): []   # noqa: E731
     del _MW
 
     def __init__(self, view, profiles, profil, eintraege):

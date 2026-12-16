@@ -157,6 +157,9 @@ class _ImportExportMixin:
             if changed > 0:
                 active_mods = {e.name for e in self._current_mod_entries if e.enabled and not e.is_foreign}
                 write_active_mods(self._current_profile_path, active_mods)
+                # Die Liste sagt, was an ist -- Gemerktes von vorher gilt nicht mehr
+                from anvil.core.translation_follow import write_resting
+                write_resting(self._current_profile_path, set())
                 self._reload_mod_list()
                 self._do_redeploy()
 

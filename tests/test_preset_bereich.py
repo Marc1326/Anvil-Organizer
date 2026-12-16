@@ -761,6 +761,7 @@ def test_trenner_ausgeblendete_verschieben_nichts():
 class _FensterSchreiben:
     from anvil.mainwindow import MainWindow as _MW
     _write_current_modlist = _MW._write_current_modlist
+    _translations_follow_here = lambda self: set()   # noqa: E731
     del _MW
 
     def __init__(self, eintraege, pfade):

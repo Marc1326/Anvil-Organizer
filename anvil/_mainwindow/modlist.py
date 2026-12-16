@@ -162,6 +162,8 @@ class _ModlistMixin:
                 e.enabled = False
         active_mods = {e.name for e in eigene if e.enabled}
         write_active_mods(self._current_profile_path, active_mods)
+        # Übersetzungen folgen ihrer Haupt-Mod
+        self._translations_follow_here()
 
     def _on_mod_toggled(self, row: int, enabled: bool) -> None:
         """A mod checkbox was toggled — update entries and persist."""
@@ -210,6 +212,11 @@ class _ModlistMixin:
             row_data.enabled = False
             model.dataChanged.emit(model.index(row, 0), model.index(row, model.columnCount() - 1))
             self._body_family_toast([row_data.folder_name], only_on=True)
+            return
+        # Sichtbare Übersetzung ohne ihre Haupt-Mod: nicht an
+        if enabled and self._translation_needs_main(row_data.folder_name):
+            row_data.enabled = False
+            model.dataChanged.emit(model.index(row, 0), model.index(row, model.columnCount() - 1))
             return
         # Find matching entry by unique folder name
         for entry in self._current_mod_entries:

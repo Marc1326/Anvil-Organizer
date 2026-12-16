@@ -95,6 +95,10 @@ class _ModActionsMixin:
                 only_on=True)
             if gesperrt:
                 self._body_family_toast(gesperrt, only_on=True)
+            # Sichtbare Übersetzung ohne ihre Haupt-Mod: bleibt aus (wie beim Haken)
+            namen = [model._rows[r].folder_name for r in rows if 0 <= r < len(model._rows)]
+            gesperrt += self._translations_need_main(
+                namen, also_on=[n for n in namen if n not in gesperrt])
         for row in rows:
             if 0 <= row < len(model._rows):
                 r = model._rows[row]

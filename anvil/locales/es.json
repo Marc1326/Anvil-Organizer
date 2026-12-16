@@ -2517,6 +2517,10 @@
     "tip_unsure": "⚠ Traducción – no se reconoció el original con seguridad. Clic derecho → «Vincular como traducción …»",
     "tip_other_separator": "⚠ Está bajo otro separador y quizá no gane allí – arrástrela al original: {names}",
     "order_fixed": "Traducciones: orden de «{profile}» corregido (traducción sobre su mod)",
-    "backup_failed": "Traducciones: la copia de seguridad falló, orden sin cambios: {error}"
+    "backup_failed": "Traducciones: la copia de seguridad falló, orden sin cambios: {error}",
+    "backup_failed_follow": "Traducciones: la copia de seguridad falló; por ahora, Anvil solo desactiva traducciones sin su mod principal y no vuelve a activar ninguna: {error}",
+    "follow_fixed": "Las traducciones siguen a su mod principal: activado/desactivado ajustado en «{profile}»",
+    "main_off": "«{name}» es una traducción. Activa primero el mod principal «{main}»: sin él, la traducción rompe el juego.",
+    "main_elsewhere": "«{name}» es una traducción de «{main}». Ese mod pertenece a otro perfil; sin él, la traducción rompe el juego, así que aquí queda desactivada."
   }
 }

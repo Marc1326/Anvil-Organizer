@@ -111,10 +111,12 @@ class _SharedModsMixin:
         mit_ziel = {e.name for e in self._current_mod_entries
                     if e.is_separator and getattr(e, "deploy_path", "")}
         profiles_dir = _active_instance_paths(self).profiles
+        vorher = self._profile_states(profiles_dir)
         # Bei getrennten Profilen: Trenner anderer Profile sind im Zielprofil
         # unsichtbar -- Geteiltes darf nicht unter sie geraten
         besitzer = (mod_owners.load_owners(profiles_dir)
                     if self._separation_on() else None)
+        geteilt_vorher = dict(shared_mods.load_shared(profiles_dir).applied)
         geaendert = shared_mods.sync_profiles(
             profiles_dir, self._shared_order(),
             self._shared_exclude(), mit_ziel, besitzer)
@@ -125,7 +127,22 @@ class _SharedModsMixin:
         # Ein geteilter Körper, der jetzt an ist, gewinnt (eigene Körper aus)
         for profil in sorted(geaendert):
             self._body_shared_wins(profil)
+        # Zuletzt: Übersetzung ohne Haupt-Mod aus -- auch eine geteilte, die
+        # der Abgleich eben angeschaltet hat
+        self._translations_unshared(geteilt_vorher)
+        gefolgt = self._translations_follow_all(vorher)
+        if gefolgt:
+            # Abgleich an, Übersetzung wieder aus: das ist keine Änderung
+            nachher = self._profile_states(profiles_dir, geaendert | set(gefolgt))
+            geaendert = {p for p in nachher if nachher[p] != vorher.get(p)}
+            self._translations_followed(self._translations_net(gefolgt, vorher, nachher))
         return geaendert
+
+    def _profile_states(self, profiles_dir, names=None) -> dict:
+        """{Profil: (An, Reihenfolge)} -- zum Vergleich vor/nach dem Abgleich."""
+        return {p: (frozenset(read_active_mods(profiles_dir / p)),
+                    tuple(read_profile_modlist(profiles_dir / p, profiles_dir)))
+                for p in (names if names is not None else self._get_profile_list())}
 
     def _align_coupled(self, backup: bool = False) -> str:
         """Das gekoppelte Profil bekommt fuer alles Geteilte die Reihenfolge
@@ -285,7 +302,11 @@ class _SharedModsMixin:
             data, self._shared_profile(), self._shared_order(),
             self._shared_exclude())
         self._shared_namen = set(namen)
-        self._shared_forced = {n for n in namen if not shared_mods.is_separator(n)}
+        # Eine geteilte Übersetzung, deren Haupt-Mod hier aus ist, ist aus
+        an = {e.name for e in self._current_mod_entries if e.enabled and not e.is_foreign}
+        ohne = {t for t, haupt in self._translation_pairs().items() if haupt not in an}
+        self._shared_forced = {n for n in namen
+                               if not shared_mods.is_separator(n) and n not in ohne}
         # Bei getrennten Profilen fehlen ausserdem die Mods der anderen
         return self._split_owned(visible_entries)
 

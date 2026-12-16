@@ -2517,6 +2517,10 @@
     "tip_unsure": "⚠ Übersetzung – Original nicht sicher erkannt. Rechtsklick → „Als Übersetzung verknüpfen …“",
     "tip_other_separator": "⚠ Liegt unter einem anderen Trenner und gewinnt dort womöglich nicht – zum Original ziehen: {names}",
     "order_fixed": "Übersetzungen: Reihenfolge in „{profile}“ gerichtet (Übersetzung über ihrer Mod)",
-    "backup_failed": "Übersetzungen: Sicherung fehlgeschlagen, Reihenfolge nicht geändert: {error}"
+    "backup_failed": "Übersetzungen: Sicherung fehlgeschlagen, Reihenfolge nicht geändert: {error}",
+    "backup_failed_follow": "Übersetzungen: Sicherung fehlgeschlagen – vorerst schaltet Anvil Übersetzungen ohne Haupt-Mod nur aus, aber keine wieder an: {error}",
+    "follow_fixed": "Übersetzungen folgen ihrer Haupt-Mod: in „{profile}“ an/aus angepasst",
+    "main_off": "„{name}“ ist eine Übersetzung. Schalte zuerst die Haupt-Mod „{main}“ ein – ohne sie bricht die Übersetzung das Spiel.",
+    "main_elsewhere": "„{name}“ ist eine Übersetzung von „{main}“. Diese Mod gehört einem anderen Profil – ohne sie bricht die Übersetzung das Spiel, darum bleibt sie hier aus."
   }
 }

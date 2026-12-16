@@ -22,6 +22,7 @@ from anvil.core.mod_list_io import (
 )
 from anvil.core.profile_name import safe_profile_directory
 from anvil.core.profile_settings import SETTINGS_DIR
+from anvil.core.translation_follow import RESTING_FILE
 
 # Gemeinsame Liste (= Reihenfolge von Default, fuer aeltere Versionen). Seit
 # Format 3 hat jedes Profil seine eigene modlist.txt. Sicherungen bis v1.9.0
@@ -35,19 +36,20 @@ _FRAMEWORKS = "framework_state.json"
 _FW_LISTE = framework_store.LIST_NAME
 _PLUGINS = "plugins.txt"
 _OWNERS = "mod_owners.json"
-_PROFILE_FILES = (_PLUGINS, "groups.json", "shared_mods.json", _OWNERS, "wardrobe.json")
+_RESTING = RESTING_FILE
+_PROFILE_FILES = (_PLUGINS, "groups.json", "shared_mods.json", _OWNERS, "wardrobe.json", _RESTING)
 _MOD_FILES = ("meta.ini", "fomod_choices.json")
 _INSTANCE_FILES = ("categories.json", "properties.json")
 # Was die jeweilige Lese-Funktion erwartet -- alles andere verwirft sie
 _JSON_TYPEN = {
     _ACTIVE: list, "groups.json": dict, "fomod_choices.json": dict,
-    "shared_mods.json": dict, "mod_owners.json": dict, "wardrobe.json": dict,
+    "shared_mods.json": dict, "mod_owners.json": dict, "wardrobe.json": dict, _RESTING: list,
     "categories.json": list, "properties.json": list, _FRAMEWORKS: dict,
 }
 # Bei diesen Dateien wird ein Symlink nicht beschrieben
 _NICHT_DURCH_LINKS = {_PLUGINS, "groups.json", "fomod_choices.json",
                       "properties.json", "shared_mods.json", "mod_owners.json",
-                      "wardrobe.json"}
+                      "wardrobe.json", _RESTING}
 
 
 @dataclass
@@ -250,6 +252,10 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
         for datei in _INSTANCE_FILES:
             if datei in namen:
                 dateien[instance_path / datei] = zf.read(datei)
+    # Übersetzungen, die Anvil mit ihrer Haupt-Mod ausgeschaltet hat: was die
+    # Sicherung nicht kennt, ist nicht gemerkt (sonst ginge es mit an)
+    for name in aktiv_neu:
+        dateien.setdefault(profile[name] / _RESTING, b"[]\n")
     # Auch eine Sicherung ohne Zuordnung (von vor dem Trennen) bringt das
     # An/Aus zurueck -- die jetzige Liste bekannter Mods passt dann nicht mehr
     getrennt = False
