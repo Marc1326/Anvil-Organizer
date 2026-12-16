@@ -2480,6 +2480,21 @@
     "addon_ask_header_one": "Con un mod, Anvil no está seguro de si es un complemento de otro mod (otros colores, piezas o una versión para otro cuerpo). Un complemento solo se coloca en los perfiles de su mod principal.",
     "addon_ask_later_log_one": "Armario: 1 posible complemento – decidir más tarde"
   },
+  "body_buttons": {
+    "already": "{body} ya está activado y vinculado a Default.",
+    "undo_coupling": "No se pudo deshacer: Default no se pudo volver a vincular con «{profile}».",
+    "undo_changed": "Ya no se puede deshacer: algo más cambió desde el cambio.",
+    "shared_blocks": "{body} está en un perfil donde hay activado un cuerpo compartido desde Default. Ese se cambia en Default.",
+    "shared_active": "{body} viene de Default y está activado en el perfil vinculado. Puedes cambiarlo en Default.",
+    "other_family": "{body} está en un perfil donde hay activado un cuerpo de otra familia. Mueve el mod del cuerpo a un perfil adecuado.",
+    "in_default": "{body} solo está en Default. Mueve el mod del cuerpo a un perfil para usar este botón.",
+    "not_linked": "{body} está activado, pero Default no está vinculado a «{profile}».",
+    "tip": "{body} está en el perfil «{profile}». Clic: activar {body} y vincular Default con él.",
+    "missing": "No hay ningún cuerpo {body} instalado.",
+    "done": "{body} activado · {on} prendas activadas, {off} desactivadas · Default vinculado a «{profile}» · Clic: deshacer",
+    "undone": "Cambio de cuerpo deshecho.",
+    "undo_failed": "No se pudo deshacer: {error}"
+  },
   "body_choice": {
     "button": "Elegir cuerpo …",
     "button_tip": "Qué cuerpo está activo en el perfil – la ropa cambia con él.",

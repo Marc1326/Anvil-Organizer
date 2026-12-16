@@ -709,3 +709,5 @@ class _ModActionsMixin:
                 for fw, installed in self._current_plugin.get_installed_frameworks()
             ]
             self._mod_list_view.load_frameworks(fw_list)
+        # Liste neu geladen (z. B. Körper installiert, gelöscht, verschoben): Knöpfe nachziehen
+        self._body_buttons_schedule()

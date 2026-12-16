@@ -244,6 +244,7 @@ class _LayoutMixin:
         more_btn.setToolTip(tr("tooltip.menu"))
         more_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         more_btn.setMenu(self._build_mods_more_menu(more_btn))
+        self._body_buttons_build(box)
         self._mods_head_buttons = (install_btn, nexus_btn, self._sort_btn, more_btn)
         for btn in self._mods_head_buttons:
             if not btn.objectName():

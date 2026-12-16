@@ -2480,6 +2480,21 @@
     "addon_ask_header_one": "Per una mod Anvil non è sicuro che sia un'aggiunta di un'altra mod (altri colori, parti o una versione per un altro corpo). Un'aggiunta viene messa solo nei profili della sua mod principale.",
     "addon_ask_later_log_one": "Guardaroba: 1 possibile aggiunta – decidere più tardi"
   },
+  "body_buttons": {
+    "already": "{body} è già attivo e collegato a Default.",
+    "undo_coupling": "Annullamento non riuscito: Default non si è potuto ricollegare a «{profile}».",
+    "undo_changed": "Non si può più annullare: dopo il cambio è cambiato qualcos’altro.",
+    "shared_blocks": "{body} si trova in un profilo in cui è attivo un corpo condiviso da Default. Quello si cambia in Default.",
+    "shared_active": "{body} viene da Default ed è attivo nel profilo collegato. Puoi cambiarlo in Default.",
+    "other_family": "{body} si trova in un profilo in cui è attivo un corpo di un’altra famiglia. Sposta la mod del corpo in un profilo adatto.",
+    "in_default": "{body} è solo in Default. Sposta la mod del corpo in un profilo per usare questo pulsante.",
+    "not_linked": "{body} è attivo, ma Default non è collegato a «{profile}».",
+    "tip": "{body} si trova nel profilo «{profile}». Clic: attiva {body} e collega Default.",
+    "missing": "Nessun corpo {body} installato.",
+    "done": "{body} attivo · {on} vestiti attivati, {off} disattivati · Default collegato a «{profile}» · Clic: annulla",
+    "undone": "Cambio di corpo annullato.",
+    "undo_failed": "Annullamento non riuscito: {error}"
+  },
   "body_choice": {
     "button": "Scegli corpo …",
     "button_tip": "Quale corpo è attivo nel profilo – i vestiti cambiano insieme.",

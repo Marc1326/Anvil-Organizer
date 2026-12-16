@@ -136,6 +136,9 @@ class _SharedModsMixin:
             nachher = self._profile_states(profiles_dir, geaendert | set(gefolgt))
             geaendert = {p for p in nachher if nachher[p] != vorher.get(p)}
             self._translations_followed(self._translations_net(gefolgt, vorher, nachher))
+        knoepfe = getattr(self, "_body_buttons_schedule", None)
+        if geaendert and knoepfe is not None:
+            knoepfe()
         return geaendert
 
     def _profile_states(self, profiles_dir, names=None) -> dict:

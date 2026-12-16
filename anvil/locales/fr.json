@@ -2480,6 +2480,21 @@
     "addon_ask_header_one": "Pour un mod, Anvil n'est pas sûr qu'il s'agisse d'une extension d'un autre mod (autres couleurs, pièces ou version pour un autre corps). Une extension n'est placée que dans les profils de son mod principal.",
     "addon_ask_later_log_one": "Garde-robe : 1 extension possible – décider plus tard"
   },
+  "body_buttons": {
+    "already": "{body} est déjà activé et lié à Default.",
+    "undo_coupling": "Impossible d’annuler : Default n’a pas pu être relié de nouveau à « {profile} ».",
+    "undo_changed": "Impossible d’annuler : autre chose a changé depuis le changement.",
+    "shared_blocks": "{body} se trouve dans un profil où un corps partagé depuis Default est activé. Celui-ci se change dans Default.",
+    "shared_active": "{body} vient de Default et est activé dans le profil lié. Tu peux le changer dans Default.",
+    "other_family": "{body} se trouve dans un profil où un corps d’une autre famille est activé. Déplace le mod du corps dans un profil adapté.",
+    "in_default": "{body} se trouve seulement dans Default. Déplace le mod du corps dans un profil pour utiliser ce bouton.",
+    "not_linked": "{body} est activé, mais Default n’est pas lié à « {profile} ».",
+    "tip": "{body} se trouve dans le profil « {profile} ». Clic : activer {body} et y lier Default.",
+    "missing": "Aucun corps {body} installé.",
+    "done": "{body} activé · {on} vêtements activés, {off} désactivés · Default lié à « {profile} » · Clic : annuler",
+    "undone": "Changement de corps annulé.",
+    "undo_failed": "Impossible d’annuler : {error}"
+  },
   "body_choice": {
     "button": "Choisir le corps …",
     "button_tip": "Quel corps est actif dans le profil – les vêtements suivent.",

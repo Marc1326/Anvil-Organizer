@@ -901,6 +901,30 @@ QMessageBox QPushButton {
   #sectionBar QPushButton#sectionBarTool:disabled {
     color: {{txt3}}; }
 
+/* Körper-Knöpfe über der Suche */
+QPushButton#bodyBtn {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: {{txt3}};
+  font-size: 12px;
+  padding: 3px 10px;
+  min-height: 0; }
+  QPushButton#bodyBtn:hover {
+    color: {{txt}}; }
+  QPushButton#bodyBtn:checked {
+    color: {{accent}};
+    border-bottom: 2px solid {{accent}};
+    font-weight: 600; }
+  QPushButton#bodyBtn:disabled {
+    color: {{txt3}};
+    border: none;
+    border-bottom: 2px solid transparent; }
+  QPushButton#bodyBtn:checked:disabled {
+    color: {{accent}};
+    border-bottom: 2px solid {{accent}};
+    font-weight: 600; }
+
 /* ── FOMOD Installer Dialog ────────────────────────────────── */
 
 #fomodStepLabel {

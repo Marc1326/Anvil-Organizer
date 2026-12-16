@@ -32,6 +32,8 @@ class _ProfileBodies:
 
 class _BodyChoiceMixin:
 
+    _body_choice_on_profile_off = True
+
     # ── Grundlagen ───────────────────────────────────────────────────
 
     def _body_archives(self):
@@ -136,7 +138,10 @@ class _BodyChoiceMixin:
 
     def _body_choice_on_profile(self, name: str) -> None:
         """Klick aufs Profil: hat es mehrere Körper, gleich fragen -- außer
-        es ist mit Default gekoppelt (dann über den Kleiderschrank)."""
+        es ist mit Default gekoppelt (dann über den Kleiderschrank).
+        Nicht, wenn es die Körper-Knöpfe über der Suche gibt."""
+        if self._body_choice_on_profile_off and getattr(self, "_body_buttons_head", None) is not None:
+            return
         if (not self._wardrobe_on() or name == shared_mods.DEFAULT_PROFILE
                 or name == self._coupled_profile()):
             return
@@ -214,6 +219,7 @@ class _BodyChoiceMixin:
             fehler = self._wardrobe_backup()
             if fehler:
                 self._log_panel.add_log("warning", tr("wardrobe.backup_failed", error=fehler))
+                Toast(self, tr("wardrobe.backup_failed", error=fehler))
                 self._refresh_shared_view()
                 return False
             self._wr_backup_for = self._current_instance_path
@@ -243,6 +249,7 @@ class _BodyChoiceMixin:
         self._refresh_profile_counts()
         self._refresh_shared_view()
         self._schedule_redeploy()
+        self._body_buttons_schedule()
         return True
 
     def _body_after_toggle(self, names, enabled: bool | None) -> bool:

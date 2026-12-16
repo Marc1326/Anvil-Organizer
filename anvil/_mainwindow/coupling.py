@@ -237,6 +237,9 @@ class _CouplingMixin:
         panel = getattr(self, "_game_panel", None)
         if panel is not None:
             panel.set_start_target(ziel if in_default else "")
+        knoepfe = getattr(self, "_body_buttons_schedule", None)
+        if knoepfe is not None:
+            knoepfe()
 
     def _choose_coupling(self) -> str:
         """Profil fürs Koppeln auswählen lassen; leer bei Abbruch."""

@@ -2480,6 +2480,21 @@
     "addon_ask_header_one": "Bei einer Mod ist Anvil nicht sicher, ob sie ein Zusatz einer anderen Mod ist (andere Farben, Teile oder eine Fassung für einen anderen Körper). Ein Zusatz liegt nur in den Profilen seiner Haupt-Mod.",
     "addon_ask_later_log_one": "Kleiderschrank: 1 möglicher Zusatz – später entscheiden"
   },
+  "body_buttons": {
+    "already": "{body} ist schon an und mit Default verbunden.",
+    "undo_coupling": "Rückgängig ging nicht: Default ließ sich nicht wieder mit „{profile}“ verbinden.",
+    "undo_changed": "Rückgängig geht nicht mehr: Seit dem Wechsel wurde etwas anderes geändert.",
+    "shared_blocks": "{body} liegt in einem Profil, in dem ein aus Default geteilter Körper an ist. Den schaltest du in Default.",
+    "shared_active": "{body} kommt aus Default und ist im verbundenen Profil an. Schalten kannst du ihn in Default.",
+    "other_family": "{body} liegt in einem Profil, in dem ein Körper einer anderen Familie an ist. Verschiebe die Körper-Mod in ein passendes Profil.",
+    "in_default": "{body} liegt nur in Default. Verschiebe die Körper-Mod in ein Profil, dann geht der Knopf.",
+    "not_linked": "{body} ist an, aber Default ist nicht mit „{profile}“ verbunden.",
+    "tip": "{body} liegt im Profil „{profile}“. Klick: {body} anschalten und Default damit verbinden.",
+    "missing": "Kein {body}-Körper installiert.",
+    "done": "{body} ist an · {on} Kleider an, {off} aus · Default verbunden mit „{profile}“ · Klick: Rückgängig",
+    "undone": "Körper-Wechsel rückgängig gemacht.",
+    "undo_failed": "Rückgängig ging nicht: {error}"
+  },
   "body_choice": {
     "button": "Körper wählen …",
     "button_tip": "Welcher Körper im Profil an ist – die Kleidung schaltet mit.",
