@@ -482,6 +482,7 @@ def test_uebersetzungs_reiter_im_zielprofil(qt_widgets, profiles, monkeypatch):
     _teilen(profiles, Optimierung_separator=["Leicht"])
     f, v = _zielfenster(qt_widgets, profiles, monkeypatch)
     f._body_family_blocked = lambda *a, **k: []
+    f._translation_back_in = lambda name: False   # "Opt 1" ist keine verknüpfte Übersetzung
     # Aus: nimmt heraus
     assert MainWindow._translation_toggle(f, "Opt 1", False)
     assert sm.load_shared(profiles).exceptions == {"Opt 1": ["Leicht"]}

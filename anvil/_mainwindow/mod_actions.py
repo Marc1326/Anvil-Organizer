@@ -522,6 +522,8 @@ class _ModActionsMixin:
         )
         if reply != QMessageBox.StandardButton.Yes:
             return
+        # Übersetzungen gehören zu ihrer Mod: mit löschen? (Standard: Ja)
+        loeschen += self._translations_to_delete(loeschen, names)
 
         if nur_hier:
             self._remove_from_this_profile(nur_hier)

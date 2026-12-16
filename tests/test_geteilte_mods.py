@@ -326,6 +326,9 @@ class _Fenster:
     _profile_states = _MW._profile_states
     # Übersetzungen folgen ihrer Haupt-Mod: eigene Tests in test_uebersetzung_folgt
     _translation_pairs = lambda self: {}   # noqa: E731
+    _with_translations = _MW._with_translations
+    _translations_share_like_main = lambda self: False   # noqa: E731
+    _share_entries_by_name = _MW._share_entries_by_name
     _translations_follow_all = lambda self, vorher=None: {}   # noqa: E731
     _translations_unshared = lambda self, geteilt: None   # noqa: E731
     _translations_follow_here = lambda self: set()   # noqa: E731

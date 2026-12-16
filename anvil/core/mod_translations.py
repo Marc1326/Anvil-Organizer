@@ -219,45 +219,21 @@ def root_of(name: str, links: dict[str, str]) -> str:
     return name
 
 
-def _block_of(order: list[str]) -> dict[str, int]:
-    """Nummer des Trenners, unter dem jede Zeile steht (Unter-Trenner zählen
-    nicht als Grenze)."""
-    block, nr = {}, 0
-    for n in order:
-        if n.endswith("_separator"):
-            nr += 1
-        block[n] = nr
-    return block
-
-
-def apart(order: list[str], links: dict[str, str]) -> set[str]:
-    """Übersetzungen, deren Original unter einem anderen Trenner steht --
-    dort rücken sie nicht von selbst hin und gewinnen womöglich nicht."""
-    block = _block_of(order)
-    weg: set[str] = set()
-    for n, ziel in links.items():
-        wurzel = root_of(n, links)
-        if n in block and wurzel in block and wurzel != n and block[wurzel] != block[n]:
-            weg.add(n)
-    return weg
-
-
 def place_above(order: list[str], links: dict[str, str]) -> list[str]:
     """Jede Übersetzung direkt über ihr Original (höhere Priorität, sie
     gewinnt die Dateikonflikte). *links*: {Übersetzung: Original}.
 
     Ketten zählen bis zum obersten Original, Kreise bleiben, wo sie sind.
-    Nur innerhalb des eigenen Trenners -- ein Trennerwechsel könnte die
-    Übersetzung in anderen Profilen an- oder ausschalten. Kein Name geht
+    Auch über Trenner hinweg: die Übersetzung geht mit ihrem Original in
+    dessen Trenner (an/aus ist sie ohnehin wie ihr Original). Kein Name geht
     verloren."""
     da = set(order)
-    block = _block_of(order)
     ziel: dict[str, str] = {}
     for n in order:
         if n not in links:
             continue
         wurzel = root_of(n, links)
-        if wurzel and wurzel in da and wurzel != n and block[wurzel] == block[n]:
+        if wurzel and wurzel in da and wurzel != n:
             ziel[n] = wurzel
     nach_original: dict[str, list[str]] = {}
     for n in order:

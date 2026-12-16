@@ -116,6 +116,8 @@ class _SharedModsMixin:
         # unsichtbar -- Geteiltes darf nicht unter sie geraten
         besitzer = (mod_owners.load_owners(profiles_dir)
                     if self._separation_on() else None)
+        # Übersetzungen teilt Default immer wie ihre Haupt-Mod
+        self._translations_share_like_main()
         geteilt_vorher = dict(shared_mods.load_shared(profiles_dir).applied)
         geaendert = shared_mods.sync_profiles(
             profiles_dir, self._shared_order(),
@@ -386,6 +388,8 @@ class _SharedModsMixin:
         if (not names or not self._shared_available()
                 or self._in_default_profile()):
             return []
+        # Übersetzungen gehen mit ihrer Haupt-Mod heraus
+        names = self._with_translations(names)
         profiles_dir = _active_instance_paths(self).profiles
         profil = self._shared_profile()
         data = shared_mods.load_shared(profiles_dir)
@@ -400,6 +404,13 @@ class _SharedModsMixin:
             data, profil, order, self._shared_exclude()))
         raus = [n for n in names
                 if shared_take_out.take_out(data, n, profil, order)]
+        # Eine Übersetzung teilt Default wie ihre Haupt-Mod -- hier herausgenommen
+        # merkt sie sich das als Ausnahme, sonst kehrte sie beim Abgleich zurück
+        from anvil.core import mod_translations as T
+        paare = self._translation_pairs()
+        for n in set(raus) & set(paare):
+            if T.root_of(n, paare) not in raus:  # einzeln, ohne ihre Haupt-Mod
+                data.exceptions[n] = sorted({*data.exceptions.get(n, ()), profil})
         if not raus or not self._take_out_backup():
             return []
         if not shared_mods.save_shared(profiles_dir, data):
@@ -423,7 +434,10 @@ class _SharedModsMixin:
         namen = ", ".join(anzeige.get(n, n) for n in raus[:3]) + (" …" if len(raus) > 3 else "")
         self._log_panel.add_log("info", tr("log.shared_taken_out", profile=profil, names=namen))
         if len(raus) == 1:
-            Toast(self, tr("toast.shared_taken_out", name=anzeige.get(raus[0], raus[0])))
+            # Eine Übersetzung allein: zurück geht sie hier im Profil selbst
+            schluessel = ("translation.taken_out_here" if raus[0] in paare
+                          and T.root_of(raus[0], paare) not in raus else "toast.shared_taken_out")
+            Toast(self, tr(schluessel, name=anzeige.get(raus[0], raus[0])))
         else:
             Toast(self, tr("toast.shared_taken_out_many", count=len(raus)))
         return raus
@@ -495,6 +509,13 @@ class _SharedModsMixin:
                 if not e.is_foreign
                 and not e.is_direct_install and e.name not in fremd]
 
+    def _share_entries_by_name(self, names) -> list:
+        """Einträge zu *names*, die Default teilen kann (wie _share_entries)."""
+        fremd = self._shared_exclude()
+        return [e for e in self._current_mod_entries
+                if e.name in names and not e.is_foreign
+                and not e.is_direct_install and e.name not in fremd]
+
     def _ctx_share_to_profiles(self, rows: list[int]) -> None:
         from anvil.dialogs.share_profiles_dialog import ShareProfilesDialog
 
@@ -541,6 +562,11 @@ class _SharedModsMixin:
             return
 
         auswahl = dlg.auswahl()
+        # Übersetzungen werden mit ihrer Haupt-Mod geteilt, nie einzeln
+        dabei = {e.name for e in eintraege}
+        mit = set(self._with_translations(dabei)) - dabei
+        eintraege = eintraege + [e for e in self._share_entries_by_name(mit)]
+        uebersetzungen = set(self._translation_pairs())
         # Ein ganzer Trenner geht heraus: erst fragen
         weg = {p for p, stand in auswahl.items()
                if stand == Qt.CheckState.Unchecked and stand != zustand.get(p)}
@@ -574,6 +600,15 @@ class _SharedModsMixin:
                 elif stand == Qt.CheckState.Unchecked and not (
                         e.name in bleibt and profil in profile_raus):
                     shared_take_out.take_out(data, e.name, profil, order)
+        # Neu angehakt: eine dort einzeln ausgeschaltete Übersetzung kommt mit
+        an = {p for p, stand in geaendert.items() if stand == Qt.CheckState.Checked}
+        for e in eintraege:
+            if e.name in uebersetzungen and data.exceptions.get(e.name):
+                rest = sorted(set(data.exceptions[e.name]) - an)
+                if rest:
+                    data.exceptions[e.name] = rest
+                else:
+                    del data.exceptions[e.name]
         if not shared_mods.save_shared(profiles_dir, data):
             Toast(self, tr("toast.shared_save_failed"))
             return

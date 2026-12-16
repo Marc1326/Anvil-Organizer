@@ -100,6 +100,7 @@ class _MultiProfileMixin:
         aktuell = self._current_profile_path.name
         # Der aktuelle Stand muss auf der Platte sein, bevor er umzieht
         self._write_current_modlist()
+        tr_vorher = self._translation_owner_snapshot()
         hier_an = {e.name for e in self._current_mod_entries
                    if e.enabled and not e.is_foreign}
         dazu: dict[str, list[str]] = {}
@@ -129,6 +130,9 @@ class _MultiProfileMixin:
         for profil, namen in dazu.items():
             self._place_in_profile(profil, namen, hier_an & set(namen))
             self._body_arrived(profil, namen)
+            self._translation_alone_hint(namen, profil)
+        # Ihre Übersetzungen liegen danach in denselben Profilen
+        self._translations_follow_owner(tr_vorher)
         namen = ", ".join(e.display_name or e.name for e in eintraege[:3])
         if len(eintraege) > 3:
             namen += " …"
@@ -233,8 +237,13 @@ class _MultiProfileMixin:
         profiles_dir = _active_instance_paths(self).profiles
         owners = mod_owners.load_owners(profiles_dir)
         jetzt = mod_owners.profiles_of(name, owners, mod_owners.load_also(profiles_dir, owners))
+        tr_vorher = self._translation_owner_snapshot()
         if not mod_owners.set_profiles(profiles_dir, name, jetzt | dazu):
             return
+        # Übersetzungen ziehen mit; richten erst, wenn die Mod ihren Platz hat
+        mit = self._translations_follow_owner(tr_vorher)
+        if mit or len(self._with_translations([name])) > 1:
+            self._also_tr_moved = getattr(self, "_also_tr_moved", set()) | {name}
         aktuell = self._current_profile_path.name
         if aktuell in dazu:
             reihe = _read_order(self)
@@ -253,13 +262,16 @@ class _MultiProfileMixin:
         Stelle wie hier -- ist dieses Profil nicht gewaehlt, wie beim Besitzer.
         Fremde Trenner zaehlen dort nicht (``_place_in_profile``)."""
         andere, quelle = getattr(self, "_also_pending", {}).pop(name, ([], ""))
-        if not andere:
-            return
-        from anvil.core.mod_list_io import read_profile_modlist
-        profiles_dir = _active_instance_paths(self).profiles
-        reihe = read_profile_modlist(profiles_dir / quelle, profiles_dir)
-        for profil in andere:
-            self._place_in_profile(profil, [name], set(), source=reihe)
+        if andere:
+            from anvil.core.mod_list_io import read_profile_modlist
+            profiles_dir = _active_instance_paths(self).profiles
+            reihe = read_profile_modlist(profiles_dir / quelle, profiles_dir)
+            for profil in andere:
+                self._place_in_profile(profil, [name], set(), source=reihe)
+        # Ihre Übersetzung kam mit: jetzt, wo die Mod überall steht, direkt darüber
+        if name in getattr(self, "_also_tr_moved", set()):
+            self._also_tr_moved.discard(name)
+            self._translations_fix_profiles()
 
     # ── Löschen: nur aus diesem Profil, wenn sie noch woanders liegt ──
 
@@ -279,8 +291,10 @@ class _MultiProfileMixin:
         profiles_dir = _active_instance_paths(self).profiles
         aktuell = self._current_profile_path.name
         self._write_current_modlist()
+        tr_vorher = self._translation_owner_snapshot()
         for name in names:
             mod_owners.remove_from_profile(profiles_dir, name, aktuell)
+        self._translations_follow_owner(tr_vorher)
         anzeige = {e.name: getattr(e, "display_name", "") or e.name
                    for e in self._current_mod_entries}
         self._log_panel.add_log(

@@ -47,11 +47,6 @@ class _TranslationsMixin:
             print(f"[TRANSLATION] chain ignored: {', '.join(kette)}", flush=True)
         return links
 
-    def _translation_apart(self, links: dict[str, list]) -> set[str]:
-        """Übersetzungen unter einem anderen Trenner als ihr Original."""
-        reihe = [e.name for e in self._current_mod_entries]
-        return T.apart(reihe, {u.name: ziel for ziel, uebers in links.items() for u in uebers})
-
     def _translation_pairs(self) -> dict[str, str]:
         """{Übersetzung: Original} für alle Verknüpfungen, deren Original es gibt."""
         if not self._translations_on():
@@ -64,8 +59,37 @@ class _TranslationsMixin:
     def _translations_keep_above(self, order: list[str]) -> list[str]:
         """Nach dem Umsortieren: jede Übersetzung wieder direkt über ihr
         Original -- sie ist unsichtbar und muss die Konflikte gewinnen."""
-        paare = self._translation_pairs()
+        pfad = getattr(self, "_current_profile_path", None)
+        if pfad is None:
+            return order
+        paare = self._translation_pairs_in()(pfad.name)
         return T.place_above(order, paare) if paare else order
+
+    def _translation_pairs_in(self):
+        """Funktion Profil -> {Übersetzung: Original} der Paare, die dort beide
+        liegen (eigen oder aus Default geteilt). Bei getrennten Profilen zöge
+        eine allein liegende Übersetzung sonst unter einen fremden Trenner."""
+        from anvil.core import mod_owners, shared_mods
+        paare = self._translation_pairs()
+        if not paare or not self._separation_on():
+            return lambda _p: paare
+        profiles = _active_instance_paths(self).profiles
+        if mod_owners.load_known(profiles) is None:
+            return lambda _p: paare
+        owners = mod_owners.load_owners(profiles)
+        also = mod_owners.load_also(profiles, owners)
+        data = shared_mods.load_shared(profiles)
+        order, exclude = self._shared_order(), self._shared_exclude()
+
+        def im_profil(profil: str) -> dict[str, str]:
+            geteilt = (set() if profil == shared_mods.DEFAULT_PROFILE else
+                       set(shared_mods.shared_names(data, profil, order, exclude, switched=False)))
+
+            def liegt(n: str) -> bool:
+                return mod_owners.owns(n, profil, owners, also) or n in geteilt
+            return {t: m for t, m in paare.items()
+                    if liegt(t) and liegt(T.root_of(t, paare) or m)}
+        return im_profil
 
     def _translations_fix_profiles(self, backup: bool = False) -> bool:
         """Jede Profil-Reihenfolge: Übersetzungen direkt über ihr Original --
@@ -74,17 +98,24 @@ class _TranslationsMixin:
         *backup*: vor dem ersten Schreiben sichern (Lade-Durchlauf). True, wenn
         sich das offene Profil geändert hat."""
         from anvil.core.mod_list_io import read_profile_modlist, write_profile_modlist
-        paare = self._translation_pairs()
-        if not paare or not getattr(self, "_current_instance_path", None):
+        if not self._translation_pairs() or not getattr(self, "_current_instance_path", None):
             return False
+        from anvil.core.shared_mods import DEFAULT_PROFILE
         profiles = _active_instance_paths(self).profiles
         aktuell = getattr(self, "_current_profile_path", None)
         offen_geaendert = False
+        self._tr_default_moved = False
         gesichert = not backup
-        for p in self._get_profile_list():
+        # Default zuerst: was andere Profile aus Default bekommen, hängt an
+        # dessen Reihenfolge (paare_in danach neu)
+        reihe = sorted(self._get_profile_list(), key=lambda p: p != DEFAULT_PROFILE)
+        paare_in = self._translation_pairs_in()
+        for p in reihe:
             ordner = profiles / p
             alt = read_profile_modlist(ordner, profiles)
-            neu = T.place_above(alt, paare)
+            neu = T.place_above(alt, paare_in(p))
+            if p == DEFAULT_PROFILE:
+                self._tr_default_moved = neu != alt
             if neu == alt:
                 continue
             if not gesichert:
@@ -92,6 +123,8 @@ class _TranslationsMixin:
                     return False
                 gesichert = True
             write_profile_modlist(ordner, neu, profiles, propagate=False)
+            if p == DEFAULT_PROFILE:
+                paare_in = self._translation_pairs_in()
             if backup:
                 self._log_panel.add_log("info", tr("translation.order_fixed", profile=p))
             if aktuell is not None and ordner == aktuell:
@@ -246,6 +279,16 @@ class _TranslationsMixin:
                 visible_entries = sorted(visible_entries,
                                          key=lambda e: rang.get(e.name, len(rang)))
                 self._schedule_redeploy()
+            # In Default unter einen anders geteilten Trenner gerückt: der
+            # Abgleich lief beim Laden schon -- noch einmal, sonst fehlte sie
+            if getattr(self, "_tr_default_moved", False):
+                if self._sync_shared_mods():
+                    self._schedule_redeploy()
+                from anvil.core import shared_mods
+                data = shared_mods.load_shared(_active_instance_paths(self).profiles)
+                self._shared_namen = set(shared_mods.shared_names(
+                    data, self._shared_profile(), self._shared_order(), self._shared_exclude()))
+                self._translations_forced()
         # Übersetzung ohne Haupt-Mod ist aus (auch was andere Wege geschrieben
         # haben); mit Teilen erledigt das der Abgleich -- außer für eben Verknüpftes
         self._translations_follow_load(bool(neu))
@@ -256,26 +299,20 @@ class _TranslationsMixin:
         links = self._translation_links()
         if not links:
             return visible_entries
-        getrennt = self._translation_apart(links)
         nach_name = {e.name: e for e in self._current_mod_entries}
         for ziel, uebers in links.items():
             orig = nach_name[ziel]
             alt = [u for u in uebers if T.is_stale(orig.version, u.translation_seen)]
-            fern = [u for u in uebers if u.name in getrennt]
             orig.lang_badge = (T.badge(u.translation_lang for u in uebers)
-                               + (" ⚠" if alt or fern else ""))
+                               + (" ⚠" if alt else ""))
             zeilen = [tr("translation.tip_has", names=", ".join(
                 f"{u.display_name or u.name} ({(u.translation_lang or '?').upper()})"
                 for u in uebers))]
             if alt:
                 zeilen.append(tr("translation.tip_stale", names=", ".join(
                     u.display_name or u.name for u in alt)))
-            if fern:
-                zeilen.append(tr("translation.tip_other_separator", names=", ".join(
-                    u.display_name or u.name for u in fern)))
             orig.lang_tip = "\n".join(zeilen)
-        # Unter einem anderen Trenner bleibt sie sichtbar -- zum Hinüberziehen
-        weg = {u.name for uebers in links.values() for u in uebers} - getrennt
+        weg = {u.name for uebers in links.values() for u in uebers}
         return [e for e in visible_entries if e.name not in weg]
 
     # ── Verknüpfen ──────────────────────────────────────────────────
@@ -339,6 +376,8 @@ class _TranslationsMixin:
         if name in getattr(self, "_shared_forced", set()):
             # Aus Default geteilt: aus nimmt sie nur aus diesem Profil heraus
             return not on and bool(self._take_out_here([name]))
+        if on and self._translation_back_in(name):
+            return True
         if on and name in getattr(self, "_owner_forbidden", set()):
             # Eben herausgenommen: zurück nur über Default
             Toast(self, tr("toast.shared_taken_out", name=e.display_name or name))

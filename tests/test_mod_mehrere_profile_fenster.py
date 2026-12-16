@@ -54,6 +54,11 @@ class _Fenster:
     _multi_profile_entries = _MW._multi_profile_entries
     _move_entries = _MW._move_entries
     _ctx_move_to_profile = _MW._ctx_move_to_profile
+    # Übersetzung zieht mit: eigene Tests in test_uebersetzung_zieht_mit
+    _translation_owner_snapshot = lambda self: {}   # noqa: E731
+    _translations_follow_owner = lambda self, vorher: []   # noqa: E731
+    _translation_alone_hint = lambda self, moved, profile: None   # noqa: E731
+    _translations_to_delete = lambda self, deleting, chosen: []   # noqa: E731
 
     def __init__(self, profiles, profil, cyberpunk=True, getrennt=True):
         self._current_instance_path = profiles.parent

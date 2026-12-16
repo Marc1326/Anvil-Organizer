@@ -170,6 +170,8 @@ data = shared_mods.load_shared(profiles)
 data.set_targets("DE - RedWindows Texte", ["Zweit"])
 shared_mods.save_shared(profiles, data)
 fenster._shared_available = lambda: True
+# Übersetzung hier absichtlich allein geteilt (alte Daten)
+fenster._translations_share_like_main = lambda: False
 write_active_mods(profiles / "Zweit", {"Andere"})
 fenster._current_profile_path = profiles / "Zweit"
 fenster._reload_mod_list()
@@ -240,6 +242,8 @@ data = shared_mods.load_shared(profiles)
 data.set_targets("DE - RedWindows Texte", ["Zweit"])
 shared_mods.save_shared(profiles, data)
 fenster._shared_available = lambda: True
+# Übersetzung hier absichtlich allein geteilt (alte Daten)
+fenster._translations_share_like_main = lambda: False
 write_active_mods(profiles / "Zweit", {"Andere"})
 erst = sorted(fenster._sync_all_profiles())
 ergebnis["erst"] = (erst, aktiv("Zweit"))
@@ -281,6 +285,8 @@ data = shared_mods.load_shared(profiles)
 data.set_targets("DE - RedWindows Texte", ["Zweit"])
 shared_mods.save_shared(profiles, data)
 fenster._shared_available = lambda: True
+# Übersetzung hier absichtlich allein geteilt (alte Daten)
+fenster._translations_share_like_main = lambda: False
 write_active_mods(profiles / "Zweit", {"Andere"})
 fenster._sync_all_profiles()
 logs, deploy = [], []
@@ -305,6 +311,8 @@ def teile(*namen):
         data.set_targets(n, ["Zweit"])
     shared_mods.save_shared(profiles, data)
 fenster._shared_available = lambda: True
+# Übersetzung hier absichtlich allein geteilt (alte Daten)
+fenster._translations_share_like_main = lambda: False
 """
 
 
