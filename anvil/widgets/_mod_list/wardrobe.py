@@ -21,6 +21,7 @@ from anvil.styles.dark_theme import theme_color
 from anvil.widgets.collapsible_bar import CollapsibleSectionBar
 from anvil.widgets._mod_list.common import _SECTION_BAR_HEIGHT, _check_col_width
 from anvil.widgets._mod_list.delegates import CheckboxDelegate
+from anvil.widgets._mod_list import wardrobe_filter as WF
 
 # Eigene Nummern: die Rollen der Mod-Liste (Trenner, Ordner …) liest auch der Schalter
 FOLDER_ROLE = Qt.ItemDataRole.UserRole + 101
@@ -106,7 +107,15 @@ class WardrobePane(QWidget):
         self.unfitting.setToolTip(tr("wardrobe.unfitting_tip"))
         self.unfitting.setVisible(False)
         self.unfitting.clicked.connect(lambda _checked=False: self.unfitting_requested.emit())
-        for knopf in (self.unfitting, self.choose_body, self.show_all, self.rescan):
+        # Filter „Nur gewisse Mods zeigen“ -- leuchtet, solange er etwas ausblendet
+        self._filter = WF.load()
+        self._last: tuple = ([], "", "")
+        self.filter_btn = QPushButton(tr("wardrobe.filter"))
+        self.filter_btn.setToolTip(tr("wardrobe.filter_tip"))
+        self.filter_btn.setCheckable(True)
+        self.filter_btn.clicked.connect(lambda _checked=False: self._open_filter())
+        for knopf in (self.unfitting, self.choose_body, self.show_all, self.filter_btn,
+                      self.rescan):
             if isinstance(knopf, QPushButton):
                 knopf.setFlat(True)
             knopf.setObjectName("sectionBarTool")
@@ -125,6 +134,8 @@ class WardrobePane(QWidget):
             tr("wardrobe.column_bodies"), tr("wardrobe.column_fit")])
         self._switch = _SwitchDelegate(self.tree, show_grip=False)
         self.tree.setItemDelegateForColumn(COL_CHECK, self._switch)
+        self._where = WF.WhereDelegate(self.tree)
+        self.tree.setItemDelegateForColumn(COL_FIT, self._where)
         self.tree.setRootIsDecorated(True)
         self.tree.setAlternatingRowColors(True)
         self.tree.setUniformRowHeights(True)
@@ -166,7 +177,19 @@ class WardrobePane(QWidget):
         wieder als (Fach, Zeilen, []). Zeilen: {"folder", "name", "version",
         "update": Tooltip oder "", "check": an/aus oder None (kein Haken),
         "here": liegt im Profil, "bodies", "fit": True/False/None, "fit_text",
-        "shared": liegt in mehreren Profilen, "children": Zusätze (Zeilen)}."""
+        "shared": liegt in mehreren Profilen, "children": Zusätze (Zeilen),
+        "where": [(Profil, an?)] nur in Default, für den Filter "core",
+        "body_tags", "author"}."""
+        self._last = (groups, status, hint)
+        aktiv = WF.count(self._filter)
+        if aktiv:
+            groups = WF.apply(groups, self._filter)
+        self.filter_btn.setText(tr("wardrobe.filter_count", count=aktiv) if aktiv
+                                else tr("wardrobe.filter"))
+        self.filter_btn.setChecked(bool(aktiv))
+        if aktiv and not groups and self._last[0]:
+            # Es gibt Kleidung, nur nicht mit diesem Filter
+            hint = tr("wardrobe.filter_none")
         self.hint.setText(hint)
         self.hint.setVisible(bool(hint))
         zu = self._closed
@@ -179,6 +202,9 @@ class WardrobePane(QWidget):
             "leise": QBrush(QColor(theme_color("txt3", "#9e9e9e"))),
             "geteilt": QBrush(QColor(_shared_color())),
         }
+        self._where.colors = {"ok": self._brushes["gut"].color(),
+                              "txt3": self._brushes["leise"].color(),
+                              "txt": QColor(theme_color("txt", "#e0e0e0"))}
         anzahl = 0
         for eintrag in groups:
             trenner, zeilen = eintrag[0], eintrag[1]
@@ -228,6 +254,10 @@ class WardrobePane(QWidget):
         item.setData(0, FOLDER_ROLE, z["folder"])
         item.setToolTip(COL_NAME, z["folder"])
         item.setToolTip(COL_BODIES, z.get("bodies_tip", ""))
+        if z.get("where"):
+            # Default: je Profil ● an / ○ aus, in den Farben des Themes
+            item.setData(COL_FIT, WF.WHERE_ROLE, list(z["where"]))
+            item.setToolTip(COL_FIT, WF.where_tip(z["where"]))
         if z.get("update"):
             # Wie in der Mod-Liste: Symbol in der Versionsspalte, Klick holt das Update
             item.setIcon(COL_VERSION, _update_icon())
@@ -267,6 +297,10 @@ class WardrobePane(QWidget):
                 break
             it += 1
         if ziel is None:
+            if WF.count(self._filter) and WF.contains(self._last[0], folder, group):
+                # Nur vom Filter versteckt: die Suche will genau das sehen
+                self._set_filter(WF.empty())
+                return self.select(folder, group)
             return False
         self.bar.expand()
         eltern = ziel.parent()
@@ -297,11 +331,34 @@ class WardrobePane(QWidget):
         self.rename_state(_MOD_KEY + old, _MOD_KEY + new)
 
     def rename_state(self, old: str, new: str) -> None:
-        """Ein Fach heißt jetzt anders: zugeklappt bleibt zugeklappt."""
+        """Ein Fach heißt jetzt anders: zugeklappt bleibt zugeklappt, der
+        Filter zieht mit."""
+        if WF.rename_group(self._filter, old, new):
+            WF.save(self._filter)
         if old in self._closed:
             self._closed.discard(old)
             self._closed.add(new)
             QSettings().setValue(_CLOSED_KEY, sorted(self._closed))
+
+    def _open_filter(self) -> None:
+        # Der Klick hat den Knopf schon umgeschaltet -- er zeigt aber den Filter
+        self.filter_btn.setChecked(WF.count(self._filter) > 0)
+        menu = WF.build_menu(self, self._filter, WF.options(self._last[0]),
+                             lambda: self._set_filter(self._filter))
+        menu.exec(self.filter_btn.mapToGlobal(self.filter_btn.rect().bottomLeft()))
+        menu.deleteLater()
+        self.filter_btn.setChecked(WF.count(self._filter) > 0)
+
+    def _set_filter(self, f: dict) -> None:
+        """Filter merken und die Liste neu zeigen."""
+        self._filter = f
+        WF.save(f)
+        self._refill()
+
+    def _refill(self) -> None:
+        """Mit den letzten Daten neu zeigen. Der Status kann inzwischen direkt
+        an der Leiste stehen („Prüfe …“)."""
+        self.show_data(self._last[0], self.bar.status(), self._last[2])
 
     def set_busy(self, busy: bool) -> None:
         self.rescan.setEnabled(not busy)
@@ -323,8 +380,12 @@ class WardrobePane(QWidget):
             return
         if item.data(COL_CHECK, Qt.ItemDataRole.CheckStateRole) is None:
             return
-        self.mod_toggled.emit(item.data(0, FOLDER_ROLE),
-                              item.checkState(COL_CHECK) == Qt.CheckState.Checked)
+        an = item.checkState(COL_CHECK) == Qt.CheckState.Checked
+        # Für den nächsten Neuaufbau ohne neue Daten (Filter, Suche)
+        zeile = WF.find_row(self._last[0], item.data(0, FOLDER_ROLE))
+        if zeile is not None and zeile.get("check") is not None:
+            zeile["check"] = an
+        self.mod_toggled.emit(item.data(0, FOLDER_ROLE), an)
 
     def _on_context(self, pos) -> None:
         ordner = []

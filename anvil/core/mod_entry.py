@@ -47,6 +47,7 @@ class ModEntry:
     property_ids: list[int] = field(default_factory=list)  # Eigene Eigenschaften
     nexus_id: int = 0
     author: str = ""
+    nexus_author: str = ""                 # Modder laut Nexus (nexusAuthor)
     description: str = ""
     url: str = ""
     install_date: str = ""                 # ISO format
@@ -241,6 +242,7 @@ def _build_entry(
         property_ids=prop_ids,
         nexus_id=nexus_id,
         author=meta.get("author", ""),
+        nexus_author=meta.get("nexusAuthor", ""),
         description=meta.get("description", ""),
         url=meta.get("url", ""),
         install_date=meta.get("installDate", ""),

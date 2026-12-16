@@ -147,6 +147,9 @@ class CollapsibleSectionBar(QWidget):
         self._count = count
         self._update_text()
 
+    def status(self) -> str:
+        return self._status
+
     def set_status(self, status: str) -> None:
         """Status-Text hinter dem Zähler (z.B. „alle installiert")."""
         self._status = status

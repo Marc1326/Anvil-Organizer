@@ -900,6 +900,12 @@ QMessageBox QPushButton {
     color: {{txt}}; }
   #sectionBar QPushButton#sectionBarTool:disabled {
     color: {{txt3}}; }
+  /* Filter im Kleiderschrank: an, solange er etwas ausblendet */
+  #sectionBar QPushButton#sectionBarTool:checked {
+    color: {{accent}};
+    background: {{accent_soft}};
+    border-bottom: 2px solid {{accent}};
+    font-weight: 600; }
 
 /* Körper-Knöpfe über der Suche */
 QPushButton#bodyBtn {
