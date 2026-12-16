@@ -108,6 +108,11 @@ class BaseGame(_DetectionMixin, _FrameworkMixin, _HooksMixin):
     profiles, each with its own place in the load order and its own switch
     (right-click → "Also use in profile …", column "Also in")."""
 
+    GamePatchWatch: bool = False
+    """If True, Anvil watches for new game patches (Steam news), marks mods
+    that did not run with the installed game version (hourglass) and asks
+    before updates or a game start that do not fit the installed version."""
+
     ProtonShimFiles: list[str] = []
     """DLL filenames shipped in anvil/data/shims/<GameShortName>/ that are
     copied into the game root during deploy and removed during purge.

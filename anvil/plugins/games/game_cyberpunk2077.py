@@ -44,6 +44,8 @@ class Cyberpunk2077Game(BaseGame):
     GameDataPath = ""  # Mods go into the game root directory
 
     GameSteamId = 1091500
+    # Spiel-Patches beobachten: RED4ext-Mods und Frameworks brechen bei jedem Patch
+    GamePatchWatch = True
     GameGogId = 1423049311
     GameEpicId = "77f2b98e2cef40c8a7437518bf420e47"
 

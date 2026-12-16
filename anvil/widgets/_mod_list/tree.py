@@ -247,6 +247,10 @@ class _DropTreeView(QTreeView):
             return -1
         if idx.data(Qt.ItemDataRole.DecorationRole) is None:
             return -1
+        zeilen = getattr(source, "_rows", None)
+        if zeilen is not None and 0 <= source_idx.row() < len(zeilen) and \
+                not getattr(zeilen[source_idx.row()], "update_info", ()):
+            return -1   # Sanduhr (Spiel-Patch), kein Update
         opt = QStyleOptionViewItem()
         self.initViewItemOption(opt)
         opt.rect = self.visualRect(idx)

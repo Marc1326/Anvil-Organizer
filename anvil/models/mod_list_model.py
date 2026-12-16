@@ -86,6 +86,28 @@ def _update_icon() -> QIcon:
     return _UPDATE_ICON
 
 
+_GAME_WAIT_ICON: QIcon | None = None
+
+
+def _game_wait_icon() -> QIcon:
+    global _GAME_WAIT_ICON
+    if _GAME_WAIT_ICON is None:
+        from anvil.core.resource_path import get_anvil_base
+        _GAME_WAIT_ICON = QIcon(str(get_anvil_base() / "styles" / "icons" / "game_wait.svg"))
+    return _GAME_WAIT_ICON
+
+
+def _game_wait_tooltip(r) -> str:
+    bereit = getattr(r, "game_wait_ready", "")
+    if bereit == "update":
+        return tr("gamepatch.wait_tip_ready", version=r.game_wait)
+    if bereit == "installed":
+        return tr("gamepatch.wait_tip_installed", version=r.game_wait)
+    schluessel = ("gamepatch.wait_tip_script" if getattr(r, "game_wait_reason", "") == "script"
+                  else "gamepatch.wait_tip_dll")
+    return tr(schluessel, version=r.game_wait)
+
+
 def _update_tooltip(info: tuple) -> str:
     if info[0] == "version":
         return tr("tooltip.update_newer_version", current=info[1], newest=info[2])
@@ -403,6 +425,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
         if role == Qt.ItemDataRole.DecorationRole:
             if c == COL_VERSION and getattr(r, "update_info", ()):
                 return _update_icon()
+            if c == COL_VERSION and getattr(r, "game_wait", ""):
+                return _game_wait_icon()
             if c == COL_MARKERS and getattr(r, "marker", ""):
                 return _get_marker_icon(r.marker)
             # Normal mod conflict icons
@@ -482,7 +506,12 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                     if ctype == "both":
                         return tr("tooltip.conflict_both", wins=wins, losses=losses)
             if c == COL_VERSION and getattr(r, "update_info", ()):
-                return _update_tooltip(r.update_info) + "\n" + tr("tooltip.update_click")
+                text = _update_tooltip(r.update_info) + "\n" + tr("tooltip.update_click")
+                if getattr(r, "game_wait", ""):
+                    text = _game_wait_tooltip(r) + "\n\n" + text
+                return text
+            if c == COL_VERSION and getattr(r, "game_wait", ""):
+                return _game_wait_tooltip(r)
             if c == COL_ALSO_IN and getattr(r, "also_in", ()):
                 return "\n".join(
                     tr("tooltip.also_in_on" if an else "tooltip.also_in_off",

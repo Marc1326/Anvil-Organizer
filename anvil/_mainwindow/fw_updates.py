@@ -213,6 +213,8 @@ class _FwUpdatesMixin:
                 f"FwUpdates/last_check/{worker.instance.name}", date.today().isoformat())
         self._fw_refresh_panel()
         self._fw_updates_report(worker, stats)
+        self._game_patch_fw_asked = True     # frisch geprueft: nicht gleich nochmal
+        self._game_patch_refresh()
 
     def _fw_pending_updates(self) -> list[tuple[str, str]]:
         plugin = self._current_plugin
@@ -299,6 +301,8 @@ class _FwUpdatesMixin:
         installiert = fw_data.get("version", "")
         res = self._fw_update_for(name, installiert)
         if res is None:
+            return
+        if not self._game_patch_fw_update_ok(name, res):
             return
         from anvil.dialogs.framework_update_dialog import FrameworkUpdateDialog
         slug = self._updates_slug() or "site"

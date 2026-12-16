@@ -70,6 +70,8 @@ class UpdateResult:
     file_category: str = ""        # Kategorie der installierten Datei
     nexus_updated: int = 0
     checked: int = 0
+    newest_uploaded: int = 0       # Hochgeladen am (neueste Datei)
+    newest_game_versions: str = ""  # Spielversionen in Name/Beschreibung der neuesten Datei
 
     def meta(self) -> dict[str, str]:
         daten = {
@@ -87,6 +89,10 @@ class UpdateResult:
             daten["version"] = self.version
         if self.nexus_updated:
             daten["nexusUpdated"] = str(self.nexus_updated)
+        # Immer schreiben, damit kein Stand einer frueheren Datei stehen bleibt
+        neu = bool(self.newest_file_id)
+        daten["newestUploaded"] = str(self.newest_uploaded or "") if neu else ""
+        daten["newestGameVersions"] = self.newest_game_versions if neu else ""
         return daten
 
 
@@ -320,7 +326,9 @@ def evaluate(ref: ModRef, files_json: dict, latest_update: int, now: int) -> Upd
         res.newest_file_id = int(neueste["file_id"])
         res.newest_file_name = str(neueste.get("file_name") or "")
         res.newest_version = str(neueste.get("version") or "")
+        _hochgeladen(res, neueste)
         return res
+    _hochgeladen(res, eigene or {})
     res.newest_file_id = res.file_id
     res.newest_file_name = str((eigene or {}).get("file_name") or "")
     res.newest_version = res.version
@@ -328,7 +336,19 @@ def evaluate(ref: ModRef, files_json: dict, latest_update: int, now: int) -> Upd
         # Kein Nachfolger, aber vom Autor zurueckgezogen: die aktuelle
         # Hauptdatei als Hinweis (eine Variante kann anders heissen)
         res.newest_version = str(haupt.get("version") or "")
+        _hochgeladen(res, haupt)
     return res
+
+
+def _hochgeladen(res: UpdateResult, datei: dict) -> None:
+    """Datum und genannte Spielversionen der neuesten Datei (fuer Spiel-Patches)."""
+    from anvil.core.game_patch import mentioned_versions
+    try:
+        res.newest_uploaded = int(datei.get("uploaded_timestamp") or 0)
+    except (TypeError, ValueError):
+        res.newest_uploaded = 0
+    res.newest_game_versions = mentioned_versions(
+        str(datei.get("name") or ""), str(datei.get("description") or ""))
 
 
 def needs_files(ref: ModRef, latest_update: int | None, now: int) -> bool:

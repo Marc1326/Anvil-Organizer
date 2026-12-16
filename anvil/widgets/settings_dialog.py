@@ -266,6 +266,7 @@ class SettingsDialog(
         settings.setValue("ModList/show_separator_colors", self._cb_separator_colors.isChecked())
         settings.setValue("ModList/show_external_mods", self._cb_external_mods.isChecked())
         settings.setValue("ModList/check_updates_after_install", self._cb_check_updates_install.isChecked())
+        settings.setValue("ModList/game_patch_check", self._cb_game_patch.isChecked())
         settings.setValue("ModList/auto_collapse_on_drag", self._cb_auto_collapse_drag.isChecked())
         settings.setValue("ModList/conflicts_on_separator", self._cb_conflicts_on_sep.isChecked())
         settings.setValue("ModList/conflicts_from_separator", self._cb_conflicts_from_sep.isChecked())

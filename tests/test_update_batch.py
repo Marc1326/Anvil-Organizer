@@ -175,6 +175,8 @@ def _fenster(entries):
         _current_plugin=None, _collection_link_failed=lambda _tag, _msg: False,
         _fw_update_download_failed=lambda _tag, _msg: False,
         _collection_active=lambda: False, _downloads_ready=lambda: True,
+        _game_patch_active=lambda: False, _game_patch_update_ok=lambda _e: True,
+        _game_patch_refresh=lambda *a, **k: None,
     )
     from anvil._mainwindow.storage_missing import _StorageMissingMixin
     w._nexus_download_ready = _StorageMissingMixin._nexus_download_ready.__get__(w)

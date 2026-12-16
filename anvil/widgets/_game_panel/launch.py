@@ -52,6 +52,14 @@ class _LaunchMixin:
         """
         self._launch_guard = guard
 
+    def selected_binary(self) -> str:
+        """Pfad des gewaehlten Programms im Spielordner ("" bei eigenen Werkzeugen)."""
+        idx = self._selected_exe_index
+        if not 0 <= idx < len(self._executables):
+            return ""
+        exe = self._executables[idx]
+        return "" if exe.get("custom") else str(exe.get("binary", ""))
+
     def _on_exe_selected(self, index: int) -> None:
         """Handle executable selection from the menu."""
         if index < 0 or index >= len(self._executables):

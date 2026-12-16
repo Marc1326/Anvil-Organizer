@@ -298,6 +298,8 @@ class _UpdatesMixin:
             self._settings().setValue(
                 f"Updates/last_check/{worker.instance.name}", date.today().isoformat())
         self._updates_report(worker, ergebnisse, stats)
+        if geschrieben:
+            self._game_patch_refresh()      # wartende Mods: gibt es jetzt ein Update?
         if self._updates_queued:
             weitere, self._updates_queued = set(self._updates_queued), set()
             QTimer.singleShot(0, lambda: self._updates_check(quiet=True, only=weitere))
@@ -362,7 +364,9 @@ class _UpdatesMixin:
         return any((t.mod_id, t.file_id) == key
                    for t in self._game_panel.download_manager().active_downloads())
 
-    def _update_get_entry(self, entry) -> None:
+    def _update_get_entry(self, entry, ask_game: bool = True) -> None:
+        if ask_game and not self._game_patch_update_ok(entry):
+            return
         slug = self._updates_slug() or "site"
         neu = entry.newest_file_id
         if neu and neu != entry.file_id:

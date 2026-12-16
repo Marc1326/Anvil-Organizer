@@ -59,6 +59,12 @@ class ModEntry:
     newest_file_name: str = ""             # Ihr Archivname auf Nexus
     file_category: str = ""                # Kategorie der installierten Datei (MAIN, OLD_VERSION ...)
     last_update_check: int = 0             # Letzte Update-Pruefung, Unix-Sekunden
+    newest_uploaded: int = 0               # Hochgeladen am (neueste Datei), Unix-Sekunden
+    newest_game_versions: str = ""         # Spielversionen, die die neueste Datei nennt
+    waits_for_game: str = ""               # Lief nicht mit dieser Spielversion
+    waits_reason: str = ""                 # "dll" oder "script"
+    waits_since: int = 0                   # Datum dieses Patches, Unix-Sekunden
+    waits_file: int = 0                    # Datei-Nummer, die nicht lief
 
     # Special types
     is_separator: bool = False             # True for _separator dirs
@@ -247,6 +253,12 @@ def _build_entry(
         newest_file_name=meta.get("newestFileName", ""),
         file_category=meta.get("fileCategory", ""),
         last_update_check=_als_int(meta.get("lastUpdateCheck", "")),
+        newest_uploaded=_als_int(meta.get("newestUploaded", "")),
+        newest_game_versions=meta.get("newestGameVersions", "").strip(),
+        waits_for_game="" if is_sep or is_sub else meta.get("waitsForGame", "").strip(),
+        waits_reason=meta.get("waitsReason", "").strip(),
+        waits_since=_als_int(meta.get("waitsSince", "")),
+        waits_file=_als_int(meta.get("waitsFile", "")),
         is_separator=is_sep,
         is_subseparator=is_sub,
         color=sep_color,

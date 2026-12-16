@@ -269,6 +269,7 @@ class _GameStartMixin:
             self._purge_after_game()
             self._game_panel.clear_watch_target()
             self._crash_help_game_ended()
+            self._game_patch_after_game()
         self._release_ui_lock()
         # Kleidung, die während des Spiels installiert wurde
         self._wardrobe_new_later()

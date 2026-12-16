@@ -93,6 +93,8 @@ from anvil._mainwindow.nexus import _NexusMixin
 from anvil._mainwindow.updates import _UpdatesMixin
 from anvil._mainwindow.updates_batch import _UpdatesBatchMixin
 from anvil._mainwindow.fw_updates import _FwUpdatesMixin
+from anvil._mainwindow.game_patch import _GamePatchMixin
+from anvil._mainwindow.game_patch_logs import _GamePatchLogsMixin
 from anvil._mainwindow.crash_help import _CrashHelpMixin
 from anvil._mainwindow.crash_order import _CrashOrderMixin
 from anvil._mainwindow.collections import _CollectionsMixin
@@ -148,6 +150,8 @@ class MainWindow(
     _UpdatesMixin,
     _UpdatesBatchMixin,
     _FwUpdatesMixin,
+    _GamePatchMixin,
+    _GamePatchLogsMixin,
     _CrashHelpMixin,
     _CrashOrderMixin,
     _CollectionsMixin,
@@ -313,8 +317,7 @@ class MainWindow(
         self._game_panel.game_started.connect(self._on_game_started)
         self._game_panel.game_stopped.connect(self._unlock_ui)
         self._game_panel.set_predeploy_hook(self._predeploy_for_launch)
-        self._game_panel.set_launch_guard(
-            lambda: not self._default_launch_blocked())
+        self._game_panel.set_launch_guard(self._launch_allowed)
 
         self._game_panel.dl_query_info_requested.connect(self._on_dl_query_info)
         if not self._classic_layout:

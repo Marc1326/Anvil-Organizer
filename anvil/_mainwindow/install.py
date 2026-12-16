@@ -31,10 +31,12 @@ from anvil._mainwindow.helpers import _active_instance_paths, _read_order, _writ
 # Schluessel der meta.ini, die zur ersetzten Fassung gehoeren
 _NUR_ALTE_FASSUNG = ("version", "newestVersion", "ignoredVersion", "nexusUpdated",
                      "installDate", "installationFile", "fileid", "newestFileId",
-                     "newestFileName", "fileCategory", "lastUpdateCheck", "merged")
+                     "newestFileName", "fileCategory", "lastUpdateCheck", "merged",
+                     "newestUploaded", "newestGameVersions")
 # Nach dem Zusammenfuehren neu zu pruefen
 _NACH_ZUSAMMENFUEHREN = ("newestFileId", "newestFileName", "fileCategory",
-                         "lastUpdateCheck", "nexusUpdated")
+                         "lastUpdateCheck", "nexusUpdated", "newestUploaded",
+                         "newestGameVersions")
 
 
 class _InstallMixin:

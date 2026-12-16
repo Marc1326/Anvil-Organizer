@@ -46,6 +46,8 @@ class FwResult:
     file_name: str = ""
     changelog: list[str] = field(default_factory=list)
     checked: int = 0
+    uploaded: int = 0          # Hochgeladen am (neueste Hauptdatei), 0 = unbekannt
+    mentions: str = ""         # Spielversionen, die die Hauptdatei nennt ("2.51")
 
 
 def real_version(version: str) -> str:
@@ -107,6 +109,13 @@ def evaluate(ref: FwRef, files_json, now: int) -> FwResult:
         res.newest = str(haupt.get("version") or "").strip()
         res.file_id = int(haupt.get("file_id") or 0)
         res.file_name = str(haupt.get("file_name") or "")
+        try:
+            res.uploaded = int(haupt.get("uploaded_timestamp") or 0)
+        except (TypeError, ValueError):
+            res.uploaded = 0
+        from anvil.core.game_patch import mentioned_versions
+        res.mentions = mentioned_versions(haupt.get("name"), haupt.get("file_name"),
+                                          haupt.get("description"))
     return res
 
 
@@ -169,6 +178,8 @@ def load(instance_path: Path) -> dict[str, FwResult]:
                 changelog=[str(z) for z in eintrag.get("changelog") or []]
                 if isinstance(eintrag.get("changelog"), list) else [],
                 checked=int(eintrag.get("checked") or 0),
+                uploaded=int(eintrag.get("uploaded") or 0),
+                mentions=str(eintrag.get("mentions") or ""),
             )
         except (TypeError, ValueError):
             continue
