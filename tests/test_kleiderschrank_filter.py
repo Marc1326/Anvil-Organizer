@@ -313,17 +313,115 @@ def test_menue_bleibt_beim_haken_offen():
     menu.close()
 
 
-def test_suchfeld_ab_zwoelf_moddern():
-    from PySide6.QtWidgets import QLineEdit
-    namen = [f"Modder {i}" for i in range(11)] + ["Hyst & Co"]
-    eltern, menu, unter, akt, gerufen = _menue(WF.empty(), {WF.GROUP: [], WF.BODY: [], WF.AUTHOR: namen})
+def test_viele_modder_stehen_in_einem_kasten_mit_suche():
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QLineEdit, QListWidget
+    namen = [f"Modder {i}" for i in range(40)] + ["Hyst & Co", ""]
+    f = WF.empty()
+    f[WF.AUTHOR].add("Modder 3")
+    eltern, menu, unter, akt, gerufen = _menue(f, {WF.GROUP: [], WF.BODY: [], WF.AUTHOR: namen})
     feld = unter["Modder"].findChild(QLineEdit)
-    assert feld is not None
+    liste = unter["Modder"].findChild(QListWidget)
+    assert feld is not None and liste is not None
+    # keine Menü-Einträge je Modder mehr -- sonst wird das Menü bildschirmhoch
+    assert not [a for a in unter["Modder"].actions() if a.isCheckable()]
+    texte = [liste.item(i).text() for i in range(liste.count())]
+    assert texte[-2:] == ["Hyst & Co", "Unbekannt"]          # „&“ ohne Verdopplung
+    assert liste.item(3).checkState() == Qt.CheckState.Checked
+    # höchstens zwölf Zeilen hoch, der Rest per Rollbalken
+    zeile = liste.sizeHintForRow(0)
+    assert liste.height() == zeile * 12 + 2 * liste.frameWidth()
+    assert 260 <= liste.width() <= 460
     feld.setText("& co")
-    sichtbar = [a.data() for a in unter["Modder"].actions() if a.isCheckable() and a.isVisible()]
+    sichtbar = [liste.item(i).text() for i in range(liste.count()) if not liste.item(i).isHidden()]
     assert sichtbar == ["Hyst & Co"]
-    eltern2, menu2, unter2, *_ = _menue(WF.empty(), {WF.GROUP: [], WF.BODY: [], WF.AUTHOR: namen[:11]})
-    assert unter2["Modder"].findChild(QLineEdit) is None
+    # Klick auf die Zeile setzt den Haken -- und nimmt ihn beim zweiten Klick wieder
+    liste.itemClicked.emit(liste.item(40))
+    assert f[WF.AUTHOR] == {"Modder 3", "Hyst & Co"} and gerufen == [1]
+    assert akt["Filter löschen"].isEnabled() is True
+    liste.itemClicked.emit(liste.item(41))
+    assert "" in f[WF.AUTHOR]
+    liste.itemClicked.emit(liste.item(40))
+    assert f[WF.AUTHOR] == {"Modder 3", ""}
+    assert liste.item(40).checkState() == Qt.CheckState.Unchecked
+    # echter Mausklick auf Text und auf das Haken-Feld: je genau ein Wechsel, nie doppelt
+    feld.clear()
+    box = liste.parentWidget()
+    box.show()
+    QTest.qWaitForWindowExposed(box)
+    vorher = set(f[WF.AUTHOR])
+    rect = liste.visualItemRect(liste.item(0))
+    QTest.mouseClick(liste.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
+    assert f[WF.AUTHOR] == vorher | {"Modder 0"}
+    from PySide6.QtCore import QPoint
+    haken = QPoint(rect.left() + liste.style().pixelMetric(liste.style().PixelMetric.PM_IndicatorWidth) // 2 + 4,
+                   rect.center().y())
+    QTest.mouseClick(liste.viewport(), Qt.MouseButton.LeftButton, pos=haken)
+    assert f[WF.AUTHOR] == vorher
+    assert liste.item(0).checkState() == Qt.CheckState.Unchecked
+    box.close()
+
+
+def test_modder_kasten_mit_tastatur():
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QLineEdit, QListWidget
+    namen = [f"Modder {i}" for i in range(20)] + ["Hyst"]
+    f = WF.empty()
+    eltern, menu, unter, akt, gerufen = _menue(f, {WF.GROUP: [], WF.BODY: [], WF.AUTHOR: namen})
+    feld = unter["Modder"].findChild(QLineEdit)
+    liste = unter["Modder"].findChild(QListWidget)
+    box = liste.parentWidget()
+    assert box.focusProxy() is feld
+    box.show()
+    QTest.qWaitForWindowExposed(box)
+    # Suchen und Enter: der erste Treffer bekommt den Haken, das Menü bleibt (Taste geschluckt)
+    feld.setFocus()
+    QTest.keyClicks(feld, "hys")
+    QTest.keyClick(feld, Qt.Key.Key_Return)
+    assert f[WF.AUTHOR] == {"Hyst"}
+    # ↓ in die Liste, Leertaste schaltet, ↑ zurück ins Suchfeld
+    feld.clear()
+    QTest.keyClick(feld, Qt.Key.Key_Down)
+    assert liste.currentItem() is liste.item(0)
+    QTest.keyClick(liste, Qt.Key.Key_Space)
+    assert "Modder 0" in f[WF.AUTHOR]
+    QTest.keyClick(liste, Qt.Key.Key_Enter)
+    assert "Modder 0" not in f[WF.AUTHOR]
+    # ↑ in der ersten Zeile geht zurück ins Suchfeld (offscreen hat kein Fenster den Fokus -- gezählt)
+    zurueck = []
+    feld.setFocus = lambda: zurueck.append(1)
+    QTest.keyClick(liste, Qt.Key.Key_Up)
+    assert zurueck == [1]
+    box.close()
+
+
+def test_klick_auf_den_rand_des_kastens_laesst_das_menue_offen():
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QListWidget
+    namen = [f"Modder {i}" for i in range(20)]
+    eltern, menu, unter, akt, gerufen = _menue(WF.empty(), {WF.GROUP: [], WF.BODY: [], WF.AUTHOR: namen})
+    modder = unter["Modder"]
+    modder.popup(QPoint(10, 10))
+    QTest.qWaitForWindowExposed(modder)
+    from PySide6.QtWidgets import QWidgetAction
+    platz = next(a for a in modder.actions() if isinstance(a, QWidgetAction))
+    modder.setActiveAction(platz)
+    rand = modder.actionGeometry(platz).topLeft() + QPoint(2, 2)
+    QTest.mouseClick(modder, Qt.MouseButton.LeftButton, pos=rand)
+    assert modder.isVisible() is True
+    assert modder.findChild(QListWidget) is not None
+    modder.close()
+
+
+def test_wenige_modder_bleiben_normale_haken():
+    from PySide6.QtWidgets import QListWidget
+    namen = [f"Modder {i}" for i in range(11)]
+    eltern, menu, unter, *_ = _menue(WF.empty(), {WF.GROUP: [], WF.BODY: [], WF.AUTHOR: namen})
+    assert unter["Modder"].findChild(QListWidget) is None
+    assert len([a for a in unter["Modder"].actions() if a.isCheckable()]) == 11
 
 
 def test_an_und_aus_werden_in_ihren_farben_gemalt():
@@ -467,3 +565,46 @@ ergebnis["hinweis"] = pane.hint.text()
     assert ergebnis["schalter"] is False
     assert ergebnis["status"] == "Prüfe …"
     assert ergebnis["hinweis"] == "Leer-Hinweis"
+
+
+def test_modder_kasten_misst_mit_der_schrift_aus_dem_design():
+    """Mit der Schrift aus dem Design (14 px) passen genau zwölf ganze Zeilen."""
+    from PySide6.QtWidgets import QListWidget
+    from anvil.styles.dark_theme import apply_theme
+    app = _app()
+    alt = app.styleSheet()
+    try:
+        apply_theme(app, "Anvil Cyberpunk")
+        namen = [f"Modder {i}" for i in range(30)]
+        eltern, menu, unter, *_ = _menue(WF.empty(), {WF.GROUP: [], WF.BODY: [], WF.AUTHOR: namen})
+        liste = unter["Modder"].findChild(QListWidget)
+        liste.parentWidget().show()
+        _app().processEvents()
+        assert liste.font().pixelSize() == 14
+        assert liste.height() == liste.sizeHintForRow(0) * 12 + 2 * liste.frameWidth()
+        liste.parentWidget().close()
+    finally:
+        app.setStyleSheet(alt)
+
+
+def test_mit_der_tastatur_ins_suchfeld_und_haken_setzen():
+    """Menü per Tastatur öffnen: der Fokus steht im Suchfeld, Tippen und Enter setzen den Haken."""
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication, QLineEdit
+    namen = [f"Modder {i}" for i in range(20)] + ["Hyst"]
+    f = WF.empty()
+    eltern, menu, unter, akt, gerufen = _menue(f, {WF.GROUP: [], WF.BODY: [], WF.AUTHOR: namen})
+    modder = unter["Modder"]
+    feld = modder.findChild(QLineEdit)
+    modder.popup(QPoint(10, 10))
+    QTest.qWaitForWindowExposed(modder)
+    modder.activateWindow()
+    for _ in range(5):
+        QApplication.processEvents()
+        QTest.qWait(10)
+    assert QApplication.focusWidget() is feld
+    QTest.keyClicks(feld, "hyst")
+    QTest.keyClick(feld, Qt.Key.Key_Return)
+    assert f[WF.AUTHOR] == {"Hyst"} and modder.isVisible()
+    modder.close()

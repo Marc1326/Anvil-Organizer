@@ -211,6 +211,9 @@ QMenu {
   /* Knöpfe in Menüs (Kategorie-Schalter in „Andere Kategorien“) */
   QMenu QPushButton {
     font-size: 14px; }
+  /* Kleiderschrank-Filter: Modder-Kasten im Menü, so groß geschrieben wie das Menü */
+  #wardrobeAuthorBox QLineEdit, QListWidget#wardrobeAuthorList {
+    font-size: 14px; }
   /* Gruppen-Strich kräftiger als der Strich unter jedem Eintrag */
   QMenu::separator {
     height: 2px;

@@ -9,12 +9,17 @@ from __future__ import annotations
 
 import json
 
-from PySide6.QtCore import QRect, QSettings, Qt
+from PySide6.QtCore import QEvent, QObject, QRect, QSettings, Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMenu,
+    QVBoxLayout,
+    QWidget,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -28,7 +33,9 @@ from anvil.styles.dark_theme import theme_color
 FILTER_KEY = "wardrobe/filter"
 GROUP, CORE, BODY, AUTHOR = "group", "core", "body", "author"
 _LISTS = (GROUP, BODY, AUTHOR)
-_SEARCH_FROM = 12               # ab so vielen Moddern: Suchfeld im Menü
+_SEARCH_FROM = 12               # ab so vielen Moddern: Kasten mit Suchfeld und Rollbalken
+_BOX_ROWS = 12                  # so viele Modder zeigt der Kasten auf einmal
+_BOX_WIDTH = (260, 460)         # schmalste und breiteste Breite des Kastens
 WHERE_ROLE = Qt.ItemDataRole.UserRole + 104   # [(Profil, an?)] in der Spalte „Passt“
 _ON, _OFF, _SEL = "ok", "txt3", "txt"   # Theme-Farben: an / aus / ausgewählte Zeile
 
@@ -176,6 +183,8 @@ class _StayOpenMenu(QMenu):
 
     def mouseReleaseEvent(self, event):
         a = self.activeAction()
+        if isinstance(a, QWidgetAction):
+            return   # Klick auf den Rand des Modder-Kastens: kein Eintrag, Menü bleibt offen
         if a is not None and a.isCheckable() and a.isEnabled():
             a.trigger()
             return
@@ -228,23 +237,18 @@ def build_menu(parent, f: dict, opts: dict, changed) -> QMenu:
     menu.addMenu(koerper)
 
     modder = _StayOpenMenu(tr("wardrobe.filter_author"), menu)
-    eintraege = [haken(modder, a or tr("wardrobe.filter_unknown"), AUTHOR, a)
-                 for a in opts[AUTHOR]]
-    if len(eintraege) >= _SEARCH_FROM:
-        feld = QLineEdit(modder)
-        feld.setPlaceholderText(tr("wardrobe.filter_search"))
-        feld.setClearButtonEnabled(True)
-
-        def suchen(text: str):
-            text = text.casefold().strip()
-            for a in eintraege:
-                a.setVisible(not text or text in a.data().casefold())
-        feld.textChanged.connect(suchen)
+    if len(opts[AUTHOR]) >= _SEARCH_FROM:
+        # viele Modder: ein Kasten mit Rollbalken statt eines Menüs über den ganzen Bildschirm
         platz = QWidgetAction(modder)
-        platz.setDefaultWidget(feld)
-        modder.insertAction(eintraege[0], platz)
-        modder.insertSeparator(eintraege[0])
-    modder.setEnabled(bool(eintraege))
+        box = _author_box(opts[AUTHOR], f, geaendert)
+        platz.setDefaultWidget(box)
+        modder.addAction(platz)
+        # Qt gibt einer einzelnen Widget-Aktion nie den Fokus -- beim Öffnen selbst ins Suchfeld
+        modder.aboutToShow.connect(lambda: QTimer.singleShot(0, box, box.setFocus))
+    else:
+        for a in opts[AUTHOR]:
+            haken(modder, a or tr("wardrobe.filter_unknown"), AUTHOR, a)
+    modder.setEnabled(bool(opts[AUTHOR]))
     menu.addMenu(modder)
 
     menu.addSeparator()
@@ -258,6 +262,95 @@ def build_menu(parent, f: dict, opts: dict, changed) -> QMenu:
         geaendert()
     loeschen.triggered.connect(alles_weg)
     return menu
+
+
+class _BoxKeys(QObject):
+    """Tastatur im Modder-Kasten: ↓ vom Suchfeld in die Liste, Leertaste/Enter setzt den Haken,
+    Enter im Suchfeld den des ersten Treffers. Sonst schlösse Enter das ganze Menü."""
+
+    _TOGGLE = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
+
+    def __init__(self, feld, liste, toggle):
+        super().__init__(feld)
+        self._feld, self._liste, self._toggle = feld, liste, toggle
+
+    def _visible(self) -> list:
+        return [self._liste.item(i) for i in range(self._liste.count()) if not self._liste.item(i).isHidden()]
+
+    def eventFilter(self, obj, event):
+        if event.type() != QEvent.Type.KeyPress:
+            return False
+        key = event.key()
+        if obj is self._feld:
+            treffer = self._visible()
+            if key == Qt.Key.Key_Down and treffer:
+                self._liste.setCurrentItem(treffer[0])
+                self._liste.setFocus()
+                return True
+            if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                if treffer:
+                    self._toggle(treffer[0])
+                return True
+            return False
+        if key in self._TOGGLE:
+            if self._liste.currentItem() is not None:
+                self._toggle(self._liste.currentItem())
+            return True
+        if key == Qt.Key.Key_Up and self._liste.currentItem() is (self._visible() or [None])[0]:
+            self._feld.setFocus()
+            return True
+        return False
+
+
+def _author_box(authors: list[str], f: dict, changed) -> QWidget:
+    """Suchfeld und Liste mit Haken; ein Klick auf die Zeile setzt oder nimmt den Haken."""
+    box = QWidget()
+    box.setObjectName("wardrobeAuthorBox")
+    lay = QVBoxLayout(box)
+    lay.setContentsMargins(6, 6, 6, 6)
+    lay.setSpacing(6)
+    feld = QLineEdit(box)
+    feld.setPlaceholderText(tr("wardrobe.filter_search"))
+    feld.setClearButtonEnabled(True)
+    liste = QListWidget(box)
+    liste.setObjectName("wardrobeAuthorList")
+    liste.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+    liste.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    liste.setUniformItemSizes(True)
+    for a in authors:
+        item = QListWidgetItem(a or tr("wardrobe.filter_unknown"))
+        item.setData(Qt.ItemDataRole.UserRole, a)
+        # nicht „vom Nutzer abhakbar“: sonst schaltet ein Klick auf den Haken doppelt
+        item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+        item.setCheckState(Qt.CheckState.Checked if a in f[AUTHOR] else Qt.CheckState.Unchecked)
+        liste.addItem(item)
+
+    def klick(item: QListWidgetItem):
+        an = item.checkState() != Qt.CheckState.Checked
+        item.setCheckState(Qt.CheckState.Checked if an else Qt.CheckState.Unchecked)
+        (f[AUTHOR].add if an else f[AUTHOR].discard)(item.data(Qt.ItemDataRole.UserRole))
+        changed()
+    liste.itemClicked.connect(klick)
+    tasten = _BoxKeys(feld, liste, klick)
+    feld.installEventFilter(tasten)
+    liste.installEventFilter(tasten)
+    box.setFocusProxy(feld)   # Fokus auf den Kasten landet im Suchfeld
+
+    def suchen(text: str):
+        text = text.casefold().strip()
+        for i in range(liste.count()):
+            item = liste.item(i)
+            item.setHidden(bool(text) and text not in item.text().casefold())
+    feld.textChanged.connect(suchen)
+
+    zeile = liste.sizeHintForRow(0)
+    liste.setFixedHeight(zeile * min(_BOX_ROWS, len(authors)) + 2 * liste.frameWidth())
+    breit = max((liste.fontMetrics().horizontalAdvance(liste.item(i).text()) for i in range(liste.count())),
+                default=0) + 60
+    liste.setFixedWidth(min(max(breit, _BOX_WIDTH[0]), _BOX_WIDTH[1]))
+    lay.addWidget(feld)
+    lay.addWidget(liste)
+    return box
 
 
 # ── Default: an/aus je Profil ────────────────────────────────────────
