@@ -1813,7 +1813,10 @@
       "crack_title": "Allerta precoce: nuova crepa",
       "crack_body": "«{mod}»: {what}. Nuove crepe gravi: {count}. Clicca qui per vederle.",
       "order_title": "Crash-Helper: mod nel posto sbagliato",
-      "order_body": "{count} nuovi problemi con l'ordine di caricamento o troppe mod. Clicca qui per vederli."
+      "order_body": "{count} nuovi problemi con l'ordine di caricamento o troppe mod. Clicca qui per vederli.",
+      "scripts_title": "Nessuno script delle mod è attivo",
+      "scripts_body": "redscript non è riuscito. Colpevole: {mods}.",
+      "scripts_toast": "Nessuno script delle mod è attivo: clicca qui per il Crash-Helper"
     },
     "bezel": {
       "game": "Gioco",
@@ -2048,6 +2051,11 @@
         "body": "Non c’è ancora una partita pulita precedente per il confronto: non si sa ancora se la crepa è nuova ({count}× nel log). {says}\n\nRiga del log: {line}",
         "rest": "Non c’è ancora una partita pulita precedente per il confronto. Solo la prossima partita mostrerà se questi messaggi sono innocui. Coinvolte: {mods}",
         "title": "Non ancora confrontati: {count} messaggi"
+      },
+      "scripts_failed": {
+        "title": "In questa partita non gira nessuno script delle mod",
+        "body": "redscript non è riuscito a compilare gli script. Allora non gira nemmeno uno script delle mod – neanche quelli delle mod che funzionano.\n\nColpevole secondo redscript: {mods}",
+        "body_why": "redscript non è riuscito a compilare gli script. Allora non gira nemmeno uno script delle mod – neanche quelli delle mod che funzionano.\n\nColpevole secondo redscript: {mods}\n\nMotivo:\n{why}"
       }
     },
     "mods": {
@@ -2128,7 +2136,8 @@
       "scripts_bad": "redscript segnala {count} errori – gli script interessati non funzionano.",
       "acr_yes": "Installato – i crash vengono registrati in dettaglio.",
       "acr_no": "Non installato (facoltativo, Nexus 34403).",
-      "hint": "I framework e le loro versioni provengono dai log dell'ultimo avvio del gioco. Anvil mostra gli aggiornamenti nella sezione framework."
+      "hint": "I framework e le loro versioni provengono dai log dell'ultimo avvio del gioco. Anvil mostra gli aggiornamenti nella sezione framework.",
+      "scripts_failed": "redscript non è riuscito ({count} errori): nessuno script delle mod è attivo. Colpevole: {mods}."
     },
     "settings": {
       "logs_title": "Log dei crash",
@@ -2221,6 +2230,11 @@
         "title": "Due mod di script modificano lo stesso punto",
         "says": "Due mod sostituiscono la stessa funzione del gioco. Ne funziona solo una, l’altra in quel punto va persa. Questo può causare errori nel gioco.",
         "do": "Disattiva una delle due mod, oppure controlla se esiste una versione che funziona insieme all’altra."
+      },
+      "scripts_failed": {
+        "title": "redscript non è riuscito: nessuno script delle mod è attivo",
+        "says": "redscript non è riuscito a compilare gli script. Allora in questa partita non gira nemmeno uno script delle mod, neanche quelli delle mod che funzionano.",
+        "do": "Aggiorna o disattiva la mod indicata. Se le serve un’altra mod, installala o attivala."
       }
     },
     "switch": {
@@ -2331,6 +2345,13 @@
         "why": "«{a}» era per le vecchie versioni del gioco. Dalla versione 2.5 non serve più, secondo la wiki del modding. Hai la {version}.",
         "fix": "Puoi disattivare «{a}»."
       }
+    },
+    "scripts": {
+      "missing": "«{mod}» ha bisogno di «{module}». Non è installato.",
+      "off": "«{mod}» ha bisogno di «{need}». «{need}» è installato, ma disattivato nel profilo «{profile}».",
+      "off_here": "«{mod}» ha bisogno di «{need}». «{need}» è installato, ma disattivato.",
+      "fw_off": "«{mod}» ha bisogno del framework «{need}». È installato, ma disattivato.",
+      "on": "«{mod}» ha bisogno di «{module}» da «{need}». «{need}» è attivo, ma redscript non lo trova. Forse «{need}» è troppo vecchio o non è arrivato nel gioco. Riavvia Anvil e gioca di nuovo."
     }
   },
   "default_intro": {

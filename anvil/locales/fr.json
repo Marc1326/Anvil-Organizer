@@ -1813,7 +1813,10 @@
       "crack_title": "Alerte précoce : nouvelle fissure",
       "crack_body": "« {mod} » : {what}. Nouvelles fissures graves : {count}. Cliquez ici pour les voir.",
       "order_title": "Crash-Helper : mods mal placés",
-      "order_body": "{count} nouveaux problèmes d'ordre de chargement ou de mods en trop. Cliquez ici pour les voir."
+      "order_body": "{count} nouveaux problèmes d'ordre de chargement ou de mods en trop. Cliquez ici pour les voir.",
+      "scripts_title": "Aucun script de mod ne tourne",
+      "scripts_body": "redscript a échoué. En cause : {mods}.",
+      "scripts_toast": "Aucun script de mod ne tourne – cliquez ici pour le Crash-Helper"
     },
     "bezel": {
       "game": "Jeu",
@@ -2048,6 +2051,11 @@
         "body": "Pas encore de partie propre antérieure pour comparer – on ne sait pas encore si la fissure est nouvelle ({count}× dans le journal). {says}\n\nLigne du journal : {line}",
         "rest": "Pas encore de partie propre antérieure pour comparer. Seule la prochaine partie montrera si ces messages sont sans danger. Concernés : {mods}",
         "title": "Pas encore comparé : {count} messages"
+      },
+      "scripts_failed": {
+        "title": "Aucun script de mod ne tourne dans cette partie",
+        "body": "redscript n’a pas pu compiler les scripts. Alors plus aucun script de mod ne tourne – même pas ceux des mods qui vont bien.\n\nEn cause selon redscript : {mods}",
+        "body_why": "redscript n’a pas pu compiler les scripts. Alors plus aucun script de mod ne tourne – même pas ceux des mods qui vont bien.\n\nEn cause selon redscript : {mods}\n\nRaison :\n{why}"
       }
     },
     "mods": {
@@ -2128,7 +2136,8 @@
       "scripts_bad": "redscript signale {count} erreurs – les scripts concernés ne fonctionnent pas.",
       "acr_yes": "Installé – les plantages sont enregistrés en détail.",
       "acr_no": "Non installé (facultatif, Nexus 34403).",
-      "hint": "Les frameworks et leurs versions proviennent des journaux du dernier lancement du jeu. Anvil affiche les mises à jour dans la section des frameworks."
+      "hint": "Les frameworks et leurs versions proviennent des journaux du dernier lancement du jeu. Anvil affiche les mises à jour dans la section des frameworks.",
+      "scripts_failed": "redscript a échoué ({count} erreurs) – aucun script de mod ne tourne. En cause : {mods}."
     },
     "settings": {
       "logs_title": "Journaux de plantage",
@@ -2221,6 +2230,11 @@
         "title": "Deux mods de scripts modifient le même endroit",
         "says": "Deux mods remplacent la même fonction du jeu. Un seul des deux fonctionne, l’autre est perdu à cet endroit. Cela peut provoquer des erreurs dans le jeu.",
         "do": "Désactivez l’un des deux mods, ou vérifiez s’il existe une version qui fonctionne avec l’autre."
+      },
+      "scripts_failed": {
+        "title": "redscript a échoué – aucun script de mod ne tourne",
+        "says": "redscript n’a pas pu compiler les scripts. Alors plus aucun script de mod ne tourne dans cette partie, même pas ceux des mods qui vont bien.",
+        "do": "Mettez à jour ou désactivez le mod indiqué. S’il a besoin d’un autre mod, installez-le ou activez-le."
       }
     },
     "switch": {
@@ -2331,6 +2345,13 @@
         "why": "« {a} » servait aux anciennes versions du jeu. Depuis la version 2.5, il est inutile selon le wiki de modding. Vous avez la {version}.",
         "fix": "Vous pouvez désactiver « {a} »."
       }
+    },
+    "scripts": {
+      "missing": "« {mod} » a besoin de « {module} ». Il n’est pas installé.",
+      "off": "« {mod} » a besoin de « {need} ». « {need} » est installé, mais désactivé dans le profil « {profile} ».",
+      "off_here": "« {mod} » a besoin de « {need} ». « {need} » est installé, mais désactivé.",
+      "fw_off": "« {mod} » a besoin du framework « {need} ». Il est installé, mais désactivé.",
+      "on": "« {mod} » a besoin de « {module} » de « {need} ». « {need} » est activé, mais redscript ne le trouve pas. « {need} » est peut-être trop ancien ou n’est pas arrivé dans le jeu. Redémarrez Anvil et rejouez."
     }
   },
   "default_intro": {

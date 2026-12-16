@@ -1813,7 +1813,10 @@
       "crack_title": "Alerta precoce: nova rachadura",
       "crack_body": "“{mod}”: {what}. Novas rachaduras graves: {count}. Clique aqui para vê-las.",
       "order_title": "Crash-Helper: mods no lugar errado",
-      "order_body": "{count} novos problemas com a ordem de carregamento ou mods a mais. Clique aqui para ver."
+      "order_body": "{count} novos problemas com a ordem de carregamento ou mods a mais. Clique aqui para ver.",
+      "scripts_title": "Nenhum script de mod está rodando",
+      "scripts_body": "O redscript falhou. Culpado: {mods}.",
+      "scripts_toast": "Nenhum script de mod está rodando – clique aqui para o Crash-Helper"
     },
     "bezel": {
       "game": "Jogo",
@@ -2048,6 +2051,11 @@
         "body": "Ainda não há uma partida limpa anterior para comparar – ainda não se sabe se a rachadura é nova ({count}× no log). {says}\n\nLinha do log: {line}",
         "rest": "Ainda não há uma partida limpa anterior para comparar. Só a próxima partida vai mostrar se estas mensagens são inofensivas. Afetados: {mods}",
         "title": "Ainda não comparado: {count} mensagens"
+      },
+      "scripts_failed": {
+        "title": "Nenhum script de mod está rodando neste jogo",
+        "body": "O redscript não conseguiu compilar os scripts. Então nenhum script de mod roda – nem mesmo os de mods que estão bem.\n\nCulpado segundo o redscript: {mods}",
+        "body_why": "O redscript não conseguiu compilar os scripts. Então nenhum script de mod roda – nem mesmo os de mods que estão bem.\n\nCulpado segundo o redscript: {mods}\n\nMotivo:\n{why}"
       }
     },
     "mods": {
@@ -2128,7 +2136,8 @@
       "scripts_bad": "O redscript relata {count} erros – os scripts afetados não funcionam.",
       "acr_yes": "Instalado – os travamentos são registrados em detalhe.",
       "acr_no": "Não instalado (opcional, Nexus 34403).",
-      "hint": "Os frameworks e suas versões vêm dos registros do último início do jogo. O Anvil mostra as atualizações na área de frameworks."
+      "hint": "Os frameworks e suas versões vêm dos registros do último início do jogo. O Anvil mostra as atualizações na área de frameworks.",
+      "scripts_failed": "O redscript falhou ({count} erros) – nenhum script de mod está rodando. Culpado: {mods}."
     },
     "settings": {
       "logs_title": "Registros de travamento",
@@ -2221,6 +2230,11 @@
         "title": "Dois mods de script alteram o mesmo ponto",
         "says": "Dois mods substituem a mesma função do jogo. Só um deles funciona; o outro se perde nesse ponto. Isso pode causar erros no jogo.",
         "do": "Desative um dos dois mods ou veja se existe uma versão que funcione junto com o outro."
+      },
+      "scripts_failed": {
+        "title": "O redscript falhou – nenhum script de mod está rodando",
+        "says": "O redscript não conseguiu compilar os scripts. Então nenhum script de mod roda neste jogo, nem mesmo os de mods que estão bem.",
+        "do": "Atualize ou desative o mod indicado. Se ele precisar de outro mod, instale-o ou ative-o."
       }
     },
     "switch": {
@@ -2331,6 +2345,13 @@
         "why": "“{a}” era para versões antigas do jogo. A partir da versão 2.5 ele não é mais necessário, segundo a wiki de modding. Você tem a {version}.",
         "fix": "Você pode desativar “{a}”."
       }
+    },
+    "scripts": {
+      "missing": "“{mod}” precisa de “{module}”. Não está instalado.",
+      "off": "“{mod}” precisa de “{need}”. “{need}” está instalado, mas desativado no perfil “{profile}”.",
+      "off_here": "“{mod}” precisa de “{need}”. “{need}” está instalado, mas desativado.",
+      "fw_off": "“{mod}” precisa do framework “{need}”. Está instalado, mas desativado.",
+      "on": "“{mod}” precisa de “{module}” de “{need}”. “{need}” está ativo, mas o redscript não o encontra. Talvez “{need}” seja antigo demais ou não tenha chegado ao jogo. Reinicie o Anvil e jogue novamente."
     }
   },
   "default_intro": {

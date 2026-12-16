@@ -1813,7 +1813,10 @@
       "crack_title": "Early warning: new crack",
       "crack_body": "“{mod}”: {what}. New strong cracks: {count}. Click here to view them.",
       "order_title": "Crash-Helper: mods in the wrong place",
-      "order_body": "{count} new problems with the load order or too many mods. Click here to see them."
+      "order_body": "{count} new problems with the load order or too many mods. Click here to see them.",
+      "scripts_title": "No mod script is running",
+      "scripts_body": "redscript failed. To blame: {mods}.",
+      "scripts_toast": "No mod script is running – click here for the Crash-Helper"
     },
     "bezel": {
       "game": "Game",
@@ -2048,6 +2051,11 @@
         "body": "No earlier clean game to compare with yet – whether the crack is new is not known yet ({count}× in the log). {says}\n\nLog line: {line}",
         "rest": "No earlier clean game to compare with yet. Only the next game shows whether these messages are harmless. Affected: {mods}",
         "title": "Not compared yet: {count} messages"
+      },
+      "scripts_failed": {
+        "title": "No mod script is running in this game",
+        "body": "redscript could not compile the scripts. Then not a single mod script runs – not even those of mods that are fine.\n\nTo blame according to redscript: {mods}",
+        "body_why": "redscript could not compile the scripts. Then not a single mod script runs – not even those of mods that are fine.\n\nTo blame according to redscript: {mods}\n\nReason:\n{why}"
       }
     },
     "mods": {
@@ -2128,7 +2136,8 @@
       "scripts_bad": "redscript reports {count} errors – the affected scripts don't run.",
       "acr_yes": "Installed – crashes are recorded in detail.",
       "acr_no": "Not installed (optional, Nexus 34403).",
-      "hint": "Frameworks and their versions come from the logs of the last game start. Anvil shows updates in the framework section."
+      "hint": "Frameworks and their versions come from the logs of the last game start. Anvil shows updates in the framework section.",
+      "scripts_failed": "redscript failed ({count} errors) – no mod script is running. To blame: {mods}."
     },
     "settings": {
       "logs_title": "Crash logs",
@@ -2221,6 +2230,11 @@
         "title": "Two script mods change the same spot",
         "says": "Two mods replace the same function in the game. Only one of them works, the other one is lost at this spot. This can cause errors in the game.",
         "do": "Turn off one of the two mods, or check whether there is a version that works together with the other one."
+      },
+      "scripts_failed": {
+        "title": "redscript failed – no mod script is running",
+        "says": "redscript could not compile the scripts. Then not a single mod script runs in this game, not even those of mods that are fine.",
+        "do": "Update or disable the named mod. If it needs another mod, install or enable that one."
       }
     },
     "switch": {
@@ -2331,6 +2345,13 @@
         "why": "“{a}” was for old game versions. From version 2.5 on it is not needed, says the modding wiki. You have {version}.",
         "fix": "You can switch “{a}” off."
       }
+    },
+    "scripts": {
+      "missing": "“{mod}” needs “{module}”. It is not installed.",
+      "off": "“{mod}” needs “{need}”. “{need}” is installed, but disabled in profile “{profile}”.",
+      "off_here": "“{mod}” needs “{need}”. “{need}” is installed, but disabled.",
+      "fw_off": "“{mod}” needs the framework “{need}”. It is installed, but disabled.",
+      "on": "“{mod}” needs “{module}” from “{need}”. “{need}” is enabled, but redscript cannot find it. Maybe “{need}” is too old or did not reach the game. Restart Anvil and play again."
     }
   },
   "default_intro": {

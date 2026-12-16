@@ -156,7 +156,7 @@ class _CrashScanWorker(QThread):
                     framework_versions=d.fw_versions, game_version=game_version,
                     arrival_files=d.arrival_files, numbered=d.numbered,
                     install_times=times, mods_dir=d.mods_dir, nexus_ids=ids,
-                    requires=self._requires(ids)).run()
+                    requires=self._requires(ids), fw_files=fw_files, fw_folders=d.fw_folders).run()
                 result.order = order_check.run(d.order_mods, d.mods_dir, game_version)
                 if (hint := order_check.health(result.order)) is not None:
                     result.health.append(hint)
@@ -512,9 +512,14 @@ class _CrashHelpMixin:
         if last is None or last.stamp not in set(new):
             return
         from anvil.dialogs.crash_help_window import t
+        failed = result.scripts is not None and result.cracks_stamp == last.stamp
+        if failed:
+            self._crash_help_scripts_ring(result.scripts, last)
         if not last.crashed:
-            # Frühwarnung: nur ein neuer starker Riss im gerade beendeten Spiel
-            sharp = [c for c in result.cracks if c.new and c.level == "high"] \
+            # Frühwarnung: nur ein neuer starker Riss im gerade beendeten Spiel -- Skriptfehler
+            # stehen schon in der roten Meldung
+            sharp = [c for c in result.cracks if c.new and c.level == "high"
+                     and not (failed and c.rule == "script_error")] \
                 if result.cracks_stamp == last.stamp else []
             if sharp:
                 c = sharp[0]

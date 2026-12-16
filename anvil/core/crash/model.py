@@ -216,6 +216,23 @@ class Crack:
     compared: bool = True       # False: es gab kein sauberes Spiel davor -- „neu“ ist unbekannt
 
 
+@dataclass(frozen=True)
+class MissingModule:
+    """Ein Modul, das ein Skript importiert und das redscript nicht fand."""
+    module: str                 # Wurzel, z. B. „RedFunctions“
+    needed_by: str              # Mod mit dem import ("" = unbekannt)
+    provider: str               # Mod, die das Modul liefert ("" = keine installiert)
+    state: str                  # "missing" | "off" | "fw_off" | "on"
+
+
+@dataclass
+class ScriptFailure:
+    """redscript ist gescheitert: in diesem Spiel lief kein einziges Mod-Skript."""
+    culprits: list[str]         # Anvil-Namen, sonst der Name aus dem Log
+    missing: list[MissingModule] = field(default_factory=list)
+    errors: int = 0             # Fehlerzeilen ohne die Zeile „gescheitert“ selbst
+
+
 @dataclass
 class OrderFinding:
     """Fund des Reihenfolge-Checks: falsche Reihenfolge, zu viele Mods oder ein Hinweis."""
@@ -257,6 +274,7 @@ class Result:
     cracks: list[Crack] = field(default_factory=list)   # des letzten Spiels mit Logs
     cracks_stamp: str = ""
     order: list[OrderFinding] = field(default_factory=list)   # Reihenfolge-Check des offenen Profils
+    scripts: ScriptFailure | None = None   # redscript gescheitert, im Spiel cracks_stamp
 
     def latest_crash(self) -> Diagnosis | None:
         for s in reversed(self.sessions):

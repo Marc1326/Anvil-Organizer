@@ -86,6 +86,13 @@ class ModLocator:
             return ""
         return self._by_file.get(PurePosixPath(module.replace("\\", "/")).name.lower(), "")
 
+    def for_script(self, name: str) -> str:
+        """Mod zu einem Namen aus redscripts Schuldigen-Liste: Ordner unter ``r6/scripts`` oder
+        ``red4ext/plugins``, sonst eine Datei."""
+        low = name.strip().lower()
+        return (self._scripts.get(low, "") or self._r4.get(low, "") or self._by_file.get(low, "")
+                or self._by_file.get(low + ".reds", ""))
+
     def for_log(self, rel: str) -> str:
         """Mod zu einem Log-Pfad."""
         low = rel.lower()

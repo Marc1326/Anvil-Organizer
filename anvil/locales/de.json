@@ -1813,7 +1813,10 @@
       "crack_title": "Frühwarnung: neuer Riss",
       "crack_body": "„{mod}“: {what}. Neue starke Risse: {count}. Klicke hier, um sie anzusehen.",
       "order_title": "Crash-Helper: Mods stehen falsch",
-      "order_body": "{count} neue Probleme mit der Reihenfolge oder zu vielen Mods. Klicke hier, um sie anzusehen."
+      "order_body": "{count} neue Probleme mit der Reihenfolge oder zu vielen Mods. Klicke hier, um sie anzusehen.",
+      "scripts_title": "Kein Mod-Skript läuft",
+      "scripts_body": "redscript ist gescheitert. Schuld: {mods}.",
+      "scripts_toast": "Kein Mod-Skript läuft – hier klicken für den Crash-Helper"
     },
     "bezel": {
       "game": "Spiel",
@@ -2048,6 +2051,11 @@
         "body": "Noch kein früheres sauberes Spiel zum Vergleichen – ob der Riss neu ist, weiß man noch nicht ({count}× im Log). {says}\n\nLogzeile: {line}",
         "rest": "Noch kein früheres sauberes Spiel zum Vergleichen. Ob diese Meldungen harmlos sind, zeigt erst das nächste Spiel. Betroffen: {mods}",
         "title": "Noch nicht verglichen: {count} Meldungen"
+      },
+      "scripts_failed": {
+        "title": "Kein Mod-Skript läuft in diesem Spiel",
+        "body": "redscript konnte die Skripte nicht übersetzen. Dann läuft kein einziges Mod-Skript – auch nicht die von Mods, die in Ordnung sind.\n\nSchuld laut redscript: {mods}",
+        "body_why": "redscript konnte die Skripte nicht übersetzen. Dann läuft kein einziges Mod-Skript – auch nicht die von Mods, die in Ordnung sind.\n\nSchuld laut redscript: {mods}\n\nGrund:\n{why}"
       }
     },
     "mods": {
@@ -2128,7 +2136,8 @@
       "scripts_bad": "redscript meldet {count} Fehler – betroffene Skripte laufen nicht.",
       "acr_yes": "Installiert – Abstürze werden genau aufgezeichnet.",
       "acr_no": "Nicht installiert (optional, Nexus 34403).",
-      "hint": "Frameworks und ihre Versionen kommen aus den Logs des letzten Spielstarts. Updates zeigt Anvil im Framework-Bereich."
+      "hint": "Frameworks und ihre Versionen kommen aus den Logs des letzten Spielstarts. Updates zeigt Anvil im Framework-Bereich.",
+      "scripts_failed": "redscript ist gescheitert ({count} Fehler) – kein Mod-Skript läuft. Schuld: {mods}."
     },
     "settings": {
       "logs_title": "Absturz-Logs",
@@ -2221,6 +2230,11 @@
         "title": "Zwei Skript-Mods ändern dieselbe Stelle",
         "says": "Zwei Mods ersetzen dieselbe Funktion im Spiel. Nur eine davon wirkt, die andere geht an dieser Stelle verloren. Das kann im Spiel Fehler machen.",
         "do": "Eine der beiden Mods ausschalten oder nachsehen, ob es eine Version gibt, die mit der anderen zusammen geht."
+      },
+      "scripts_failed": {
+        "title": "redscript ist gescheitert – kein Mod-Skript läuft",
+        "says": "redscript konnte die Skripte nicht übersetzen. Dann läuft in diesem Spiel kein einziges Mod-Skript, auch nicht die von Mods, die in Ordnung sind.",
+        "do": "Die genannte Mod aktualisieren oder ausschalten. Braucht sie eine andere Mod, diese installieren oder einschalten."
       }
     },
     "switch": {
@@ -2331,6 +2345,13 @@
         "why": "„{a}“ war für alte Spielversionen. Ab Version 2.5 ist sie laut Modding-Wiki unnötig. Du hast {version}.",
         "fix": "Du kannst „{a}“ ausschalten."
       }
+    },
+    "scripts": {
+      "missing": "„{mod}“ braucht „{module}“. Das ist nicht installiert.",
+      "off": "„{mod}“ braucht „{need}“. „{need}“ ist installiert, aber im Profil „{profile}“ aus.",
+      "off_here": "„{mod}“ braucht „{need}“. „{need}“ ist installiert, aber aus.",
+      "fw_off": "„{mod}“ braucht das Framework „{need}“. Es ist installiert, aber aus.",
+      "on": "„{mod}“ braucht „{module}“ aus „{need}“. „{need}“ ist an, aber redscript findet es nicht. Vielleicht ist „{need}“ zu alt oder kam nicht im Spiel an. Starte Anvil neu und spiele noch einmal."
     }
   },
   "default_intro": {
