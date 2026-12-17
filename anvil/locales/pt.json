@@ -1797,7 +1797,18 @@
     "already_there": "{name} (já está lá)",
     "this_profile": "{name} (este perfil)",
     "merge_use": "Juntar e usar nos perfis escolhidos",
-    "merge": "Juntar (adicionar os ficheiros ao mod existente)"
+    "merge": "Juntar (adicionar os ficheiros ao mod existente)",
+    "default_hidden": "Pertence ao Default e não está liberado para este perfil – por isso você não o vê aqui.",
+    "default_off": "“{mod}” pertence ao Default e está desligado lá. O Default é o interruptor principal: ligue “{mod}” no Default e ele vai para: {profiles}.",
+    "default_off_none": "“{mod}” pertence ao Default, está desligado lá e não está liberado para este perfil. Ligue “{mod}” no Default e libere-o lá (clique direito → “Ativar em perfis …”).",
+    "release_switch": "Liberar do Default:",
+    "release": "Liberar neste perfil (os arquivos ficam)",
+    "replace_release": "Substituir e liberar neste perfil",
+    "merge_release": "Mesclar e liberar neste perfil",
+    "log_released": "“{name}” agora está liberado do Default em “{profile}”.",
+    "with_main": "É uma tradução – o mod principal “{main}” será liberado junto.",
+    "default_blocked": "“{mod}” pertence ao Default, mas não pode ser liberado aqui: este perfil já tem um corpo de outra família.",
+    "is_translation": "É uma tradução e segue o mod principal “{main}”."
   },
   "crash": {
     "menu": "Crash-Helper …",

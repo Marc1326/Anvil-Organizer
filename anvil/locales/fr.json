@@ -1797,7 +1797,18 @@
     "already_there": "{name} (déjà présent)",
     "this_profile": "{name} (ce profil)",
     "merge_use": "Fusionner et utiliser dans les profils choisis",
-    "merge": "Fusionner (ajouter les fichiers au mod existant)"
+    "merge": "Fusionner (ajouter les fichiers au mod existant)",
+    "default_hidden": "Il appartient à Default et n'est pas activé pour ce profil – c'est pourquoi vous ne le voyez pas ici.",
+    "default_off": "« {mod} » appartient à Default et y est désactivé. Default est l'interrupteur principal : activez « {mod} » dans Default et il arrivera dans : {profiles}.",
+    "default_off_none": "« {mod} » appartient à Default, y est désactivé et n'est pas activé pour ce profil. Activez « {mod} » dans Default et autorisez-le là-bas (clic droit → « Activer dans les profils … »).",
+    "release_switch": "Autoriser depuis Default :",
+    "release": "Autoriser dans ce profil (les fichiers restent)",
+    "replace_release": "Remplacer et autoriser dans ce profil",
+    "merge_release": "Fusionner et autoriser dans ce profil",
+    "log_released": "« {name} » est maintenant autorisé depuis Default dans « {profile} ».",
+    "with_main": "C'est une traduction – son mod principal « {main} » sera autorisé avec elle.",
+    "default_blocked": "« {mod} » appartient à Default mais ne peut pas être autorisé ici : ce profil contient déjà un corps d'une autre famille.",
+    "is_translation": "C'est une traduction qui suit son mod principal « {main} »."
   },
   "crash": {
     "menu": "Crash-Helper …",

@@ -1797,7 +1797,18 @@
     "already_there": "{name} (già presente)",
     "this_profile": "{name} (questo profilo)",
     "merge_use": "Unisci e usa nei profili scelti",
-    "merge": "Unisci (aggiungi i file alla mod esistente)"
+    "merge": "Unisci (aggiungi i file alla mod esistente)",
+    "default_hidden": "Appartiene a Default e non è abilitata per questo profilo – per questo non la vedi qui.",
+    "default_off": "«{mod}» appartiene a Default ed è disattivata lì. Default è l'interruttore principale: attiva «{mod}» in Default e arriverà in: {profiles}.",
+    "default_off_none": "«{mod}» appartiene a Default, è disattivata lì e non è abilitata per questo profilo. Attiva «{mod}» in Default e abilitala lì (clic destro → «Attiva nei profili …»).",
+    "release_switch": "Abilita da Default:",
+    "release": "Abilita in questo profilo (i file restano)",
+    "replace_release": "Sostituisci e abilita in questo profilo",
+    "merge_release": "Unisci e abilita in questo profilo",
+    "log_released": "«{name}» ora è abilitata da Default in «{profile}».",
+    "with_main": "È una traduzione – la sua mod principale «{main}» verrà abilitata insieme.",
+    "default_blocked": "«{mod}» appartiene a Default, ma qui non può essere abilitata: in questo profilo c'è già un corpo di un'altra famiglia.",
+    "is_translation": "È una traduzione e segue la sua mod principale «{main}»."
   },
   "crash": {
     "menu": "Crash-Helper …",

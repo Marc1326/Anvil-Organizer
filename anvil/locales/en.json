@@ -1797,7 +1797,18 @@
     "already_there": "{name} (already there)",
     "this_profile": "{name} (this profile)",
     "merge_use": "Merge and use in the selected profiles",
-    "merge": "Merge (add the files to the existing mod)"
+    "merge": "Merge (add the files to the existing mod)",
+    "default_hidden": "It belongs to Default and is not enabled for this profile – that's why you don't see it here.",
+    "default_off": "“{mod}” belongs to Default and is switched off there. Default is the main switch: turn “{mod}” on in Default and it will come into: {profiles}.",
+    "default_off_none": "“{mod}” belongs to Default, is switched off there and is not enabled for this profile. Turn “{mod}” on in Default and enable it there (right-click → “Enable in profiles …”).",
+    "release_switch": "Enable from Default:",
+    "release": "Enable in this profile (files stay)",
+    "replace_release": "Replace and enable in this profile",
+    "merge_release": "Merge and enable in this profile",
+    "log_released": "“{name}” is now enabled from Default in “{profile}”.",
+    "with_main": "It is a translation – its main mod “{main}” will be enabled along with it.",
+    "default_blocked": "“{mod}” belongs to Default but can't be enabled here: this profile already has a body of another family.",
+    "is_translation": "It is a translation and follows its main mod “{main}”."
   },
   "crash": {
     "menu": "Crash-Helper …",

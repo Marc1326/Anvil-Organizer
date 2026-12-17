@@ -449,7 +449,7 @@ class _InstallMixin:
             alte_meta: dict[str, str] = {}
             nur_eintragen = auch_hier = False  # Mod liegt schon woanders (Fenster)
             still_ersetzt = (alle_ersetzen and dest.exists()   # liegt sie woanders: fragen
-                             and not self._other_profiles_of(mod_name))
+                             and not self._lies_elsewhere(mod_name))
             if update_ordner:
                 # Alte Fassung kommt in die Sicherung, Name und Platz bleiben
                 mod_name = update_ordner

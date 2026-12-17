@@ -1797,7 +1797,18 @@
     "already_there": "{name} (liegt schon dort)",
     "this_profile": "{name} (dieses Profil)",
     "merge_use": "Zusammenführen und in den gewählten Profilen nutzen",
-    "merge": "Zusammenführen (Dateien in die vorhandene Mod mischen)"
+    "merge": "Zusammenführen (Dateien in die vorhandene Mod mischen)",
+    "default_hidden": "Sie gehört Default und ist in diesem Profil nicht freigegeben – deshalb siehst du sie hier nicht.",
+    "default_off": "„{mod}“ gehört Default und ist dort ausgeschaltet. Default ist der Hauptschalter: Schalte „{mod}“ in Default an, dann kommt sie in: {profiles}.",
+    "default_off_none": "„{mod}“ gehört Default, ist dort ausgeschaltet und für dieses Profil nicht freigegeben. Schalte „{mod}“ in Default an und gib sie dort frei (Rechtsklick → „In Profilen aktivieren …“).",
+    "release_switch": "Aus Default freigeben:",
+    "release": "In diesem Profil freigeben (Dateien bleiben)",
+    "replace_release": "Ersetzen und in diesem Profil freigeben",
+    "merge_release": "Zusammenführen und in diesem Profil freigeben",
+    "log_released": "„{name}“ ist jetzt aus Default in „{profile}“ freigegeben.",
+    "with_main": "Sie ist eine Übersetzung – ihre Haupt-Mod „{main}“ wird mit freigegeben.",
+    "default_blocked": "„{mod}“ gehört Default, kann hier aber nicht freigegeben werden: In diesem Profil liegt schon ein Körper einer anderen Familie.",
+    "is_translation": "Sie ist eine Übersetzung und folgt ihrer Haupt-Mod „{main}“."
   },
   "crash": {
     "menu": "Crash-Helper …",

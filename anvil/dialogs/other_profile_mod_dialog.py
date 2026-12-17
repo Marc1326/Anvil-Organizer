@@ -1,4 +1,5 @@
-"""Beim Installieren: die Mod liegt schon in einem anderen Profil."""
+"""Beim Installieren: die Mod liegt schon in einem anderen Profil -- oder in
+Default, ist hier aber nicht freigegeben (*default_note*)."""
 
 from __future__ import annotations
 
@@ -32,7 +33,8 @@ class OtherProfileModDialog(QDialog):
 
     def __init__(self, parent, *, name: str, profiles: list[str], installed: str,
                  new: str, newer: bool, can_use_here: bool,
-                 all_profiles: list[str] = (), current: str = ""):
+                 all_profiles: list[str] = (), current: str = "",
+                 default_note: str | None = None):
         super().__init__(parent)
         self.setObjectName("otherProfileModDialog")
         self.setWindowTitle(tr("otherprof.title"))
@@ -58,6 +60,13 @@ class OtherProfileModDialog(QDialog):
             feld.setTextFormat(Qt.TextFormat.PlainText)
             form.addRow(beschriftung, feld)
         layout.addLayout(form)
+        aus_default = default_note is not None
+        if default_note:
+            # Warum sie hier fehlt -- und ob man sie hier freigeben kann
+            grund = QLabel(default_note)
+            grund.setTextFormat(Qt.TextFormat.PlainText)
+            grund.setWordWrap(True)
+            layout.addWidget(grund)
 
         if installed and new and installed == new:
             hinweis = tr("otherprof.same")
@@ -76,7 +85,8 @@ class OtherProfileModDialog(QDialog):
         self._schalter = None
         if can_use_here:
             # Dieselben Schalter wie bei „Auch in Profil nutzen …“
-            layout.addWidget(QLabel(tr("otherprof.switches")))
+            layout.addWidget(QLabel(tr("otherprof.release_switch" if aus_default
+                                       else "otherprof.switches")))
             self._schalter = _Liste()
             self._schalter.setAllColumnsShowFocus(True)
             self._schalter.setHeaderHidden(True)
@@ -112,7 +122,11 @@ class OtherProfileModDialog(QDialog):
 
         knoepfe = QVBoxLayout()
         self._knoepfe: dict[str, QPushButton] = {}
-        if can_use_here:
+        if can_use_here and aus_default:
+            self._knopf(knoepfe, USE, tr("otherprof.release"))
+            self._knopf(knoepfe, REPLACE_USE, tr("otherprof.replace_release"))
+            self._knopf(knoepfe, MERGE_USE, tr("otherprof.merge_release"))
+        elif can_use_here:
             self._knopf(knoepfe, USE, tr("otherprof.use"))
             self._knopf(knoepfe, REPLACE_USE, tr("otherprof.replace_use"))
             self._knopf(knoepfe, MERGE_USE, tr("otherprof.merge_use"))
