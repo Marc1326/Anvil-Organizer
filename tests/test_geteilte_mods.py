@@ -330,7 +330,6 @@ class _Fenster:
     _translations_share_like_main = lambda self: False   # noqa: E731
     _share_entries_by_name = _MW._share_entries_by_name
     _translations_follow_all = lambda self, vorher=None: {}   # noqa: E731
-    _translations_unshared = lambda self, geteilt: None   # noqa: E731
     _translations_follow_here = lambda self: set()   # noqa: E731
     _translation_needs_main = lambda self, name: False   # noqa: E731
     _translations_need_main = lambda self, names, also_on=(): []   # noqa: E731

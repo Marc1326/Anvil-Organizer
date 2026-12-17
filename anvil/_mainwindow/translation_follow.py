@@ -52,6 +52,10 @@ class _TranslationFollowMixin:
         aktiv = read_active_mods(ordner)
         ruht = TF.read_resting(ordner)
         an, ruht_neu = TF.follow(aktiv, paare, ruht)
+        # Gehört hier einem anderen Profil: nicht neu merken, nur weil ihre
+        # Haupt-Mod hier fehlt (schon Gemerktes bleibt gemerkt)
+        fremd = set(forbidden) - ruht
+        ruht_neu -= fremd
 
         def nicht_an(namen):
             # Bleiben aus und gemerkt; was an ihnen hängt (Kette), geht mit aus
@@ -59,7 +63,7 @@ class _TranslationFollowMixin:
             an -= namen
             ruht_neu.update(namen)
             an, extra = TF.follow(an, paare, set())
-            ruht_neu.update(extra)
+            ruht_neu.update(extra - fremd)
 
         # Gehört hier einem anderen Profil: nicht anschalten, weiter merken
         nicht_an((an - aktiv) & set(forbidden))
@@ -67,7 +71,7 @@ class _TranslationFollowMixin:
             return set()
         uebers = set(paare)
         nur_zurueck = vorher is not None and an & uebers == vorher & uebers
-        if not nur_zurueck and not self._translation_follow_backup():
+        if an != aktiv and not nur_zurueck and not self._translation_follow_backup():
             # Ohne Sicherung nur ausschalten -- eine Übersetzung ohne Haupt-Mod
             # bricht das Spiel; wieder an erst nach einer gelungenen _translation_backup
             nicht_an(an - aktiv)
@@ -104,14 +108,31 @@ class _TranslationFollowMixin:
             if ruht & weg:
                 TF.write_resting(profiles / p, ruht - weg)
 
-    def _translations_forbidden(self, namen: set[str]):
-        """Funktion Profil -> Übersetzungen, die dort einem anderen Profil
-        gehören (getrennte Profile) -- dieselbe Regel wie enforce_owners."""
-        if not namen or not self._separation_on():
+    def _translations_taken_out(self, namen: set[str]):
+        """Funktion Profil -> Übersetzungen, die dort einzeln aus Default
+        herausgenommen sind, während ihre Haupt-Mod hinkommt."""
+        if not namen or not self._shared_available():
             return lambda _p: set()
         profiles = _active_instance_paths(self).profiles
+        data = shared_mods.load_shared(profiles)
+        paare = self._translation_pairs()
+        order = self._shared_order()
+
+        def draussen(profil: str) -> set[str]:
+            return {t for t in namen if profil in data.exceptions.get(t, ())
+                    and shared_take_out.comes_in(data, T.root_of(t, paare), profil, order)}
+        return draussen
+
+    def _translations_forbidden(self, namen: set[str]):
+        """Funktion Profil -> Übersetzungen, die dort einem anderen Profil
+        gehören (getrennte Profile) -- dieselbe Regel wie enforce_owners --
+        oder dort herausgenommen sind."""
+        draussen = self._translations_taken_out(namen)
+        if not namen or not self._separation_on():
+            return draussen
+        profiles = _active_instance_paths(self).profiles
         if mod_owners.load_known(profiles) is None:
-            return lambda _p: set()
+            return draussen
         owners = mod_owners.load_owners(profiles)
         also = mod_owners.load_also(profiles, owners)
         data = shared_mods.load_shared(profiles)
@@ -121,7 +142,7 @@ class _TranslationFollowMixin:
         def verboten(profil: str) -> set[str]:
             geteilt = set(shared_mods.shared_names(data, profil, order, set(owners)))
             return {t for t in namen if t not in keep and t not in geteilt
-                    and not mod_owners.owns(t, profil, owners, also)}
+                    and not mod_owners.owns(t, profil, owners, also)} | draussen(profil)
         return verboten
 
     def _translations_follow_all(self, vorher=None) -> dict[str, set[str]]:
@@ -156,18 +177,6 @@ class _TranslationFollowMixin:
         return {p for p, namen in gefolgt.items()
                 if nachher.get(p, leer)[0] & namen != vorher.get(p, leer)[0] & namen}
 
-    def _translations_unshared(self, geteilt_vorher: dict) -> None:
-        """Was der Abgleich eben nicht mehr teilt (Teilen aus, in Default aus),
-        bleibt aus -- auch wenn die Haupt-Mod wieder angeht."""
-        profiles = _active_instance_paths(self).profiles
-        data = shared_mods.load_shared(profiles)
-        order, exclude = self._shared_order(), self._shared_exclude()
-        for p, alt in geteilt_vorher.items():
-            ruht = TF.read_resting(profiles / p)
-            weg = ruht & (set(alt) - set(shared_mods.shared_names(data, p, order, exclude)))
-            if weg and (profiles / p).is_dir():
-                TF.write_resting(profiles / p, ruht - weg)
-
     def _translations_followed(self, profiles) -> None:
         """Log-Zeile je Profil, in dem der Wächter wirklich etwas geändert hat;
         Redeploy, wenn das offene dabei ist."""
@@ -199,8 +208,9 @@ class _TranslationFollowMixin:
         if pfad is None or not paare:
             return set()
         namen = set()
-        if self._translations_follow_in(
-                pfad, paare, getattr(self, "_owner_forbidden", set())):
+        verboten = (getattr(self, "_owner_forbidden", set())
+                    | self._translations_taken_out(set(paare))(pfad.name))
+        if self._translations_follow_in(pfad, paare, verboten):
             namen = self._translations_take_state(set(paare))
         self._translations_forced()
         return namen

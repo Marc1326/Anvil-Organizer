@@ -1,6 +1,7 @@
 """Übersetzungen folgen ihrer Haupt-Mod: ist die Haupt-Mod aus, ist auch die
-Übersetzung aus (sonst bricht sie das Spiel). Was Anvil dabei ausschaltet,
-merkt es sich pro Profil und schaltet es mit der Haupt-Mod wieder an.
+Übersetzung aus (sonst bricht sie das Spiel). Jede Übersetzung einer
+ausgeschalteten Haupt-Mod merkt Anvil sich pro Profil und schaltet sie mit der
+Haupt-Mod wieder an.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ RESTING_FILE = "translations_resting.json"
 
 
 def read_resting(profile_path: Path) -> set[str]:
-    """Übersetzungen, die Anvil in diesem Profil mit ihrer Haupt-Mod ausgeschaltet hat."""
+    """Übersetzungen, die in diesem Profil mit ihrer Haupt-Mod angehen."""
     try:
         daten = json.loads((profile_path / RESTING_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -36,10 +37,11 @@ def follow(active: set[str], pairs: dict[str, str],
            resting: set[str]) -> tuple[set[str], set[str]]:
     """Neuer Stand (an, ruhend) nach der Regel.
 
-    *pairs*: {Übersetzung: Haupt-Mod}. Übersetzung an, Haupt-Mod aus → aus
-    und ruhend. Ruhend und Haupt-Mod an → wieder an. Selbst ausgeschaltete
-    Übersetzungen (nicht ruhend) bleiben aus. Ketten (Übersetzung einer
-    Übersetzung) folgen bis zum Ende.
+    *pairs*: {Übersetzung: Haupt-Mod}. Haupt-Mod aus → Übersetzung aus und
+    ruhend (auch wenn sie nie an war). Ruhend und Haupt-Mod an → wieder an.
+    Bei eingeschalteter Haupt-Mod selbst ausgeschaltet (nicht ruhend) bleibt
+    aus, bis die Haupt-Mod einmal aus und wieder an geht. Ketten (Übersetzung
+    einer Übersetzung) folgen bis zum Ende.
     """
     an = set(active)
     ruht = {t for t in resting if t in pairs}
@@ -50,7 +52,7 @@ def follow(active: set[str], pairs: dict[str, str],
                 if t in ruht:
                     an.add(t)
                     ruht.discard(t)
-            elif t in an:
+            else:
                 an.discard(t)
                 ruht.add(t)
         if (an, ruht) == vorher:

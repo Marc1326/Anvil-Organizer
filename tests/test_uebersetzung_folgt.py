@@ -14,8 +14,22 @@ def test_haupt_aus_nimmt_uebersetzung_mit_und_merkt_sie():
 
 
 def test_selbst_ausgeschaltete_uebersetzung_bleibt_aus():
+    # Haupt-Mod an, Übersetzung selbst aus: bleibt aus, solange die Haupt-Mod an bleibt
     assert TF.follow({"Haupt"}, PAARE, set()) == ({"Haupt"}, set())
-    assert TF.follow(set(), PAARE, set()) == (set(), set())
+
+
+def test_nie_angewesene_uebersetzung_geht_mit_der_haupt_mod_an():
+    # Marc 17.12.: Haupt-Mod und Übersetzung beide aus (nie an gewesen) --
+    # schaltet er die Haupt-Mod an, kommt die Übersetzung mit
+    an, ruht = TF.follow(set(), PAARE, set())
+    assert (an, ruht) == (set(), {"DE - Texte"})
+    assert TF.follow({"Haupt"}, PAARE, ruht) == ({"Haupt", "DE - Texte"}, set())
+
+
+def test_selbst_aus_kommt_nach_haupt_aus_und_wieder_an_zurueck():
+    an, ruht = TF.follow({"Haupt"}, PAARE, set())        # Übersetzung selbst aus
+    an, ruht = TF.follow(an - {"Haupt"}, PAARE, ruht)     # Haupt-Mod aus
+    assert TF.follow(an | {"Haupt"}, PAARE, ruht) == ({"Haupt", "DE - Texte"}, set())
 
 
 def test_beides_an_bleibt_und_vergessenes_faellt_weg():
@@ -60,24 +74,39 @@ def aktiv(p="Default"):
 """
 
 
+def test_haken_an_nie_angewesener_haupt_mod_nimmt_uebersetzung_mit(hauptfenster_prozess):
+    # Marc 17.12. (Ripperdoc-Mods): beide nie an, nichts gemerkt -- Haken an der Haupt-Mod
+    e = hauptfenster_prozess(_ZWEI + """
+write_active_mods(profiles / "Default", {"Andere"})
+TF.write_resting(profiles / "Default", set())
+fenster._reload_mod_list()
+schalte("RedWindows", True)
+ergebnis["an"] = (aktiv(), sorted(TF.read_resting(profiles / "Default")))
+""")
+    assert e["an"] == [["Andere", "DE - RedWindows Texte", "RedWindows"], []]
+
+
 def test_haken_an_der_haupt_mod(hauptfenster_prozess):
     e = hauptfenster_prozess(_ZWEI + """
 schalte("RedWindows", False)
 ergebnis["aus"] = (aktiv(), sorted(TF.read_resting(profiles / "Default")))
 schalte("RedWindows", True)
 ergebnis["an"] = (aktiv(), sorted(TF.read_resting(profiles / "Default")))
-# Selbst ausgeschaltet: bleibt aus, auch nach aus/an der Haupt-Mod
+# Selbst ausgeschaltet: bleibt aus, solange die Haupt-Mod an bleibt ...
 fenster._translation_toggle("DE - RedWindows Texte", False)
+ergebnis["selbst"] = aktiv()
+# ... und kommt mit, wenn die Haupt-Mod aus und wieder an geht (Marc 17.12.)
 schalte("RedWindows", False)
 schalte("RedWindows", True)
-ergebnis["selbst"] = aktiv()
+ergebnis["wieder"] = aktiv()
 eintrag = next(x for x in fenster._current_mod_entries if x.name == "DE - RedWindows Texte")
 ergebnis["eintrag"] = eintrag.enabled
 """)
     assert e["aus"] == [[], ["DE - RedWindows Texte"]]
     assert e["an"] == [["DE - RedWindows Texte", "RedWindows"], []]
     assert e["selbst"] == ["RedWindows"]
-    assert e["eintrag"] is False
+    assert e["wieder"] == ["DE - RedWindows Texte", "RedWindows"]
+    assert e["eintrag"] is True
 
 
 def test_reiter_sperrt_ohne_haupt_mod(hauptfenster_prozess):
@@ -158,7 +187,7 @@ ergebnis["hinweis"] = len(gezeigt)
 ergebnis["zeile"] = model._rows[zeilen().index("DE - RedWindows Texte")].enabled
 """)
     assert e["aktiv"] == []
-    assert e["ruht"] == []
+    assert e["ruht"] == ["DE - RedWindows Texte"]
     assert e["hinweis"] == 1
     assert e["zeile"] is False
 
@@ -274,7 +303,7 @@ fenster._ctx_enable_selected([zeilen().index("DE - RedWindows Texte"),
                               zeilen().index("RedWindows")], True)
 ergebnis["zusammen"] = aktiv()
 """)
-    assert e["allein"] == [[], [], 1]
+    assert e["allein"] == [[], ["DE - RedWindows Texte"], 1]
     assert e["zusammen"] == ["DE - RedWindows Texte", "RedWindows"]
 
 
@@ -334,22 +363,38 @@ ergebnis["aktiv"] = aktiv()
 ergebnis["ruht"] = sorted(TF.read_resting(profiles / "Default"))
 """)
     assert e["aktiv"] == ["Andere"]
-    assert e["ruht"] == ["DE - RedWindows Snap"]
+    assert e["ruht"] == ["DE - RedWindows Snap", "DE - RedWindows Texte"]
 
 
-def test_nicht_mehr_geteilt_vergisst_das_gemerkte(hauptfenster_prozess):
+def test_herausgenommene_uebersetzung_bleibt_draussen(hauptfenster_prozess):
+    # Ohne Trennung: in Zweit herausgenommen (Ausnahme) -- Default schaltet die
+    # Haupt-Mod aus und wieder an, die Übersetzung bleibt in Zweit aus
+    e = hauptfenster_prozess(_GETEILT + """
+teile("RedWindows", "DE - RedWindows Texte")
+write_active_mods(profiles / "Default", {"RedWindows", "DE - RedWindows Texte"})
+fenster._sync_all_profiles()
+ergebnis["erst"] = aktiv("Zweit")
+fenster._on_profile_changed("Zweit")
+app.processEvents()
+fenster._translation_toggle("DE - RedWindows Texte", False)
+ergebnis["draussen"] = (aktiv("Zweit"), shared_mods.load_shared(profiles).exceptions.get("DE - RedWindows Texte"))
+write_active_mods(profiles / "Default", {"DE - RedWindows Texte"})
+fenster._sync_all_profiles()
+write_active_mods(profiles / "Default", {"RedWindows", "DE - RedWindows Texte"})
+fenster._sync_all_profiles()
+ergebnis["danach"] = (aktiv("Zweit"), sorted(TF.read_resting(profiles / "Zweit")))
+""")
+    assert e["erst"] == ["DE - RedWindows Texte", "RedWindows"]
+    assert e["draussen"] == [["RedWindows"], ["Zweit"]]
+    assert e["danach"] == [["RedWindows"], []]
+
+
+def test_nicht_mehr_geteilt_folgt_der_haupt_mod(hauptfenster_prozess):
     e = hauptfenster_prozess(_GETEILT + """
 teile("DE - RedWindows Texte")
 write_active_mods(profiles / "Zweit", {"Andere"})
 fenster._sync_all_profiles()
 ergebnis["ruht"] = sorted(TF.read_resting(profiles / "Zweit"))
-# Default schaltet die Übersetzung aus, dann geht in Zweit die Haupt-Mod an
-write_active_mods(profiles / "Default", {"RedWindows"})
-fenster._sync_all_profiles()
-write_active_mods(profiles / "Zweit", {"Andere", "RedWindows"})
-fenster._sync_all_profiles()
-ergebnis["default_aus"] = aktiv("Zweit")
-# Teilen ganz aus: genauso
 write_active_mods(profiles / "Default", {"RedWindows", "DE - RedWindows Texte"})
 write_active_mods(profiles / "Zweit", {"Andere"})
 fenster._sync_all_profiles()
@@ -357,13 +402,14 @@ data = shared_mods.load_shared(profiles)
 data.set_targets("DE - RedWindows Texte", [])
 shared_mods.save_shared(profiles, data)
 fenster._sync_all_profiles()
+# Teilen ganz aus, dann geht in Zweit die Haupt-Mod an
 write_active_mods(profiles / "Zweit", {"Andere", "RedWindows"})
 fenster._sync_all_profiles()
 ergebnis["entteilt"] = aktiv("Zweit")
 """)
     assert e["ruht"] == ["DE - RedWindows Texte"]
-    assert e["default_aus"] == ["Andere", "RedWindows"]
-    assert e["entteilt"] == ["Andere", "RedWindows"]
+    # Nicht mehr geteilt, aber Haupt-Mod geht an: die Übersetzung kommt mit (Marc 17.12.)
+    assert e["entteilt"] == ["Andere", "DE - RedWindows Texte", "RedWindows"]
 
 
 def test_hin_und_her_ohne_log_und_ohne_sicherung(hauptfenster_prozess):
@@ -455,7 +501,7 @@ beide = [zeilen().index("DE - RedWindows Texte"), zeilen().index("RedWindows")]
 fenster._ctx_enable_selected(beide, True)
 ergebnis["e"] = (aktiv(), sorted(TF.read_resting(profiles / "Default")), len(gezeigt))
 """)
-    assert e["e"] == [[], [], 1]
+    assert e["e"] == [[], ["DE - RedWindows Texte"], 1]
 
 
 def test_geloeschte_uebersetzung_faellt_aus_der_merkliste(hauptfenster_prozess):
@@ -528,8 +574,8 @@ TF.write_resting(profiles / "Zweit", {"DE - RedWindows Snap"})
 fenster._translations_forget(["RedWindows"])
 ergebnis["haupt_weg"] = sorted(TF.read_resting(profiles / "Zweit"))
 """)
-    assert e["vorher"] == ["DE - RedWindows Texte"]
-    assert e["nachher"] == []
+    assert e["vorher"] == ["DE - RedWindows Snap", "DE - RedWindows Texte"]
+    assert e["nachher"] == ["DE - RedWindows Snap"]
     assert e["haupt_weg"] == []
 
 

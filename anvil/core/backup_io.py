@@ -252,8 +252,8 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
         for datei in _INSTANCE_FILES:
             if datei in namen:
                 dateien[instance_path / datei] = zf.read(datei)
-    # Übersetzungen, die Anvil mit ihrer Haupt-Mod ausgeschaltet hat: was die
-    # Sicherung nicht kennt, ist nicht gemerkt (sonst ginge es mit an)
+    # Gemerkte Übersetzungen: was die Sicherung nicht kennt, ist nicht gemerkt
+    # (sonst ginge es mit an)
     for name in aktiv_neu:
         dateien.setdefault(profile[name] / _RESTING, b"[]\n")
     # Auch eine Sicherung ohne Zuordnung (von vor dem Trennen) bringt das

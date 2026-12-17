@@ -118,7 +118,6 @@ class _SharedModsMixin:
                     if self._separation_on() else None)
         # Übersetzungen teilt Default immer wie ihre Haupt-Mod
         self._translations_share_like_main()
-        geteilt_vorher = dict(shared_mods.load_shared(profiles_dir).applied)
         geaendert = shared_mods.sync_profiles(
             profiles_dir, self._shared_order(),
             self._shared_exclude(), mit_ziel, besitzer)
@@ -131,7 +130,6 @@ class _SharedModsMixin:
             self._body_shared_wins(profil)
         # Zuletzt: Übersetzung ohne Haupt-Mod aus -- auch eine geteilte, die
         # der Abgleich eben angeschaltet hat
-        self._translations_unshared(geteilt_vorher)
         gefolgt = self._translations_follow_all(vorher)
         if gefolgt:
             # Abgleich an, Übersetzung wieder aus: das ist keine Änderung
