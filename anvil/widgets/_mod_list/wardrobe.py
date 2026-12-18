@@ -1,9 +1,10 @@
 """Mod-Liste: Bereich „Kleiderschrank“ (Kleidung passend zum Körper der Profile)."""
 
-from PySide6.QtCore import QSettings, Qt, Signal
+from PySide6.QtCore import QEvent, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QCheckBox,
     QHeaderView,
     QLabel,
@@ -30,6 +31,11 @@ UPDATE_ROLE = Qt.ItemDataRole.UserRole + 103
 COL_CHECK, COL_NAME, COL_VERSION, COL_BODIES, COL_FIT = range(5)
 _CLOSED_KEY = "wardrobe/closed_groups"     # zugeklappte Fächer (über den Neustart)
 _MOD_KEY = "mod:"                           # davor: zugeklappte Haupt-Mod (Zusätze)
+_WIDTHS_KEY = "wardrobe/column_widths"     # von Hand gezogene Spaltenbreiten
+_SAVED_COLS = (COL_NAME, COL_VERSION, COL_BODIES)   # „Passt“ füllt den Rest
+_FIT_MIN = 160
+_NAME_MIN = 150
+_COL_MIN = 60
 
 
 def _rows(zeilen: list[dict]) -> int:
@@ -65,6 +71,9 @@ class _SwitchDelegate(CheckboxDelegate):
 
 class WardrobePane(QWidget):
     """Leiste + Liste. Füllt das Hauptfenster über ``show_data``."""
+
+    # Aufgeklappt bekommt der Schrank immer diesen Anteil unter der Suche
+    open_share = 0.7
 
     show_all_toggled = Signal(bool)
     rescan_requested = Signal()
@@ -150,10 +159,10 @@ class WardrobePane(QWidget):
         self.tree.itemCollapsed.connect(lambda it: self._remember_open(it, False))
         self._closed = set(QSettings().value(_CLOSED_KEY, [], type=list) or [])
         kopf = self.tree.header()
-        kopf.setStretchLastSection(False)
+        # Jede Spalte lässt sich ziehen, auch „Name“; den Rest füllt „Passt“
+        kopf.setStretchLastSection(True)
         kopf.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         kopf.setSectionResizeMode(COL_CHECK, QHeaderView.ResizeMode.Fixed)
-        kopf.setSectionResizeMode(COL_NAME, QHeaderView.ResizeMode.Stretch)
         # In dieser Spalte liegen auch der Pfeil der Gruppe und die Einrückung
         # Tiefste Ebene: Fach › Unterfach › Haupt-Mod › Zusatz
         self.tree.setColumnWidth(COL_CHECK, _check_col_width(with_grip=False)
@@ -161,10 +170,110 @@ class WardrobePane(QWidget):
         self.tree.setColumnWidth(COL_VERSION, 110)
         self.tree.setColumnWidth(COL_BODIES, 220)
         self.tree.setColumnWidth(COL_FIT, 160)
+        self._setting_widths = False
+        self._name_wanted: int | None = None
+        self._wanted: dict[int, int] = {COL_VERSION: 110, COL_BODIES: 220}
+        self._dragged: set[int] = set()
+        self._restore_widths()
+        self._save_timer = QTimer(self)
+        self._save_timer.setSingleShot(True)
+        self._save_timer.setInterval(300)
+        self._save_timer.timeout.connect(self._save_widths)
+        kopf.sectionResized.connect(self._on_column_resized)
+        self.tree.installEventFilter(self)
+        self.tree.viewport().installEventFilter(self)
         inhalt.addWidget(self.tree, 1)
 
         self.setMinimumHeight(_SECTION_BAR_HEIGHT)
         self.setVisible(False)
+
+    # ── Spaltenbreiten ───────────────────────────────────────────────
+    # Gemerkt wird, wie breit man die Spalten gezogen hat. Angezeigt werden sie
+    # nie breiter als der freie Platz -- sonst rutschen Spalten aus dem Bild
+    # (es gibt keinen waagrechten Rollbalken). Zuerst gibt Name nach, dann
+    # Markierungen, dann Version. Nie gezogen: Name füllt die freie Breite.
+
+    def _restore_widths(self) -> None:
+        werte = QSettings().value(_WIDTHS_KEY, [], type=list) or []
+        try:
+            breiten = [int(w) for w in werte]
+        except (TypeError, ValueError):
+            return
+        if len(breiten) != len(_SAVED_COLS) or min(breiten) < 0 or min(breiten[1:]) <= 0:
+            return
+        name, version, koerper = breiten
+        self._name_wanted = name or None      # 0: nie gezogen
+        self._wanted = {COL_VERSION: version, COL_BODIES: koerper}
+        self._set_widths(dict(self._wanted))
+
+    def _set_widths(self, breiten: dict[int, int]) -> None:
+        self._setting_widths = True
+        try:
+            for spalte, breite in breiten.items():
+                if self.tree.columnWidth(spalte) != breite:
+                    self.tree.setColumnWidth(spalte, breite)
+        finally:
+            self._setting_widths = False
+
+    def _fitted_widths(self) -> dict[int, int] | None:
+        """Breiten von Name, Version, Markierungen für den freien Platz;
+        None, solange die Liste nicht zu sehen ist."""
+        breite = self.tree.viewport().width()
+        if not self.tree.isVisible() or breite < 300:
+            return None
+        platz = breite - self.tree.columnWidth(COL_CHECK) - _FIT_MIN
+        version = self._wanted.get(COL_VERSION, self.tree.columnWidth(COL_VERSION))
+        koerper = self._wanted.get(COL_BODIES, self.tree.columnWidth(COL_BODIES))
+        frei = max(platz - version - koerper, _NAME_MIN)
+        name = frei if self._name_wanted is None else min(self._name_wanted, frei)
+        zuviel = name + version + koerper - platz
+        if zuviel > 0:
+            weg = min(zuviel, max(0, koerper - _COL_MIN))
+            koerper -= weg
+            version -= min(zuviel - weg, max(0, version - _COL_MIN))
+        return {COL_NAME: name, COL_VERSION: version, COL_BODIES: koerper}
+
+    def _apply_widths(self) -> None:
+        breiten = self._fitted_widths()
+        if breiten is not None:
+            self._set_widths(breiten)
+
+    def _on_column_resized(self, spalte: int, _alt: int, neu: int) -> None:
+        if self._setting_widths or spalte not in _SAVED_COLS:
+            return
+        if spalte == COL_NAME:
+            self._name_wanted = neu
+        else:
+            self._wanted[spalte] = neu
+        self._dragged.add(spalte)
+        self._save_timer.start()   # erst nach dem Ziehen kürzen und merken
+
+    def _save_widths(self) -> None:
+        if QApplication.mouseButtons() & Qt.MouseButton.LeftButton:
+            self._save_timer.start()   # zieht noch
+            return
+        gezogen, self._dragged = self._dragged, set()
+        breiten = self._fitted_widths()
+        if breiten is not None:
+            # Die gerade zu breit gezogene Spalte so merken, wie sie ins Bild
+            # passt; die anderen behalten ihren Wunsch für ein breiteres Fenster
+            for spalte in gezogen:
+                if spalte == COL_NAME:
+                    self._name_wanted = breiten[COL_NAME]
+                else:
+                    self._wanted[spalte] = breiten[spalte]
+            self._set_widths(self._fitted_widths())
+        QSettings().setValue(_WIDTHS_KEY, [
+            self._name_wanted or 0,
+            self._wanted.get(COL_VERSION, self.tree.columnWidth(COL_VERSION)),
+            self._wanted.get(COL_BODIES, self.tree.columnWidth(COL_BODIES))])
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        # Die Breite steht erst im Viewport fest, nicht schon beim Resize der Liste
+        if (obj is self.tree.viewport() and event.type() == QEvent.Type.Resize
+                or obj is self.tree and event.type() == QEvent.Type.Show):
+            self._apply_widths()
+        return super().eventFilter(obj, event)
 
     # ── Füllen ───────────────────────────────────────────────────────
 

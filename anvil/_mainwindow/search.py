@@ -58,6 +58,9 @@ class _SearchKeys(QObject):
             return True
         if art == QEvent.Type.KeyPress:
             return self._w._search_key(event.key())
+        if art == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+            # Text steht noch drin: die Treffer wieder zeigen
+            QTimer.singleShot(0, self._w._search_reopen)
         if art == QEvent.Type.FocusOut:
             QTimer.singleShot(0, self._w._search_maybe_hide)
         return False
@@ -409,6 +412,11 @@ class _SearchMixin:
         else:
             return False
         return True
+
+    def _search_reopen(self) -> None:
+        if self._search_popup.isHidden() and self._mod_search.text().strip():
+            self._search_timer.stop()
+            self._search_run()
 
     def _search_maybe_hide(self) -> None:
         if not self._mod_search.hasFocus():
