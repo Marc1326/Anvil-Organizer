@@ -235,11 +235,11 @@ class ScriptFailure:
 
 @dataclass
 class OrderFinding:
-    """Fund des Reihenfolge-Checks: falsche Reihenfolge, zu viele Mods oder ein Hinweis."""
+    """Fund des Reihenfolge-Checks: falsche Reihenfolge, zu viele Mods, Mods die sich stören, Hinweis."""
     kind: str                   # Regel, auch Teil der Sprachschluessel crash.order.<kind>.*
-    group: str                  # "order" | "too_many" | "hint"
+    group: str                  # "order" | "too_many" | "same_job" | "hint"
     level: str                  # "high" | "medium" | "low" | "info"
-    area: str                   # "head" | "eyes" | "body" | "feet" | "other"
+    area: str                   # "head" | "eyes" | "body" | "feet" | "job" | "other"
     mods: list[str]
     why: Text
     fix: Text

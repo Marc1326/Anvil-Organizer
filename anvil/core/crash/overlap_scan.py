@@ -1,0 +1,455 @@
+"""Was eine Mod im Spiel ersetzt oder schreibt (Cyberpunk) -- Grundlage für „Stören sich“.
+
+Gezählt wird nur, was einen Wert *ersetzt*, nicht was etwas anhängt:
+- Tweaks (``r6/tweaks/**.yaml``): ``Record.eigenschaft`` ohne ``!append`` & Co.
+- Skripte (``.reds``): Funktionen mit ``@replaceMethod`` / ``@replaceGlobal``.
+- CET-Lua: ``TweakDB:SetFlat("Record.eigenschaft", …)``; mit Variable in der Mitte
+  (``"Vendors." .. name .. ".itemStock"``) mit den Namen, die in derselben Datei stehen.
+  ``CreateRecord``/``CloneRecord`` legen Neues an und ``Update`` schreibt nichts Eigenes -- zählen nicht.
+- ``engine/config/**.ini``: ``[Abschnitt] Schlüssel``.
+
+Ergebnisse stehen pro Mod im Zwischenspeicher und werden nur neu gelesen, wenn sich
+die Dateien der Mod ändern.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import threading
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+CACHE_FILE = "overlap_cache.json"
+_VERSION = 6
+_MAX_FILE = 4 * 1024 * 1024        # größere Dateien sind Daten, keine Regeln
+
+# Tweak-Markierungen, die nichts ersetzen
+_NON_REPLACE = ("!append", "!append-once", "!prepend", "!prepend-once", "!remove", "!merge")
+_TOP = re.compile(r"^([A-Za-z_$][^\s:#]*)\s*:(.*)$")
+_CHILD = re.compile(r"^(\s+)([A-Za-z_$][\w$.]*)\s*:(.*)$")
+_FLOW_MAP = re.compile(r"\{([^}]*)\}")
+_REPLACE_METHOD = re.compile(
+    r"@replaceMethod\(\s*(\w+)\s*\)\s*(?:(?:public|private|protected|final|static|cb|native|quest|exec|const|unsafe)\s+)*"
+    r"func\s+(\w+)")
+_REPLACE_GLOBAL = re.compile(
+    r"@replaceGlobal\(\s*\)\s*(?:(?:public|private|protected|final|static|native|exec|const|unsafe)\s+)*func\s+(\w+)")
+_SET_FLAT = re.compile(r"TweakDB\s*:\s*SetFlat(?:NoUpdate)?\s*\(")
+_LUA_STR = re.compile(r"""^\s*(?:"([^"]*)"|'([^']*)')\s*$""")
+_LUA_IDENT = re.compile(r"^\s*[A-Za-z_][\w.\[\]]*\s*$")
+# Tabellen-Schlüssel wie ["Price.BaseCyberwarePrice.value"] = 1050 (Werte, die per Variable geschrieben werden)
+_LUA_TABLE_KEY = re.compile(r"""\[\s*["']([A-Z][\w]*\.[\w.]+)["']\s*\]\s*=""")
+_LUA_NAME = re.compile(r"""["']([a-z][a-z0-9]*_[a-z0-9_]+)["']""")
+_LUA_TABLE = re.compile(r"\{[^{}]*\}", re.S)
+_LUA_BLOCK_COMMENT = re.compile(r"--\[(=*)\[.*?\]\1\]", re.S)
+_C_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+_INI_SECTION = re.compile(r"^\s*\[([^\]]+)\]")
+_INI_KEY = re.compile(r"^\s*([A-Za-z_][\w.]*)\s*=")
+
+
+@dataclass
+class Touch:
+    """Was eine Mod ersetzt. Alle Mengen als sortierte Listen (für den Zwischenspeicher)."""
+    tweaks: list[str] = field(default_factory=list)      # "Record.eigenschaft"
+    methods: list[str] = field(default_factory=list)     # "Klasse.funktion"
+    lua: list[str] = field(default_factory=list)         # "Record.eigenschaft" per SetFlat
+    ini: list[str] = field(default_factory=list)         # "Abschnitt|Schlüssel"
+
+    def empty(self) -> bool:
+        return not (self.tweaks or self.methods or self.lua or self.ini)
+
+
+# ── Tweaks ────────────────────────────────────────────────────────────
+
+def _flow_map(text: str) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for part in text.split(","):
+        if ":" in part:
+            k, v = part.split(":", 1)
+            out[k.strip()] = v.strip().strip("'\"")
+    return out
+
+
+def _is_marker(value: str) -> bool:
+    v = value.strip()
+    return any(v == m or v.startswith(m + " ") for m in _NON_REPLACE)
+
+
+def _expand(name: str, instances: list[dict[str, str]]) -> list[str]:
+    if "$(" not in name:
+        return [name]
+    out = []
+    for inst in instances:
+        n = name
+        for k, v in inst.items():
+            n = n.replace(f"$({k})", v)
+        if "$(" not in n:
+            out.append(n)
+    return out
+
+
+def _appending_anchors(lines: list[str]) -> set[str]:
+    """Anker (``&name``), deren Inhalt nur anhängt: ``&x !append-once`` oder eine Liste mit ``- !append …``."""
+    out: set[str] = set()
+    for i, line in enumerate(lines):
+        for m in re.finditer(r"&([\w-]+)", line):
+            after = line[m.end():].split(" #")[0].strip()
+            if not after:
+                after = next((ln.strip() for ln in lines[i + 1:] if ln.strip() and not ln.lstrip().startswith("#")), "")
+                after = after[1:].strip() if after.startswith("-") else after
+            if _is_marker(after):
+                out.add(m.group(1))
+    return out
+
+
+def parse_tweak(text: str) -> set[str]:
+    """Ersetzte Werte einer TweakXL-YAML als ``Record.eigenschaft``."""
+    lines = [ln.rstrip() for ln in text.splitlines()]
+    out: set[str] = set()
+    appending = _appending_anchors(lines)
+    anchors: dict[str, list[dict[str, str]]] = {}
+    i, n = 0, len(lines)
+    while i < n:
+        line = lines[i]
+        m = _TOP.match(line)
+        if not m or line.lstrip().startswith("#"):
+            i += 1
+            continue
+        name, rest = m.group(1), m.group(2).split(" #")[0].strip()
+        i += 1
+        nxt = next((ln.strip() for ln in lines[i:] if ln.strip() and not ln.lstrip().startswith("#")), "")
+        anchor_only = rest.startswith("&") and len(rest.split()) == 1
+        if (not rest or anchor_only) and nxt.startswith("-") and lines[i:] and "." in name and not name.startswith("$"):
+            # flache Liste „Record.eigenschaft:“ mit „- …“ darunter ersetzt die ganze Liste
+            if not _is_marker(nxt[1:]):
+                out.add(name)
+            while i < n and (lines[i].strip() == "" or lines[i][:1].isspace() or lines[i].lstrip().startswith("-")):
+                i += 1
+            continue
+        if "${" in name:
+            # ${…}: Fassungen neuer Gegenstände (Farben o. Ä.) -- eigene Einträge der Mod, nie fremde
+            while i < n and (lines[i].strip() == "" or lines[i][:1].isspace()):
+                i += 1
+            continue
+        if rest.startswith("&") and len(rest.split(None, 1)) == 2:
+            rest = rest.split(None, 1)[1]         # „Record.eigenschaft: &anker Wert“
+        elif rest.startswith("*") and name.count(".") >= 2:
+            # „Record.eigenschaft: *anker“ ersetzt den Wert -- außer der Anker hängt nur an (!append …)
+            if rest[1:].strip() not in appending:
+                out.add(name)
+            continue
+        if rest and not rest.startswith(("&", "*")):
+            # flache Zuweisung „Record.eigenschaft: Wert“
+            if not _is_marker(rest) and "." in name and not name.startswith("$"):
+                out.add(name)
+            continue
+        props: list[str] = []
+        instances: list[dict[str, str]] = []
+        indent = None
+        while i < n:
+            cur = lines[i]
+            if cur.strip() == "" or cur.lstrip().startswith("#"):
+                i += 1
+                continue
+            if not cur[:1].isspace():
+                break
+            cm = _CHILD.match(cur)
+            if cm is None or (indent is not None and len(cm.group(1)) > indent):
+                i += 1
+                continue
+            if indent is None:
+                indent = len(cm.group(1))
+            if len(cm.group(1)) != indent:
+                i += 1
+                continue
+            prop, value = cm.group(2), cm.group(3).split(" #")[0].strip()
+            i += 1
+            # die ersten Zeilen darunter entscheiden über Liste mit !append
+            below: list[str] = []
+            while i < n and (lines[i].strip() == "" or len(lines[i]) - len(lines[i].lstrip()) > indent):
+                if lines[i].strip():
+                    below.append(lines[i].strip())
+                i += 1
+            if prop == "$instances":
+                anchor = ""
+                if value.startswith("*"):
+                    instances = list(anchors.get(value[1:].strip(), []))
+                    continue
+                if value.startswith("&"):
+                    anchor = value[1:].split()[0]
+                for b in below:
+                    fm = _FLOW_MAP.search(b)
+                    if b.startswith("-") and fm:
+                        instances.append(_flow_map(fm.group(1)))
+                    elif b.startswith("- ") and ":" in b:
+                        instances.append(_flow_map(b[2:]))
+                    elif instances and ":" in b and not b.startswith("-"):
+                        instances[-1].update(_flow_map(b))
+                if anchor:
+                    anchors[anchor] = list(instances)
+                continue
+            if prop.startswith("$"):
+                continue
+            if value.startswith("*") and value[1:].strip() in appending:
+                continue
+            if value.startswith("&"):
+                value = value.split(None, 1)[1] if len(value.split(None, 1)) == 2 else ""   # Anker weg
+            if _is_marker(value) or (not value and below and _is_marker(below[0].lstrip("- ").strip())):
+                continue
+            props.append(prop)
+        for rec in _expand(name, instances):
+            for p in props:
+                out.add(f"{rec}.{p}")
+    return out
+
+
+# ── Skripte ───────────────────────────────────────────────────────────
+
+def _strip_line_comments(text: str, marker: str) -> str:
+    """Schneidet Zeilen-Kommentare ab, aber nicht innerhalb von Anführungszeichen."""
+    out = []
+    for line in text.splitlines():
+        quote = ""
+        cut = len(line)
+        for j, c in enumerate(line):
+            if quote:
+                if c == quote and line[j - 1:j] != "\\":
+                    quote = ""
+            elif c in "\"'":
+                quote = c
+            elif line.startswith(marker, j):
+                cut = j
+                break
+        out.append(line[:cut])
+    return "\n".join(out)
+
+
+def parse_reds(text: str) -> set[str]:
+    text = _strip_line_comments(_C_BLOCK_COMMENT.sub("", text), "//")
+    out = {f"{c}.{f}" for c, f in _REPLACE_METHOD.findall(text)}
+    out |= {f"global.{f}" for f in _REPLACE_GLOBAL.findall(text)}
+    return out
+
+
+# ── Lua ───────────────────────────────────────────────────────────────
+
+def _first_arg(text: str, start: int) -> str:
+    depth, i = 0, start
+    quote = ""
+    while i < len(text):
+        c = text[i]
+        if quote:
+            if c == quote:
+                quote = ""
+        elif c in "\"'":
+            quote = c
+        elif c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                return text[start:i]
+            depth -= 1
+        elif c == "," and depth == 0:
+            return text[start:i]
+        i += 1
+    return ""
+
+
+def parse_lua(text: str) -> tuple[set[str], set[str], bool]:
+    """(geschriebene Werte, Tabellen-Schlüssel, schreibt per Variable)."""
+    text = _strip_line_comments(_LUA_BLOCK_COMMENT.sub("", text), "--")
+    exact: set[str] = set()
+    wild: set[tuple[str, str]] = set()
+    by_variable = False
+    for m in _SET_FLAT.finditer(text):
+        parts = _first_arg(text, m.end()).split("..")
+        if len(parts) == 1 and _LUA_IDENT.match(parts[0]):
+            by_variable = True
+        lits = []
+        for p in parts:
+            s = _LUA_STR.match(p)
+            if s:
+                lits.append(s.group(1) if s.group(1) is not None else s.group(2))
+            elif _LUA_IDENT.match(p):
+                lits.append(None)
+            else:
+                lits = []
+                break
+        if not lits:
+            continue
+        if all(x is not None for x in lits):
+            key = "".join(lits)
+            if key.count(".") >= 2:
+                exact.add(key)
+        elif len(lits) == 3 and lits[0] and lits[2] and lits[1] is None:
+            # "Vendors." .. name .. ".itemStock" -- Anfang mit Namensraum, Ende mit Eigenschaft
+            if lits[0].endswith(".") and lits[2].startswith(".") and len(lits[2]) > 1:
+                wild.add((lits[0], lits[2]))
+    table = {k for k in _LUA_TABLE_KEY.findall(text) if k.count(".") >= 2}
+    if wild:
+        # Muster nur mit Namen aus Listen derselben Datei wie { "hey_spr_ripperdoc_01", … } --
+        # sonst passte „Vendors.*.itemStock“ auf jeden Laden jeder Mod
+        names = {n for tbl in _LUA_TABLE.findall(text) for n in _LUA_NAME.findall(tbl)}
+        exact |= {f"{pre}{n}{end}" for pre, end in wild for n in names}
+    return exact, table, by_variable
+
+
+# ── ini ───────────────────────────────────────────────────────────────
+
+def parse_ini(text: str) -> set[str]:
+    """``Abschnitt|Schlüssel`` -- das Spiel liest alle ini-Dateien zusammen, der Dateiname zählt nicht."""
+    out: set[str] = set()
+    section = ""
+    for line in text.splitlines():
+        if line.lstrip().startswith((";", "#")):
+            continue
+        s = _INI_SECTION.match(line)
+        if s:
+            section = s.group(1).strip()
+            continue
+        k = _INI_KEY.match(line)
+        if k and section:
+            out.add(f"{section}|{k.group(1)}")
+    return out
+
+
+# ── Mod lesen ─────────────────────────────────────────────────────────
+
+def _relevant(rel: str) -> str:
+    low = rel.lower().replace("\\", "/")
+    if low.endswith((".yaml", ".yml")) and "r6/tweaks/" in low:
+        return "tweak"
+    if low.endswith(".reds"):
+        return "reds"
+    if low.endswith(".lua") and "cyber_engine_tweaks/mods/" in low:
+        return "lua"
+    if low.endswith(".ini") and low.startswith("engine/config/"):
+        return "ini"
+    return ""
+
+
+def _files(mod_dir: Path) -> list[tuple[Path, str, str]]:
+    out = []
+    for root, _dirs, names in os.walk(mod_dir):
+        for nm in names:
+            p = Path(root) / nm
+            rel = p.relative_to(mod_dir).as_posix()
+            kind = _relevant(rel)
+            if kind:
+                out.append((p, rel, kind))
+    return out
+
+
+def signature(files: list[tuple[Path, str, str]]) -> str:
+    parts = []
+    for p, rel, _k in sorted(files, key=lambda x: x[1]):
+        try:
+            st = p.stat()
+        except OSError:
+            continue
+        parts.append(f"{rel}:{st.st_size}:{int(st.st_mtime)}")
+    return hashlib.sha1("|".join(parts).encode()).hexdigest()[:16] + f"-{len(parts)}"
+
+
+def scan_files(files: list[tuple[Path, str, str]]) -> Touch:
+    tweaks: set[str] = set()
+    methods: set[str] = set()
+    lua: set[str] = set()
+    ini: set[str] = set()
+    table: set[str] = set()
+    by_variable = False
+    for p, rel, kind in files:
+        try:
+            if p.stat().st_size > _MAX_FILE:
+                continue
+            text = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if kind == "tweak":
+            tweaks |= parse_tweak(text)
+        elif kind == "reds":
+            methods |= parse_reds(text)
+        elif kind == "lua":
+            e, tk, bv = parse_lua(text)
+            lua |= e
+            table |= tk
+            by_variable = by_variable or bv
+        elif kind == "ini":
+            ini |= parse_ini(text)
+    if by_variable:
+        # die Mod schreibt Werte aus Tabellen -- deren Schlüssel sind die geschriebenen Stellen
+        lua |= table
+    return Touch(sorted(tweaks), sorted(methods), sorted(lua), sorted(ini))
+
+
+def scan_mod(mod_dir: Path) -> Touch:
+    return scan_files(_files(mod_dir))
+
+
+def load_cache(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict) or data.get("v") != _VERSION or not isinstance(data.get("mods"), dict):
+        return {}
+    return data["mods"]
+
+
+def save_cache(path: Path, mods: dict) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # eigener Name je Aufruf: zwei Auswertungen gleichzeitig dürfen sich nicht zerschneiden
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        tmp.write_text(json.dumps({"v": _VERSION, "mods": mods}), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def touches(mods_dir: Path, names: list[str], cache_path: Path | None, stop=lambda: False) -> dict[str, Touch]:
+    """Touch pro Mod; liest nur Mods neu, deren Dateien sich geändert haben."""
+    cache = load_cache(cache_path) if cache_path is not None else {}
+    out: dict[str, Touch] = {}
+    changed = False
+    for name in names:
+        if stop():
+            break
+        files = _files(mods_dir / name)
+        sig = signature(files)
+        hit = cache.get(name)
+        if isinstance(hit, dict) and hit.get("sig") == sig and isinstance(hit.get("t"), dict):
+            try:
+                out[name] = Touch(**hit["t"])
+                continue
+            except TypeError:
+                pass
+        t = scan_files(files)
+        out[name] = t
+        cache[name] = {"sig": sig, "t": asdict(t)}
+        changed = True
+    else:
+        # gelöschte Mods fliegen raus, damit der Speicher nicht endlos wächst
+        gone = [k for k in cache if not (mods_dir / k).is_dir()]
+        for k in gone:
+            del cache[k]
+        changed = changed or bool(gone)
+    if changed and cache_path is not None:
+        save_cache(cache_path, cache)
+    return out
+
+
+def cached(cache_path: Path, names: list[str]) -> dict[str, Touch]:
+    """Nur aus dem Zwischenspeicher (für schnelle Prüfungen im Hauptfenster)."""
+    cache = load_cache(cache_path)
+    out = {}
+    for name in names:
+        hit = cache.get(name)
+        if isinstance(hit, dict) and isinstance(hit.get("t"), dict):
+            try:
+                out[name] = Touch(**hit["t"])
+            except TypeError:
+                continue
+    return out

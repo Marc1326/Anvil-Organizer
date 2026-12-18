@@ -1823,11 +1823,13 @@
       "body": "Il Crash-Helper ha salvato il crash. Clicca qui per aprirlo.",
       "crack_title": "Allerta precoce: nuova crepa",
       "crack_body": "«{mod}»: {what}. Nuove crepe gravi: {count}. Clicca qui per vederle.",
-      "order_title": "Crash-Helper: mod nel posto sbagliato",
-      "order_body": "{count} nuovi problemi con l'ordine di caricamento o troppe mod. Clicca qui per vederli.",
+      "order_title": "Crash-Helper: problemi nella lista delle mod",
+      "order_body": "{count} nuovi problemi: mod nell'ordine sbagliato, troppe mod o mod che interferiscono. Clicca qui per vederli.",
       "scripts_title": "Nessuno script delle mod è attivo",
       "scripts_body": "redscript non è riuscito. Colpevole: {mods}.",
-      "scripts_toast": "Nessuno script delle mod è attivo: clicca qui per il Crash-Helper"
+      "scripts_toast": "Nessuno script delle mod è attivo: clicca qui per il Crash-Helper",
+      "overlap_title": "Una nuova mod potrebbe interferire",
+      "overlap_body": "«{mod}» cambia gli stessi punti di {mods}. Se le attivi entrambe, una potrebbe non funzionare: allora provale separatamente."
     },
     "bezel": {
       "game": "Gioco",
@@ -2259,7 +2261,7 @@
     },
     "order": {
       "title": "Ordine di caricamento · {count} problemi",
-      "intro": "Qui il Crash-Helper controlla le mod attive del profilo aperto. Cerca mod nell'ordine sbagliato e troppe mod per la stessa cosa. Conosce solo le regole integrate: nessun risultato non vuol dire che sia tutto sicuramente giusto. In Anvil vince la mod più in alto. Non vede gli archivi messi a mano nella cartella del gioco.",
+      "intro": "Qui il Crash-Helper controlla le mod attive del profilo aperto. Cerca mod nell'ordine sbagliato e troppe mod per la stessa cosa. Trova anche le mod che interferiscono: sostituiscono lo stesso punto del gioco oppure Nexus le indica come obsolete o incompatibili. Conosce solo le regole integrate: nessun risultato non vuol dire che sia tutto sicuramente giusto. In Anvil vince la mod più in alto. Non vede gli archivi messi a mano nella cartella del gioco.",
       "filter_all": "Tutti",
       "filter_order": "Ordine",
       "filter_too_many": "Troppe",
@@ -2291,7 +2293,7 @@
       "err_shared": "«{mod}» è condivisa da Default. Il suo ordine viene da Default: spostala lì.",
       "err_group": "«{mod}» fa parte del gruppo «{group}». Trascina i gruppi interi a mano.",
       "health_title": "Ordine di caricamento: {count} problemi con le mod",
-      "health_body": "Alcune mod sono nel posto sbagliato o sono di troppo. La pagina «Ordine di caricamento» spiega cosa succede e riordina con un clic.",
+      "health_body": "Alcune mod sono nel posto sbagliato, sono troppe o si disturbano. La pagina «Ordine di caricamento» spiega cosa succede e ordina con un clic.",
       "duplicate": {
         "title": "La stessa mod è attiva due volte",
         "why": "{mods} sono la stessa mod con nomi diversi. Solo una arriva nel gioco, l'altra dà solo fastidio.",
@@ -2355,7 +2357,37 @@
         "title": "Eye Depth Fix non serve più",
         "why": "«{a}» era per le vecchie versioni del gioco. Dalla versione 2.5 non serve più, secondo la wiki del modding. Hai la {version}.",
         "fix": "Puoi disattivare «{a}»."
-      }
+      },
+      "filter_same_job": "Interferiscono",
+      "group_same_job": "Interferiscono",
+      "area_job": "Le mod non funzionano bene o si disturbano a vicenda",
+      "same_spot": {
+        "title": "Due mod cambiano lo stesso punto",
+        "why": "«{a}» e «{b}» sostituiscono gli stessi punti del gioco (numero: {count} – {spots}). Solo una può vincere: l'altra lì non ha effetto, oppure si disturbano a vicenda.",
+        "fix": "Provale separatamente: «Prova separata» ne disattiva una, giochi e guardi. Tieni quella che funziona. Se vanno insieme (patch, aggiunta), clicca «Voluto»."
+      },
+      "replaced_by": {
+        "title": "Mod obsoleta – sostituita da un'altra",
+        "why": "Su Nexus per «{a}» c'è scritto: sostituita da {b}. Le hai attive entrambe – fanno la stessa cosa.",
+        "fix": "Disattiva «{a}» e tieni la mod nuova."
+      },
+      "incompatible": {
+        "title": "Non compatibili secondo Nexus",
+        "why": "Su Nexus c'è scritto che «{a}» non funziona insieme a «{b}». Le hai attive entrambe.",
+        "fix": "Tienine solo una. Provale separatamente se non sai quale."
+      },
+      "same_topic": {
+        "title": "Più mod per la stessa cosa",
+        "why_driving": "{count} mod cambiano la guida dei veicoli: {mods}.",
+        "why_ripperdoc_stock": "{count} mod rifanno i negozi dei ripperdoc: {mods}.",
+        "why_prices": "{count} mod cambiano i prezzi nel gioco: {mods}.",
+        "why_traffic": "{count} mod cambiano traffico o folla: {mods}.",
+        "fix": "Meglio una per argomento. Più insieme possono annullarsi a vicenda."
+      },
+      "split_test": "Prova separata",
+      "accept": "Voluto",
+      "split_test_shared": "Una delle mod viene da Default – la prova separata funziona solo nel profilo Default.",
+      "split_test_confirm": "Prova separata\n\nAnvil disattiva «{off}», «{other}» resta attiva. Prima viene fatto un backup.\nAvvia il gioco e guarda.\n\nSe il problema c'è ancora, rispondi «Crash» nella pagina «Bisezione»: allora è «{other}». Se è sparito, rispondi «Nessun crash»: allora era «{off}».\n\nIniziare?"
     },
     "scripts": {
       "missing": "«{mod}» ha bisogno di «{module}». Non è installato.",

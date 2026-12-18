@@ -1,7 +1,8 @@
 """Hauptfenster: Reihenfolge-Check des Crash-Helpers.
 
 Sammelt die eingeschalteten Mods des offenen Profils mit dem Inhalt ihrer Archive,
-verschiebt Mods auf Wunsch („Richtig sortieren“) und meldet neue Funde in der Glocke.
+verschiebt Mods auf Wunsch („Richtig sortieren“) und meldet neue Funde in der Glocke --
+auch Mods, die sich stören, und beim Installieren eine neue Mod, die sich mit einer eingeschalteten stört.
 """
 
 from __future__ import annotations
@@ -138,11 +139,11 @@ class _CrashOrderMixin:
     # ── Glocke ────────────────────────────────────────────────────────
 
     def _crash_help_order_ring(self, result) -> None:
-        """Neue Funde (Reihenfolge, zu viel) einmal in der Glocke -- nur ohne offenes Fenster.
+        """Neue Funde (Reihenfolge, zu viel, stören sich) einmal in der Glocke -- nur ohne offenes Fenster.
         Was das Fenster gezeigt hat, gilt als gesehen."""
         if result is None or self._current_instance_path is None:
             return
-        strong = [f for f in result.order if f.group in ("order", "too_many")]
+        strong = [f for f in result.order if f.group in ("order", "too_many", "same_job")]
         path = archive.base_dir(self._current_instance_path) / _SEEN_FILE
         try:
             seen = set(json.loads(path.read_text(encoding="utf-8")))
@@ -155,9 +156,55 @@ class _CrashOrderMixin:
         if win is None or not win.isVisible():
             self._notification_center.add(
                 "warning", tr("crash.notify.order_title"),
-                tr("crash.notify.order_body", count=len(new)), action=self._on_crash_help)
+                tr("crash.notify.order_body", count=len(new)), action=self._crash_help_open_order)
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(sorted(seen | {f.key for f in strong})), encoding="utf-8")
         except OSError:
             pass
+
+    # ── Beim Installieren: stört sich die neue Mod mit einer eingeschalteten? ─
+
+    def _crash_help_open_order(self, *_a) -> None:
+        """Glocke: Crash-Helper öffnen und gleich die Seite „Reihenfolge“ zeigen."""
+        self._on_crash_help()
+        win = getattr(self, "_crash_help_window", None)
+        if win is not None:
+            win.go("order")
+
+    def _crash_overlap_after_install(self, names: list[str]) -> None:
+        """Vergleicht neue Mods mit den eingeschalteten (Inhalt aus dem Zwischenspeicher des
+        Crash-Helpers) und meldet Treffer in der Glocke. Ohne Zwischenspeicher: nichts.
+        Ohne Klick-Ziel: die neue Mod ist noch aus, die Seite „Reihenfolge“ zeigt sie erst, wenn sie an ist."""
+        if not names or not self._crash_help_supported():
+            return
+        try:
+            from anvil._mainwindow.helpers import _active_instance_paths
+            from anvil.core.crash import overlap, overlap_scan, superseded
+            base = archive.base_dir(self._current_instance_path)
+            mods_dir = _active_instance_paths(self).mods
+            active = [m for m in self._crash_help_order_mods() if m.name not in names]
+            touch = overlap_scan.cached(base / overlap_scan.CACHE_FILE, [m.name for m in active])
+            if not touch:
+                return
+            accepted = overlap.load_accepted(base)
+            nexus = superseded.load_cache(base / superseded.CACHE_FILE)
+            plugin = getattr(self, "_current_plugin", None)
+            domain = getattr(plugin, "GameNexusName", "") or getattr(plugin, "GameShortName", "")
+            req_file = self._current_instance_path / "nexus_requirements.json"
+            # Nexus-Nummer, Übersetzung und Voraussetzungen wie auf der Seite -- sonst wären
+            # Zusatz-Dateien derselben Nexus-Mod hier eine Störung und dort nicht
+            others = overlap.with_requirements(overlap.with_nexus(
+                [overlap.mod_info(mods_dir, m.name, m.pos, m.label) for m in active if m.name in touch], nexus),
+                req_file, domain)
+            for name in names:
+                new = overlap.with_requirements(overlap.with_nexus(
+                    [overlap.mod_info(mods_dir, name)], nexus), req_file, domain)[0]
+                hits = overlap.against(new, overlap_scan.scan_mod(mods_dir / name), others, touch, accepted)
+                if hits:
+                    self._notification_center.add(
+                        "warning", tr("crash.notify.overlap_title"),
+                        tr("crash.notify.overlap_body", mod=name, mods=", ".join(h.shown for h in hits[:5])
+                           + (f" … (+{len(hits) - 5})" if len(hits) > 5 else "")))
+        except Exception as exc:  # noqa: BLE001 -- die Installation selbst ist fertig
+            print(f"[crash-help] Prüfung „Stören sich“ fehlgeschlagen: {exc}", flush=True)

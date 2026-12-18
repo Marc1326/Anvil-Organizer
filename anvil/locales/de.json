@@ -1823,11 +1823,13 @@
       "body": "Der Crash-Helper hat den Absturz gesichert. Klicke hier, um ihn zu öffnen.",
       "crack_title": "Frühwarnung: neuer Riss",
       "crack_body": "„{mod}“: {what}. Neue starke Risse: {count}. Klicke hier, um sie anzusehen.",
-      "order_title": "Crash-Helper: Mods stehen falsch",
-      "order_body": "{count} neue Probleme mit der Reihenfolge oder zu vielen Mods. Klicke hier, um sie anzusehen.",
+      "order_title": "Crash-Helper: Probleme in der Mod-Liste",
+      "order_body": "{count} neue Probleme: Mods in falscher Reihenfolge, zu viele Mods oder Mods, die sich stören. Klicke hier, um sie anzusehen.",
       "scripts_title": "Kein Mod-Skript läuft",
       "scripts_body": "redscript ist gescheitert. Schuld: {mods}.",
-      "scripts_toast": "Kein Mod-Skript läuft – hier klicken für den Crash-Helper"
+      "scripts_toast": "Kein Mod-Skript läuft – hier klicken für den Crash-Helper",
+      "overlap_title": "Neue Mod könnte sich stören",
+      "overlap_body": "„{mod}“ ändert dieselben Stellen wie {mods}. Schaltest du beide ein, wirkt eine davon vielleicht nicht – dann teste sie getrennt."
     },
     "bezel": {
       "game": "Spiel",
@@ -2259,7 +2261,7 @@
     },
     "order": {
       "title": "Reihenfolge · {count} Probleme",
-      "intro": "Hier prüft der Crash-Helper die eingeschalteten Mods im offenen Profil. Er sucht Mods in der falschen Reihenfolge und zu viele Mods für dieselbe Sache. Er kennt nur die Regeln, die eingebaut sind – keine Funde heißt also nicht, dass sicher alles stimmt. In Anvil gewinnt die Mod, die weiter oben steht. Archive, die von Hand im Spielordner liegen, sieht er nicht.",
+      "intro": "Hier prüft der Crash-Helper die eingeschalteten Mods im offenen Profil. Er sucht Mods in der falschen Reihenfolge und zu viele Mods für dieselbe Sache. Außerdem findet er Mods, die sich stören: Sie ersetzen dieselbe Stelle im Spiel oder sind laut Nexus veraltet oder unverträglich. Er kennt nur die Regeln, die eingebaut sind – keine Funde heißt also nicht, dass sicher alles stimmt. In Anvil gewinnt die Mod, die weiter oben steht. Archive, die von Hand im Spielordner liegen, sieht er nicht.",
       "filter_all": "Alle",
       "filter_order": "Reihenfolge",
       "filter_too_many": "Zu viel",
@@ -2291,7 +2293,7 @@
       "err_shared": "„{mod}“ ist aus Default geteilt. Ihre Reihenfolge kommt aus Default – verschiebe sie dort.",
       "err_group": "„{mod}“ gehört zur Gruppe „{group}“. Gruppen bitte von Hand als Ganzes ziehen.",
       "health_title": "Reihenfolge: {count} Probleme bei den Mods",
-      "health_body": "Manche Mods stehen falsch oder sind zu viel. Die Seite „Reihenfolge“ erklärt, was los ist, und sortiert auf Knopfdruck.",
+      "health_body": "Manche Mods stehen falsch, sind zu viel oder stören sich. Die Seite „Reihenfolge“ erklärt, was los ist, und sortiert auf Knopfdruck.",
       "duplicate": {
         "title": "Dieselbe Mod ist doppelt an",
         "why": "{mods} sind dieselbe Mod unter verschiedenen Namen. Im Spiel kommt nur eine an, die andere stört nur.",
@@ -2355,7 +2357,37 @@
         "title": "Eye Depth Fix ist nicht mehr nötig",
         "why": "„{a}“ war für alte Spielversionen. Ab Version 2.5 ist sie laut Modding-Wiki unnötig. Du hast {version}.",
         "fix": "Du kannst „{a}“ ausschalten."
-      }
+      },
+      "filter_same_job": "Stören sich",
+      "group_same_job": "Stören sich",
+      "area_job": "Mods wirken nicht richtig oder bringen sich gegenseitig durcheinander",
+      "same_spot": {
+        "title": "Zwei Mods ändern dieselbe Stelle",
+        "why": "„{a}“ und „{b}“ ersetzen beide dieselben Stellen im Spiel (Anzahl: {count} – {spots}). Nur eine kann gewinnen – die andere wirkt dort nicht, oder beide bringen sich durcheinander.",
+        "fix": "Teste sie getrennt: „Getrennt testen“ schaltet eine aus, du spielst und schaust. Behalte die, die funktioniert. Gehören beide zusammen (Patch, Zusatz), klicke „Ist gewollt“."
+      },
+      "replaced_by": {
+        "title": "Veraltete Mod – ersetzt durch eine andere",
+        "why": "Auf Nexus steht bei „{a}“: ersetzt durch {b}. Du hast beide an – sie machen dasselbe.",
+        "fix": "Schalte „{a}“ aus und behalte die neue Mod."
+      },
+      "incompatible": {
+        "title": "Laut Nexus nicht verträglich",
+        "why": "Auf Nexus steht bei „{a}“, dass sie sich nicht mit „{b}“ verträgt. Du hast beide an.",
+        "fix": "Behalte nur eine von beiden. Teste sie getrennt, wenn du nicht weißt, welche."
+      },
+      "same_topic": {
+        "title": "Mehrere Mods für dasselbe",
+        "why_driving": "{count} Mods ändern das Fahrverhalten: {mods}.",
+        "why_ripperdoc_stock": "{count} Mods bauen die Ripperdoc-Läden um: {mods}.",
+        "why_prices": "{count} Mods ändern die Preise im Spiel: {mods}.",
+        "why_traffic": "{count} Mods ändern Verkehr oder Menschenmengen: {mods}.",
+        "fix": "Besser nur eine pro Thema. Mehrere zusammen können sich gegenseitig aufheben."
+      },
+      "split_test": "Getrennt testen",
+      "accept": "Ist gewollt",
+      "split_test_shared": "Eine der Mods kommt aus Default – getrennt testen geht nur im Profil Default.",
+      "split_test_confirm": "Getrennt testen\n\nAnvil schaltet „{off}“ aus, „{other}“ bleibt an. Vorher wird gesichert.\nSpiel starten und schauen.\n\nIst das Problem noch da, antworte auf der Seite „Halbieren“ mit „Abgestürzt“ – dann liegt es an „{other}“. Ist es weg, antworte „Kein Absturz“ – dann lag es an „{off}“.\n\nStarten?"
     },
     "scripts": {
       "missing": "„{mod}“ braucht „{module}“. Das ist nicht installiert.",

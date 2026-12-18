@@ -1823,11 +1823,13 @@
       "body": "The Crash-Helper has saved the crash. Click here to open it.",
       "crack_title": "Early warning: new crack",
       "crack_body": "“{mod}”: {what}. New strong cracks: {count}. Click here to view them.",
-      "order_title": "Crash-Helper: mods in the wrong place",
-      "order_body": "{count} new problems with the load order or too many mods. Click here to see them.",
+      "order_title": "Crash-Helper: problems in the mod list",
+      "order_body": "{count} new problems: mods in the wrong order, too many mods or mods that interfere. Click here to see them.",
       "scripts_title": "No mod script is running",
       "scripts_body": "redscript failed. To blame: {mods}.",
-      "scripts_toast": "No mod script is running – click here for the Crash-Helper"
+      "scripts_toast": "No mod script is running – click here for the Crash-Helper",
+      "overlap_title": "New mod might interfere",
+      "overlap_body": "“{mod}” changes the same spots as {mods}. If you enable both, one of them may not work – then test them separately."
     },
     "bezel": {
       "game": "Game",
@@ -2259,7 +2261,7 @@
     },
     "order": {
       "title": "Load order · {count} problems",
-      "intro": "Here the Crash-Helper checks the enabled mods of the open profile. It looks for mods in the wrong order and for too many mods doing the same thing. It only knows the rules built into it – no findings does not mean everything is surely right. In Anvil, the mod higher up in the list wins. Archives placed in the game folder by hand are not checked.",
+      "intro": "Here the Crash-Helper checks the enabled mods of the open profile. It looks for mods in the wrong order and for too many mods doing the same thing. It also finds mods that interfere: they replace the same spot in the game, or Nexus marks them as outdated or incompatible. It only knows the rules built into it – no findings does not mean everything is surely right. In Anvil, the mod higher up in the list wins. Archives placed in the game folder by hand are not checked.",
       "filter_all": "All",
       "filter_order": "Order",
       "filter_too_many": "Too many",
@@ -2291,7 +2293,7 @@
       "err_shared": "“{mod}” is shared from Default. Its order comes from Default – move it there.",
       "err_group": "“{mod}” belongs to the group “{group}”. Please drag groups as a whole by hand.",
       "health_title": "Load order: {count} problems with mods",
-      "health_body": "Some mods are in the wrong place or are too many. The “Load order” page explains what is going on and sorts with one click.",
+      "health_body": "Some mods are in the wrong place, are too many or interfere with each other. The “Load order” page explains what is going on and sorts with one click.",
       "duplicate": {
         "title": "The same mod is enabled twice",
         "why": "{mods} are the same mod under different names. Only one arrives in the game, the other just gets in the way.",
@@ -2355,7 +2357,37 @@
         "title": "Eye Depth Fix is no longer needed",
         "why": "“{a}” was for old game versions. From version 2.5 on it is not needed, says the modding wiki. You have {version}.",
         "fix": "You can switch “{a}” off."
-      }
+      },
+      "filter_same_job": "Interfere",
+      "group_same_job": "Interfere",
+      "area_job": "Mods do not work right or mess each other up",
+      "same_spot": {
+        "title": "Two mods change the same spot",
+        "why": "“{a}” and “{b}” both replace the same spots in the game (number: {count} – {spots}). Only one can win – the other has no effect there, or both mess each other up.",
+        "fix": "Test them separately: “Test separately” switches one off, you play and check. Keep the one that works. If they belong together (patch, add-on), click “Intended”."
+      },
+      "replaced_by": {
+        "title": "Outdated mod – replaced by another",
+        "why": "Nexus says for “{a}”: replaced by {b}. You have both enabled – they do the same thing.",
+        "fix": "Switch off “{a}” and keep the new mod."
+      },
+      "incompatible": {
+        "title": "Not compatible according to Nexus",
+        "why": "Nexus says “{a}” does not work together with “{b}”. You have both enabled.",
+        "fix": "Keep only one of them. Test them separately if you don't know which."
+      },
+      "same_topic": {
+        "title": "Several mods for the same thing",
+        "why_driving": "{count} mods change how vehicles drive: {mods}.",
+        "why_ripperdoc_stock": "{count} mods rebuild the ripperdoc shops: {mods}.",
+        "why_prices": "{count} mods change the prices in the game: {mods}.",
+        "why_traffic": "{count} mods change traffic or crowds: {mods}.",
+        "fix": "Better keep one per topic. Several together can cancel each other out."
+      },
+      "split_test": "Test separately",
+      "accept": "Intended",
+      "split_test_shared": "One of the mods comes from Default – testing separately only works in the Default profile.",
+      "split_test_confirm": "Test separately\n\nAnvil switches “{off}” off, “{other}” stays on. A backup is made first.\nStart the game and check.\n\nIf the problem is still there, answer “Crashed” on the “Bisect” page – then it is “{other}”. If it is gone, answer “No crash” – then it was “{off}”.\n\nStart?"
     },
     "scripts": {
       "missing": "“{mod}” needs “{module}”. It is not installed.",
