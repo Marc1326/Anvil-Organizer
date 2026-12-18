@@ -5,6 +5,9 @@ und man weiß oft nicht mehr, wo eine Mod liegt. Gefunden wird nach dem Namen
 in der Liste, dem Ordnernamen und dem Autor. Ein Trenner (im Kleiderschrank:
 ein Fach) kommt als Treffer mit allen seinen Mods.
 
+Ein Wort mit Minus davor (``-rb``) schließt aus. Heißt etwas genau wie der
+Suchtext, ist es ``exact`` und steht vorn.
+
 Hier wird nur gerechnet -- was von der Platte kommt, sammelt das Hauptfenster
 in einer ``Source``.
 """
@@ -62,6 +65,48 @@ class Hit:
     enabled: bool | None = None
     targets: list[str] = field(default_factory=list)   # weitergeleitet an
     children: list[Hit] = field(default_factory=list)  # Mods im Trenner / Fach
+    exact: bool = False          # heißt genau wie der Suchtext
+
+
+@dataclass(frozen=True)
+class Query:
+    words: tuple[str, ...] = ()      # müssen alle vorkommen
+    without: tuple[str, ...] = ()    # darf keins vorkommen (``-wort``)
+    phrase: str = ""                 # Suchtext ohne Minus-Wörter, für „genau so“
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
+def parse_query(text: str, names=()) -> Query:
+    """Suchtext zerlegen. Heißt einer der *names* genau wie der ganze Text,
+    gilt das Minus nicht -- manche Mods heißen „-4x- …“."""
+    roh = _norm(text)
+    worte, ohne = [], []
+    for w in roh.split():
+        if len(w) > 1 and w.startswith("-"):
+            ohne.append(w[1:])
+        else:
+            worte.append(w)
+    if ohne and any(_norm(n) == roh for n in names if n):
+        return Query(tuple(roh.split()), (), roh)
+    return Query(tuple(worte), tuple(ohne), " ".join(worte))
+
+
+def query_fits(q: Query, target: str, own: str | None = None) -> bool:
+    """Alle Wörter in *target*, kein Minus-Wort in *own* (Vorgabe: *target*)."""
+    ziel = target.lower()
+    eigen = ziel if own is None else own.lower()
+    return all(w in ziel for w in q.words) and not any(w in eigen for w in q.without)
+
+
+def same_name(q: Query, *names: str) -> bool:
+    return bool(q.phrase) and any(_norm(n) == q.phrase for n in names if n)
+
+
+def has_exact(hits: list[Hit]) -> bool:
+    return any(h.exact or any(k.exact for k in h.children) for h in hits)
 
 
 def separator_label(name: str) -> str:
@@ -70,16 +115,11 @@ def separator_label(name: str) -> str:
     return name[:-len(_SEP)] if name.endswith(_SEP) else name
 
 
-def _words(text: str) -> list[str]:
-    return text.lower().split()
+def _fits(q: Query, *texte: str) -> bool:
+    return query_fits(q, " ".join(t for t in texte if t))
 
 
-def _fits(words: list[str], *texte: str) -> bool:
-    ziel = " ".join(t for t in texte if t).lower()
-    return all(w in ziel for w in words)
-
-
-def _mod_fits(src: Source, words: list[str], folder: str) -> bool:
+def _mod_fits(src: Source, words: Query, folder: str) -> bool:
     return _fits(words, src.labels.get(folder, folder), folder, src.authors.get(folder, ""))
 
 
@@ -102,7 +142,7 @@ def _mod_hit(src: Source, folder: str, profile: str, separator: str) -> Hit:
                else [])
 
 
-def _profile_hits(src: Source, words: list[str]) -> list[Hit]:
+def _profile_hits(src: Source, words: Query) -> list[Hit]:
     treffer: list[Hit] = []
     for profil in src.profiles:
         eigen = set(_own_mods(src, profil))
@@ -160,7 +200,7 @@ def _wardrobe_targets(src: Source, folder: str) -> list[str]:
     return [p for p in src.profiles if p in ziele]
 
 
-def _wardrobe_hits(src: Source, words: list[str]) -> list[Hit]:
+def _wardrobe_hits(src: Source, words: Query) -> list[Hit]:
     faecher: dict[str, list[str]] = {}
     for folder, fach in src.wardrobe.items():
         if folder in src.labels and folder not in src.skip:
@@ -223,7 +263,7 @@ def _wardrobe_hits(src: Source, words: list[str]) -> list[Hit]:
     return treffer
 
 
-def _shared_hits(src: Source, words: list[str]) -> list[Hit]:
+def _shared_hits(src: Source, words: Query) -> list[Hit]:
     default = mod_owners.DEFAULT_PROFILE
     treffer: list[Hit] = []
     trenner = ""
@@ -249,7 +289,7 @@ def _shared_hits(src: Source, words: list[str]) -> list[Hit]:
     return treffer
 
 
-def _preset_hits(src: Source, words: list[str]) -> list[Hit]:
+def _preset_hits(src: Source, words: Query) -> list[Hit]:
     treffer: list[Hit] = []
     for profil in src.profiles:
         for name in src.orders.get(profil, []):
@@ -262,10 +302,24 @@ def _preset_hits(src: Source, words: list[str]) -> list[Hit]:
     return treffer
 
 
+def all_names(src: Source) -> list[str]:
+    """Alle Namen, die die Suche kennt -- ein genau so lautender Name hebt das Minus auf."""
+    namen = list(src.labels) + list(src.labels.values())
+    namen += [separator_label(n) for liste in src.orders.values() for n in liste
+              if mod_owners.is_separator(n) or is_subseparator(n)]
+    return namen + list(src.wardrobe.values())
+
+
+def query_for(src: Source, text: str) -> Query:
+    """Suchtext zerlegt; ein Name, der genau so heißt, hebt das Minus auf."""
+    return parse_query(text, all_names(src) if "-" in text else ())
+
+
 def search(src: Source, text: str, scope: str) -> list[Hit]:
-    """Treffer für *text* in *scope* (``SCOPE_PROFILE`` sucht die Liste selbst)."""
-    words = _words(text)
-    if not words:
+    """Treffer für *text* in *scope* (``SCOPE_PROFILE`` sucht die Liste selbst).
+    Was genau so heißt, steht vorn."""
+    words = query_for(src, text)
+    if not words.words:
         return []
     if scope == SCOPE_ALL:
         treffer = _profile_hits(src, words) + _wardrobe_hits(src, words)
@@ -277,6 +331,11 @@ def search(src: Source, text: str, scope: str) -> list[Hit]:
         treffer = _preset_hits(src, words)
     else:
         return []
+    for hit in treffer:
+        hit.exact = same_name(words, hit.label, hit.folder)
+        for kind in hit.children:
+            kind.exact = same_name(words, kind.label, kind.folder)
+    treffer.sort(key=lambda h: not (h.exact or any(k.exact for k in h.children)))
     return treffer
 
 

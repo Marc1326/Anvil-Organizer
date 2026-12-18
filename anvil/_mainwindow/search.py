@@ -5,6 +5,10 @@ Adressleiste im Browser (``#modSearchBox`` umrahmt Knopf, Strich und Feld). „D
 Profil“ filtert die Liste wie immer; alle anderen Wahlen lassen die Liste in
 Ruhe und zeigen die Treffer in einer Box unter dem Suchfeld
 (``anvil/core/mod_search.py`` rechnet, ``SearchPopup`` zeigt).
+
+„In Mod-Liste zeigen“ in der Box wechselt ins Profil der gewählten Zeile und
+filtert dort die Liste nach dem Suchtext (``_search_in_list``), bis das ✕ über
+der Liste oder ein leeres Suchfeld es aufhebt. Nur Anzeige: modlist.txt bleibt.
 """
 
 from __future__ import annotations
@@ -57,7 +61,8 @@ class _SearchKeys(QObject):
             event.ignore()
             return True
         if art == QEvent.Type.KeyPress:
-            return self._w._search_key(event.key())
+            strg = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
+            return self._w._search_key(event.key(), strg)
         if art == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
             # Text steht noch drin: die Treffer wieder zeigen
             QTimer.singleShot(0, self._w._search_reopen)
@@ -88,8 +93,10 @@ class _SearchMixin:
 
         self._search_src = None
         self._search_hits: list = []
+        self._search_in_list = False
         self._search_popup = SearchPopup(self)
         self._search_popup.chosen.connect(self._search_choose)
+        self._search_popup.to_list.connect(self._search_to_list)
         self._search_keys = _SearchKeys(self)
         self._mod_search.installEventFilter(self._search_keys)
         self._search_timer = QTimer(self)
@@ -254,6 +261,7 @@ class _SearchMixin:
 
     def _search_set_scope(self, scope: str) -> None:
         self._search_scope = scope
+        self._search_in_list = False
         self._settings().setValue(_SCOPE_KEY, scope)
         self._search_src = None
         self._search_scope_label()
@@ -263,9 +271,74 @@ class _SearchMixin:
 
     def _search_list_text(self) -> str:
         """Text, nach dem die Liste selbst gefiltert wird."""
-        if self._search_scope_now() != ms.SCOPE_PROFILE:
+        if self._search_scope_now() != ms.SCOPE_PROFILE \
+                and not getattr(self, "_search_in_list", False):
             return ""       # die Treffer stehen in der Box
         return self._mod_search.text().strip()
+
+    def _search_translation_names(self) -> dict[str, list[str]]:
+        """Original -> Namen und Ordner seiner verknüpften Übersetzungen (für den Listenfilter).
+
+        Nur Übersetzungen, die wirklich in der Zeile ihres Originals stehen: das Original
+        ist in der Liste, sie selbst nicht; nicht fremd, nicht aus einem anderen Profil,
+        keine Kette (dieselben Regeln wie ``_translation_links``)."""
+        proxy = self._mod_list_view._proxy_model
+        in_liste = {e.name for e in proxy._mod_entries}
+        anderswo = getattr(self, "_owner_hidden", set())
+        eintraege = getattr(self, "_current_mod_entries", None) or []
+        ziel_von = {e.name: getattr(e, "translation_of", "") for e in eintraege}
+        namen: dict[str, list[str]] = {}
+        for e in eintraege:
+            original = ziel_von[e.name]
+            if original and original != e.name and original in in_liste \
+                    and e.name not in in_liste and e.name not in anderswo \
+                    and not getattr(e, "is_foreign", False) and not ziel_von.get(original):
+                namen.setdefault(original, []).extend(
+                    n for n in dict.fromkeys((e.display_name or e.name, e.name)))
+        return namen
+
+    def _search_known_names(self) -> list[str]:
+        """Namen, die in der Box ein Minus aufheben -- nur nötig, wenn eins im Text steht."""
+        feld = getattr(self, "_mod_search", None)
+        if feld is None or "-" not in feld.text():
+            return []
+        src = self._search_source()
+        return ms.all_names(src) if src is not None else []
+
+    def _search_entries_changed(self) -> None:
+        """Liste neu geladen: Übersetzungen neu zuordnen, gefiltert neu prüfen, Leiste."""
+        proxy = self._mod_list_view._proxy_model
+        proxy.set_translations(self._search_translation_names())
+        proxy.set_known_names(self._search_known_names())
+        if proxy.has_text_filter():
+            proxy.invalidateFilter()
+        self._search_update_hint()
+
+    def _search_update_hint(self) -> None:
+        """Leiste über der Liste: wonach gefiltert wird, und ob etwas genau so heißt."""
+        view = getattr(self, "_mod_list_view", None)
+        if view is None or getattr(view, "filter_hint", None) is None:
+            return
+        text = self._search_list_text()
+        if not text:
+            view.filter_hint.set_text("")
+            return
+        proxy = view._proxy_model
+        teile = [tr("search.list_hint", text=text)]
+        if proxy._text_query().words:
+            genau = proxy.exact_names()
+            teile.append(tr("search.list_exact", name=genau[0]) if genau
+                         else tr("search.list_no_exact"))
+        view.filter_hint.set_text(" · ".join(teile))
+
+    def _search_list_off(self) -> None:
+        """✕ über der Liste: Filter aufheben (bei „Dieses Profil“ das Suchfeld leeren)."""
+        if self._search_in_list and self._search_scope_now() != ms.SCOPE_PROFILE:
+            self._search_in_list = False
+            self._on_filter_changed()
+            return
+        self._search_in_list = False
+        self._mod_search.clear()
 
     def _search_focus(self, everywhere: bool = False) -> None:
         if everywhere and self._search_available()[ms.SCOPE_ALL]:
@@ -321,7 +394,11 @@ class _SearchMixin:
 
     def _search_text_changed(self, text: str) -> None:
         """Erst suchen, wenn kurz nicht getippt wurde."""
-        if self._search_scope_now() == ms.SCOPE_PROFILE or not text.strip():
+        if not text.strip() and self._search_in_list:
+            self._search_in_list = False
+            self._search_update_hint()
+        if self._search_scope_now() == ms.SCOPE_PROFILE or not text.strip() \
+                or self._search_in_list:     # die Liste zeigt die Treffer schon
             self._search_timer.stop()
             self._search_popup.hide()
             return
@@ -342,6 +419,7 @@ class _SearchMixin:
         weitere = 0
         treffer = ms.search(src, text, scope)
         grenze = ms.row_limits(treffer, _MAX_ROWS)    # Profile verdrängen den Schrank nicht
+        hinweis = tr("search.no_exact") if treffer and not ms.has_exact(treffer) else ""
         belegt = {"p": 0, "w": 0}
         for hit in treffer:
             bereich = "w" if hit.group else "p"
@@ -351,11 +429,23 @@ class _SearchMixin:
                     continue
                 belegt[bereich] += 1
                 self._search_hits.append(h)
-                zeilen.append((h.label, self._search_place(h, scope, child=nr > 0), nr > 0))
+                zeilen.append((h.label, self._search_place(h, scope, child=nr > 0), nr > 0,
+                               h.exact))
         self._search_keys.watch(self._mod_search)
+        # Knopf „in die Liste“ je Zeile: nur wo es ein Profil gibt (Kleidung steht im
+        # Schrank) und die Zeile im Listenfilter zu sehen ist (Mods eines Trenner-Treffers
+        # passen oft selbst nicht zum Text)
+        mit_knopf = scope in (ms.SCOPE_ALL, ms.SCOPE_SHARED)
+        q = ms.query_for(src, text)
+        knopf = [tr("search.to_list_in", profile=h.profile)
+                 if mit_knopf and h.profile and (not kind or ms.query_fits(
+                     q, f"{h.label} {h.folder} {src.authors.get(h.folder, '')}")) else ""
+                 for h, (_n, _o, kind, _g) in zip(self._search_hits, zeilen)]
+        self._search_popup.list_btn.setToolTip(tr("search.to_list_tip"))
         self._search_popup.show_rows(
             zeilen, self._search_anchor(), tr("search.no_hits"),
-            tr("search.more", count=weitere) if weitere else "")
+            tr("search.more", count=weitere) if weitere else "",
+            note_text=hinweis, list_texts=knopf, exact_text=tr("search.exact"))
 
     def _search_place(self, hit: ms.Hit, scope: str, child: bool = False) -> str:
         """Grauer Fundort hinter dem Namen."""
@@ -391,7 +481,7 @@ class _SearchMixin:
 
     # ── Tasten ────────────────────────────────────────────────────
 
-    def _search_key(self, key: int) -> bool:
+    def _search_key(self, key: int, ctrl: bool = False) -> bool:
         if key == Qt.Key.Key_Escape:
             self._search_timer.stop()   # sonst springt die Box gleich wieder auf
         if self._search_timer.isActive() and key in (
@@ -401,7 +491,9 @@ class _SearchMixin:
         box = self._search_popup
         if box.isHidden():
             return False
-        if key == Qt.Key.Key_Down:
+        if ctrl and key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            box.choose_list()       # Strg+Enter: in die Mod-Liste
+        elif key == Qt.Key.Key_Down:
             box.move_current(1)
         elif key == Qt.Key.Key_Up:
             box.move_current(-1)
@@ -432,6 +524,10 @@ class _SearchMixin:
         scope = self._search_scope_now()
         self._search_timer.stop()
         self._search_popup.hide()
+        if self._search_in_list:
+            # Zeile gewählt: normaler Sprung -- die gefilterte Liste verdeckte sie sonst
+            self._search_in_list = False
+            self._on_filter_changed()
         if hit.group or hit.kind == ms.KIND_GROUP:
             self._search_show_wardrobe(hit)
         else:
@@ -439,27 +535,51 @@ class _SearchMixin:
         if scope in (ms.SCOPE_SHARED, ms.SCOPE_WARDROBE_TARGETS):
             self._search_forwarding(hit)
 
+    def _search_open_profile(self, profile: str) -> bool:
+        """Ins Profil wechseln. False: Wechsel abgelehnt (Meldung kam schon)."""
+        if self._current_profile_path is None or self._current_profile_path.name != profile:
+            self._profile_bar.set_profiles(self._get_profile_list(), active=profile)
+            self._profile_bar.profile_changed.emit(profile)
+            if self._current_profile_path is None \
+                    or self._current_profile_path.name != profile:
+                return False    # Speicherort fehlt o. ä.
+        return True
+
+    def _search_to_list(self) -> None:
+        """Knopf in der Box: ins Profil der (per Tastatur) gewählten Zeile, Liste dort filtern."""
+        nr = self._search_popup.list_row()
+        if not 0 <= nr < len(self._search_hits):
+            return
+        hit = self._search_hits[nr]
+        self._search_timer.stop()
+        self._search_popup.hide()
+        if not self._search_open_profile(hit.profile):
+            return
+        self._search_in_list = True
+        self._on_filter_changed()
+        if hit.kind in (ms.KIND_MOD, ms.KIND_SEPARATOR) and not self._search_reveal(hit):
+            # z. B. eine Übersetzung, deren Original nicht zum Text passt
+            Toast(self, tr("search.not_visible", name=hit.label))
+
     def _search_show_in_profile(self, hit: ms.Hit) -> None:
         if not hit.profile:
             return
-        if self._current_profile_path is None or self._current_profile_path.name != hit.profile:
-            self._profile_bar.set_profiles(self._get_profile_list(), active=hit.profile)
-            self._profile_bar.profile_changed.emit(hit.profile)
-            if self._current_profile_path is None \
-                    or self._current_profile_path.name != hit.profile:
-                return      # Wechsel abgelehnt (Speicherort fehlt) -- Meldung kam schon
+        if not self._search_open_profile(hit.profile):
+            return
         if hit.kind == ms.KIND_PRESET:
             self._mod_list_view.select_preset(hit.folder)
             return
+        if not self._search_reveal(hit):
+            Toast(self, tr("search.not_visible", name=hit.label))
+
+    def _search_reveal(self, hit: ms.Hit) -> bool:
         view = self._mod_list_view
         if view.reveal_mod(hit.folder):
-            return
+            return True
         # Verknüpfte Übersetzung: steht in der Zeile ihres Originals
         eintrag = next((e for e in self._current_mod_entries if e.name == hit.folder), None)
         original = getattr(eintrag, "translation_of", "") if eintrag else ""
-        if original and view.reveal_mod(original):
-            return
-        Toast(self, tr("search.not_visible", name=hit.label))
+        return bool(original) and view.reveal_mod(original)
 
     def _search_show_wardrobe(self, hit: ms.Hit) -> None:
         pane = self._mod_list_view.wardrobe

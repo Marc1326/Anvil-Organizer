@@ -309,6 +309,10 @@ class MainWindow(
             self._on_preset_context_menu)
         self._mod_list_view.reorder_blocked.connect(
             lambda: self.statusBar().showMessage(tr("status.modlist_sort_locked"), 5000))
+        self._mod_list_view.filter_drag_blocked.connect(
+            lambda: self.statusBar().showMessage(tr("status.modlist_filter_locked"), 5000))
+        self._mod_list_view.filter_hint.closed.connect(self._search_list_off)
+        self._mod_list_view._proxy_model.entries_changed.connect(self._search_entries_changed)
         self._game_panel.downloads_scanned.connect(
             self._mod_list_view.source_model().set_archive_stats)
         self._game_panel.reorder_blocked.connect(

@@ -197,6 +197,23 @@ QPushButton, QToolButton {
   #searchPopupEmpty {
     color: {{txt3}};
     padding: 8px 12px; }
+  #searchHitExact {
+    color: {{accent}};
+    font-weight: 600; }
+#modListFilterHint {
+  background: {{accent_soft}};
+  border-bottom: 1px solid {{line}}; }
+  #modListFilterHintText {
+    color: {{txt}}; }
+  #modListFilterHint QToolButton {
+    background: transparent;
+    border: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0 6px;
+    color: {{txt2}}; }
+  #modListFilterHint QToolButton:hover {
+    color: {{accent}}; }
 #forwardingTitle {
   color: {{txt2}}; }
 

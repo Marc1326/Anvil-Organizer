@@ -7,14 +7,22 @@ nimmt nie den Fokus -- getippt wird weiter im Suchfeld.
 
 Das Aussehen kommt aus den Theme-Dateien: ``#searchPopup``, ``#searchPopupScroll``,
 ``#searchPopupInner``, ``#searchHit`` (Eigenschaft ``current``), ``#searchHitIcon``,
-``#searchHitName``, ``#searchHitPlace``, ``#searchHitEnter``, ``#searchPopupEmpty``.
+``#searchHitName``, ``#searchHitPlace``, ``#searchHitEnter``, ``#searchPopupEmpty``,
+``#searchHitExact``, ``#searchPopupToList``.
+
+Was genau wie der Suchtext heißt, trägt „✓ genau“; gibt es so etwas nicht,
+steht das grau ganz oben. Unten kann ein Knopf die Treffer in die Mod-Liste
+holen (``to_list``, auch Strg+Enter). Er gilt für die Zeile, die die Tastatur
+gewählt hat (sonst die oberste) -- nicht für die, über die die Maus auf dem Weg
+zum Knopf fährt.
 """
 
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, Qt, Signal
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout,
+    QWidget,
 )
 
 _MAX_HEIGHT = 380
@@ -26,7 +34,8 @@ class _HitRow(QFrame):
     clicked = Signal()
     hovered = Signal()
 
-    def __init__(self, name: str, place: str, child: bool, parent=None):
+    def __init__(self, name: str, place: str, child: bool, parent=None,
+                 exact: bool = False, exact_text: str = ""):
         super().__init__(parent)
         self.setObjectName("searchHit")
         self.setProperty("current", False)
@@ -51,13 +60,20 @@ class _HitRow(QFrame):
         self.enter = QLabel("↵", self)
         self.enter.setObjectName("searchHitEnter")
         self.enter.setVisible(False)
+        self.exact = exact
         zeile.addWidget(lupe)
         zeile.addWidget(self.name)
+        marken = [lupe, self.name, self.place, self.enter]
+        if exact:
+            marke = QLabel(exact_text, self)
+            marke.setObjectName("searchHitExact")
+            zeile.addWidget(marke)
+            marken.append(marke)
         zeile.addWidget(self.place, 1)
         zeile.addWidget(self.enter)
         # Nur echte Mausbewegung wählt eine Zeile -- nicht die Box, die unter
         # dem ruhenden Zeiger aufgeht (sonst nähme Enter nicht die oberste)
-        for w in (self, lupe, self.name, self.place, self.enter):
+        for w in [self] + marken:
             w.setMouseTracking(True)
 
     def resizeEvent(self, event) -> None:
@@ -93,6 +109,7 @@ class SearchPopup(QFrame):
     """Schwebende Box; ``chosen`` meldet die Nummer der gewählten Zeile."""
 
     chosen = Signal(int)
+    to_list = Signal()
 
     def __init__(self, parent: QWidget):
         super().__init__(parent)
@@ -100,6 +117,8 @@ class SearchPopup(QFrame):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._rows: list[_HitRow] = []
         self._current = -1
+        self._key_row = -1          # per Tastatur gewählt (gilt für den Knopf)
+        self._list_texts: list[str] = []
         aussen = QVBoxLayout(self)
         aussen.setContentsMargins(4, 4, 4, 4)
         self._scroll = QScrollArea(self)
@@ -120,17 +139,36 @@ class SearchPopup(QFrame):
         self._empty.setObjectName("searchPopupEmpty")
         self._more = QLabel(self._inner)
         self._more.setObjectName("searchPopupEmpty")
+        self._note = QLabel(self._inner)
+        self._note.setObjectName("searchPopupEmpty")
+        self._note.setWordWrap(True)
+        self.list_btn = QPushButton(self)
+        self.list_btn.setObjectName("searchPopupToList")
+        self.list_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.list_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.list_btn.clicked.connect(lambda _c=False: self.to_list.emit())
+        self.list_btn.hide()
+        aussen.addWidget(self.list_btn, 0, Qt.AlignmentFlag.AlignRight)
         self.hide()
 
     # ── Inhalt ────────────────────────────────────────────────────
 
-    def show_rows(self, rows: list[tuple[str, str, bool]], anchor: QWidget,
-                  empty_text: str = "", more_text: str = "") -> None:
-        """*rows*: (Name, Fundort, eingerückt). Leer: *empty_text* zeigen;
-        *more_text* steht als letzte Zeile da (z. B. „… 12 weitere“)."""
+    def show_rows(self, rows: list[tuple], anchor: QWidget,
+                  empty_text: str = "", more_text: str = "", note_text: str = "",
+                  list_texts: list[str] | None = None, exact_text: str = "") -> None:
+        """*rows*: (Name, Fundort, eingerückt[, genau]). Leer: *empty_text* zeigen;
+        *more_text* steht als letzte Zeile da (z. B. „… 12 weitere“), *note_text*
+        als erste. *list_texts*: je Zeile die Beschriftung des Knopfs „in die Liste“
+        (leer: für diese Zeile keiner; alle leer: kein Knopf)."""
         self._clear()
-        for nr, (name, place, child) in enumerate(rows):
-            zeile = _HitRow(name, place, child, self._inner)
+        self._note.setText(note_text)
+        self._note.setVisible(bool(note_text))
+        if note_text:
+            self._list.addWidget(self._note)
+        for nr, row in enumerate(rows):
+            name, place, child = row[:3]
+            zeile = _HitRow(name, place, child, self._inner,
+                            exact=len(row) > 3 and bool(row[3]), exact_text=exact_text)
             zeile.clicked.connect(lambda n=nr: self.chosen.emit(n))
             # Nur markieren, nicht scrollen -- sonst läuft die Liste am Rand von selbst
             zeile.hovered.connect(lambda n=nr: self.set_current(n, scroll=False))
@@ -146,21 +184,30 @@ class SearchPopup(QFrame):
         if more_text:
             self._list.addWidget(self._more)
         self._list.addStretch(1)
+        texte = list(list_texts or [])
+        self._list_texts = (texte + [""] * len(rows))[:len(rows)]
+        # Hat irgendeine Zeile einen Knopf, bleibt sein Platz frei -- die Box springt
+        # beim Pfeil-Wechsel nicht in der Höhe
+        politik = self.list_btn.sizePolicy()
+        politik.setRetainSizeWhenHidden(any(self._list_texts))
+        self.list_btn.setSizePolicy(politik)
         self.set_current(0 if rows else -1)
+        self._update_list_btn()
         self.place(anchor)
         self.show()
         self.raise_()
 
     def _clear(self) -> None:
-        self._list.removeWidget(self._empty)
-        self._list.removeWidget(self._more)
+        for fest in (self._empty, self._more, self._note):
+            self._list.removeWidget(fest)
         while self._list.count():
             item = self._list.takeAt(0)
             w = item.widget()
-            if w is not None and w not in (self._empty, self._more):
+            if w is not None and w not in (self._empty, self._more, self._note):
                 w.deleteLater()
         self._rows = []
         self._current = -1
+        self._key_row = -1
 
     def place(self, anchor: QWidget) -> None:
         """Unter *anchor* legen, so breit wie der Anker (mindestens 460 px)."""
@@ -170,6 +217,8 @@ class SearchPopup(QFrame):
         self._inner.adjustSize()
         rand = self.layout().contentsMargins()
         inhalt = self._inner.sizeHint().height() + rand.top() + rand.bottom() + 2
+        if any(self._list_texts):
+            inhalt += self.list_btn.sizeHint().height() + self.layout().spacing()
         platz = eltern.height() - unten.y() - 8
         self.setGeometry(unten.x(), unten.y(), max(breite, 200),
                          max(40, min(inhalt, _MAX_HEIGHT, platz)))
@@ -191,8 +240,33 @@ class SearchPopup(QFrame):
             self._rows[self._current].set_current(False)
         self._current = nr
         self._rows[nr].set_current(True)
-        if scroll:
+        if scroll:          # nicht beim Überfahren mit der Maus
+            self._key_row = nr
             self._scroll.ensureWidgetVisible(self._rows[nr], 0, 4)
+            self._update_list_btn()
+
+    def _update_list_btn(self) -> None:
+        """Knopf nur, wenn die gewählte Zeile (oder ihr Trenner) in die Liste kann."""
+        nr = self.list_row()
+        self.list_btn.setText(self._list_texts[nr] if nr >= 0 else "")
+        self.list_btn.setVisible(nr >= 0)
+
+    def list_row(self) -> int:
+        """Zeile, für die der Knopf gilt: die per Tastatur gewählte; hat eine eingerückte
+        Zeile (Mod eines Trenner-Treffers) keinen, ihr Trenner darüber. Sonst -1 (z. B.
+        Kleidung: die steht in keiner Mod-Liste)."""
+        texte = self._list_texts
+        nr = self._key_row
+        if not 0 <= nr < len(texte):
+            return -1
+        if not texte[nr] and self._rows[nr].property("child"):
+            while nr > 0 and self._rows[nr].property("child"):
+                nr -= 1
+        return nr if texte[nr] else -1
+
+    def choose_list(self) -> None:
+        if not self.list_btn.isHidden():
+            self.to_list.emit()
 
     def move_current(self, delta: int) -> None:
         if self._rows:
@@ -205,3 +279,9 @@ class SearchPopup(QFrame):
     def row_text(self, nr: int) -> tuple[str, str]:
         zeile = self._rows[nr]
         return zeile.full_name, zeile.place.text()
+
+    def row_exact(self, nr: int) -> bool:
+        return self._rows[nr].exact
+
+    def note_text(self) -> str:
+        return self._note.text() if not self._note.isHidden() else ""

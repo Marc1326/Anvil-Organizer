@@ -8,7 +8,7 @@
     "scope_shared": "Transmis depuis Default",
     "scope_presets": "Presets",
     "scope_tooltip": "Où chercher",
-    "tooltip": "Rechercher",
+    "tooltip": "Rechercher – « -mot » exclut",
     "no_hits": "Aucun résultat",
     "on": "activé",
     "off": "désactivé",
@@ -24,7 +24,15 @@
     "forward_profiles": "Profils",
     "more": "… et {count} de plus — affinez la recherche",
     "not_visible": "« {name} » n'est pas visible dans la liste pour l'instant (filtre ?).",
-    "forward_none": "nulle part"
+    "forward_none": "nulle part",
+    "exact": "✓ exact",
+    "no_exact": "Aucun mod ne porte exactement ce nom – résultats proches uniquement :",
+    "to_list_in": "Afficher dans la liste des mods : {profile}",
+    "to_list_tip": "Passe au profil de la ligne choisie (flèches) et y filtre la liste des mods – aussi avec Ctrl+Entrée. L’ordre (modlist.txt) reste tel quel.",
+    "list_hint": "Liste filtrée : « {text} »",
+    "list_exact": "Nom exact : {name}",
+    "list_no_exact": "Aucun mod ne porte exactement ce nom",
+    "list_clear": "Retirer le filtre"
   },
   "menu": {
     "file": "Fichier",
@@ -516,7 +524,8 @@
     "tidy_catch_all_done": "Déplacés vers « {ziel} » : {count}",
     "modlist_sort_locked": "Les mods ne peuvent être déplacés que s'ils sont triés par priorité (croissante).",
     "plugins_sort_locked": "Les plugins ne peuvent être déplacés que s'ils sont triés par index (croissant).",
-    "subseparator_created": "Sous-séparateur créé : {name}"
+    "subseparator_created": "Sous-séparateur créé : {name}",
+    "modlist_filter_locked": "Déplacement bloqué tant que la liste est filtrée par un texte de recherche. Retirez d’abord le filtre de recherche (✕ au-dessus de la liste)."
   },
   "log": {
     "framework_mod_folder_synced": "– également mis à jour dans le dossier des mods : {folders}",

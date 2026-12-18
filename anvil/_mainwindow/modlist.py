@@ -522,9 +522,12 @@ class _ModlistMixin:
         text = self._search_list_text()
         # BG3 nutzt jetzt das normale ModListView — kein Sonderpfad nötig
         proxy = self._mod_list_view._proxy_model
+        proxy.set_translations(self._search_translation_names())
+        proxy.set_known_names(self._search_known_names())
         proxy.set_filter_state(
             text.lower(),
             self._filter_panel.active_property_ids(),
             self._filter_panel.active_category_ids(),
             self._filter_panel.active_nexus_category_ids(),
         )
+        self._search_update_hint()

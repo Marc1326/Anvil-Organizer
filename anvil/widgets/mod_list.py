@@ -55,6 +55,7 @@ from anvil.widgets._mod_list.sections import _SectionsMixin
 from anvil.widgets._mod_list.columns import _ColumnsMixin
 from anvil.widgets._mod_list.extras import _ExtrasMixin
 from anvil.widgets._mod_list.wardrobe import WardrobePane
+from anvil.widgets._mod_list.filter_hint import FilterHint
 from anvil.widgets._mod_list.slide_dock import DockSplitter, SlideDock
 
 
@@ -68,6 +69,7 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
     preset_toggled = Signal(str, bool)  # Mod-Ordnername + neuer Zustand
     preset_context_menu_requested = Signal(QPoint, str)  # global pos + Ordnername
     reorder_blocked = Signal()  # forwarded from _DropTreeView
+    filter_drag_blocked = Signal()  # Ziehversuch, während nach Text gefiltert ist
     update_clicked = Signal(str)  # Update-Symbol angeklickt (Ordnername)
     frameworks_changed = Signal(int, str)  # Anzahl, Status („alle installiert")
     view_features_changed = Signal(bool)  # Sortieren/Spaltenwahl an (aus bei BG3)
@@ -89,6 +91,7 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         self._tree.archives_dropped.connect(self.archives_dropped)
         self._tree.archives_dropped_at.connect(self.archives_dropped_at)
         self._tree.reorder_blocked.connect(self.reorder_blocked)
+        self._tree.filter_drag_blocked.connect(self.filter_drag_blocked)
         self._tree.update_clicked.connect(self.update_clicked)
         self._tree.setRootIsDecorated(False)
         self._tree.setAlternatingRowColors(True)
@@ -311,6 +314,8 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         wr.installEventFilter(self)
         for griff in range(1, self._splitter.count()):
             self._splitter.handle(griff).installEventFilter(self)
+        self.filter_hint = FilterHint(self)
+        layout.addWidget(self.filter_hint)
         layout.addWidget(self._splitter)
 
         # Theme-abhängige Maße (Spaltenbreite/-dehnung) initial anwenden

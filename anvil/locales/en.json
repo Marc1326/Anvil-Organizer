@@ -8,7 +8,7 @@
     "scope_shared": "Forwarded from Default",
     "scope_presets": "Presets",
     "scope_tooltip": "Where to search",
-    "tooltip": "Search",
+    "tooltip": "Search – “-word” excludes",
     "no_hits": "Nothing found",
     "on": "on",
     "off": "off",
@@ -24,7 +24,15 @@
     "forward_profiles": "Profiles",
     "more": "… and {count} more — narrow the search",
     "not_visible": "“{name}” is not visible in the list right now (filter?).",
-    "forward_none": "nowhere"
+    "forward_none": "nowhere",
+    "exact": "✓ exact",
+    "no_exact": "No mod has exactly this name – similar matches only:",
+    "to_list_in": "Show in mod list: {profile}",
+    "to_list_tip": "Switches to the profile of the selected row (arrow keys) and filters the mod list there – also with Ctrl+Enter. The order (modlist.txt) stays as it is.",
+    "list_hint": "List filtered: “{text}”",
+    "list_exact": "Exact name: {name}",
+    "list_no_exact": "No mod has exactly this name",
+    "list_clear": "Clear filter"
   },
   "menu": {
     "file": "File",
@@ -516,7 +524,8 @@
     "tidy_catch_all_done": "Moved to “{ziel}”: {count}",
     "modlist_sort_locked": "Mods can only be moved while sorted by priority (ascending).",
     "plugins_sort_locked": "Plugins can only be moved while sorted by index (ascending).",
-    "subseparator_created": "Subseparator created: {name}"
+    "subseparator_created": "Subseparator created: {name}",
+    "modlist_filter_locked": "Moving is locked while the list is filtered by a search text. Clear the search filter first (✕ above the list)."
   },
   "log": {
     "framework_mod_folder_synced": "– also updated in the mod folder: {folders}",

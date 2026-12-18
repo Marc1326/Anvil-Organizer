@@ -1,7 +1,8 @@
 """Proxy-Modell der Mod-Liste: Filter und Sortierung."""
 
-from PySide6.QtCore import Qt, QSortFilterProxyModel, QTimer
+from PySide6.QtCore import Qt, QSortFilterProxyModel, QTimer, Signal
 
+from anvil.core import mod_search
 from anvil.models.mod_list_model import (
     COL_PRIORITY,
     MIME_MOD_ROWS,
@@ -16,6 +17,8 @@ class ModListProxyModel(QSortFilterProxyModel):
     """Proxy-Model für Mod-Liste. Qt leitet DnD automatisch ans Source-Model weiter.
     Supports hiding mods under collapsed separators and chip-based filtering."""
 
+    entries_changed = Signal()  # andere Einträge -- „genau so“ neu prüfen
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self._hidden_rows: set[int] = set()
@@ -25,6 +28,11 @@ class ModListProxyModel(QSortFilterProxyModel):
         self._filter_cat_ids: set[int] = set()
         self._filter_nexus_cat_ids: set[int] = set()
         self._mod_entries: list = []  # Reference to MainWindow._current_mod_entries
+        self._query_cache: tuple = (None, None, mod_search.Query())
+        # Original -> Namen seiner verknüpften Übersetzungen (stehen in seiner Zeile)
+        self._translations: dict[str, list[str]] = {}
+        # Namen aus der Suche (alle Profile, Schrank): Box und Liste zerlegen gleich
+        self._known_names: tuple[str, ...] = ()
         self._category_manager = None
         self._group_manager = None  # Set by MainWindow for group-head visibility
         # Rang je Quellzeile fuer die aktuelle Sortierung (None = neu bauen)
@@ -111,6 +119,56 @@ class ModListProxyModel(QSortFilterProxyModel):
     def is_priority_order(self) -> bool:
         """True, solange die Liste in ihrer echten Reihenfolge steht."""
         return self.sortColumn() < 0
+
+    def has_text_filter(self) -> bool:
+        return bool(self._filter_text.strip())
+
+    def set_translations(self, names: dict[str, list[str]]) -> None:
+        if names != self._translations:
+            self._translations = names
+            self._query_cache = (None, None, mod_search.Query())
+
+    def set_known_names(self, names) -> None:
+        names = tuple(names)
+        if names != self._known_names:
+            self._known_names = names
+            self._query_cache = (None, None, mod_search.Query())
+
+    def _mod_names(self, entry) -> tuple[str, str]:
+        if getattr(entry, "is_separator", False) or getattr(entry, "is_subseparator", False):
+            # Trenner heißen in der Liste ohne „_separator“ (die Box vergleicht genauso)
+            return (mod_search.separator_label(entry.name), entry.name)
+        return (entry.display_name or entry.name, entry.name)
+
+    def _text_query(self) -> mod_search.Query:
+        """Suchtext zerlegt (Minus-Wörter); neu nur, wenn Text oder Liste wechseln."""
+        text, liste, q = self._query_cache
+        if text != self._filter_text or liste is not self._mod_entries:
+            namen = [n for e in self._mod_entries for n in self._mod_names(e)]
+            namen += self._known_names
+            namen += [n for liste in self._translations.values() for n in liste]
+            q = mod_search.parse_query(self._filter_text, namen if "-" in self._filter_text else ())
+            self._query_cache = (self._filter_text, self._mod_entries, q)
+        return q
+
+    def exact_names(self) -> list[str]:
+        """Sichtbare Mods und Trenner dieser Liste, die genau wie der Suchtext heißen."""
+        if not self.has_text_filter():
+            return []
+        q = self._text_query()
+        # Nur was auch zu sehen ist (andere Filter, z. B. „nur aktive“, blenden aus)
+        trenner = ("is_separator", "is_subseparator")
+        treffer = []
+        for i, e in enumerate(self._mod_entries):
+            # Trenner stehen bei jedem Filter in der Liste, Mods nur, wenn sie passen
+            if not (any(getattr(e, t, False) for t in trenner) or self._entry_matches_filter(i)):
+                continue
+            namen = self._mod_names(e)
+            if mod_search.same_name(q, *namen):
+                treffer.append(namen[0])
+            treffer += [n for n in self._translations.get(e.name, ())
+                        if mod_search.same_name(q, n)]
+        return treffer
 
     def lessThan(self, left, right):
         ranks = self._ranks
@@ -215,6 +273,8 @@ class ModListProxyModel(QSortFilterProxyModel):
     def set_mod_entries(self, entries: list):
         """Set reference to the current mod entries for filter logic."""
         self._mod_entries = entries
+        self._query_cache = (None, None, mod_search.Query())   # Liste kann dieselbe sein, aber geändert
+        self.entries_changed.emit()
 
     def set_category_manager(self, manager):
         """Set CategoryManager reference for category name lookup."""
@@ -265,9 +325,8 @@ class ModListProxyModel(QSortFilterProxyModel):
             return True
         entry = self._mod_entries[source_row]
 
-        # Text filter (AND: all words must match name, author, or category)
+        # Text filter (AND: all words must match name, author, or category; -wort schließt aus)
         if self._filter_text:
-            words = self._filter_text.split()
             search_name = (entry.display_name or entry.name).lower()
             search_author = (entry.author or "").lower()
             # Resolve category name for text search
@@ -275,10 +334,13 @@ class ModListProxyModel(QSortFilterProxyModel):
             if self._category_manager and entry.primary_category:
                 cat_name = self._category_manager.get_name(entry.primary_category).lower()
             # Auch der Ordnername: eine Mod heißt in der Liste oft anders
-            search_target = f"{search_name} {entry.name.lower()} {search_author} {cat_name}"
-            for word in words:
-                if word not in search_target:
-                    return False
+            # Verknüpfte Übersetzungen stehen in dieser Zeile -- ihr Name findet sie mit
+            uebersetzt = " ".join(self._translations.get(entry.name, ())).lower()
+            eigen = f"{search_name} {entry.name.lower()} {search_author}"
+            # Minus-Wörter nur gegen die eigene Zeile -- wie die Trefferbox
+            if not mod_search.query_fits(self._text_query(),
+                                         f"{eigen} {cat_name} {uebersetzt}", eigen):
+                return False
 
         # Property filters (OR within properties: show if ANY checked property matches)
         if self._filter_prop_ids:

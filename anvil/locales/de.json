@@ -8,7 +8,7 @@
     "scope_shared": "Von Default weitergeleitet",
     "scope_presets": "Presets",
     "scope_tooltip": "Wo gesucht wird",
-    "tooltip": "Suchen",
+    "tooltip": "Suchen – „-wort“ schließt aus",
     "no_hits": "Nichts gefunden",
     "on": "an",
     "off": "aus",
@@ -24,7 +24,15 @@
     "forward_profiles": "Profile",
     "more": "… und {count} weitere — genauer suchen",
     "not_visible": "„{name}“ ist in der Liste gerade nicht zu sehen (Filter?).",
-    "forward_none": "nirgendwohin"
+    "forward_none": "nirgendwohin",
+    "exact": "✓ genau",
+    "no_exact": "Keine Mod heißt genau so – nur ähnliche Treffer:",
+    "to_list_in": "In Mod-Liste zeigen: {profile}",
+    "to_list_tip": "Wechselt ins Profil der gewählten Zeile (Pfeiltasten) und filtert dort die Mod-Liste – auch mit Strg+Enter. Die Reihenfolge (modlist.txt) bleibt, wie sie ist.",
+    "list_hint": "Liste gefiltert: „{text}“",
+    "list_exact": "Genau so heißt: {name}",
+    "list_no_exact": "Keine Mod heißt genau so",
+    "list_clear": "Filter aufheben"
   },
   "menu": {
     "file": "Datei",
@@ -516,7 +524,8 @@
     "tidy_catch_all_done": "Nach „{ziel}“ verschoben: {count}",
     "modlist_sort_locked": "Verschieben geht nur, solange nach Priorität (aufsteigend) sortiert ist.",
     "plugins_sort_locked": "Verschieben geht nur, solange nach Index (aufsteigend) sortiert ist.",
-    "subseparator_created": "Unter-Trenner erstellt: {name}"
+    "subseparator_created": "Unter-Trenner erstellt: {name}",
+    "modlist_filter_locked": "Verschieben ist gesperrt, solange die Liste nach einem Suchtext gefiltert ist. Erst den Suchfilter aufheben (✕ über der Liste)."
   },
   "log": {
     "framework_mod_folder_synced": "– auch im Mod-Ordner aktualisiert: {folders}",
