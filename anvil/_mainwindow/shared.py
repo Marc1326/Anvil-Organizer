@@ -42,7 +42,10 @@ class _SharedModsMixin:
         gleich abgleichen. Anderswo: wer eine geteilte, in Default gerade
         ausgeschaltete Mod hier selbst anschaltet, behaelt sie an; der
         naechste Abgleich darf sie nicht wieder ausschalten.
+        Eingeschaltete prueft der Crash-Helper auf Mods, die sich stoeren (Glocke).
         """
+        if enabled:
+            self._crash_overlap_after_toggle(list(names))
         if not self._shared_available() or self._current_profile_path is None:
             return
         self._wardrobe_after_toggle(names, enabled)

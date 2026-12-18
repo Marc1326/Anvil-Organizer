@@ -292,6 +292,7 @@ class _Fenster:
     _wardrobe_auto = lambda self: None   # noqa: E731 -- Kleiderschrank hat eigene Tests
     _wardrobe_new_later = lambda self: None   # noqa: E731
     _wardrobe_after_toggle = lambda self, names, enabled=None: None   # noqa: E731
+    _crash_overlap_after_toggle = lambda self, names: None   # noqa: E731 -- Crash-Helper hat eigene Tests
     _body_family_blocked = lambda self, names, profil="", only_on=False: []   # noqa: E731
     _body_shared_wins = lambda self, profil: False   # noqa: E731
     _default_order = _MW._default_order

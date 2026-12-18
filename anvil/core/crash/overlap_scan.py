@@ -8,6 +8,10 @@ Gezählt wird nur, was einen Wert *ersetzt*, nicht was etwas anhängt:
   ``CreateRecord``/``CloneRecord`` legen Neues an und ``Update`` schreibt nichts Eigenes -- zählen nicht.
 - ``engine/config/**.ini``: ``[Abschnitt] Schlüssel``.
 
+Dazu die Cyberware-Plätze (``…CW``): welchen Platz eine Mod für sich *nimmt* (eigener
+``EquipmentArea``-Eintrag mit ``enumName`` eines Spiel-Platzes, z. B. ein Chassis auf ``FaceCW``)
+und auf welche Plätze sie eigene Cyberware *legt* (``equipArea: EquipmentArea.X`` / Lua ``area = "X"``).
+
 Ergebnisse stehen pro Mod im Zwischenspeicher und werden nur neu gelesen, wenn sich
 die Dateien der Mod ändern.
 """
@@ -23,7 +27,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 CACHE_FILE = "overlap_cache.json"
-_VERSION = 6
+_VERSION = 8
 _MAX_FILE = 4 * 1024 * 1024        # größere Dateien sind Daten, keine Regeln
 
 # Tweak-Markierungen, die nichts ersetzen
@@ -47,6 +51,15 @@ _LUA_BLOCK_COMMENT = re.compile(r"--\[(=*)\[.*?\]\1\]", re.S)
 _C_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
 _INI_SECTION = re.compile(r"^\s*\[([^\]]+)\]")
 _INI_KEY = re.compile(r"^\s*([A-Za-z_][\w.]*)\s*=")
+# Cyberware-Plätze
+_ENUM_NAME = re.compile(r"""^\s+enumName\s*:\s*['"]?(\w+CW)['"]?\s*$""")
+_ENUM_FLAT = re.compile(r"""^(EquipmentArea\.\w+)\.enumName\s*:\s*['"]?(\w+CW)['"]?\s*$""")
+_USE_TWEAK = re.compile(r"""['"]?equipArea['"]?\s*:\s*['"]?EquipmentArea\.(\w+CW)\b""")
+# Lua: Tabellen-Eintrag „area = "FaceCW"“ oder SetFlat(…equipArea…, "EquipmentArea.FaceCW") -- bloßes Erwähnen
+# (Vergleiche, Listen aller Plätze) zählt nicht
+_USE_LUA_AREA = re.compile(r"""[{,]\s*area\s*=\s*["'](\w+CW)["']""")       # nur als Tabellen-Feld
+_USE_LUA_FLAT = re.compile(r"""SetFlat\w*\s*\(\s*["'][^"']*\.equipArea["']\s*,\s*["']EquipmentArea\.(\w+CW)["']""")
+_COMMENT = re.compile(r"\s#")
 
 
 @dataclass
@@ -56,9 +69,14 @@ class Touch:
     methods: list[str] = field(default_factory=list)     # "Klasse.funktion"
     lua: list[str] = field(default_factory=list)         # "Record.eigenschaft" per SetFlat
     ini: list[str] = field(default_factory=list)         # "Abschnitt|Schlüssel"
+    claims: list[str] = field(default_factory=list)      # Cyberware-Platz, den die Mod für sich nimmt
+    uses: list[str] = field(default_factory=list)        # Cyberware-Plätze, auf die sie eigene Teile legt
+    slot_records: list[str] = field(default_factory=list)  # "Platz|Record" -- woher ein belegter Platz kommt
+    slot_lua: list[str] = field(default_factory=list)    # "Platz|Datei" (CET-Lua, Pfad in der Mod)
+    lua_files: list[str] = field(default_factory=list)   # alle CET-Lua-Dateien (gleicher Pfad ersetzt die Datei)
 
     def empty(self) -> bool:
-        return not (self.tweaks or self.methods or self.lua or self.ini)
+        return not (self.tweaks or self.methods or self.lua or self.ini or self.claims or self.uses)
 
 
 # ── Tweaks ────────────────────────────────────────────────────────────
@@ -315,6 +333,43 @@ def parse_ini(text: str) -> set[str]:
     return out
 
 
+# ── Cyberware-Plätze ─────────────────────────────────────────────────
+
+def parse_slots_tweak(text: str) -> tuple[set[str], set[str]]:
+    """(genommene Plätze, belegte Plätze als ``Platz|Record``) einer TweakXL-YAML.
+
+    Genommen: ein *eigener* ``EquipmentArea.<Name>`` mit ``enumName: XxxCW`` -- der Spiel-Eintrag
+    ``EquipmentArea.FaceCW`` selbst zählt nicht, nur ein fremder Name auf diesem Platz."""
+    claims: set[str] = set()
+    uses: set[str] = set()
+    record = ""
+    for raw in text.splitlines():
+        if raw.lstrip().startswith("#"):
+            continue
+        line = _COMMENT.split(raw)[0].rstrip()
+        top = _TOP.match(line)
+        if top:
+            record = top.group(1)
+            if record.endswith(".equipArea"):
+                record = record.removesuffix(".equipArea")
+            flat = _ENUM_FLAT.match(line)
+            if flat and flat.group(1).split(".")[-1] != flat.group(2):
+                claims.add(flat.group(2))
+        else:
+            em = _ENUM_NAME.match(line)
+            if em and record.startswith("EquipmentArea.") and "${" not in record \
+                    and record.split(".")[-1] != em.group(1):
+                claims.add(em.group(1))
+        uses.update(f"{slot}|{record}" for slot in _USE_TWEAK.findall(line))
+    return claims, uses
+
+
+def parse_slots_lua(text: str) -> set[str]:
+    """Plätze, auf die ein CET-Skript eigene Teile legt."""
+    text = _strip_line_comments(_LUA_BLOCK_COMMENT.sub("", text), "--")
+    return set(_USE_LUA_AREA.findall(text)) | set(_USE_LUA_FLAT.findall(text))
+
+
 # ── Mod lesen ─────────────────────────────────────────────────────────
 
 def _relevant(rel: str) -> str:
@@ -359,6 +414,10 @@ def scan_files(files: list[tuple[Path, str, str]]) -> Touch:
     lua: set[str] = set()
     ini: set[str] = set()
     table: set[str] = set()
+    claims: set[str] = set()
+    slot_records: set[str] = set()
+    slot_lua: set[str] = set()
+    lua_files: set[str] = set()
     by_variable = False
     for p, rel, kind in files:
         try:
@@ -369,6 +428,9 @@ def scan_files(files: list[tuple[Path, str, str]]) -> Touch:
             continue
         if kind == "tweak":
             tweaks |= parse_tweak(text)
+            c, u = parse_slots_tweak(text)
+            claims |= c
+            slot_records |= u
         elif kind == "reds":
             methods |= parse_reds(text)
         elif kind == "lua":
@@ -376,12 +438,19 @@ def scan_files(files: list[tuple[Path, str, str]]) -> Touch:
             lua |= e
             table |= tk
             by_variable = by_variable or bv
+            lua_files.add(rel)
+            slot_lua |= {f"{slot}|{rel}" for slot in parse_slots_lua(text)}
         elif kind == "ini":
             ini |= parse_ini(text)
     if by_variable:
         # die Mod schreibt Werte aus Tabellen -- deren Schlüssel sind die geschriebenen Stellen
         lua |= table
-    return Touch(sorted(tweaks), sorted(methods), sorted(lua), sorted(ini))
+    # eigene Teile auf dem selbst genommenen Platz sind kein Belegen
+    slot_records = {x for x in slot_records if x.split("|", 1)[0] not in claims}
+    slot_lua = {x for x in slot_lua if x.split("|", 1)[0] not in claims}
+    uses = {x.split("|", 1)[0] for x in slot_records | slot_lua}
+    return Touch(sorted(tweaks), sorted(methods), sorted(lua), sorted(ini), sorted(claims), sorted(uses),
+                 sorted(slot_records), sorted(slot_lua), sorted(lua_files))
 
 
 def scan_mod(mod_dir: Path) -> Touch:
@@ -406,7 +475,10 @@ def save_cache(path: Path, mods: dict) -> None:
         tmp.write_text(json.dumps({"v": _VERSION, "mods": mods}), encoding="utf-8")
         os.replace(tmp, path)
     except OSError:
-        pass
+        try:
+            tmp.unlink(missing_ok=True)
+        except (OSError, NameError):
+            pass
 
 
 def touches(mods_dir: Path, names: list[str], cache_path: Path | None, stop=lambda: False) -> dict[str, Touch]:

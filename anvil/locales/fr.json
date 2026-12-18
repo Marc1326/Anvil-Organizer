@@ -1838,7 +1838,9 @@
       "scripts_body": "redscript a échoué. En cause : {mods}.",
       "scripts_toast": "Aucun script de mod ne tourne – cliquez ici pour le Crash-Helper",
       "overlap_title": "Un nouveau mod pourrait interférer",
-      "overlap_body": "« {mod} » modifie les mêmes endroits que {mods}. Si tu actives les deux, l'un risque de ne pas fonctionner – teste-les alors séparément."
+      "overlap_body": "« {mod} » modifie les mêmes points ou a besoin du même emplacement de cyberware que {mods}. Si vous activez les deux, l’un risque de ne pas fonctionner – testez-les alors séparément.",
+      "overlap_on_title": "Le mod pourrait gêner",
+      "overlap_on_body": "« {mod} » est maintenant activé et gêne peut-être {mods} (mêmes points ou même emplacement de cyberware). Cliquez ici : Crash-Helper, page « Ordre de chargement » – vous pouvez les y tester séparément."
     },
     "bezel": {
       "game": "Jeu",
@@ -2384,6 +2386,11 @@
         "title": "Incompatible selon Nexus",
         "why": "Sur Nexus, il est écrit que « {a} » ne fonctionne pas avec « {b} ». Les deux sont activés.",
         "fix": "Garde un seul des deux. Teste-les séparément si tu ne sais pas lequel."
+      },
+      "same_slot": {
+        "title": "Deux mods ont besoin du même emplacement de cyberware",
+        "why": "« {a} » prend l’emplacement {slots} pour lui, « {b} » y place son propre cyberware. Chez le charcudoc, l’un des deux ne pourra pas être installé (cliquer sur l’emplacement ne fait rien).",
+        "fix": "Testez-les séparément ou gardez-en un seul. Si vous avez un patch qui les rend compatibles, cliquez sur « Voulu »."
       },
       "same_topic": {
         "title": "Plusieurs mods pour la même chose",

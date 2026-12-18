@@ -1838,7 +1838,9 @@
       "scripts_body": "O redscript falhou. Culpado: {mods}.",
       "scripts_toast": "Nenhum script de mod está rodando – clique aqui para o Crash-Helper",
       "overlap_title": "Mod novo pode interferir",
-      "overlap_body": "“{mod}” muda os mesmos pontos que {mods}. Se você ativar os dois, um deles pode não funcionar – então teste separadamente."
+      "overlap_body": "“{mod}” altera os mesmos pontos ou precisa do mesmo espaço de cyberware que {mods}. Se ativar ambos, um deles pode não funcionar – então teste-os separadamente.",
+      "overlap_on_title": "O mod pode interferir",
+      "overlap_on_body": "“{mod}” agora está ativo e talvez interfira com {mods} (mesmos pontos ou mesmo espaço de cyberware). Clique aqui: Crash-Helper, página “Ordem de carregamento” – lá pode testá-los separadamente."
     },
     "bezel": {
       "game": "Jogo",
@@ -2384,6 +2386,11 @@
         "title": "Incompatível segundo o Nexus",
         "why": "No Nexus diz que “{a}” não funciona junto com “{b}”. Você tem os dois ativos.",
         "fix": "Fique só com um. Teste separadamente se não souber qual."
+      },
+      "same_slot": {
+        "title": "Dois mods precisam do mesmo espaço de cyberware",
+        "why": "“{a}” toma o espaço {slots} para si, “{b}” coloca o próprio cyberware exatamente ali. No ripperdoc um deles não poderá ser instalado (clicar no espaço não faz nada).",
+        "fix": "Teste-os separadamente ou fique só com um. Se tiver um patch que os torna compatíveis, clique em “É intencional”."
       },
       "same_topic": {
         "title": "Vários mods para a mesma coisa",

@@ -1838,7 +1838,9 @@
       "scripts_body": "redscript failed. To blame: {mods}.",
       "scripts_toast": "No mod script is running – click here for the Crash-Helper",
       "overlap_title": "New mod might interfere",
-      "overlap_body": "“{mod}” changes the same spots as {mods}. If you enable both, one of them may not work – then test them separately."
+      "overlap_body": "“{mod}” changes the same spots or needs the same cyberware slot as {mods}. If you enable both, one of them may not work – then test them separately.",
+      "overlap_on_title": "Mod might interfere",
+      "overlap_on_body": "“{mod}” is now enabled and might interfere with {mods} (same spots or same cyberware slot). Click here: Crash Helper, page “Load order” – you can test them separately there."
     },
     "bezel": {
       "game": "Game",
@@ -2384,6 +2386,11 @@
         "title": "Not compatible according to Nexus",
         "why": "Nexus says “{a}” does not work together with “{b}”. You have both enabled.",
         "fix": "Keep only one of them. Test them separately if you don't know which."
+      },
+      "same_slot": {
+        "title": "Two mods need the same cyberware slot",
+        "why": "“{a}” takes the slot {slots} for itself, “{b}” puts its own cyberware right there. At the ripperdoc one of them can't be installed (clicking the slot does nothing).",
+        "fix": "Test them separately or keep only one. If you have a patch that makes both work together, click “Intended”."
       },
       "same_topic": {
         "title": "Several mods for the same thing",

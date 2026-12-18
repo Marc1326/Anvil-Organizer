@@ -1,9 +1,12 @@
 """Stören sich (Cyberpunk): Mods, die dieselbe Stelle im Spiel ersetzen oder dasselbe Thema haben.
 
-Vier Arten von Funden (Gruppe ``same_job`` auf der Seite „Reihenfolge“, ``same_topic`` als Hinweis):
+Fünf Arten von Funden (Gruppe ``same_job`` auf der Seite „Reihenfolge“, ``same_topic`` als Hinweis):
 - ``same_spot``: zwei Mods ersetzen dieselben Werte/Funktionen -- eine gewinnt, die andere
   wirkt dort nicht oder beide bringen sich durcheinander (Beispiel: zwei Ripperdoc-Mods
   bauen beide die Läden um, am Ende sind sie leer).
+- ``same_slot``: eine Mod nimmt einen Cyberware-Platz für sich (z. B. ein Chassis auf ``FaceCW``),
+  eine andere legt eigene Cyberware auf genau diesen Platz -- eines von beiden lässt sich
+  beim Ripperdoc nicht mehr einsetzen.
 - ``replaced_by``: laut Nexus ist eine Mod veraltet und durch eine andere ersetzt -- beide sind an.
 - ``incompatible``: laut Nexus-Beschreibung vertragen sich zwei eingeschaltete Mods nicht.
 - ``same_topic`` (nur Hinweis): mehrere Mods für dasselbe Thema, z. B. Fahrverhalten.
@@ -24,7 +27,9 @@ from anvil.core.crash.model import OrderFinding, Text
 from anvil.core.crash.overlap_scan import Touch
 
 ACCEPTED_FILE = "overlap_ok.json"
-KINDS = ("same_spot", "replaced_by", "incompatible", "same_topic")
+# Arten, die ein Paar melden („Ist gewollt“ gilt fürs Paar, „Getrennt testen“ geht)
+PAIR_KINDS = ("same_spot", "replaced_by", "incompatible", "same_slot")
+KINDS = PAIR_KINDS + ("same_topic",)
 _LIST_MAX = 6           # so viele Beispiele stehen im Text
 
 # Themen: (Schlüssel, passt auf ersetzte Tweak-/Lua-Werte, passt auf ini-Abschnitte)
@@ -90,7 +95,7 @@ def _pair_key(kind: str, a: str, b: str) -> str:
 
 def _accepted_pairs(accepted: set[str]):
     """„Ist gewollt“ gilt für das Paar, egal unter welcher Art es gemeldet wurde."""
-    pairs = {k.split(":", 1)[1] for k in accepted if ":" in k and k.split(":", 1)[0] in KINDS[:3]}
+    pairs = {k.split(":", 1)[1] for k in accepted if ":" in k and k.split(":", 1)[0] in PAIR_KINDS}
     return lambda a, b: "|".join(sorted((a, b))) in pairs
 
 
@@ -118,6 +123,40 @@ def _shared(ta: Touch, tb: Touch) -> tuple[set[str], set[str]]:
     b_vals = set(tb.tweaks) | set(tb.lua) | set(tb.ini)
     vals = a_vals & b_vals
     return vals, set(ta.methods) & set(tb.methods)
+
+
+def _still_uses(name: str, t: Touch, slot: str, touch: dict[str, Touch], pos: dict[str, int] | None = None) -> bool:
+    """Legt die Mod noch Teile auf ``slot``, wenn man die anderen eingeschalteten Mods mitrechnet?
+
+    Ein Patch hebt die Belegung auf, wenn er ``<Record>.equipArea`` jedes Teils neu setzt und jede Lua-Datei
+    mit diesem Platz unter demselben Pfad ersetzt (mit ``pos``: nur von weiter oben, die gewinnt)."""
+    others = [(n, o) for n, o in touch.items() if n != name]
+    for entry in t.slot_records:
+        slot_, rec = entry.split("|", 1)
+        key = f"{rec}.equipArea"
+        # der Ersatz zählt nur, wenn er das Teil wirklich woanders hinlegt
+        if slot_ == slot and not any((key in o.tweaks or key in o.lua) and entry not in o.slot_records
+                                     for _n, o in others):
+            return True
+    for entry in t.slot_lua:
+        slot_, rel = entry.split("|", 1)
+        if slot_ == slot and not any(rel in o.lua_files and entry not in o.slot_lua
+                                     and (pos is None or pos.get(n, 1 << 30) < pos.get(name, 0))
+                                     for n, o in others):
+            return True
+    return False
+
+
+def _slot_clash(a: str, ta: Touch, b: str, tb: Touch, touch: dict[str, Touch],
+                pos: dict[str, int] | None = None) -> set[str]:
+    """Plätze, die die eine Mod für sich nimmt und auf die die andere (nach allen Patches) noch Teile legt."""
+    out = {s for s in set(ta.claims) & set(tb.uses) if _still_uses(b, tb, s, touch, pos)}
+    return out | {s for s in set(tb.claims) & set(ta.uses) if _still_uses(a, ta, s, touch, pos)}
+
+
+def _slot_fix_keys(t: Touch, claimed: set[str]) -> set[str]:
+    """``Record.equipArea`` der Teile auf fremd genommenen Plätzen -- wer genau die ersetzt, ist der Patch dafür."""
+    return {f"{e.split('|', 1)[1]}.equipArea" for e in t.slot_records if e.split("|", 1)[0] in claimed}
 
 
 def _examples(keys: set[str]) -> str:
@@ -185,6 +224,7 @@ def check(mods: list[OverlapMod], touch: dict[str, Touch], requires: dict[str, l
             paired.add(pair)
 
     # ── dieselbe Stelle ─────────────────────────────────────────────
+    claimed = {c for m in live if m.name in touch for c in touch[m.name].claims}
     for i, a in enumerate(live):
         ta = touch.get(a.name)
         if ta is None or ta.empty():
@@ -195,6 +235,9 @@ def check(mods: list[OverlapMod], touch: dict[str, Touch], requires: dict[str, l
                 continue
             vals, methods = _shared(ta, tb)
             if not vals and not methods:
+                continue
+            # Patch, der nur Teile von einem fremd genommenen Cyberware-Platz wegräumt: gewollt
+            if not methods and claimed and (vals <= _slot_fix_keys(ta, claimed) or vals <= _slot_fix_keys(tb, claimed)):
                 continue
             if _related(a, b, requires):
                 continue
@@ -208,6 +251,27 @@ def check(mods: list[OverlapMod], touch: dict[str, Touch], requires: dict[str, l
                             spots=_examples(spots)),
                 fix=Text.of("crash.order.same_spot.fix", a=a.shown, b=b.shown)))
             paired.add(tuple(sorted((a.name, b.name))))
+
+    # ── derselbe Cyberware-Platz ────────────────────────────────────
+    pos = {m.name: m.pos for m in live}
+    fixers = {m.name: touch[m.name] for m in live if m.name in touch}   # Übersetzungen sind kein Patch
+    for a in live:
+        ta = touch.get(a.name)
+        if ta is None or not ta.claims:
+            continue
+        for b in live:
+            tb = touch.get(b.name)
+            pair = tuple(sorted((a.name, b.name)))
+            if b.name == a.name or tb is None or pair in paired:
+                continue
+            slots = {s for s in set(ta.claims) & set(tb.uses) if _still_uses(b.name, tb, s, fixers, pos)}
+            if not slots or _related(a, b, requires) or ok(a.name, b.name):
+                continue
+            found.append(OrderFinding(
+                kind="same_slot", group="same_job", level="high", area="job", mods=[a.name, b.name],
+                why=Text.of("crash.order.same_slot.why", a=a.shown, b=b.shown, slots=", ".join(sorted(slots))),
+                fix=Text.of("crash.order.same_slot.fix", a=a.shown, b=b.shown)))
+            paired.add(pair)
 
     # ── dasselbe Thema (Hinweis) ────────────────────────────────────
     groups: dict[str, list[OverlapMod]] = defaultdict(list)
@@ -317,18 +381,26 @@ def with_requirements(mods: list[OverlapMod], path: Path | None, domain: str) ->
 
 
 def against(new: OverlapMod, t: Touch, others: list[OverlapMod], touch: dict[str, Touch],
-            accepted: set[str] | None = None) -> list[OverlapMod]:
-    """Mods aus ``others``, mit denen die neue Mod dieselbe Stelle ersetzt (schnell, nur ein Paar je Mod)."""
+            accepted: set[str] | None = None, pos: dict[str, int] | None = None) -> list[OverlapMod]:
+    """Mods aus ``others``, mit denen die neue Mod dieselbe Stelle ersetzt oder denselben
+    Cyberware-Platz braucht (schnell, nur ein Paar je Mod). ``pos``: Plätze in der Liste, wenn bekannt
+    (sonst zählt ein Lua-Patch unabhängig davon, ob er über dem Original steht)."""
     ok = _accepted_pairs(accepted or set())
     if new.is_translation or t.empty():
         return []
     out = []
+    every = {o.name: touch[o.name] for o in others if not o.is_translation and o.name in touch}
+    every[new.name] = t
+    claimed = {c for x in every.values() for c in x.claims}
     for o in others:
         to = touch.get(o.name)
         if o.name == new.name or o.is_translation or to is None or to.empty():
             continue
         vals, methods = _shared(t, to)
-        if (vals or methods) and not _related(new, o, {}) \
+        if not methods and claimed and (vals <= _slot_fix_keys(t, claimed) or vals <= _slot_fix_keys(to, claimed)):
+            vals = set()       # Patch für einen fremd genommenen Cyberware-Platz
+        if (vals or methods or _slot_clash(new.name, t, o.name, to, every, pos)) \
+                and not _related(new, o, {}) \
                 and not ok(new.name, o.name):
             out.append(o)
     return out

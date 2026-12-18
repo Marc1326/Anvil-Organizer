@@ -331,7 +331,7 @@ def test_page_split_test_disabled_for_shared_mods(app):
 
 def test_new_texts_in_every_language():
     import json
-    keys = ["same_spot", "replaced_by", "incompatible", "same_topic"]
+    keys = ["same_spot", "replaced_by", "incompatible", "same_slot", "same_topic"]
     for lang in ("de", "en", "es", "fr", "it", "pt", "ru"):
         d = json.loads((Path(__file__).parent.parent / "anvil/locales" / f"{lang}.json").read_text(encoding="utf-8"))
         o = d["crash"]["order"]
@@ -343,6 +343,8 @@ def test_new_texts_in_every_language():
         for topic in ("driving", "ripperdoc_stock", "prices", "traffic"):
             assert o["same_topic"][f"why_{topic}"], (lang, topic)
         assert d["crash"]["notify"]["overlap_title"] and d["crash"]["notify"]["overlap_body"]
+        assert d["crash"]["notify"]["overlap_on_title"] and "{mods}" in d["crash"]["notify"]["overlap_on_body"]
+        assert "{slots}" in o["same_slot"]["why"], lang
 
 
 def test_install_rings_bell_when_new_mod_hits_an_enabled_one(app, tmp_path, monkeypatch):

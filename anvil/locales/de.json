@@ -1838,7 +1838,9 @@
       "scripts_body": "redscript ist gescheitert. Schuld: {mods}.",
       "scripts_toast": "Kein Mod-Skript läuft – hier klicken für den Crash-Helper",
       "overlap_title": "Neue Mod könnte sich stören",
-      "overlap_body": "„{mod}“ ändert dieselben Stellen wie {mods}. Schaltest du beide ein, wirkt eine davon vielleicht nicht – dann teste sie getrennt."
+      "overlap_body": "„{mod}“ ändert dieselben Stellen oder braucht denselben Cyberware-Platz wie {mods}. Schaltest du beide ein, wirkt eine davon vielleicht nicht – dann teste sie getrennt.",
+      "overlap_on_title": "Mod könnte sich stören",
+      "overlap_on_body": "„{mod}“ ist jetzt an und stört sich vielleicht mit {mods} (gleiche Stellen oder gleicher Cyberware-Platz). Klicke hier: Crash-Helper, Seite „Reihenfolge“ – dort kannst du sie getrennt testen."
     },
     "bezel": {
       "game": "Spiel",
@@ -2384,6 +2386,11 @@
         "title": "Laut Nexus nicht verträglich",
         "why": "Auf Nexus steht bei „{a}“, dass sie sich nicht mit „{b}“ verträgt. Du hast beide an.",
         "fix": "Behalte nur eine von beiden. Teste sie getrennt, wenn du nicht weißt, welche."
+      },
+      "same_slot": {
+        "title": "Zwei Mods brauchen denselben Cyberware-Platz",
+        "why": "„{a}“ nimmt den Platz {slots} für sich, „{b}“ legt eigene Cyberware genau dorthin. Beim Ripperdoc lässt sich dann eines davon nicht einsetzen (Klick auf das Feld tut nichts).",
+        "fix": "Teste sie getrennt oder behalte nur eine. Hast du einen Patch, der beide verträglich macht, klicke „Ist gewollt“."
       },
       "same_topic": {
         "title": "Mehrere Mods für dasselbe",

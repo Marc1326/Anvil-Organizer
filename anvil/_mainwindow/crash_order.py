@@ -8,12 +8,16 @@ auch Mods, die sich stören, und beim Installieren eine neue Mod, die sich mit e
 from __future__ import annotations
 
 import json
+import threading
+
+from PySide6.QtCore import QTimer
 
 from anvil.core.crash import archive, bisect
 from anvil.core.crash.order_check import OrderMod
 from anvil.core.translator import tr
 
 _SEEN_FILE = "order_seen.json"
+_TOGGLE_MAX = 10        # mehr gleichzeitig eingeschaltete Mods prüft erst die Seite „Reihenfolge“
 
 
 class _CrashOrderMixin:
@@ -174,17 +178,55 @@ class _CrashOrderMixin:
 
     def _crash_overlap_after_install(self, names: list[str]) -> None:
         """Vergleicht neue Mods mit den eingeschalteten (Inhalt aus dem Zwischenspeicher des
-        Crash-Helpers) und meldet Treffer in der Glocke. Ohne Zwischenspeicher: nichts.
+        Crash-Helpers) und meldet Treffer in der Glocke. Fehlt dort etwas: erst im Hintergrund füllen.
         Ohne Klick-Ziel: die neue Mod ist noch aus, die Seite „Reihenfolge“ zeigt sie erst, wenn sie an ist."""
+        self._crash_overlap_notify(names, switched_on=False)
+
+    @property
+    def _crash_overlap_told(self) -> set[frozenset[str]]:
+        """Beim Einschalten schon gemeldete Paare -- gilt bis Anvil beendet wird."""
+        if "_overlap_told" not in self.__dict__:
+            self._overlap_told: set[frozenset[str]] = set()
+        return self._overlap_told
+
+    @property
+    def _crash_overlap_filling(self) -> dict[str, tuple]:
+        """Laufendes Füllen des Zwischenspeichers je Speicher-Datei: (Thread, Prüf-Uhr, wartende Prüfungen)."""
+        if "_overlap_filling" not in self.__dict__:
+            self._overlap_filling: dict[str, tuple] = {}
+        return self._overlap_filling
+
+    def _crash_overlap_after_toggle(self, names: list[str]) -> None:
+        """Wie nach dem Installieren, aber für gerade eingeschaltete Mods -- mit Klick zur Seite
+        „Reihenfolge“. Viele auf einmal (Trenner, Sammlung): die Seite selbst zeigt es.
+        Fehlen eingeschaltete Mods im Zwischenspeicher, füllt er sich erst im Hintergrund (im Hauptfenster
+        dauerte das zu lange), danach läuft die Prüfung von selbst."""
+        if 0 < len(names) <= _TOGGLE_MAX:
+            self._crash_overlap_notify(names, switched_on=True)
+
+    def _crash_overlap_notify(self, names: list[str], switched_on: bool, retry: bool = True) -> None:
         if not names or not self._crash_help_supported():
             return
         try:
             from anvil._mainwindow.helpers import _active_instance_paths
             from anvil.core.crash import overlap, overlap_scan, superseded
             base = archive.base_dir(self._current_instance_path)
+            cache = base / overlap_scan.CACHE_FILE
             mods_dir = _active_instance_paths(self).mods
-            active = [m for m in self._crash_help_order_mods() if m.name not in names]
-            touch = overlap_scan.cached(base / overlap_scan.CACHE_FILE, [m.name for m in active])
+            order = self._crash_help_order_mods()
+            pos = {m.name: m.pos for m in order}
+            if switched_on:
+                # inzwischen wieder aus (oder unter Trenner mit eigenem Ziel): nicht melden
+                names = [n for n in names if n in pos]
+                if not names:
+                    return
+            # nur Mods mit eigenem Ordner (fremde, von Hand kopierte Einträge hat der Speicher nie)
+            active = [m for m in order if m.name not in names and (mods_dir / m.name).is_dir()]
+            touch = overlap_scan.cached(cache, [m.name for m in active])
+            if retry and len(touch) < len(active):
+                # z. B. noch nie ausgewertet oder neues Profil: erst den Speicher füllen, dann prüfen
+                self._crash_overlap_fill(mods_dir, [m.name for m in active], cache, names, switched_on)
+                return
             if not touch:
                 return
             accepted = overlap.load_accepted(base)
@@ -197,14 +239,78 @@ class _CrashOrderMixin:
             others = overlap.with_requirements(overlap.with_nexus(
                 [overlap.mod_info(mods_dir, m.name, m.pos, m.label) for m in active if m.name in touch], nexus),
                 req_file, domain)
-            for name in names:
-                new = overlap.with_requirements(overlap.with_nexus(
-                    [overlap.mod_info(mods_dir, name)], nexus), req_file, domain)[0]
-                hits = overlap.against(new, overlap_scan.scan_mod(mods_dir / name), others, touch, accepted)
-                if hits:
+            # die neuen Mods mit Signatur-Prüfung: nach einem Update unter gleichem Namen frisch gelesen
+            known = overlap_scan.touches(mods_dir, list(names), cache)
+            fresh = overlap.with_requirements(overlap.with_nexus(
+                [overlap.mod_info(mods_dir, n, pos.get(n, 0)) for n in names], nexus), req_file, domain)
+            if switched_on:
+                # zusammen eingeschaltete Mods auch untereinander vergleichen
+                touch = {**touch, **known}
+            told = self._crash_overlap_told
+            for new in fresh:
+                pool = others + [m for m in fresh if m.name != new.name] if switched_on else others
+                hits = overlap.against(new, known.get(new.name) or overlap_scan.Touch(), pool, touch, accepted,
+                                       pos if switched_on else None)
+                if switched_on:
+                    # an/aus/an oder beide Mods nacheinander: jedes Paar nur einmal pro Sitzung melden
+                    hits = [h for h in hits if frozenset((new.name, h.name)) not in told]
+                    told.update(frozenset((new.name, h.name)) for h in hits)
+                if not hits:
+                    continue
+                mods = ", ".join(h.shown for h in hits[:5]) + (f" … (+{len(hits) - 5})" if len(hits) > 5 else "")
+                if switched_on:
+                    self._notification_center.add(
+                        "warning", tr("crash.notify.overlap_on_title"),
+                        tr("crash.notify.overlap_on_body", mod=new.shown, mods=mods),
+                        action=self._crash_help_open_order)
+                    self._crash_overlap_mark_seen([(new.name, h.name) for h in hits])
+                else:
                     self._notification_center.add(
                         "warning", tr("crash.notify.overlap_title"),
-                        tr("crash.notify.overlap_body", mod=name, mods=", ".join(h.shown for h in hits[:5])
-                           + (f" … (+{len(hits) - 5})" if len(hits) > 5 else "")))
-        except Exception as exc:  # noqa: BLE001 -- die Installation selbst ist fertig
+                        tr("crash.notify.overlap_body", mod=new.name, mods=mods))
+        except Exception as exc:  # noqa: BLE001 -- Installieren/Einschalten selbst ist fertig
             print(f"[crash-help] Prüfung „Stören sich“ fehlgeschlagen: {exc}", flush=True)
+
+    def _crash_overlap_fill(self, mods_dir, active: list[str], cache, names: list[str], switched_on: bool) -> None:
+        """Zwischenspeicher im Hintergrund füllen, danach die Prüfung einmal nachholen (im Hauptfenster).
+        Bricht ab, wenn die Instanz wechselt; läuft schon ein Füllen, wird die Prüfung danach mit nachgeholt."""
+        from anvil.core.crash import overlap_scan
+        key = str(cache)
+        if key in self._crash_overlap_filling:
+            self._crash_overlap_filling[key][2].append((names, switched_on))
+            return
+        inst = self._current_instance_path
+        worker = threading.Thread(target=overlap_scan.touches, args=(mods_dir, active, cache),
+                                  kwargs={"stop": lambda: self._current_instance_path != inst}, daemon=True)
+        clock = QTimer(self)
+        clock.setInterval(300)
+
+        def done() -> None:
+            if worker.is_alive():
+                return
+            clock.stop()
+            clock.deleteLater()
+            waiting = self._crash_overlap_filling.pop(key, (None, None, []))[2]
+            if self._current_instance_path == inst:
+                for args in waiting:
+                    self._crash_overlap_notify(*args, retry=False)
+
+        clock.timeout.connect(done)
+        self._crash_overlap_filling[key] = (worker, clock, [(names, switched_on)])
+        worker.start()
+        clock.start()
+
+    def _crash_overlap_mark_seen(self, pairs: list[tuple[str, str]]) -> None:
+        """Schon per Glocke gemeldet: die nächste Auswertung klingelt dafür nicht noch einmal."""
+        path = archive.base_dir(self._current_instance_path) / _SEEN_FILE
+        try:
+            seen = set(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError, TypeError):
+            seen = set()
+        for a, b in pairs:
+            seen |= {f"{kind}:" + "|".join(sorted((a, b))) for kind in ("same_spot", "same_slot")}
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(sorted(seen)), encoding="utf-8")
+        except OSError:
+            pass

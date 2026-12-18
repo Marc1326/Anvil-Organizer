@@ -12,7 +12,7 @@ from anvil.dialogs._crash_help_window.widgets import Card, Page, badge, hbox_wid
 _LEVEL = {"high": "bad", "medium": "warn", "low": "", "info": "info"}
 _GROUP_LEVEL = {"order": "warn", "too_many": "bad", "same_job": "warn", "hint": "info"}
 _FILTERS = ("all", "order", "too_many", "same_job", "hint")
-_SPLIT_TEST = ("same_spot", "replaced_by", "incompatible")
+_SPLIT_TEST = overlap.PAIR_KINDS
 _PER_ROW = 4
 
 

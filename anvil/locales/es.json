@@ -1838,7 +1838,9 @@
       "scripts_body": "redscript ha fallado. Culpable: {mods}.",
       "scripts_toast": "No se ejecuta ningún script de mods: haz clic aquí para el Crash-Helper",
       "overlap_title": "Un mod nuevo podría interferir",
-      "overlap_body": "«{mod}» cambia los mismos puntos que {mods}. Si activas ambos, puede que uno no funcione; entonces pruébalos por separado."
+      "overlap_body": "«{mod}» cambia los mismos puntos o necesita la misma ranura de ciberware que {mods}. Si activas ambos, puede que uno no funcione; entonces pruébalos por separado.",
+      "overlap_on_title": "El mod podría interferir",
+      "overlap_on_body": "«{mod}» ya está activado y quizá interfiera con {mods} (mismos puntos o misma ranura de ciberware). Haz clic aquí: Crash-Helper, página «Orden de carga»; allí puedes probarlos por separado."
     },
     "bezel": {
       "game": "Juego",
@@ -2384,6 +2386,11 @@
         "title": "Incompatible según Nexus",
         "why": "En Nexus pone que «{a}» no funciona junto con «{b}». Tienes ambos activados.",
         "fix": "Quédate solo con uno. Pruébalos por separado si no sabes cuál."
+      },
+      "same_slot": {
+        "title": "Dos mods necesitan la misma ranura de ciberware",
+        "why": "«{a}» toma la ranura {slots} para sí, «{b}» coloca su propio ciberware justo ahí. En el matasanos no se podrá instalar uno de ellos (hacer clic en la ranura no hace nada).",
+        "fix": "Pruébalos por separado o quédate solo con uno. Si tienes un parche que los hace compatibles, haz clic en «Es intencionado»."
       },
       "same_topic": {
         "title": "Varios mods para lo mismo",
