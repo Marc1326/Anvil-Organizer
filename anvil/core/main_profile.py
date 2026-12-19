@@ -139,18 +139,21 @@ class Block:
     names: list[str] = field(default_factory=list)   # Trenner + Mods, oben zuerst
 
 
-def _block(order: list[str], on: set[str], seen: set[str]) -> list[str]:
+def _block(order: list[str], on: set[str], seen: set[str],
+           fremd: set[str] = frozenset()) -> list[str]:
     """Eingeschaltete Mods eines Profils, mit den Trennern darüber, unter
-    denen etwas kommt. Schon Gesehenes fällt weg."""
+    denen etwas kommt. Schon Gesehenes fällt weg. *fremd*: Trenner anderer
+    Profile -- sie stehen hier nicht, ihre Mods hängen am Profil-Kopf."""
     out: list[str] = []
     trenner: str | None = None
     unter: list[str] = []          # Unter-Trenner seit dem letzten Trenner, noch ohne Mod
     for name in order:
         if _is_separator(name):
-            trenner, unter = name, []
+            trenner, unter = (None if name in fremd else name), []
             continue
         if name.endswith("_subseparator"):
-            unter.append(name)
+            if name not in fremd:
+                unter.append(name)
             continue
         if name not in on or name in seen:
             continue
@@ -169,13 +172,18 @@ def compute(profiles_dir: Path, active: list[str] | None = None,
             skip: set[str] | None = None) -> list[Block]:
     """Blöcke des Haupt-Profils. *skip*: Namen, die nie hineinkommen
     (z. B. Frameworks, die eigene Wege gehen)."""
+    from anvil.core import mod_owners
     seen: set[str] = set(skip or ())
+    owners = mod_owners.load_owners(profiles_dir)
     blocks = []
     for profil in ranked(profiles_dir, active):
         pfad = profiles_dir / profil
         order = read_profile_modlist(pfad, profiles_dir)
         on = read_active_mods(pfad)
-        blocks.append(Block(profil, _block(order, on, seen)))
+        fremd = set() if profil == DEFAULT_PROFILE else {
+            n for n in order if (_is_separator(n) or n.endswith("_subseparator"))
+            and mod_owners.owner_of(n, owners) != profil}
+        blocks.append(Block(profil, _block(order, on, seen, fremd)))
     return blocks
 
 

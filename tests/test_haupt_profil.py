@@ -28,6 +28,9 @@ def _setup(tmp_path):
             ["Optik_separator", "Licht"], {"Licht"})
     (profiles / "profiles_order.json").write_text(
         json.dumps(["Optik", "Default", "Gameplay"]), encoding="utf-8")
+    (profiles / "Default" / "mod_owners.json").write_text(json.dumps({"owners": {
+        "Spiel_separator": "Gameplay", "Kampf": "Gameplay", "Leer_separator": "Gameplay",
+        "Nie": "Gameplay", "Optik_separator": "Optik", "Licht": "Optik"}}), encoding="utf-8")
     return profiles
 
 
@@ -74,18 +77,20 @@ def test_ausrollen_ueber_profilnamen(tmp_path):
     assert read_profile_modlist(pfad, profiles)[1] == "Frisur"
 
 
-def test_gleicher_trenner_in_zwei_profilen_steht_zweimal(tmp_path):
+def test_trenner_eines_anderen_profils_steht_nur_dort(tmp_path):
     profiles = _setup(tmp_path)
     _profil(profiles, "Zwei", ["Wichtig_separator", "Extra"], {"Extra"})
     blocks = main_profile.compute(profiles, ["Default", "Zwei"])
     flach = main_profile.flat(blocks)
-    assert flach.count("Wichtig_separator") == 2
-    assert flach[-2:] == ["Wichtig_separator", "Extra"]
+    assert flach.count("Wichtig_separator") == 1
+    assert blocks[1].names == ["Extra"]
 
 
 def test_unter_trenner_nur_mit_inhalt(tmp_path):
     profiles = _setup(tmp_path)
     _profil(profiles, "Sub", ["A_separator", "Leer_subseparator", "B_subseparator", "M"], {"M"})
+    (profiles / "Default" / "mod_owners.json").write_text(json.dumps({"owners": {
+        n: "Sub" for n in ("A_separator", "Leer_subseparator", "B_subseparator", "M")}}), encoding="utf-8")
     blocks = main_profile.compute(profiles, ["Sub"])
     assert blocks[0].names == ["A_separator", "Leer_subseparator", "B_subseparator", "M"]
 
@@ -192,3 +197,9 @@ def test_auch_in_profil_gilt_im_haupt_profil_nicht(tmp_path):
     assert mod_owners.load_also(profiles) == {"Kleid": ["Vanilla"]}
     main_profile.save_active(profiles, ["Default"])
     assert mod_owners.load_also(profiles) == {}
+
+
+def test_fremder_trenner_steht_nicht_im_haupt_profil():
+    out = main_profile._block(["xxx_separator", "A", "Eigen_separator", "B"], {"A", "B"}, set(),
+                              {"xxx_separator"})
+    assert out == ["A", "Eigen_separator", "B"]
