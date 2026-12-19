@@ -462,6 +462,23 @@ class _ModActionsMixin:
         self._game_panel.refresh_downloads()
         self._do_redeploy()
 
+    def _drop_foreign_separators(self, names: list[str]) -> list[str]:
+        """Haupt-Profil: ein Trenner, der einem anderen Profil gehört, steht
+        hier nur als Überschrift -- löschen würde ihn überall entfernen."""
+        if not _main(self, "_main_on", default=False):
+            return names
+        from anvil.core import mod_owners
+        profil = self._current_profile_path.name
+        if profil == mod_owners.DEFAULT_PROFILE:
+            return names
+        owners = mod_owners.load_owners(_active_instance_paths(self).profiles)
+        fremd = [n for n in names if mod_owners.is_separator(n)
+                 and mod_owners.owner_of(n, owners) != profil]
+        if fremd:
+            from anvil.widgets.toast import Toast
+            Toast(self, tr("main_profile.separator_foreign"))
+        return [n for n in names if n not in fremd]
+
     def _ctx_remove_mods(self, rows: list[int]) -> None:
         """Remove selected mods (folder + modlist.txt entry)."""
         if self._refuse_while_game_runs(tr("dialog.remove_mod_title")):
@@ -498,6 +515,9 @@ class _ModActionsMixin:
             return
 
         names = [e.name for e in entries]
+        names = self._drop_foreign_separators(names)
+        if not names:
+            return
         # Liegt eine Mod noch in anderen Profilen, geht sie nur hier weg --
         # der Ordner bleibt
         nur_hier = self._only_here_names(names)

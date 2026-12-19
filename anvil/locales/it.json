@@ -2678,6 +2678,7 @@
     "in_game_tooltip": "Usa questo profilo nel gioco – entra nel profilo principale",
     "toggled_on": "«{name}» ora è in gioco",
     "toggled_off": "«{name}» non è più in gioco",
-    "read_only": "Il profilo principale non si può modificare – apri il profilo"
+    "read_only": "Il profilo principale non si può modificare – apri il profilo",
+    "separator_foreign": "Questo separatore appartiene a un altro profilo e resta: eliminarlo lo toglierebbe ovunque."
   }
 }

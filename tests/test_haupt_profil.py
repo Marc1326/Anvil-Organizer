@@ -165,3 +165,18 @@ def test_zustand_liegt_in_default_fuer_die_sicherung(tmp_path):
     profiles = _setup(tmp_path)
     main_profile.save_active(profiles, ["Default"])
     assert (profiles / "Default" / "main_profile.json").is_file()
+
+
+def test_fremder_trenner_wird_im_profil_nicht_geloescht(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from anvil._mainwindow import mod_actions as MA
+    profiles = _setup(tmp_path)
+    (profiles / "Default" / "mod_owners.json").write_text(
+        '{"owners": {"Eigen_separator": "Opt", "Mod": "Opt"}}', encoding="utf-8")
+    (profiles / "Opt").mkdir(exist_ok=True)
+    monkeypatch.setattr(MA, "_active_instance_paths", lambda s: SimpleNamespace(profiles=profiles))
+    import anvil.widgets.toast as T
+    monkeypatch.setattr(T, "Toast", lambda *a, **k: None)
+    fenster = SimpleNamespace(_main_on=lambda: True, _current_profile_path=profiles / "Opt")
+    namen = ["Fremd_separator", "Eigen_separator", "Mod"]
+    assert MA._ModActionsMixin._drop_foreign_separators(fenster, namen) == ["Eigen_separator", "Mod"]
