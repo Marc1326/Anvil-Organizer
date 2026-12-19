@@ -52,7 +52,8 @@ def test_nicht_aktiviertes_profil_fehlt(tmp_path):
     profiles = _setup(tmp_path)
     blocks = main_profile.compute(profiles, ["Gameplay"])
     assert [b.profile for b in blocks] == ["Gameplay"]
-    assert "Frisur" in blocks[0].names
+    # Frisur gehört Default: sie kommt nur mit Default ins Spiel
+    assert "Frisur" not in blocks[0].names and "Kampf" in blocks[0].names
 
 
 def test_schreibt_nur_in_den_eigenen_ordner(tmp_path):
@@ -80,6 +81,8 @@ def test_ausrollen_ueber_profilnamen(tmp_path):
 def test_trenner_eines_anderen_profils_steht_nur_dort(tmp_path):
     profiles = _setup(tmp_path)
     _profil(profiles, "Zwei", ["Wichtig_separator", "Extra"], {"Extra"})
+    (profiles / "Default" / "mod_owners.json").write_text(
+        json.dumps({"owners": {"Extra": "Zwei"}}), encoding="utf-8")
     blocks = main_profile.compute(profiles, ["Default", "Zwei"])
     flach = main_profile.flat(blocks)
     assert flach.count("Wichtig_separator") == 1
@@ -203,3 +206,31 @@ def test_fremder_trenner_steht_nicht_im_haupt_profil():
     out = main_profile._block(["xxx_separator", "A", "Eigen_separator", "B"], {"A", "B"}, set(),
                               {"xxx_separator"})
     assert out == ["A", "Eigen_separator", "B"]
+
+
+def test_kleiderschrank_steht_immer_unten(tmp_path):
+    assert main_profile.wardrobe_last(["Kleiderschrank", "Default", "eve"]) == ["Default", "eve", "Kleiderschrank"]
+    assert main_profile.wardrobe_last(["Default"]) == ["Default"]
+    profiles = _setup(tmp_path)
+    (profiles / "Kleiderschrank").mkdir()
+    (profiles / "profiles_order.json").write_text('["Kleiderschrank", "Optik"]', encoding="utf-8")
+    assert main_profile.profile_order(profiles)[-1] == "Kleiderschrank"
+
+
+def test_nur_eigene_mods_kommen_ins_haupt_profil(tmp_path):
+    profiles = _setup(tmp_path)
+    # Kampf gehört jetzt einem anderen Profil, ist in Gameplay aber noch an
+    owners = json.loads((profiles / "Default" / "mod_owners.json").read_text(encoding="utf-8"))
+    owners["owners"]["Kampf"] = "Kleiderschrank"
+    (profiles / "Default" / "mod_owners.json").write_text(json.dumps(owners), encoding="utf-8")
+    (profiles / "Kleiderschrank").mkdir()
+    blocks = main_profile.compute(profiles, ["Gameplay"])
+    assert "Kampf" not in blocks[0].names
+
+
+def test_aus_default_geteilt_kommt_mit_ins_spiel(tmp_path):
+    profiles = _setup(tmp_path)
+    (profiles / "Default" / "shared_mods.json").write_text(
+        json.dumps({"mods": {"Frisur": ["Gameplay"]}}), encoding="utf-8")
+    blocks = main_profile.compute(profiles, ["Gameplay"])
+    assert "Frisur" in blocks[0].names

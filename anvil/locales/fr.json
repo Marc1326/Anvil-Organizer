@@ -2679,6 +2679,7 @@
     "toggled_on": "« {name} » est maintenant en jeu",
     "toggled_off": "« {name} » n'est plus en jeu",
     "read_only": "Le profil principal ne peut pas être modifié – ouvrez plutôt le profil",
-    "separator_foreign": "Ce séparateur appartient à un autre profil et reste – le supprimer l’enlèverait partout."
+    "separator_foreign": "Ce séparateur appartient à un autre profil et reste – le supprimer l’enlèverait partout.",
+    "wardrobe_locked": "Le profil « Kleiderschrank » (garde-robe) est fixe – il reste en bas et ne peut être ni renommé ni supprimé."
   }
 }

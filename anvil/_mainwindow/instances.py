@@ -570,6 +570,8 @@ class _InstancesMixin:
         if profile_name not in profile_folders:
             profile_name = profile_folders[0]
 
+        from anvil.core.main_profile import wardrobe_last
+        profile_folders = wardrobe_last(profile_folders)
         self._profile_bar.set_profiles(profile_folders, active=profile_name)
         self._current_profile_path = profiles_dir / profile_name
 

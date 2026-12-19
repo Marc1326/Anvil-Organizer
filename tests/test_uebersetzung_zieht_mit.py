@@ -43,6 +43,7 @@ EIGEN = globals().get("EIGEN", {HAUPT: "A", DE: "A", "Andere": "A", "Rest": "B"}
 mod_owners.save_owners(prof, EIGEN, known=set(reihe))
 daten = im.load_instance("Test")
 daten["separate_profiles"] = True
+daten["use_main_profile"] = False
 daten["use_wardrobe"] = False
 im.save_instance("Test", daten)
 im.set_current_instance("Test")

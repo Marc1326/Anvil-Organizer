@@ -53,6 +53,11 @@ class _ProfilesMixin:
         if not is_valid_profile_name(name):
             self._profile_creation_failed(name, tr("toast.profile_invalid_name"))
             return
+        if _main(self, "_wardrobe_name_taken", name, default=False) and not (
+                _active_instance_paths(self).profiles / name).is_dir():
+            self._profile_bar.set_profiles(self._get_profile_list(),
+                                           active=self._current_profile_path.name)
+            return
 
         profiles_dir = _active_instance_paths(self).profiles
         try:
@@ -117,8 +122,27 @@ class _ProfilesMixin:
         self._on_profile_changed(name)
         Toast(self, tr("toast.profile_created", name=name))
 
+    def _wardrobe_name_taken(self, name: str) -> bool:
+        """Der Name „Kleiderschrank“ gehört dem festen Profil."""
+        if name != main_profile.WARDROBE_PROFILE or not _main(self, "_main_on", default=False):
+            return False
+        Toast(self, tr("main_profile.wardrobe_locked"))
+        return True
+
+    def _wardrobe_profile_locked(self, name: str) -> bool:
+        """Das Kleiderschrank-Profil ist fest: nicht umbenennen, nicht löschen."""
+        if name != main_profile.WARDROBE_PROFILE or not _main(self, "_main_on", default=False):
+            return False
+        Toast(self, tr("main_profile.wardrobe_locked"))
+        return True
+
     def _on_profile_renamed(self, old_name: str, new_name: str) -> None:
         """Handle profile rename - rename folder on disk."""
+        if (_main(self, "_wardrobe_profile_locked", old_name, default=False)
+                or _main(self, "_wardrobe_name_taken", new_name, default=False)):
+            self._profile_bar.set_profiles(self._get_profile_list(),
+                                           active=self._current_profile_path.name)
+            return
         if (
             not self._current_instance_path
             or not is_valid_profile_name(old_name)
@@ -397,6 +421,8 @@ class _ProfilesMixin:
         """Handle profile deletion request."""
         if not self._current_instance_path or not is_valid_profile_name(name):
             return
+        if _main(self, "_wardrobe_profile_locked", name, default=False):
+            return
         if self._storage_blocked_notice():
             return
 
@@ -469,7 +495,7 @@ class _ProfilesMixin:
         was_active = self._current_profile_path and self._current_profile_path.name == name
         new_active = profile_folders[0] if was_active else self._profile_bar._active_profile
 
-        self._profile_bar.set_profiles(profile_folders, active=new_active)
+        self._profile_bar.set_profiles(main_profile.wardrobe_last(profile_folders), active=new_active)
 
         if was_active:
             self._on_profile_changed(new_active)
@@ -499,7 +525,7 @@ class _ProfilesMixin:
                 profile_folders = ordered
             except (json.JSONDecodeError, TypeError):
                 pass
-        return profile_folders
+        return main_profile.wardrobe_last(profile_folders)
 
     def _on_profiles_reordered(self, order: list[str]) -> None:
         """Handle profile reorder via drag & drop."""
@@ -510,7 +536,11 @@ class _ProfilesMixin:
 
         profiles_dir = _active_instance_paths(self).profiles
         order_file = profiles_dir / "profiles_order.json"
-        order_file.write_text(json.dumps(order, indent=2))
+        fest = main_profile.wardrobe_last(list(order))
+        order_file.write_text(json.dumps(fest, indent=2))
+        if fest != list(order):
+            # Der Kleiderschrank bleibt unten
+            self._profile_bar.set_profiles(fest, active=self._current_profile_path.name)
         # Neue Priorität: Haupt-Profil und Spielordner nachziehen
         if _main(self, '_main_on', default=False):
             self._schedule_redeploy()

@@ -2679,6 +2679,7 @@
     "toggled_on": "«{name}» ora è in gioco",
     "toggled_off": "«{name}» non è più in gioco",
     "read_only": "Il profilo principale non si può modificare – apri il profilo",
-    "separator_foreign": "Questo separatore appartiene a un altro profilo e resta: eliminarlo lo toglierebbe ovunque."
+    "separator_foreign": "Questo separatore appartiene a un altro profilo e resta: eliminarlo lo toglierebbe ovunque.",
+    "wardrobe_locked": "Il profilo «Kleiderschrank» (guardaroba) è fisso: resta in fondo e non si può rinominare né eliminare."
   }
 }

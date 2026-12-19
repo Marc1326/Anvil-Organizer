@@ -2679,6 +2679,7 @@
     "toggled_on": "“{name}” is now in the game",
     "toggled_off": "“{name}” is no longer in the game",
     "read_only": "The main profile can't be changed – open the profile instead",
-    "separator_foreign": "This separator belongs to another profile and stays – deleting it would remove it everywhere."
+    "separator_foreign": "This separator belongs to another profile and stays – deleting it would remove it everywhere.",
+    "wardrobe_locked": "The “Kleiderschrank” (wardrobe) profile is fixed – it stays at the bottom and can't be renamed or deleted."
   }
 }

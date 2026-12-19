@@ -2679,6 +2679,7 @@
     "toggled_on": "„{name}“ ist jetzt im Spiel",
     "toggled_off": "„{name}“ ist nicht mehr im Spiel",
     "read_only": "Im Haupt-Profil lässt sich nichts ändern – öffne dafür das Profil",
-    "separator_foreign": "Dieser Trenner gehört einem anderen Profil und bleibt – löschen würde ihn überall entfernen."
+    "separator_foreign": "Dieser Trenner gehört einem anderen Profil und bleibt – löschen würde ihn überall entfernen.",
+    "wardrobe_locked": "Das Profil „Kleiderschrank“ ist fest – es bleibt unten und lässt sich nicht umbenennen oder löschen."
   }
 }

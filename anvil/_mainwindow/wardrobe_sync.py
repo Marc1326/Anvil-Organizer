@@ -124,8 +124,12 @@ class _WardrobeSyncMixin:
     def _wardrobe_auto(self) -> None:
         """Vor dem Abgleich der geteilten Mods (``_split_shared``): Kleidung in
         die passenden Profile legen und die Reihenfolgen ordnen."""
-        if not self._wardrobe_on() or _main(self, "_main_on", default=False):
-            return      # Haupt-Profil: Profile sind getrennt, nichts wandert
+        if not self._wardrobe_on():
+            return
+        if _main(self, "_main_on", default=False):
+            # Haupt-Profil: Kleidung liegt im Profil „Kleiderschrank“, nichts wandert
+            _main(self, "_wp_ensure")
+            return
         s = self._wardrobe_settings()
         if not s["mods"] and not s["separator"]:
             return

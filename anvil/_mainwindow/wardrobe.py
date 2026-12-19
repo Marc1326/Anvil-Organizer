@@ -11,6 +11,7 @@ from __future__ import annotations
 from PySide6.QtCore import QThread, QTimer, Signal
 from PySide6.QtWidgets import QMenu
 
+from anvil.core import main_profile
 from anvil.core import mod_owners, shared_mods
 from anvil.core import wardrobe as W
 from anvil.core import wardrobe_addons as A
@@ -21,7 +22,7 @@ from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
 from anvil.core.mod_metadata import read_meta_ini
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _main, _active_instance_paths
 from anvil._mainwindow.wardrobe_sync import _teile
 
 GAME = "cyberpunk2077"
@@ -148,6 +149,9 @@ class _WardrobeMixin:
         for p in self._wardrobe_profiles():
             if only is not None and p not in only:
                 continue
+            if p == main_profile.WARDROBE_PROFILE and _main(self, "_wp_on", default=False):
+                koerper[p] = _main(self, "_wp_body", default="")
+                continue
             if p in settings["profile_bodies"]:
                 koerper[p] = settings["profile_bodies"][p]
                 continue
@@ -166,6 +170,10 @@ class _WardrobeMixin:
         holen = self._body_archives()
         alle: dict[str, set[str]] = {}
         for p in self._wardrobe_profiles():
+            if p == main_profile.WARDROBE_PROFILE and _main(self, "_wp_on", default=False):
+                b = _main(self, "_wp_body", default="")
+                alle[p] = {b} if b else set()
+                continue
             if p in settings["profile_bodies"]:
                 b = settings["profile_bodies"][p]
                 alle[p] = {b} if b else set()

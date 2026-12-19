@@ -241,6 +241,8 @@ class _BodyChoiceMixin:
         W.save_settings(paths.profiles, s)
         if neu != d.on:
             write_active_mods(paths.profiles / profil, neu)
+        if profil == shared_mods.DEFAULT_PROFILE:
+            _main(self, "_wp_body_switched", alt, chosen, d.bodies)
         tag = dict(d.bodies)[chosen]
         self._log_panel.add_log("info", tr(
             "body_choice.log", profile=profil, body=W.BODIES.get(tag, chosen),

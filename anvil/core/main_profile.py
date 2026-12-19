@@ -108,6 +108,15 @@ def set_profile_active(profiles_dir: Path, profile: str, on: bool) -> list[str]:
     return active
 
 
+WARDROBE_PROFILE = "Kleiderschrank"
+
+
+def wardrobe_last(names: list[str]) -> list[str]:
+    """Das Profil „Kleiderschrank“ steht immer ganz unten (niedrigste Priorität)."""
+    return [n for n in names if n != WARDROBE_PROFILE] + (
+        [WARDROBE_PROFILE] if WARDROBE_PROFILE in names else [])
+
+
 def profile_order(profiles_dir: Path) -> list[str]:
     """Reihenfolge der Profil-Leiste (oben = höchste Priorität)."""
     vorhanden = _real_profiles(profiles_dir)
@@ -118,7 +127,7 @@ def profile_order(profiles_dir: Path) -> list[str]:
     if not isinstance(gespeichert, list):
         gespeichert = []
     order = [p for p in gespeichert if isinstance(p, str) and p in vorhanden]
-    return order + [p for p in vorhanden if p not in order]
+    return wardrobe_last(order + [p for p in vorhanden if p not in order])
 
 
 def ranked(profiles_dir: Path, active: list[str] | None = None) -> list[str]:
@@ -175,11 +184,16 @@ def compute(profiles_dir: Path, active: list[str] | None = None,
     from anvil.core import mod_owners
     seen: set[str] = set(skip or ())
     owners = mod_owners.load_owners(profiles_dir)
+    from anvil.core import shared_mods
+    geteilt = shared_mods.load_shared(profiles_dir).mods
     blocks = []
     for profil in ranked(profiles_dir, active):
         pfad = profiles_dir / profil
         order = read_profile_modlist(pfad, profiles_dir)
-        on = read_active_mods(pfad)
+        # Nur, was dem Profil gehört (Profile sind getrennt) -- oder was
+        # Default ihm ausdrücklich teilt
+        on = {n for n in read_active_mods(pfad)
+              if mod_owners.owner_of(n, owners) == profil or profil in geteilt.get(n, ())}
         fremd = set() if profil == DEFAULT_PROFILE else {
             n for n in order if (_is_separator(n) or n.endswith("_subseparator"))
             and mod_owners.owner_of(n, owners) != profil}
