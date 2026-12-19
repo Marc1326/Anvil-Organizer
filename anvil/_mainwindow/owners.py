@@ -182,6 +182,12 @@ class _ModOwnersMixin:
                 if eigen(e.name) or ((e.is_separator or getattr(e, "is_subseparator", False)) and any(
                     eigen(k) for k in kinder.get(e.name, ())))]
 
+    def _body_names_in(self, names) -> set[str]:
+        from anvil.core import wardrobe as W
+        kleidung = self._wardrobe_settings()["mods"]
+        holen = self._body_archives()
+        return {n for n in names if n not in kleidung and W.is_body_mod(n, holen)}
+
     def _ctx_move_to_profile(self, rows: list[int], ziel: str,
                              trenner: str | None = None) -> None:
         """*trenner*: im Ziel ans Ende seiner Gruppe statt an dieselbe
@@ -205,10 +211,12 @@ class _ModOwnersMixin:
                 mit.update(kinder_aller.get(e.name, ()))
         gesperrt = self._body_family_blocked(sorted(mit), ziel)
         bleibt = set()
-        if gesperrt and _main(self, "_body_sleep_on", default=False):
+        if ziel != mod_owners.DEFAULT_PROFILE and _main(self, "_body_sleep_on", default=False):
             # Haupt-Profil: Körper wohnen in Default und bleiben dort
-            bleibt = set(gesperrt)
+            bleibt = set(gesperrt) | self._body_names_in(mit)
             eintraege = [e for e in eintraege if e.name not in bleibt]
+            if not eintraege:
+                return
         elif gesperrt:
             self._body_family_toast(gesperrt, ziel)
             return
