@@ -91,6 +91,11 @@ class _ModOwnersMixin:
                     mod_owners.DEFAULT_PROFILE, profil):
                 # Der Trenner eines anderen Profils bleibt unsichtbar
                 sichtbar.add(trenner)
+        if profil != mod_owners.DEFAULT_PROFILE and _main(self, "_main_on", default=False):
+            # Haupt-Profil: Profile sind getrennt -- ein fremder Trenner ist
+            # hier keine Überschrift, eigene Mods stehen unter eigenen Trennern
+            sichtbar = {n for n in sichtbar if not mod_owners.is_separator(n)
+                        or mod_owners.owner_of(n, owners) == profil}
         self._owner_hidden = {
             n for n in order if n not in sichtbar and n not in geteilt}
         self._owner_block = mod_owners.hidden_separator_blocks(

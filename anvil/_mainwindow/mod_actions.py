@@ -515,7 +515,7 @@ class _ModActionsMixin:
             return
 
         names = [e.name for e in entries]
-        names = self._drop_foreign_separators(names)
+        names = _main(self, "_drop_foreign_separators", names, default=names)
         if not names:
             return
         # Liegt eine Mod noch in anderen Profilen, geht sie nur hier weg --
