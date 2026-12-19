@@ -331,6 +331,7 @@ for p in ("ebb", "ebbn", "van", "eve"):
     {"profile_bodies": {"ebb": "ebb", "ebbn": "ebbn", "van": "vanilla", "eve": "eve"}}))
 daten = im.load_instance("Test")
 daten["separate_profiles"] = True
+daten["use_main_profile"] = False
 daten["use_wardrobe"] = True
 im.save_instance("Test", daten)
 im.set_current_instance("Test")

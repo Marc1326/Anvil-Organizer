@@ -180,3 +180,13 @@ def test_fremder_trenner_wird_im_profil_nicht_geloescht(tmp_path, monkeypatch):
     fenster = SimpleNamespace(_main_on=lambda: True, _current_profile_path=profiles / "Opt")
     namen = ["Fremd_separator", "Eigen_separator", "Mod"]
     assert MA._ModActionsMixin._drop_foreign_separators(fenster, namen) == ["Eigen_separator", "Mod"]
+
+
+def test_auch_in_profil_gilt_im_haupt_profil_nicht(tmp_path):
+    from anvil.core import mod_owners
+    profiles = _setup(tmp_path)
+    (profiles / "Default" / "mod_owners.json").write_text(
+        '{"owners": {"Kleid": "eve"}, "also": {"Kleid": ["Default"]}}', encoding="utf-8")
+    assert mod_owners.load_also(profiles) == {"Kleid": ["Default"]}
+    main_profile.save_active(profiles, ["Default"])
+    assert mod_owners.load_also(profiles) == {}

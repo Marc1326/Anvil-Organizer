@@ -28,7 +28,7 @@ from anvil.core.subseparators import is_subseparator
 from anvil.core.translator import tr
 from anvil.core.ui_helpers import get_text_input
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _main, _active_instance_paths
 
 _NAMEN_JE_ZEILE = 10
 
@@ -124,8 +124,8 @@ class _WardrobeSyncMixin:
     def _wardrobe_auto(self) -> None:
         """Vor dem Abgleich der geteilten Mods (``_split_shared``): Kleidung in
         die passenden Profile legen und die Reihenfolgen ordnen."""
-        if not self._wardrobe_on():
-            return
+        if not self._wardrobe_on() or _main(self, "_main_on", default=False):
+            return      # Haupt-Profil: Profile sind getrennt, nichts wandert
         s = self._wardrobe_settings()
         if not s["mods"] and not s["separator"]:
             return

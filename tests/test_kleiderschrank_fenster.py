@@ -46,6 +46,7 @@ for p in ("ebb", "eve", "Sammlung"):
     {"profile_bodies": {"ebb": "ebb", "eve": "eve"}}))
 daten = im.load_instance("Test")
 daten["separate_profiles"] = TRENNEN
+daten["use_main_profile"] = False
 daten["use_wardrobe"] = NUTZEN
 im.save_instance("Test", daten)
 im.set_current_instance("Test")
