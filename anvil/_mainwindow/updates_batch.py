@@ -55,6 +55,7 @@ class _UpdatesBatchMixin:
         # haben einen eigenen Bereich und einen eigenen Installationsweg)
         versteckt = getattr(self, "_owner_hidden", set()) | getattr(self, "_preset_namen", set())
         gruppen: list[tuple[str, list]] = [("", [])]
+        spiel = self._game_patch_versions() if self._game_patch_active() else None
         for e in self._current_mod_entries:
             if e.name in versteckt:
                 continue
@@ -70,7 +71,8 @@ class _UpdatesBatchMixin:
                 folder=e.name, name=e.display_name or e.name,
                 old=str(alt or ""), new=str(neu or ""),
                 direct=_direkt(e), framework=self._updates_is_framework(e),
-                fomod=bool(e.install_path and (e.install_path / "fomod_choices.json").is_file())))
+                fomod=bool(e.install_path and (e.install_path / "fomod_choices.json").is_file()),
+                game_risk=self._game_patch_entry_risk(e, spiel) if spiel else ""))
         return [g for g in gruppen if g[1]]
 
     def _updates_is_framework(self, entry) -> bool:
@@ -145,7 +147,20 @@ class _UpdatesBatchMixin:
         auswahl = dlg.auswahl() if angenommen else []
         dlg.deleteLater()
         if auswahl:
+            self._updates_batch_game_skipped(gruppen, auswahl)
             self._update_batch_start(auswahl)
+
+    def _updates_batch_game_skipped(self, gruppen: list, auswahl: list[str]) -> None:
+        """Wegen der Spielversion ausgelassene Mods in die Glocke."""
+        gewaehlt = set(auswahl)
+        aus = [i for _, items in gruppen for i in items
+               if i.game_risk and i.direct and not i.framework and i.folder not in gewaehlt]
+        if not aus:
+            return
+        text = tr("gamepatch.batch_skipped", count=len(aus), version=aus[0].game_risk,
+                  list=", ".join(i.name for i in aus))
+        self._notification_center.add("info", tr("gamepatch.title"), text)
+        self._log_panel.add_log("info", text)
 
     # ── Abarbeiten ───────────────────────────────────────────────────
 
@@ -231,7 +246,8 @@ class _UpdatesBatchMixin:
         st.aktuell = (ordner, name, schluessel)
         st.dl_id = -1
         st.wache.start(_LINK_WARTEZEIT_MS)
-        self._update_get_entry(entry)
+        # Im Auswahlfenster schon entschieden
+        self._update_get_entry(entry, ask_game=False)
 
     def _update_batch_watch(self) -> None:
         """Kein Download in Sicht: Nexus hat nicht geantwortet."""
@@ -388,7 +404,9 @@ class _UpdatesBatchMixin:
         """Klick auf das Update-Symbol einer Mod in der Liste."""
         entry = next((e for e in self._current_mod_entries
                       if e.name == ordner and not e.is_separator), None)
-        if entry is not None and entry.nexus_id > 0:
+        from anvil.models.mod_list_model import mod_entry_to_row
+        # Die Sanduhr steht an derselben Stelle -- sie ist kein Update
+        if entry is not None and entry.nexus_id > 0 and mod_entry_to_row(entry).update_info:
             self._update_get_entry(entry)
 
     def _update_batch_close(self, st: _Stapel) -> None:

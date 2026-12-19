@@ -63,6 +63,14 @@ class _Context:
     def move(self, moves: list[tuple[str, str]]) -> None:
         self._win.move_mods(moves)
 
+    def list_order(self, names: list[str]) -> list[str]:
+        """Namen in der Reihenfolge der Mod-Liste (oben zuerst)."""
+        pos = {r["name"]: i for i, r in enumerate(self._win._rows)}
+        return sorted(names, key=lambda n: pos.get(n, len(pos)))
+
+    def dismiss(self, finding) -> None:
+        self._win.dismiss_finding(finding)
+
     def open_url(self, url: str) -> None:
         from anvil.core.subprocess_env import host_open_url
         host_open_url(url, self._win)
@@ -298,6 +306,16 @@ class CrashHelpWindow(QDialog):
         self.pages["requirements"].show_result(result)
         self.pages["settings"].show_result(result)
         self.pages["report"].show_result(result, self._rows, self._header())
+        self._update_counts(result)
+
+    def reload_mods(self) -> None:
+        self._rows = self.provider.mods()
+        self.pages["mods"].show_result(self._result, self._rows)
+        self.pages["order"].show_result(self._result)
+        self.pages["bisect"].show_result(self._result, self._rows)
+        self._update_bezel()
+
+    def _update_counts(self, result: Result) -> None:
         crashes = sum(1 for s in result.sessions if s.crashed)
         names = {r["name"] for r in self._rows}
         flagged = sum(1 for n, f in result.mod_flags.items() if n in names and f - {FLAG_RULED_OUT})
@@ -312,12 +330,18 @@ class CrashHelpWindow(QDialog):
         self._nav_rows["diagnosis"].set_count(str(crashes) if crashes else "", "bad" if crashes else "")
         self._nav_rows["bisect"].set_count(tr("crash.bisect.on") if state else "", "warn" if state else "")
 
-    def reload_mods(self) -> None:
-        self._rows = self.provider.mods()
-        self.pages["mods"].show_result(self._result, self._rows)
-        self.pages["order"].show_result(self._result)
-        self.pages["bisect"].show_result(self._result, self._rows)
-        self._update_bezel()
+    def dismiss_finding(self, finding) -> None:
+        """Ein Fund ist erledigt („Ist gewollt“): aus dem Ergebnis nehmen, Gesundheit neu zählen."""
+        from anvil.core.crash import order_check
+        res = self._result
+        if res is None:
+            return
+        res.order = [f for f in res.order if f is not finding]
+        res.health = [h for h in res.health if getattr(h, "target", "") != "order"]
+        if (hint := order_check.health(res.order)) is not None:
+            res.health.append(hint)
+        self.pages["health"].show_result(res)
+        self._update_counts(res)
 
     def _switch(self, name: str, on: bool) -> None:
         title = tr("crash.switch.title")

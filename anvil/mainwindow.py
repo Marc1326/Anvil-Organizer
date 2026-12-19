@@ -62,6 +62,7 @@ from anvil._mainwindow.modlist import _ModlistMixin
 from anvil._mainwindow.presets import _PresetsMixin
 from anvil._mainwindow.wardrobe import _WardrobeMixin
 from anvil._mainwindow.translations import _TranslationsMixin
+from anvil._mainwindow.translation_follow import _TranslationFollowMixin
 from anvil._mainwindow.wardrobe_sync import _WardrobeSyncMixin
 from anvil._mainwindow.wardrobe_groups import _WardrobeGroupsMixin
 from anvil._mainwindow.wardrobe_install import _WardrobeInstallMixin
@@ -92,8 +93,11 @@ from anvil._mainwindow.nexus import _NexusMixin
 from anvil._mainwindow.updates import _UpdatesMixin
 from anvil._mainwindow.updates_batch import _UpdatesBatchMixin
 from anvil._mainwindow.fw_updates import _FwUpdatesMixin
+from anvil._mainwindow.game_patch import _GamePatchMixin
+from anvil._mainwindow.game_patch_logs import _GamePatchLogsMixin
 from anvil._mainwindow.crash_help import _CrashHelpMixin
 from anvil._mainwindow.crash_order import _CrashOrderMixin
+from anvil._mainwindow.crash_scripts import _CrashScriptsMixin
 from anvil._mainwindow.collections import _CollectionsMixin
 from anvil._mainwindow.collection_install import _CollectionInstallMixin
 from anvil._mainwindow.notifications import _NotificationsMixin
@@ -116,6 +120,7 @@ class MainWindow(
     _PresetsMixin,
     _WardrobeMixin,
     _TranslationsMixin,
+    _TranslationFollowMixin,
     _WardrobeSyncMixin,
     _WardrobeGroupsMixin,
     _WardrobeInstallMixin,
@@ -146,8 +151,11 @@ class MainWindow(
     _UpdatesMixin,
     _UpdatesBatchMixin,
     _FwUpdatesMixin,
+    _GamePatchMixin,
+    _GamePatchLogsMixin,
     _CrashHelpMixin,
     _CrashOrderMixin,
+    _CrashScriptsMixin,
     _CollectionsMixin,
     _CollectionInstallMixin,
     _NotificationsMixin,
@@ -301,6 +309,10 @@ class MainWindow(
             self._on_preset_context_menu)
         self._mod_list_view.reorder_blocked.connect(
             lambda: self.statusBar().showMessage(tr("status.modlist_sort_locked"), 5000))
+        self._mod_list_view.filter_drag_blocked.connect(
+            lambda: self.statusBar().showMessage(tr("status.modlist_filter_locked"), 5000))
+        self._mod_list_view.filter_hint.closed.connect(self._search_list_off)
+        self._mod_list_view._proxy_model.entries_changed.connect(self._search_entries_changed)
         self._game_panel.downloads_scanned.connect(
             self._mod_list_view.source_model().set_archive_stats)
         self._game_panel.reorder_blocked.connect(
@@ -311,8 +323,7 @@ class MainWindow(
         self._game_panel.game_started.connect(self._on_game_started)
         self._game_panel.game_stopped.connect(self._unlock_ui)
         self._game_panel.set_predeploy_hook(self._predeploy_for_launch)
-        self._game_panel.set_launch_guard(
-            lambda: not self._default_launch_blocked())
+        self._game_panel.set_launch_guard(self._launch_allowed)
 
         self._game_panel.dl_query_info_requested.connect(self._on_dl_query_info)
         if not self._classic_layout:

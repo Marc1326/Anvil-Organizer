@@ -461,23 +461,34 @@ def test_fremde_mods_bleiben_beim_profilwechsel(hauptfenster_prozess):
     assert ergebnis["prioritaeten"] == list(range(len(ergebnis["prioritaeten"])))
 
 
-def test_geteiltes_preset_laesst_sich_nicht_ausschalten(monkeypatch):
+def test_geteiltes_preset_wird_nur_herausgenommen(monkeypatch):
     from types import SimpleNamespace
     from anvil.core.mod_entry import ModEntry
     from anvil.mainwindow import MainWindow
     import anvil._mainwindow.presets as pr
-    monkeypatch.setattr(pr.QTimer, "singleShot", lambda *_a: None)
-    abgelehnt, geschrieben = [], []
+    spaeter = []
+    monkeypatch.setattr(pr.QTimer, "singleShot", lambda _ms, fn: spaeter.append(fn))
+    heraus, geschrieben = [], []
     preset = ModEntry(name="Preset", enabled=True)
     f = SimpleNamespace(
         _shared_forced={"Preset"}, _current_mod_entries=[preset],
-        _on_shared_toggle_refused=abgelehnt.append,
+        _take_out_here=lambda namen: heraus.extend(namen) or namen,
         _write_current_modlist=lambda: geschrieben.append(1),
+        _load_preset_section=lambda *_a: None,
         _current_plugin=None, _preset_namen={"Preset"})
     MainWindow._on_preset_toggled(f, "Preset", False)
-    assert abgelehnt == ["Preset"]
-    assert preset.enabled is True
+    # Erst nach dem Signal des Baums -- das Herausnehmen baut die Listen neu
+    assert heraus == []
+    for fn in spaeter:
+        fn()
+    # Aus Default geteilt: nur aus diesem Profil heraus, nicht selbst schreiben
+    assert heraus == ["Preset"]
     assert geschrieben == []
+    spaeter.clear()
+    MainWindow._on_preset_toggled(f, "Preset", True)
+    for fn in spaeter:
+        fn()
+    assert heraus == ["Preset"]
 
 
 def test_spaeter_angelegtes_profil_behaelt_seine_reihenfolge(tmp_path, profiles):
@@ -732,7 +743,7 @@ def test_geteiltes_preset_stellt_den_bereich_zurueck(monkeypatch):
     geladen = []
     f = SimpleNamespace(
         _shared_forced={"Preset"}, _current_mod_entries=[ModEntry(name="Preset")],
-        _on_shared_toggle_refused=lambda _n: None,
+        _take_out_here=lambda _n: [],
         _load_preset_section=lambda plugin, namen: geladen.append(namen),
         _current_plugin=None, _preset_namen={"Preset"})
     MainWindow._on_preset_toggled(f, "Preset", False)

@@ -84,9 +84,9 @@ def _version_newer(neu: str, eigen: str) -> bool:
 
 
 class ModRow:
-    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_subseparator", "sub_parent", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key", "is_shared", "update_info", "also_in", "marker", "lang_badge", "lang_tip")
+    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_subseparator", "sub_parent", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key", "is_shared", "update_info", "also_in", "marker", "lang_badge", "lang_tip", "game_wait", "game_wait_reason", "game_wait_ready")
 
-    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_subseparator=False, sub_parent="", is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key="", is_shared=False, update_info=(), also_in=(), marker="", lang_badge="", lang_tip=""):
+    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_subseparator=False, sub_parent="", is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key="", is_shared=False, update_info=(), also_in=(), marker="", lang_badge="", lang_tip="", game_wait="", game_wait_reason="", game_wait_ready=""):
         self.enabled = enabled
         self.name = name
         self.conflicts = conflicts
@@ -117,12 +117,16 @@ class ModRow:
         self.install_ts = install_ts
         self.total_size = total_size
         self.archive_key = archive_key
-        # Aus Default geteilt: eingefaerbt, nur dort schaltbar
+        # Aus Default geteilt: eingefaerbt; aus nimmt es nur hier heraus
         self.is_shared = is_shared
         # ((profil, prioritaet, an), ...) -- andere Profile derselben Mod
         self.also_in = also_in
         # () oder ("version"|"old", eigene, neueste) oder ("date", Unix-Sekunden)
         self.update_info = update_info
+        # Spielversion, mit der die Mod beim letzten Start nicht lief ("" = lief)
+        self.game_wait = game_wait
+        self.game_wait_reason = game_wait_reason
+        self.game_wait_ready = game_wait_ready
 
 
 def update_info(entry: ModEntry, install_ts: float) -> tuple:
@@ -214,6 +218,7 @@ def mod_entry_to_row(entry: ModEntry, conflict_data: dict | None = None, group_m
             install_ts = 0.0
     archive_file = getattr(entry, "installation_file", "") or ""
     archive_key = Path(archive_file.replace("\\", "/")).name.casefold() if archive_file else ""
+    info = update_info(entry, install_ts)
     return ModRow(
         enabled=entry.enabled,
         name=entry.display_name or entry.name,
@@ -242,7 +247,30 @@ def mod_entry_to_row(entry: ModEntry, conflict_data: dict | None = None, group_m
         install_ts=install_ts,
         total_size=getattr(entry, "total_size", 0) or 0,
         archive_key=archive_key,
-        update_info=update_info(entry, install_ts),
+        update_info=info,
         lang_badge=getattr(entry, "lang_badge", ""),
         lang_tip=getattr(entry, "lang_tip", ""),
+        game_wait=getattr(entry, "waits_for_game", ""),
+        game_wait_reason=getattr(entry, "waits_reason", ""),
+        game_wait_ready=game_wait_ready(entry, info),
     )
+
+
+def game_wait_ready(entry, info: tuple) -> str:
+    """Wartet die Mod auf einen Patch und gibt es schon die passende Datei?
+
+    "update": ein Update kam nach dem Patch. "installed": die installierte
+    Datei ist eine andere als die, die nicht lief, und kam nach dem Patch.
+    """
+    seit = getattr(entry, "waits_since", 0) or 0
+    if not getattr(entry, "waits_for_game", "") or not seit:
+        return ""
+    hoch = getattr(entry, "newest_uploaded", 0) or 0
+    if info:
+        return "update" if hoch >= seit else ""
+    datei = getattr(entry, "file_id", 0) or 0
+    kaputt = getattr(entry, "waits_file", 0) or 0
+    if (datei and kaputt and datei != kaputt and hoch >= seit
+            and (getattr(entry, "newest_file_id", 0) or 0) == datei):
+        return "installed"
+    return ""

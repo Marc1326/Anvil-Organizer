@@ -109,7 +109,7 @@ def test_geteilte_mod_bleibt_und_zaehlt_nicht(hauptfenster_prozess):
     ergebnis["status"] = fenster.statusBar().currentMessage()
     """)
     assert ergebnis["geschaltet"] == ["a1"]
-    # Geteiltes ist immer an (Schalter nur in Default) -- es zaehlt nur nicht mit
+    # Einschalten: Geteiltes ist schon an -- es zaehlt nur nicht mit
     assert ergebnis["an"] == ["a1", "a2", "a3"]
     # a1 war schon an, a2 ist geteilt: nur a3 wird geschaltet
     assert ergebnis["status"].startswith("1")

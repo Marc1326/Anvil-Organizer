@@ -139,7 +139,7 @@ class _BodyChoiceMixin:
     def _body_choice_on_profile(self, name: str) -> None:
         """Klick aufs Profil: hat es mehrere Körper, gleich fragen -- außer
         es ist mit Default gekoppelt (dann über den Kleiderschrank).
-        Im Experiment aus, wo es die Körper-Knöpfe über der Suche gibt."""
+        Nicht, wenn es die Körper-Knöpfe über der Suche gibt."""
         if self._body_choice_on_profile_off and getattr(self, "_body_buttons_head", None) is not None:
             return
         if (not self._wardrobe_on() or name == shared_mods.DEFAULT_PROFILE
@@ -272,8 +272,9 @@ class _BodyChoiceMixin:
     # ── Sperre: nur eine Körper-Familie je Profil ────────────────────
 
     def _body_shared_refused(self, profil: str) -> bool:
-        """Ist ein aus Default geteilter Körper an, schaltet man ihn nur dort --
-        ein Wechsel hier ließe zwei an. True: abgelehnt (mit Hinweis)."""
+        """Ist ein aus Default geteilter Körper an, muss er erst weg (in Default
+        aus oder hier herausnehmen) -- ein Wechsel hier ließe zwei an.
+        True: abgelehnt (mit Hinweis)."""
         eigene = set(self._body_mod_names(profil, only_on=True, shared=False))
         geteilt = [n for n in self._body_mod_names(profil, only_on=True) if n not in eigene]
         if not geteilt:

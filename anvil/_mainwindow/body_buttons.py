@@ -20,7 +20,7 @@ from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _active_instance_paths
 
-# Marcs Reihenfolge zuerst, dann die übrigen Körper wie in W.BODIES
+# Feste Reihenfolge zuerst, dann die übrigen Körper wie in W.BODIES
 _FIRST = ("ebb", "eve", "angel", "solo")
 ORDER = _FIRST + tuple(t for t in W.BODIES if t not in _FIRST)
 _LABELS = {"eve": "Eve"}
@@ -97,7 +97,7 @@ class _BodyButtonsMixin:
 
     def _body_buttons_order(self, tags: list[str]) -> list[str]:
         """Von Hand gezogene Reihenfolge zuerst, neue Körper wie in ORDER dahinter."""
-        gemerkt = [str(t) for t in (self._settings().value(ORDER_KEY, []) or [])]
+        gemerkt = [str(t) for t in (self._settings().value(ORDER_KEY, [], type=list) or [])]
         rang = {t: i for i, t in enumerate(gemerkt)}
         return sorted(tags, key=lambda t: (rang.get(t, len(rang)), ORDER.index(t)))
 
@@ -120,7 +120,7 @@ class _BodyButtonsMixin:
     def _body_buttons_save_order(self) -> None:
         """Die sichtbaren in ihrer neuen Reihenfolge, die übrigen gemerkten dahinter."""
         jetzt = list(self._body_buttons)
-        alt = [str(t) for t in (self._settings().value(ORDER_KEY, []) or [])]
+        alt = [str(t) for t in (self._settings().value(ORDER_KEY, [], type=list) or [])]
         self._settings().setValue(ORDER_KEY, jetzt + [t for t in alt if t not in jetzt])
 
     def _body_buttons_sync(self, tags: list[str]) -> None:

@@ -22,7 +22,7 @@ _DARK_TEXT: dict[str, str] = {
 
 BASE: dict[str, str] = {
     "bg": "#09090b", "panel": "#140c11", "panel2": "#1a1016",
-    "chrome": "#060508", "line": "#2c2227",
+    "chrome": "#140c11", "line": "#2c2227",
     "txt": "#f3eae8", "txt2": "#b8a0a5", "txt3": "#70494d",
     "ok": COLORS["teal"], "warn": COLORS["yellow"], "bad": COLORS["red"],
 }

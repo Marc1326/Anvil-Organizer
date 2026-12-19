@@ -151,7 +151,7 @@ class _ModlistMixin:
         _write_order(self, [e.name for e in eigene])
 
         # 2. Write active mods to current profile. Was aus Default geteilt
-        # ist, bleibt an -- geschaltet wird es nur dort.
+        # ist, bleibt an -- ausschalten nimmt es vorher aus dem Profil heraus.
         erzwungen = getattr(self, "_shared_forced", set())
         # Bei getrennten Profilen: was einem anderen Profil gehoert, ist aus
         verboten = getattr(self, "_owner_forbidden", set())
@@ -162,6 +162,8 @@ class _ModlistMixin:
                 e.enabled = False
         active_mods = {e.name for e in eigene if e.enabled}
         write_active_mods(self._current_profile_path, active_mods)
+        # Übersetzungen folgen ihrer Haupt-Mod
+        self._translations_follow_here()
 
     def _on_mod_toggled(self, row: int, enabled: bool) -> None:
         """A mod checkbox was toggled — update entries and persist."""
@@ -202,14 +204,19 @@ class _ModlistMixin:
             return
 
         # ── Standard path ──
-        # Aus Default Geteiltes schaltet man nur dort
-        if self._refuse_shared_toggle(row):
+        # Aus Default Geteiltes: aus nimmt es nur aus diesem Profil heraus
+        if self._toggle_shared_row(row):
             return
         # Körper einer anderen Familie lässt sich im Profil nicht anschalten
         if enabled and self._body_family_blocked([row_data.folder_name], only_on=True):
             row_data.enabled = False
             model.dataChanged.emit(model.index(row, 0), model.index(row, model.columnCount() - 1))
             self._body_family_toast([row_data.folder_name], only_on=True)
+            return
+        # Sichtbare Übersetzung ohne ihre Haupt-Mod: nicht an
+        if enabled and self._translation_needs_main(row_data.folder_name):
+            row_data.enabled = False
+            model.dataChanged.emit(model.index(row, 0), model.index(row, model.columnCount() - 1))
             return
         # Find matching entry by unique folder name
         for entry in self._current_mod_entries:
@@ -515,9 +522,12 @@ class _ModlistMixin:
         text = self._search_list_text()
         # BG3 nutzt jetzt das normale ModListView — kein Sonderpfad nötig
         proxy = self._mod_list_view._proxy_model
+        proxy.set_translations(self._search_translation_names())
+        proxy.set_known_names(self._search_known_names())
         proxy.set_filter_state(
             text.lower(),
             self._filter_panel.active_property_ids(),
             self._filter_panel.active_category_ids(),
             self._filter_panel.active_nexus_category_ids(),
         )
+        self._search_update_hint()

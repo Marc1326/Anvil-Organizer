@@ -236,6 +236,8 @@ class _ModOwnersMixin:
                         if n in betroffen and not mod_owners.is_separator(n)
                         and mod_owners.owns(n, aktuell, owners, also)
                         and len(mod_owners.profiles_of(n, owners, also)) > 1]
+        # Übersetzungen ziehen mit ihrer Haupt-Mod um (nach dem Verschieben)
+        tr_vorher = self._translation_owner_snapshot()
         verschoben = mod_owners.move(
             profiles_dir, [e.name for e in eintraege], ziel,
             self._owner_order(), self._owner_keep(),
@@ -260,6 +262,8 @@ class _ModOwnersMixin:
         else:
             liste = place_like(liste, self._owner_order(), neu, an_vorher)
         write_profile_modlist(ziel_pfad, liste, profiles_dir, propagate=False)
+        self._translations_follow_owner(tr_vorher)
+        self._translation_alone_hint(verschoben, ziel)
         self._body_arrived(ziel, verschoben)
         anzeige = {e.name: e.display_name or e.name
                    for e in self._current_mod_entries}

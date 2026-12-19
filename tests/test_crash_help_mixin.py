@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 from anvil._mainwindow.crash_help import _CrashHelpMixin
 from anvil._mainwindow.crash_order import _CrashOrderMixin
+from anvil._mainwindow.crash_scripts import _CrashScriptsMixin
 from anvil.core.crash import archive, bisect
 from anvil.core.crash.model import CLEAN, CRASH, Diagnosis, Result, Session, Text
 
@@ -35,7 +36,7 @@ class _View:
         self.selected.append(name)
 
 
-class _Win(_CrashOrderMixin, _CrashHelpMixin):
+class _Win(_CrashScriptsMixin, _CrashOrderMixin, _CrashHelpMixin):
     def __init__(self, tmp: Path, rows):
         self._current_instance_path = tmp / "inst"
         self._current_profile_path = tmp / "inst" / ".profiles" / "Vanilla"

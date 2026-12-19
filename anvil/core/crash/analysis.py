@@ -16,12 +16,12 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from anvil.core.crash import cracks, inventory, knowledge
+from anvil.core.crash import cracks, inventory, knowledge, scripts
 from anvil.core.crash.locate import ModLocator, is_game_or_system
 from anvil.core.crash.model import (
     CLEAN, KIND_ENGINE, KIND_GPU, KIND_MOD, KIND_UNKNOWN, KIND_VRAM,
     Action, Crack, Diagnosis, Evidence, Finding, KnowledgeHit, LogLine, Requirement, Result,
-    Session, Text,
+    ScriptFailure, Session, Text,
 )
 
 ACR_NEXUS_ID = 34403
@@ -40,6 +40,7 @@ FLAG_NEW = "new"
 FLAG_NOT_ARRIVED = "not_arrived"
 FLAG_PARTLY = "partly_arrived"
 FLAG_CRACK = "crack"
+SCRIPTS_FAILED_TITLE = "crash.health.scripts_failed.title"
 CRACKS_SHOWN = 8         # so viele Risse bekommen einen eigenen Punkt
 
 
@@ -83,7 +84,9 @@ class Analyzer:
                  install_times: dict[str, float] | None = None,
                  mods_dir: Path | None = None,
                  nexus_ids: dict[str, int] | None = None,
-                 requires: dict[str, list[str]] | None = None):
+                 requires: dict[str, list[str]] | None = None,
+                 fw_files: dict[str, list[str]] | None = None,
+                 fw_folders: dict[str, Path] | None = None):
         self.sessions = sorted(sessions, key=lambda s: s.start)
         self.loc = locator
         self.mods = {m.name: m for m in mods}
@@ -99,7 +102,11 @@ class Analyzer:
         self.nexus_ids = nexus_ids or {}
         # Mod -> installierte Mods, die sie laut Nexus braucht
         self.requires = requires or {}
+        # Frameworks liegen in einer eigenen Ablage -- ihre Skripte liefern oft die Module
+        self.fw_files = fw_files or {}
+        self.fw_folders = fw_folders or {}
         self._cracks: dict[str, list[Crack]] = {}
+        self._scripts: dict[str, ScriptFailure | None] = {}
         self._reds_cache: dict = {}
         self.arrivals: list[inventory.Arrival] = []
         self.clean = [s for s in self.sessions if s.ended == CLEAN and not s.report_only]
@@ -133,6 +140,26 @@ class Analyzer:
             base = next((c for c in reversed(self.clean) if c.start < s.start and c.lines), None)
             self._cracks[s.stamp] = cracks.find(s, base, self.mod_of_line)
         return self._cracks[s.stamp]
+
+    def script_failure(self, s: Session) -> ScriptFailure | None:
+        """redscript gescheitert? Dann: wer schuld ist und welches Modul fehlt."""
+        if s.stamp not in self._scripts:
+            sources: dict[str, tuple[Path | None, list[str]]] = {
+                n: (self.mods_dir / n if self.mods_dir is not None else None, files)
+                for n, files in self.arrival_files.items()}
+            for n, files in self.fw_files.items():
+                sources[n] = (self.fw_folders.get(n), files)
+            frameworks = set(self.fw_files) | {n for n, m in self.mods.items() if m.framework}
+            active = set(s.active_mods) if s.active_mods is not None else None
+
+            def is_on(name: str) -> bool:
+                # Frameworks gelten für alle Profile; Mods so, wie das Spiel gestartet wurde
+                if name in frameworks or active is None:
+                    return name in self.mods and self.mods[name].enabled
+                return name in active
+
+            self._scripts[s.stamp] = scripts.find(s.lines, sources, frameworks, is_on)
+        return self._scripts[s.stamp]
 
     def _find_partners(self, s: Session) -> None:
         """Zweite Mod der Skript-Konflikte -- liest Skripte, deshalb nur fuer das gezeigte Spiel."""
@@ -449,18 +476,21 @@ class Analyzer:
             out.append(Finding("info", Text.of("crash.health.acr.title"), Text.of("crash.health.acr.body"),
                                target=f"nexus:{ACR_NEXUS_ID}"))
         order = {"high": 0, "medium": 1, "low": 2, "info": 3}
-        return sorted(out, key=lambda f: order.get(f.level, 9))
+        # „kein Mod-Skript läuft“ steht ganz oben, auch vor anderen roten Punkten
+        return sorted(out, key=lambda f: (f.title.key != SCRIPTS_FAILED_TITLE, order.get(f.level, 9)))
 
     # ── Frühwarnung ───────────────────────────────────────────────────
 
     def _early_warning(self, s: Session) -> list[Finding]:
         self._find_partners(s)
         found = self.cracks_of(s)
+        out: list[Finding] = []
+        if (fail := self.script_failure(s)) is not None:
+            out.append(self._script_failure_finding(s, fail))
         fresh = [c for c in found if c.new]
         # Starkes bleibt einzeln sichtbar, auch wenn es schon frueher da war
         old_sharp = [c for c in found if not c.new and c.level == "high"]
         old = [c for c in found if not c.new and c.level != "high"] + old_sharp[CRACKS_SHOWN:]
-        out: list[Finding] = []
         for c in fresh[:CRACKS_SHOWN] + old_sharp[:CRACKS_SHOWN]:
             key = ("crash.health.crack.body" if c.new else "crash.health.crack_old_sharp.body"
                    if c.compared else "crash.health.crack_nobase.body")
@@ -481,6 +511,27 @@ class Analyzer:
                                Text.of("crash.health.crack_old.body" if compared
                                        else "crash.health.crack_nobase.rest", mods=mods)))
         return out
+
+    def _script_failure_finding(self, s: Session, fail: ScriptFailure) -> Finding:
+        """Immer rot, auch wenn es schon im Spiel davor so war: ohne Skripte laufen viele Mods nicht."""
+        why = scripts.reasons(fail, played_profile(s))
+        mods = scripts.names(fail.culprits)
+        body = (Text.of("crash.health.scripts_failed.body_why", mods=mods, why=why) if why
+                else Text.of("crash.health.scripts_failed.body", mods=mods))
+        actions: list[str] = []
+        # Frameworks schaltet man im Framework-Bereich, nicht hier
+        for m in fail.missing:
+            if m.state == scripts.OFF and f"on:{m.provider}" not in actions:
+                actions.append(f"on:{m.provider}")
+        listed = {n for n, mi in self.mods.items() if not mi.framework}
+        for name in fail.culprits:
+            if name in listed and self.mods[name].enabled:
+                actions.append(f"off:{name}")
+            if name in self.nexus_ids:
+                actions.append(f"nexus:{self.nexus_ids[name]}")
+        first = next((n for n in fail.culprits if n in self.mods), "")
+        return Finding("high", Text.of(SCRIPTS_FAILED_TITLE), body, mod=first,
+                       actions=actions)
 
     @staticmethod
     def _crack_title(c: Crack) -> Text:
@@ -619,9 +670,13 @@ class Analyzer:
                                            count=len(refused))))
             script_err = [ln for ln in latest.lines if ln.source.lower().startswith("r6/logs/redscript")
                           and ln.level == "error"]
-            out.append(Requirement("redscript", "bad" if script_err else "ok",
-                                   Text.of("crash.req.scripts_bad" if script_err else "crash.req.scripts_ok",
-                                           count=len(script_err))))
+            if (fail := self.script_failure(latest)) is not None:
+                detail = Text.of("crash.req.scripts_failed", count=fail.errors,
+                                 mods=scripts.names(fail.culprits))
+            else:
+                detail = Text.of("crash.req.scripts_bad" if script_err else "crash.req.scripts_ok",
+                                 count=len(script_err))
+            out.append(Requirement("redscript", "bad" if script_err else "ok", detail))
         out.append(Requirement("Advanced Crash Reporter", "ok" if self.acr_installed else "info",
                                Text.of("crash.req.acr_yes" if self.acr_installed else "crash.req.acr_no")))
         return out
@@ -640,10 +695,16 @@ class Analyzer:
         latest = next((s for s in reversed(self.sessions) if s.lines), None)
         if latest is not None:
             res.cracks, res.cracks_stamp = self.cracks_of(latest), latest.stamp
+            res.scripts = self.script_failure(latest)
         res.clean_baseline = len(self.clean)
         if not res.game_version:
             res.game_version = next((s.game_version for s in reversed(self.sessions) if s.game_version), "")
         return res
+
+
+def played_profile(s: Session) -> str:
+    """Profil des Spiels -- nur, wenn Anvil es gestartet hat; sonst kommt „an/aus“ aus dem offenen Profil."""
+    return s.profile if s.active_mods is not None else ""
 
 
 def fmt_time(ts: float) -> str:

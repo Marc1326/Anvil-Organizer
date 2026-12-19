@@ -173,7 +173,9 @@ class _WardrobeAddonsMixin:
         neu = [k for _z, k in paare if k not in s["mods"]]
         if neu:
             self._write_current_modlist()
+            tr_vorher = self._translation_owner_snapshot()
             self._wardrobe_addons_take_cores(paare, s)
+            self._translations_follow_owner(tr_vorher)
         vorher = dict(s["addons"])
         for z, k in paare:
             A.link(s, z, k)

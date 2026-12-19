@@ -124,6 +124,12 @@ QMenu::item:selected {
   background: {{r_select_soft}}; }
   #searchHit[current="true"] #searchHitName, #searchHit[current="true"] #searchHitEnter {
     color: {{r_select}}; }
+#searchHitExact {
+  color: {{r_select}}; }
+#modListFilterHint {
+  background: {{r_select_soft}}; }
+  #modListFilterHint QToolButton:hover {
+    color: {{r_select}}; }
 
 QMenuBar::item:selected {
   color: {{r_select}}; }

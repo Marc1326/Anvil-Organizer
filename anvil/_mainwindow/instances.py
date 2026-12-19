@@ -203,6 +203,7 @@ class _InstancesMixin:
         self._update_requests.clear()
         self._update_mod_requests.clear()
         self._fw_updates_stop(wait=False)
+        self._game_patch_stop(wait=False)
         self._crash_help_stop(wait=False, keep_vram=(
             self._current_instance_path is not None and self._current_instance_path.name == next_instance))
         self._wardrobe_instance_changed()
@@ -725,6 +726,7 @@ class _InstancesMixin:
         # Einmal am Tag nach Mod-Updates sehen
         QTimer.singleShot(3000, self._updates_daily)
         QTimer.singleShot(6000, self._fw_updates_daily)
+        QTimer.singleShot(9000, self._game_patch_daily)
         return True
 
     def _switch_to_profile_orders(self, instance_path: Path, paths) -> None:

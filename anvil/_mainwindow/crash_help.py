@@ -15,7 +15,7 @@ from pathlib import Path
 from PySide6.QtCore import QThread, QTimer, Signal
 
 from anvil._mainwindow.helpers import _active_instance_paths, _stop_workers
-from anvil.core.crash import analysis, archive, bisect, inventory, order_check, reports, sessions
+from anvil.core.crash import analysis, archive, bisect, inventory, order_check, overlap, reports, sessions
 from anvil.core.crash.locate import ModLocator
 from anvil.core.crash.logs import ACR_PROGRAM
 from anvil.core.crash.vram import VramSampler
@@ -150,14 +150,16 @@ class _CrashScanWorker(QThread):
             if not self._abort:
                 fw_files = self._fw_files()
                 times, ids = self._mod_meta()
+                requires = self._requires(ids)
                 result = analysis.Analyzer(
                     sessions.load_all(d.base), ModLocator(d.mod_files, fw_files), d.mods,
                     acr_installed=self._acr_installed(fw_files),
                     framework_versions=d.fw_versions, game_version=game_version,
                     arrival_files=d.arrival_files, numbered=d.numbered,
                     install_times=times, mods_dir=d.mods_dir, nexus_ids=ids,
-                    requires=self._requires(ids)).run()
-                result.order = order_check.run(d.order_mods, d.mods_dir, game_version)
+                    requires=requires, fw_files=fw_files, fw_folders=d.fw_folders).run()
+                result.order = overlap.merge(order_check.run(d.order_mods, d.mods_dir, game_version), overlap.run(
+                    d.order_mods, d.mods_dir, d.base, d.nexus_domain, requires, stop=lambda: self._abort))
                 if (hint := order_check.health(result.order)) is not None:
                     result.health.append(hint)
         except Exception as exc:  # noqa: BLE001 -- ein kaputtes Log darf Anvil nicht stoppen
@@ -252,8 +254,11 @@ class CrashHelpProvider:
     def bisect_state(self) -> bisect.BisectState | None:
         return bisect.load(self.base())
 
-    def bisect_start(self, pinned: list[str]) -> str:
-        return self._w._crash_help_bisect_start(pinned)
+    def bisect_start(self, pinned: list[str], only: list[str] | None = None) -> str:
+        return self._w._crash_help_bisect_start(pinned, only)
+
+    def overlap_accept(self, key: str) -> None:
+        overlap.accept(self.base(), key)
 
     def bisect_record(self, crashed: bool, session: str = "") -> str:
         return self._w._crash_help_bisect_record(crashed, session)
@@ -512,9 +517,14 @@ class _CrashHelpMixin:
         if last is None or last.stamp not in set(new):
             return
         from anvil.dialogs.crash_help_window import t
+        failed = result.scripts is not None and result.cracks_stamp == last.stamp
+        if failed:
+            self._crash_help_scripts_ring(result.scripts, last)
         if not last.crashed:
-            # Frühwarnung: nur ein neuer starker Riss im gerade beendeten Spiel
-            sharp = [c for c in result.cracks if c.new and c.level == "high"] \
+            # Frühwarnung: nur ein neuer starker Riss im gerade beendeten Spiel -- Skriptfehler
+            # stehen schon in der roten Meldung
+            sharp = [c for c in result.cracks if c.new and c.level == "high"
+                     and not (failed and c.rule == "script_error")] \
                 if result.cracks_stamp == last.stamp else []
             if sharp:
                 c = sharp[0]
@@ -662,14 +672,14 @@ class _CrashHelpMixin:
             return tr("crash.bisect.err_profile", profile=state.profile)
         return ""
 
-    def _crash_help_bisect_start(self, pinned: list[str]) -> str:
+    def _crash_help_bisect_start(self, pinned: list[str], only: list[str] | None = None) -> str:
         if (err := self._crash_help_bisect_guard(None)):
             return err
         base = archive.base_dir(self._current_instance_path)
         if bisect.load(base) is not None:
             return tr("crash.bisect.err_running_bisect")
         rows = [r for r in self._crash_help_mod_rows() if not r["framework"]]
-        excluded = {r["name"] for r in rows if r["foreign"] or r["shared"]}
+        excluded = {r["name"] for r in rows if r["foreign"] or r["shared"] or (only and r["name"] not in only)}
         state = bisect.start(self._current_profile_path.name,
                              [(r["name"], r["enabled"]) for r in rows], pinned, excluded)
         if len(state.suspects) < 2:

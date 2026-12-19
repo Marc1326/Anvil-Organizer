@@ -207,7 +207,7 @@ o = mod_owners.load_owners(prof)
 o["Hyst EBB"] = "lx"
 mod_owners.save_owners(prof, o)
 # Fenster beim Klick aufs Profil (zwei Körper) -- nicht bei solo (einer);
-# im Experiment abgeschaltet, hier für die alte Regel wieder an
+# mit Körper-Knöpfen abgeschaltet, hier für die alte Regel wieder an
 fenster._body_choice_on_profile_off = False
 fenster_auf.clear()
 fenster._body_choice_on_profile("lx")

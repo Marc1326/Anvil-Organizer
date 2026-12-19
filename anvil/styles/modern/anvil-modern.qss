@@ -197,6 +197,23 @@ QPushButton, QToolButton {
   #searchPopupEmpty {
     color: {{txt3}};
     padding: 8px 12px; }
+  #searchHitExact {
+    color: {{accent}};
+    font-weight: 600; }
+#modListFilterHint {
+  background: {{accent_soft}};
+  border-bottom: 1px solid {{line}}; }
+  #modListFilterHintText {
+    color: {{txt}}; }
+  #modListFilterHint QToolButton {
+    background: transparent;
+    border: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0 6px;
+    color: {{txt2}}; }
+  #modListFilterHint QToolButton:hover {
+    color: {{accent}}; }
 #forwardingTitle {
   color: {{txt2}}; }
 
@@ -210,6 +227,9 @@ QMenu {
   font-size: 14px; }
   /* Knöpfe in Menüs (Kategorie-Schalter in „Andere Kategorien“) */
   QMenu QPushButton {
+    font-size: 14px; }
+  /* Kleiderschrank-Filter: Modder-Kasten im Menü, so groß geschrieben wie das Menü */
+  #wardrobeAuthorBox QLineEdit, QListWidget#wardrobeAuthorList {
     font-size: 14px; }
   /* Gruppen-Strich kräftiger als der Strich unter jedem Eintrag */
   QMenu::separator {
@@ -900,6 +920,12 @@ QMessageBox QPushButton {
     color: {{txt}}; }
   #sectionBar QPushButton#sectionBarTool:disabled {
     color: {{txt3}}; }
+  /* Filter im Kleiderschrank: an, solange er etwas ausblendet */
+  #sectionBar QPushButton#sectionBarTool:checked {
+    color: {{accent}};
+    background: {{accent_soft}};
+    border-bottom: 2px solid {{accent}};
+    font-weight: 600; }
 
 /* Körper-Knöpfe über der Suche */
 QPushButton#bodyBtn {

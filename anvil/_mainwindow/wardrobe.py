@@ -18,6 +18,7 @@ from anvil.core import wardrobe_groups as G
 from anvil.core import wardrobe_kind as K
 from anvil.core import wardrobe_scan as S
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
+from anvil.core.mod_metadata import read_meta_ini
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _active_instance_paths
@@ -257,6 +258,14 @@ class _WardrobeMixin:
         zeilen: dict[str, dict] = {}
         hier_tags: dict[str, set[str]] = {}
         pins = {n: dict(v) for n, v in s["pins"].items()}
+        kerne = set(s["addons"].values())
+        aktiv_in: dict[str, set[str]] = {}   # Default: was in welchem Profil an ist
+
+        def an_in(p: str) -> set[str]:
+            if p not in aktiv_in:
+                aktiv_in[p] = read_active_mods(paths.profiles / p)
+            return aktiv_in[p]
+
         for gruppe, name in W.ordered_mods(s):
             if not (paths.mods / name).is_dir():
                 continue
@@ -275,6 +284,7 @@ class _WardrobeMixin:
                     pins.setdefault(name, {})[profil] = True
             if hier:
                 hier_tags[name] = tags
+            wo: list[tuple[str, bool]] = []
             if profil:
                 fit = W.fits(body, tags)
                 fit_text = {True: tr("wardrobe.fits"), False: tr("wardrobe.fits_not"),
@@ -286,6 +296,7 @@ class _WardrobeMixin:
                 liegt = (sorted(mod_owners.profiles_of(name, owners, also))
                          if name in owners else [])
                 fit, fit_text = None, ", ".join(liegt) or "–"
+                wo = [(p, name in an_in(p)) for p in liegt]
             text = " · ".join(W.BODIES[t] for t in W.BODIES if t in roh)
             tip = quellen.get(quelle, "")
             regel = rule_tip(art, tags, roh)
@@ -316,6 +327,11 @@ class _WardrobeMixin:
                                 else tr("wardrobe.core_tip", count=anzahl))
             e = eintraege.get(name)
             neu = mod_entry_to_row(e).update_info if e is not None else ()
+            if e is not None:
+                modder = e.nexus_author or e.author
+            else:
+                meta = read_meta_ini(paths.mods / name)
+                modder = meta.get("nexusAuthor") or meta.get("author") or ""
             # Liegt in mehreren Profilen (weitergeleitet wie geteilte Mods)
             mehrere = name in owners and len(mod_owners.profiles_of(name, owners, also)) > 1
             zeilen[name] = {
@@ -325,7 +341,11 @@ class _WardrobeMixin:
                 "check": (name in an) if hier else None,
                 "here": hier or not profil,
                 "bodies": text, "bodies_tip": tip.strip(),
-                "fit": fit, "fit_text": fit_text, "shared": mehrere}
+                "fit": fit, "fit_text": fit_text, "shared": mehrere,
+                "where": wo,
+                # für den Filter
+                "core": name in kerne, "author": modder.strip(),
+                "body_tags": sorted(t for t in roh if t in W.BODIES)}
             gruppen.setdefault(gruppe, []).append(zeilen[name])
         # Zusätze unter ihrer Haupt-Mod (fehlt sie hier, stehen sie in ihrem Fach)
         for zusatz, kern in s["addons"].items():

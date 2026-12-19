@@ -8,7 +8,7 @@
     "scope_shared": "Transmis depuis Default",
     "scope_presets": "Presets",
     "scope_tooltip": "Où chercher",
-    "tooltip": "Rechercher",
+    "tooltip": "Rechercher – « -mot » exclut",
     "no_hits": "Aucun résultat",
     "on": "activé",
     "off": "désactivé",
@@ -24,7 +24,15 @@
     "forward_profiles": "Profils",
     "more": "… et {count} de plus — affinez la recherche",
     "not_visible": "« {name} » n'est pas visible dans la liste pour l'instant (filtre ?).",
-    "forward_none": "nulle part"
+    "forward_none": "nulle part",
+    "exact": "✓ exact",
+    "no_exact": "Aucun mod ne porte exactement ce nom – résultats proches uniquement :",
+    "to_list_in": "Afficher dans la liste des mods : {profile}",
+    "to_list_tip": "Passe au profil de la ligne choisie (flèches) et y filtre la liste des mods – aussi avec Ctrl+Entrée. L’ordre (modlist.txt) reste tel quel.",
+    "list_hint": "Liste filtrée : « {text} »",
+    "list_exact": "Nom exact : {name}",
+    "list_no_exact": "Aucun mod ne porte exactement ce nom",
+    "list_clear": "Retirer le filtre"
   },
   "menu": {
     "file": "Fichier",
@@ -244,6 +252,9 @@
     "remove_mod_multi": "Voulez-vous vraiment supprimer {count} Mods ?\n\n{list}\n\nLes dossiers des Mods seront supprimés définitivement.",
     "remove_only_here": "Ces mods sont encore dans d’autres profils. Ils sont seulement retirés de ce profil, leur dossier reste :\n\n{list}",
     "remove_only_here_one": "« {name} » est encore dans d’autres profils. Il est seulement retiré de ce profil, son dossier reste.",
+    "remove_translation_title": "Supprimer aussi la traduction ?",
+    "remove_translation_one": "La traduction « {name} » appartient à ce mod. La supprimer aussi ?",
+    "remove_translation_many": "{count} traductions appartiennent à ces mods :\n{list}\n\nLes supprimer aussi ?",
     "create_empty_mod_title": "Créer un Mod vide",
     "create_empty_mod_prompt": "Nom du Mod :",
     "mod_exists_message": "Un Mod portant le nom \"{name}\" existe déjà.",
@@ -313,7 +324,7 @@
     "share_title": "Activer dans les profils",
     "share_header": "« {name} » est activé dans ces profils :",
     "share_header_many": "{count} entrées sélectionnées sont activées dans ces profils :",
-    "share_explanation": "Là-bas, le mod apparaît sur fond coloré – tout nouveau partage va tout en bas, les mods propres au profil l’emportent. Il y est activé tant qu’il l’est dans Default ; on ne l’active ou le désactive que dans Default. Un séparateur inclut tous les mods placés en dessous, y compris les suivants.",
+    "share_explanation": "Là-bas, le mod a un fond coloré – les nouveaux partages vont tout en bas, les mods propres au profil l’emportent. Il y est activé tant qu’il est activé dans Default. Décocher le retire de ce profil, même s’il vient par son séparateur. Un séparateur inclut tous les mods en dessous – même ceux ajoutés plus tard.",
     "share_via_separator": "{name} (via le séparateur)",
     "also_title": "Utiliser aussi dans le profil",
     "also_header": "« {name} » est dans ces profils :",
@@ -324,7 +335,10 @@
     "share_partly": "{name} (activé pour certains des éléments choisis)",
     "create_subseparator_title": "Créer un sous-séparateur",
     "create_subseparator_prompt": "Nom du sous-séparateur :",
-    "separator_bad_name": "Le nom ne doit pas contenir / ni \\."
+    "separator_bad_name": "Le nom ne doit pas contenir / ni \\.",
+    "take_out_separator_title": "Retirer des profils",
+    "take_out_separator_message": "Vous retirez le séparateur {names} de {profiles}. Mods en dessous retirés avec lui : {count}.\n\nDefault et les autres profils restent inchangés. Vous pouvez le récupérer dans le profil Default : clic droit → « Activer dans les profils … ».\n\nLe retirer quand même ?",
+    "take_out_separators_message": "Vous retirez les séparateurs {names} de {profiles}. Mods en dessous retirés avec eux : {count}.\n\nDefault et les autres profils restent inchangés. Vous pouvez les récupérer dans le profil Default : clic droit → « Activer dans les profils … ».\n\nLes retirer quand même ?"
   },
   "button": {
     "replace_all": "Tout remplacer",
@@ -367,7 +381,7 @@
     "update_newer_version": "Une version plus récente existe sur Nexus : {current} → {newest}",
     "update_changed_on_nexus": "Modifié sur Nexus le {date}, après ton installation. Il y a peut-être une mise à jour.",
     "keep_file_names": "Anvil laisse les noms de fichiers de ce mod inchangés.\nSa position dans la liste n'a plus d'effet, et un fichier du même nom provenant d'un autre mod peut aussi se trouver dans le jeu.",
-    "shared_from_default": "Ce mod a été activé pour ce profil depuis le profil Default. Tu ne peux le modifier que là-bas (clic droit → Activer dans les profils …).",
+    "shared_from_default": "Ce mod a été activé pour ce profil depuis le profil Default. Décocher le retire seulement de ce profil ; on le récupère dans le profil Default (clic droit → Activer dans les profils …).",
     "shared_separator_from_default": "Ce séparateur est partagé avec ce profil depuis le profil Default. Les mods que tu places en dessous là-bas sont activés ici automatiquement.",
     "header_also_in": "Dans quels autres profils le mod se trouve aussi, avec sa priorité là-bas. Gris : désactivé là-bas.",
     "also_in_on": "{profile} : priorité {priority}, activé",
@@ -510,7 +524,8 @@
     "tidy_catch_all_done": "Déplacés vers « {ziel} » : {count}",
     "modlist_sort_locked": "Les mods ne peuvent être déplacés que s'ils sont triés par priorité (croissante).",
     "plugins_sort_locked": "Les plugins ne peuvent être déplacés que s'ils sont triés par index (croissant).",
-    "subseparator_created": "Sous-séparateur créé : {name}"
+    "subseparator_created": "Sous-séparateur créé : {name}",
+    "modlist_filter_locked": "Déplacement bloqué tant que la liste est filtrée par un texte de recherche. Retirez d’abord le filtre de recherche (✕ au-dessus de la liste)."
   },
   "log": {
     "framework_mod_folder_synced": "– également mis à jour dans le dossier des mods : {folders}",
@@ -531,7 +546,9 @@
     "profile_orders_created_no_backup": "Chaque profil a désormais son propre ordre de chargement ; rien ne change dans le jeu. La sauvegarde préalable a échoué.",
     "fw_migrated": "Frameworks déplacés dans leur propre stockage : {names}. Sauvegarde : {backup}",
     "fw_migration_failed": "Déplacement des frameworks annulé, rien n'a été modifié : {error}",
-    "fw_migration_postponed": "Frameworks pas encore déplacés : des mods sont encore dans le jeu. Le déplacement se fera dès qu'Anvil les aura retirés (par exemple après avoir désactivé « laisser les mods après le jeu »)."
+    "fw_migration_postponed": "Frameworks pas encore déplacés : des mods sont encore dans le jeu. Le déplacement se fera dès qu'Anvil les aura retirés (par exemple après avoir désactivé « laisser les mods après le jeu »).",
+    "shared_taken_out": "Retiré du profil « {profile} » : {names}",
+    "shared_backup_failed": "La sauvegarde a échoué, rien n’a été retiré : {error}"
   },
   "batch_query": {
     "title": "Interroger toutes les infos Nexus",
@@ -573,13 +590,13 @@
     "game_path_missing": "Chemin du jeu introuvable — modifiez-le dans les paramètres.",
     "storage_path_unavailable": "Emplacement de stockage indisponible : {path}",
     "profiles_hint": "Les profils se gèrent dans la barre de profils au-dessus de la liste des mods.",
-    "shared_only_in_default": "Ce mod se règle dans le profil Default (clic droit → Activer dans les profils …).",
     "shared_save_failed": "La sélection n'a pas pu être enregistrée.",
-    "shared_kept_by_separator": "Certains mods restent activés dans le profil décoché, car tout leur séparateur y est partagé.",
     "moved_to_profile": "{count} entrées déplacées vers « {profile} »",
     "also_in_changed": "Profils modifiés",
     "multi_not_to_default": "Encore dans d’autres profils, reste ici : {names}. Il ne peut aller dans Default que s’il n’est plus que dans un seul profil (clic droit → Utiliser aussi dans le profil …).",
-    "moved_one_to_profile": "1 entrée déplacée vers « {profile} »"
+    "moved_one_to_profile": "1 entrée déplacée vers « {profile} »",
+    "shared_taken_out": "« {name} » est maintenant désactivé dans ce profil. Pour le récupérer : profil Default → clic droit → « Activer dans les profils … ».",
+    "shared_taken_out_many": "{count} entrées de Default sont maintenant désactivées dans ce profil. Pour les récupérer : profil Default → clic droit → « Activer dans les profils … »."
   },
   "error": {
     "install_failed_title": "Installation échouée",
@@ -1789,7 +1806,18 @@
     "already_there": "{name} (déjà présent)",
     "this_profile": "{name} (ce profil)",
     "merge_use": "Fusionner et utiliser dans les profils choisis",
-    "merge": "Fusionner (ajouter les fichiers au mod existant)"
+    "merge": "Fusionner (ajouter les fichiers au mod existant)",
+    "default_hidden": "Il appartient à Default et n'est pas activé pour ce profil – c'est pourquoi vous ne le voyez pas ici.",
+    "default_off": "« {mod} » appartient à Default et y est désactivé. Default est l'interrupteur principal : activez « {mod} » dans Default et il arrivera dans : {profiles}.",
+    "default_off_none": "« {mod} » appartient à Default, y est désactivé et n'est pas activé pour ce profil. Activez « {mod} » dans Default et autorisez-le là-bas (clic droit → « Activer dans les profils … »).",
+    "release_switch": "Autoriser depuis Default :",
+    "release": "Autoriser dans ce profil (les fichiers restent)",
+    "replace_release": "Remplacer et autoriser dans ce profil",
+    "merge_release": "Fusionner et autoriser dans ce profil",
+    "log_released": "« {name} » est maintenant autorisé depuis Default dans « {profile} ».",
+    "with_main": "C'est une traduction – son mod principal « {main} » sera autorisé avec elle.",
+    "default_blocked": "« {mod} » appartient à Default mais ne peut pas être autorisé ici : ce profil contient déjà un corps d'une autre famille.",
+    "is_translation": "C'est une traduction qui suit son mod principal « {main} »."
   },
   "crash": {
     "menu": "Crash-Helper …",
@@ -1804,8 +1832,15 @@
       "body": "Le Crash-Helper a sauvegardé le plantage. Cliquez ici pour l'ouvrir.",
       "crack_title": "Alerte précoce : nouvelle fissure",
       "crack_body": "« {mod} » : {what}. Nouvelles fissures graves : {count}. Cliquez ici pour les voir.",
-      "order_title": "Crash-Helper : mods mal placés",
-      "order_body": "{count} nouveaux problèmes d'ordre de chargement ou de mods en trop. Cliquez ici pour les voir."
+      "order_title": "Crash-Helper : problèmes dans la liste des mods",
+      "order_body": "{count} nouveaux problèmes : mods dans le mauvais ordre, trop de mods ou mods qui interfèrent. Clique ici pour les voir.",
+      "scripts_title": "Aucun script de mod ne tourne",
+      "scripts_body": "redscript a échoué. En cause : {mods}.",
+      "scripts_toast": "Aucun script de mod ne tourne – cliquez ici pour le Crash-Helper",
+      "overlap_title": "Un nouveau mod pourrait interférer",
+      "overlap_body": "« {mod} » modifie les mêmes points ou a besoin du même emplacement de cyberware que {mods}. Si vous activez les deux, l’un risque de ne pas fonctionner – testez-les alors séparément.",
+      "overlap_on_title": "Le mod pourrait gêner",
+      "overlap_on_body": "« {mod} » est maintenant activé et gêne peut-être {mods} (mêmes points ou même emplacement de cyberware). Cliquez ici : Crash-Helper, page « Ordre de chargement » – vous pouvez les y tester séparément."
     },
     "bezel": {
       "game": "Jeu",
@@ -2040,6 +2075,11 @@
         "body": "Pas encore de partie propre antérieure pour comparer – on ne sait pas encore si la fissure est nouvelle ({count}× dans le journal). {says}\n\nLigne du journal : {line}",
         "rest": "Pas encore de partie propre antérieure pour comparer. Seule la prochaine partie montrera si ces messages sont sans danger. Concernés : {mods}",
         "title": "Pas encore comparé : {count} messages"
+      },
+      "scripts_failed": {
+        "title": "Aucun script de mod ne tourne dans cette partie",
+        "body": "redscript n’a pas pu compiler les scripts. Alors plus aucun script de mod ne tourne – même pas ceux des mods qui vont bien.\n\nEn cause selon redscript : {mods}",
+        "body_why": "redscript n’a pas pu compiler les scripts. Alors plus aucun script de mod ne tourne – même pas ceux des mods qui vont bien.\n\nEn cause selon redscript : {mods}\n\nRaison :\n{why}"
       }
     },
     "mods": {
@@ -2120,7 +2160,8 @@
       "scripts_bad": "redscript signale {count} erreurs – les scripts concernés ne fonctionnent pas.",
       "acr_yes": "Installé – les plantages sont enregistrés en détail.",
       "acr_no": "Non installé (facultatif, Nexus 34403).",
-      "hint": "Les frameworks et leurs versions proviennent des journaux du dernier lancement du jeu. Anvil affiche les mises à jour dans la section des frameworks."
+      "hint": "Les frameworks et leurs versions proviennent des journaux du dernier lancement du jeu. Anvil affiche les mises à jour dans la section des frameworks.",
+      "scripts_failed": "redscript a échoué ({count} erreurs) – aucun script de mod ne tourne. En cause : {mods}."
     },
     "settings": {
       "logs_title": "Journaux de plantage",
@@ -2213,6 +2254,11 @@
         "title": "Deux mods de scripts modifient le même endroit",
         "says": "Deux mods remplacent la même fonction du jeu. Un seul des deux fonctionne, l’autre est perdu à cet endroit. Cela peut provoquer des erreurs dans le jeu.",
         "do": "Désactivez l’un des deux mods, ou vérifiez s’il existe une version qui fonctionne avec l’autre."
+      },
+      "scripts_failed": {
+        "title": "redscript a échoué – aucun script de mod ne tourne",
+        "says": "redscript n’a pas pu compiler les scripts. Alors plus aucun script de mod ne tourne dans cette partie, même pas ceux des mods qui vont bien.",
+        "do": "Mettez à jour ou désactivez le mod indiqué. S’il a besoin d’un autre mod, installez-le ou activez-le."
       }
     },
     "switch": {
@@ -2226,7 +2272,7 @@
     },
     "order": {
       "title": "Ordre de chargement · {count} problèmes",
-      "intro": "Ici, le Crash-Helper vérifie les mods activés du profil ouvert. Il cherche les mods dans le mauvais ordre et les mods en trop qui font la même chose. Il ne connaît que les règles intégrées : aucun résultat ne veut pas dire que tout est forcément juste. Dans Anvil, le mod placé plus haut gagne. Il ne voit pas les archives placées à la main dans le dossier du jeu.",
+      "intro": "Ici, le Crash-Helper vérifie les mods activés du profil ouvert. Il cherche les mods dans le mauvais ordre et les mods en trop qui font la même chose. Il trouve aussi les mods qui interfèrent : ils remplacent le même endroit du jeu ou Nexus les marque comme obsolètes ou incompatibles. Il ne connaît que les règles intégrées : aucun résultat ne veut pas dire que tout est forcément juste. Dans Anvil, le mod placé plus haut gagne. Il ne voit pas les archives placées à la main dans le dossier du jeu.",
       "filter_all": "Tous",
       "filter_order": "Ordre",
       "filter_too_many": "En trop",
@@ -2258,7 +2304,7 @@
       "err_shared": "« {mod} » est partagé depuis Default. Son ordre vient de Default : déplacez-le là-bas.",
       "err_group": "« {mod} » fait partie du groupe « {group} ». Déplacez les groupes en entier à la main.",
       "health_title": "Ordre de chargement : {count} problèmes de mods",
-      "health_body": "Certains mods sont mal placés ou en trop. La page « Ordre de chargement » explique ce qui se passe et trie en un clic.",
+      "health_body": "Certains mods sont mal placés, en trop ou se gênent. La page « Ordre de chargement » explique ce qui se passe et trie en un clic.",
       "duplicate": {
         "title": "Le même mod est activé deux fois",
         "why": "{mods} sont le même mod sous des noms différents. Un seul arrive en jeu, l'autre ne fait que gêner.",
@@ -2322,7 +2368,49 @@
         "title": "Eye Depth Fix n'est plus nécessaire",
         "why": "« {a} » servait aux anciennes versions du jeu. Depuis la version 2.5, il est inutile selon le wiki de modding. Vous avez la {version}.",
         "fix": "Vous pouvez désactiver « {a} »."
-      }
+      },
+      "filter_same_job": "Interfèrent",
+      "group_same_job": "Interfèrent",
+      "area_job": "Des mods ne fonctionnent pas bien ou se gênent",
+      "same_spot": {
+        "title": "Deux mods modifient le même endroit",
+        "why": "« {a} » et « {b} » remplacent les mêmes endroits du jeu (nombre : {count} – {spots}). Un seul peut gagner : l'autre n'a pas d'effet là, ou les deux se gênent.",
+        "fix": "Teste-les séparément : « Tester séparément » en désactive un, tu joues et tu regardes. Garde celui qui fonctionne. S'ils vont ensemble (patch, extension), clique sur « Voulu »."
+      },
+      "replaced_by": {
+        "title": "Mod obsolète – remplacé par un autre",
+        "why": "Sur Nexus, il est écrit pour « {a} » : remplacé par {b}. Les deux sont activés – ils font la même chose.",
+        "fix": "Désactive « {a} » et garde le nouveau mod."
+      },
+      "incompatible": {
+        "title": "Incompatible selon Nexus",
+        "why": "Sur Nexus, il est écrit que « {a} » ne fonctionne pas avec « {b} ». Les deux sont activés.",
+        "fix": "Garde un seul des deux. Teste-les séparément si tu ne sais pas lequel."
+      },
+      "same_slot": {
+        "title": "Deux mods ont besoin du même emplacement de cyberware",
+        "why": "« {a} » prend l’emplacement {slots} pour lui, « {b} » y place son propre cyberware. Chez le charcudoc, l’un des deux ne pourra pas être installé (cliquer sur l’emplacement ne fait rien).",
+        "fix": "Testez-les séparément ou gardez-en un seul. Si vous avez un patch qui les rend compatibles, cliquez sur « Voulu »."
+      },
+      "same_topic": {
+        "title": "Plusieurs mods pour la même chose",
+        "why_driving": "{count} mods modifient la conduite des véhicules : {mods}.",
+        "why_ripperdoc_stock": "{count} mods refont les boutiques des charcudocs : {mods}.",
+        "why_prices": "{count} mods modifient les prix du jeu : {mods}.",
+        "why_traffic": "{count} mods modifient la circulation ou la foule : {mods}.",
+        "fix": "Mieux vaut un seul par thème. Plusieurs ensemble peuvent s'annuler."
+      },
+      "split_test": "Tester séparément",
+      "accept": "Voulu",
+      "split_test_shared": "Un des mods vient de Default – tester séparément ne marche que dans le profil Default.",
+      "split_test_confirm": "Tester séparément\n\nAnvil désactive « {off} », « {other} » reste activé. Une sauvegarde est faite avant.\nLance le jeu et regarde.\n\nSi le problème est encore là, réponds « Planté » sur la page « Bissection » – c'est alors « {other} ». S'il a disparu, réponds « Pas de plantage » – c'était alors « {off} ».\n\nCommencer ?"
+    },
+    "scripts": {
+      "missing": "« {mod} » a besoin de « {module} ». Il n’est pas installé.",
+      "off": "« {mod} » a besoin de « {need} ». « {need} » est installé, mais désactivé dans le profil « {profile} ».",
+      "off_here": "« {mod} » a besoin de « {need} ». « {need} » est installé, mais désactivé.",
+      "fw_off": "« {mod} » a besoin du framework « {need} ». Il est installé, mais désactivé.",
+      "on": "« {mod} » a besoin de « {module} » de « {need} ». « {need} » est activé, mais redscript ne le trouve pas. « {need} » est peut-être trop ancien ou n’est pas arrivé dans le jeu. Redémarrez Anvil et rejouez."
     }
   },
   "default_intro": {
@@ -2409,6 +2497,19 @@
     "feet_tip": "Chaussures – conviennent à tous les corps.",
     "top_tip": "Haut – seule la poitrine compte. Convient à : {bodies}",
     "unfitting_button": "Désactiver les inadaptés ({count})",
+    "where_on": "{profile} : activé",
+    "where_off": "{profile} : désactivé",
+    "filter": "Filtre ▾",
+    "filter_count": "Filtre ({count}) ▾",
+    "filter_tip": "Afficher seulement certains vêtements : par compartiment, mods principaux, corps ou moddeur",
+    "filter_group": "Compartiment",
+    "filter_core": "Mods principaux",
+    "filter_body": "Corps",
+    "filter_author": "Moddeur",
+    "filter_unknown": "Inconnu",
+    "filter_clear": "Effacer le filtre",
+    "filter_search": "Chercher un moddeur …",
+    "filter_none": "Aucun vêtement ne correspond au filtre.",
     "unfitting_tip": "Vêtements activés ici qui ne conviennent pas au corps du profil – cliquer pour les désactiver",
     "unfitting_title": "Désactiver les vêtements inadaptés",
     "unfitting_header": "Dans le profil « {profile} » (corps : {body}), {count} mods de vêtements activés ne conviennent pas. Ceux cochés seront désactivés.",
@@ -2486,7 +2587,7 @@
     "not_linked": "{body} est activé, mais Default n’est pas lié à « {profile} ».",
     "tip": "{body} se trouve dans le profil « {profile} ». Clic : activer {body} et y lier Default.",
     "missing": "Aucun corps {body} installé.",
-    "done": "{body} activé · {on} vêtements activés, {off} désactivés · profil de jeu : {profile} · Clic : annuler",
+    "done": "{body} activé · {on} vêtements activés, {off} désactivés · Default lié à « {profile} » · Clic : annuler",
     "undone": "Changement de corps annulé.",
     "undo_failed": "Impossible d’annuler : {error}"
   },
@@ -2503,7 +2604,7 @@
     "no_bodies": "Le profil « {profile} » n’a aucun mod de corps.",
     "log": "Corps dans « {profile} » : {body} – {on} mods activés, {off} désactivés.",
     "family_blocked": "Bloqué : {names} ne va pas dans « {profile} ». Il contient déjà un corps d’une autre famille ({bodies}). Un profil ne contient que des corps d’une seule famille.",
-    "shared_body": "« {name} » vient de Default et est actif ici. Désactivez ce corps là-bas, puis choisissez ici.",
+    "shared_body": "« {name} » vient de Default et est actif ici. Désactivez ce corps là-bas ou retirez-le ici (décochez-le), puis choisissez ici.",
     "shared_in": "Corps partagé depuis Default dans « {profile} » – désactivé là : {names}"
   },
   "translation": {
@@ -2525,8 +2626,45 @@
     "link_ok": "Rattacher",
     "auto_linked": "Traduction liée automatiquement : {name} → {original}",
     "tip_unsure": "⚠ Traduction – original non reconnu avec certitude. Clic droit → « Rattacher comme traduction … »",
-    "tip_other_separator": "⚠ Se trouve sous un autre séparateur et risque de ne pas l'emporter – faites-la glisser vers l'original : {names}",
     "order_fixed": "Traductions : ordre de « {profile} » corrigé (traduction au-dessus de son mod)",
-    "backup_failed": "Traductions : échec de la sauvegarde, ordre inchangé : {error}"
+    "backup_failed": "Traductions : échec de la sauvegarde, ordre inchangé : {error}",
+    "backup_failed_follow": "Traductions : la sauvegarde a échoué – pour l'instant, Anvil se contente de désactiver les traductions sans leur mod principal et n'en réactive aucune : {error}",
+    "follow_fixed": "Les traductions suivent leur mod principal : activation ajustée dans « {profile} »",
+    "moved_with_main": "La traduction suit son mod principal : {names}",
+    "alone_main_elsewhere": "« {name} » est une traduction de « {main} ». Le mod principal n'est pas dans « {profile} » – la traduction y reste désactivée.",
+    "taken_out_here": "« {name} » est maintenant désactivé dans ce profil. Pour le récupérer, réactivez-le simplement ici.",
+    "main_off": "« {name} » est une traduction. Activez d’abord le mod principal « {main} » – sans lui, la traduction casse le jeu.",
+    "main_elsewhere": "« {name} » est une traduction de « {main} ». Ce mod appartient à un autre profil – sans lui, la traduction casse le jeu, elle reste donc désactivée ici."
+  },
+  "gamepatch": {
+    "title": "Mise à jour du jeu",
+    "new_patch_title": "Cyberpunk {version} est sorti",
+    "new_patch_missing": "Cyberpunk {version} est sorti. Tu as {installed}.\n\nCes frameworks n'ont pas encore de mise à jour pour {version} :\n{list}\n\nNe mets le jeu à jour que lorsqu'ils sont tous prêts – sinon ces frameworks et tous les mods qui en ont besoin ne fonctionneront plus.",
+    "new_patch_ready": "Cyberpunk {version} est sorti. Tu as {installed}.\n\nTous tes frameworks ont déjà une mise à jour pour {version}. Certains mods en ont peut-être encore besoin – après le premier lancement, Anvil les marque d'un sablier.",
+    "steam_tip": "Astuce : pour que Steam ne mette pas à jour tout seul : Bibliothèque → clic droit sur Cyberpunk 2077 → Propriétés → Mises à jour → « Mettre à jour ce jeu uniquement au lancement ».",
+    "fw_all_ready": "Tous les frameworks ont maintenant une mise à jour pour Cyberpunk {version}. Tu peux mettre le jeu à jour.",
+    "mods_all_ready": "Les {count} mods qui attendent Cyberpunk {version} ont maintenant une mise à jour pour cette version.",
+    "update_title": "La mise à jour ne convient sans doute pas à ton jeu",
+    "update_text": "La mise à jour de « {name} » est sans doute faite pour Cyberpunk {version}. Tu as {installed}.\n\nAvec la mauvaise version du jeu, le mod – voire la compilation de tous les scripts – peut échouer. Récupère la mise à jour une fois le jeu mis à jour.",
+    "skip": "Ne pas récupérer",
+    "get_anyway": "Récupérer quand même",
+    "launch_title": "Steam va mettre le jeu à jour",
+    "launch_text": "Steam va mettre Cyberpunk à jour vers {version} au lancement. Tu as {installed}.\n\n{count} frameworks n'ont pas encore de mise à jour pour {version} :\n{list}\n\nEnsuite, ces frameworks et tous les mods qui en ont besoin ne fonctionneront plus. Veux-tu vraiment lancer le jeu ?",
+    "launch_text_unknown": "Steam va mettre Cyberpunk à jour au lancement. Anvil ne sait pas si tes frameworks conviennent déjà à la nouvelle version.\n\nSi un framework ne convient pas, lui et tous les mods qui en ont besoin ne fonctionneront plus. Veux-tu vraiment lancer le jeu ?",
+    "launch_no": "Ne pas lancer",
+    "launch_yes": "J'en suis sûr – lancer",
+    "batch_hint": "Les mods dont la mise à jour est sans doute déjà faite pour Cyberpunk {version} sont désactivés. Ton jeu est encore plus ancien.",
+    "batch_item": "sans doute pour le jeu {version}",
+    "batch_item_tip": "Cette mise à jour est sans doute faite pour Cyberpunk {version}. Récupère-la une fois le jeu mis à jour.",
+    "wait_tip_dll": "N'a pas fonctionné avec Cyberpunk {version} : RED4ext a refusé le mod. Il lui faut une mise à jour pour cette version du jeu.",
+    "wait_tip_script": "N'a pas fonctionné avec Cyberpunk {version} : son script n'a pas pu être compilé. Il lui faut une mise à jour – ou un mod qui lui manque.",
+    "mods_failed": "{count} mods n'ont pas fonctionné avec Cyberpunk {version} au dernier lancement : {list}",
+    "mods_fixed": "{count} mods fonctionnent de nouveau : {list}",
+    "setting": "Chercher les nouvelles versions de Cyberpunk (interroge Steam sur Internet)",
+    "setting_tip": "Une fois par jour, Anvil demande à Steam s'il existe un nouveau patch de Cyberpunk. Steam ne voit que ton adresse IP.",
+    "new_patch_mods": "{count} de tes mods activés apportent un plugin RED4ext et n'ont pas de mise à jour depuis le patch – ils ne fonctionnent sans doute pas encore avec {version}.",
+    "batch_skipped": "{count} mises à jour laissées de côté, car sans doute déjà faites pour Cyberpunk {version} : {list}",
+    "wait_tip_ready": "Il y a maintenant une mise à jour de ce mod pour Cyberpunk {version}.",
+    "wait_tip_installed": "La mise à jour pour Cyberpunk {version} est installée. Au prochain lancement du jeu, Anvil verra si le mod fonctionne à nouveau."
   }
 }

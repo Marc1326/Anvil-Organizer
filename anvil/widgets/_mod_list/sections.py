@@ -111,7 +111,7 @@ class _SectionsMixin:
         self._update_lower_trees()
 
     def _open_section(self, container, ziel: int | None = None) -> bool:
-        """*ziel*, sonst gemerkte Hoehe, sonst 220 px geben. Den Platz gibt die Mod-Liste
+        """*ziel*, sonst fester Anteil (open_share), gemerkte Hoehe oder 220 px geben. Den Platz gibt die Mod-Liste
         bis auf ihren Rest, danach der offene Nachbar, solange seine Liste
         sichtbar bleibt. False, wenn es fuer eine sichtbare Liste nicht reicht.
         """
@@ -119,7 +119,18 @@ class _SectionsMixin:
         gesamt = sum(groessen)
         i = self._splitter.indexOf(container)
         if ziel is None:
-            ziel = self._open_heights.get(container, _SECTION_OPEN_HEIGHT)
+            anteil = getattr(container, "open_share", None)
+            # Anteil vom Platz, den Liste und Bereich jetzt haben -- offene
+            # Nachbarn behalten ihre Hoehe
+            if anteil:
+                eigen = groessen[0] + groessen[i]
+                ziel = round(eigen * anteil)
+                # Der Liste bleiben 120 px -- reicht der Rest nicht zum Sehen,
+                # gibt wie sonst der offene Nachbar ab
+                if eigen - _MOD_LIST_MIN > self._min_visible(container):
+                    ziel = min(ziel, eigen - _MOD_LIST_MIN)
+            else:
+                ziel = self._open_heights.get(container, _SECTION_OPEN_HEIGHT)
         groessen[i] = ziel
         fehlt = sum(groessen[1:]) + _MOD_LIST_MIN - gesamt
         for bereich, leiste, _ in self._lower_sections():

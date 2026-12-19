@@ -35,6 +35,7 @@ class UpdateItem:
     direct: bool = True        # Datei bekannt: Anvil kann sie selbst laden
     framework: bool = False    # Grundlage fuer andere Mods
     fomod: bool = False        # fragt beim Installieren nach
+    game_risk: str = ""        # wohl fuer diese neuere Spielversion gemacht
 
 
 class _Schalter(CheckboxDelegate):
@@ -109,6 +110,11 @@ class UpdateAllDialog(QDialog):
         intro = QLabel(tr("updates.batch_intro"))
         intro.setWordWrap(True)
         layout.addWidget(intro)
+        riskant = next((i.game_risk for _, items in gruppen for i in items if i.game_risk), "")
+        if riskant:
+            hinweis = QLabel(tr("gamepatch.batch_hint", version=riskant))
+            hinweis.setWordWrap(True)
+            layout.addWidget(hinweis)
 
         oben = QHBoxLayout()
         self._alle_an = QPushButton(tr("updates.batch_all_on"))
@@ -164,6 +170,9 @@ class UpdateAllDialog(QDialog):
                     tipp = tr("updates.batch_framework_tip")
                 elif not it.direct:
                     text = f"{it.name}  ({tr('updates.batch_page_only')})"
+                elif it.game_risk:
+                    text = f"{it.name}  ({tr('gamepatch.batch_item', version=it.game_risk)})"
+                    tipp = tr("gamepatch.batch_item_tip", version=it.game_risk)
                 elif it.fomod:
                     text = f"{it.name}  ({tr('updates.batch_fomod')})"
                     tipp = tr("updates.batch_fomod_tip")
@@ -175,9 +184,12 @@ class UpdateAllDialog(QDialog):
                 if it.direct and not it.framework:
                     zeile.setFlags(Qt.ItemFlag.ItemIsEnabled
                                    | Qt.ItemFlag.ItemIsUserCheckable)
-                    zeile.setCheckState(0, Qt.CheckState.Checked)
+                    # Passt wohl nicht zum Spiel: erst einmal aus
+                    zeile.setCheckState(0, Qt.CheckState.Unchecked if it.game_risk
+                                        else Qt.CheckState.Checked)
                 else:
                     zeile.setFlags(Qt.ItemFlag.NoItemFlags)
+            self._kopf_nachziehen(kopf)
         self._liste.expandAll()
         self._liste.itemChanged.connect(self._on_item_changed)
         self._liste.itemClicked.connect(self._on_item_clicked)

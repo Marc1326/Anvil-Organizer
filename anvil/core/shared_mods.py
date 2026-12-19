@@ -55,8 +55,8 @@ class SharedMods:
     mods: dict[str, list[str]] = field(default_factory=dict)
     separators: dict[str, list[str]] = field(default_factory=dict)
     applied: dict[str, list[str]] = field(default_factory=dict)
-    # Mod -> Profile, fuer die ihr geteilter Trenner NICHT gilt (die Mod
-    # wurde bei getrennten Profilen dorthin verschoben)
+    # Mod -> Profile, fuer die ihr geteilter Trenner NICHT gilt (bei getrennten
+    # Profilen verschoben oder dort herausgenommen, shared_take_out)
     exceptions: dict[str, list[str]] = field(default_factory=dict)
     # Neu angelegte Profile, die beim ersten Koppeln das Fenster „Default fuer
     # neues Profil“ bekommen (danach fallen sie heraus)

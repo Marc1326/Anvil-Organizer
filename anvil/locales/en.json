@@ -8,7 +8,7 @@
     "scope_shared": "Forwarded from Default",
     "scope_presets": "Presets",
     "scope_tooltip": "Where to search",
-    "tooltip": "Search",
+    "tooltip": "Search – “-word” excludes",
     "no_hits": "Nothing found",
     "on": "on",
     "off": "off",
@@ -24,7 +24,15 @@
     "forward_profiles": "Profiles",
     "more": "… and {count} more — narrow the search",
     "not_visible": "“{name}” is not visible in the list right now (filter?).",
-    "forward_none": "nowhere"
+    "forward_none": "nowhere",
+    "exact": "✓ exact",
+    "no_exact": "No mod has exactly this name – similar matches only:",
+    "to_list_in": "Show in mod list: {profile}",
+    "to_list_tip": "Switches to the profile of the selected row (arrow keys) and filters the mod list there – also with Ctrl+Enter. The order (modlist.txt) stays as it is.",
+    "list_hint": "List filtered: “{text}”",
+    "list_exact": "Exact name: {name}",
+    "list_no_exact": "No mod has exactly this name",
+    "list_clear": "Clear filter"
   },
   "menu": {
     "file": "File",
@@ -244,6 +252,9 @@
     "remove_mod_multi": "Really delete {count} mods?\n\n{list}\n\nThe mod folders will be permanently deleted.",
     "remove_only_here": "These mods are still in other profiles. They are only taken out of this profile, their folder stays:\n\n{list}",
     "remove_only_here_one": "“{name}” is still in other profiles. It is only taken out of this profile, its folder stays.",
+    "remove_translation_title": "Delete translation too?",
+    "remove_translation_one": "The translation “{name}” belongs to this mod. Delete it too?",
+    "remove_translation_many": "{count} translations belong to these mods:\n{list}\n\nDelete them too?",
     "create_empty_mod_title": "Create Empty Mod",
     "create_empty_mod_prompt": "Mod name:",
     "mod_exists_message": "A mod named \"{name}\" already exists.",
@@ -313,7 +324,7 @@
     "share_title": "Enable in profiles",
     "share_header": "“{name}” is enabled in these profiles:",
     "share_header_many": "{count} selected entries are enabled in these profiles:",
-    "share_explanation": "There the mod has a tinted background – newly shared ones go to the very bottom, so the profile’s own mods win. It is enabled there as long as it is enabled in Default; you switch it only in Default. A separator includes every mod below it – later ones too.",
+    "share_explanation": "There the mod has a tinted background – newly shared ones go to the very bottom, so the profile’s own mods win. It is enabled there as long as it is enabled in Default. Unticking removes it from that profile, even if it comes through its separator. A separator includes every mod below it – later ones too.",
     "share_via_separator": "{name} (via the separator)",
     "also_title": "Also use in profile",
     "also_header": "“{name}” is in these profiles:",
@@ -324,7 +335,10 @@
     "share_partly": "{name} (enabled for some of the selected)",
     "create_subseparator_title": "Create Subseparator",
     "create_subseparator_prompt": "Subseparator name:",
-    "separator_bad_name": "The name must not contain / or \\."
+    "separator_bad_name": "The name must not contain / or \\.",
+    "take_out_separator_title": "Remove from Profiles",
+    "take_out_separator_message": "You are removing the separator {names} from {profiles}. Mods below it that are removed with it: {count}.\n\nDefault and the other profiles stay as they are. You can bring it back in the Default profile: right-click → “Enable in profiles …”.\n\nRemove it anyway?",
+    "take_out_separators_message": "You are removing the separators {names} from {profiles}. Mods below them that are removed with them: {count}.\n\nDefault and the other profiles stay as they are. You can bring them back in the Default profile: right-click → “Enable in profiles …”.\n\nRemove them anyway?"
   },
   "button": {
     "replace_all": "Replace all",
@@ -367,7 +381,7 @@
     "update_newer_version": "A newer version is on Nexus: {current} → {newest}",
     "update_changed_on_nexus": "Changed on Nexus on {date} – after you installed it. There may be an update.",
     "keep_file_names": "Anvil leaves this mod's file names untouched.\nIts position in the list no longer has any effect, and a file of the same name from another mod may end up in the game as well.",
-    "shared_from_default": "This mod was enabled for this profile from the Default profile. You can only change that there (right-click → Enable in profiles …).",
+    "shared_from_default": "This mod was enabled for this profile from the Default profile. Unticking removes it from this profile only; bring it back in the Default profile (right-click → Enable in profiles …).",
     "shared_separator_from_default": "This separator is shared with this profile from the Default profile. Mods you put below it there are enabled here automatically.",
     "header_also_in": "Which other profiles the mod is also in, with its priority there. Grey: off there.",
     "also_in_on": "{profile}: priority {priority}, on",
@@ -510,7 +524,8 @@
     "tidy_catch_all_done": "Moved to “{ziel}”: {count}",
     "modlist_sort_locked": "Mods can only be moved while sorted by priority (ascending).",
     "plugins_sort_locked": "Plugins can only be moved while sorted by index (ascending).",
-    "subseparator_created": "Subseparator created: {name}"
+    "subseparator_created": "Subseparator created: {name}",
+    "modlist_filter_locked": "Moving is locked while the list is filtered by a search text. Clear the search filter first (✕ above the list)."
   },
   "log": {
     "framework_mod_folder_synced": "– also updated in the mod folder: {folders}",
@@ -531,7 +546,9 @@
     "profile_orders_created_no_backup": "Every profile now has its own load order; nothing changes in the game. A backup could not be made first.",
     "fw_migrated": "Frameworks moved to their own storage: {names}. Backup: {backup}",
     "fw_migration_failed": "Framework move aborted, nothing was changed: {error}",
-    "fw_migration_postponed": "Frameworks not moved yet: mods are still deployed in the game. The move runs once Anvil has removed them (for example after turning off “keep mods deployed after the game”)."
+    "fw_migration_postponed": "Frameworks not moved yet: mods are still deployed in the game. The move runs once Anvil has removed them (for example after turning off “keep mods deployed after the game”).",
+    "shared_taken_out": "Removed from profile “{profile}”: {names}",
+    "shared_backup_failed": "Backup failed, nothing removed: {error}"
   },
   "batch_query": {
     "title": "Query All Nexus Info",
@@ -573,13 +590,13 @@
     "game_path_missing": "Game path not found — please update it in settings.",
     "storage_path_unavailable": "Storage location unavailable: {path}",
     "profiles_hint": "Profiles are managed in the profile bar above the mod list.",
-    "shared_only_in_default": "Switch this mod in the Default profile (right-click → Enable in profiles …).",
     "shared_save_failed": "The selection could not be saved.",
-    "shared_kept_by_separator": "Some mods stay enabled in the deselected profile because their whole separator is shared with it.",
     "moved_to_profile": "{count} entries moved to “{profile}”",
     "also_in_changed": "Profiles changed",
     "multi_not_to_default": "Still in other profiles, stays here: {names}. It can only go to Default once it is in just one profile (right-click → Also use in profile …).",
-    "moved_one_to_profile": "1 entry moved to “{profile}”"
+    "moved_one_to_profile": "1 entry moved to “{profile}”",
+    "shared_taken_out": "“{name}” is now off in this profile. To bring it back: Default profile → right-click → “Enable in profiles …”.",
+    "shared_taken_out_many": "{count} entries from Default are now off in this profile. To bring them back: Default profile → right-click → “Enable in profiles …”."
   },
   "error": {
     "install_failed_title": "Installation Failed",
@@ -1789,7 +1806,18 @@
     "already_there": "{name} (already there)",
     "this_profile": "{name} (this profile)",
     "merge_use": "Merge and use in the selected profiles",
-    "merge": "Merge (add the files to the existing mod)"
+    "merge": "Merge (add the files to the existing mod)",
+    "default_hidden": "It belongs to Default and is not enabled for this profile – that's why you don't see it here.",
+    "default_off": "“{mod}” belongs to Default and is switched off there. Default is the main switch: turn “{mod}” on in Default and it will come into: {profiles}.",
+    "default_off_none": "“{mod}” belongs to Default, is switched off there and is not enabled for this profile. Turn “{mod}” on in Default and enable it there (right-click → “Enable in profiles …”).",
+    "release_switch": "Enable from Default:",
+    "release": "Enable in this profile (files stay)",
+    "replace_release": "Replace and enable in this profile",
+    "merge_release": "Merge and enable in this profile",
+    "log_released": "“{name}” is now enabled from Default in “{profile}”.",
+    "with_main": "It is a translation – its main mod “{main}” will be enabled along with it.",
+    "default_blocked": "“{mod}” belongs to Default but can't be enabled here: this profile already has a body of another family.",
+    "is_translation": "It is a translation and follows its main mod “{main}”."
   },
   "crash": {
     "menu": "Crash-Helper …",
@@ -1804,8 +1832,15 @@
       "body": "The Crash-Helper has saved the crash. Click here to open it.",
       "crack_title": "Early warning: new crack",
       "crack_body": "“{mod}”: {what}. New strong cracks: {count}. Click here to view them.",
-      "order_title": "Crash-Helper: mods in the wrong place",
-      "order_body": "{count} new problems with the load order or too many mods. Click here to see them."
+      "order_title": "Crash-Helper: problems in the mod list",
+      "order_body": "{count} new problems: mods in the wrong order, too many mods or mods that interfere. Click here to see them.",
+      "scripts_title": "No mod script is running",
+      "scripts_body": "redscript failed. To blame: {mods}.",
+      "scripts_toast": "No mod script is running – click here for the Crash-Helper",
+      "overlap_title": "New mod might interfere",
+      "overlap_body": "“{mod}” changes the same spots or needs the same cyberware slot as {mods}. If you enable both, one of them may not work – then test them separately.",
+      "overlap_on_title": "Mod might interfere",
+      "overlap_on_body": "“{mod}” is now enabled and might interfere with {mods} (same spots or same cyberware slot). Click here: Crash Helper, page “Load order” – you can test them separately there."
     },
     "bezel": {
       "game": "Game",
@@ -2040,6 +2075,11 @@
         "body": "No earlier clean game to compare with yet – whether the crack is new is not known yet ({count}× in the log). {says}\n\nLog line: {line}",
         "rest": "No earlier clean game to compare with yet. Only the next game shows whether these messages are harmless. Affected: {mods}",
         "title": "Not compared yet: {count} messages"
+      },
+      "scripts_failed": {
+        "title": "No mod script is running in this game",
+        "body": "redscript could not compile the scripts. Then not a single mod script runs – not even those of mods that are fine.\n\nTo blame according to redscript: {mods}",
+        "body_why": "redscript could not compile the scripts. Then not a single mod script runs – not even those of mods that are fine.\n\nTo blame according to redscript: {mods}\n\nReason:\n{why}"
       }
     },
     "mods": {
@@ -2120,7 +2160,8 @@
       "scripts_bad": "redscript reports {count} errors – the affected scripts don't run.",
       "acr_yes": "Installed – crashes are recorded in detail.",
       "acr_no": "Not installed (optional, Nexus 34403).",
-      "hint": "Frameworks and their versions come from the logs of the last game start. Anvil shows updates in the framework section."
+      "hint": "Frameworks and their versions come from the logs of the last game start. Anvil shows updates in the framework section.",
+      "scripts_failed": "redscript failed ({count} errors) – no mod script is running. To blame: {mods}."
     },
     "settings": {
       "logs_title": "Crash logs",
@@ -2213,6 +2254,11 @@
         "title": "Two script mods change the same spot",
         "says": "Two mods replace the same function in the game. Only one of them works, the other one is lost at this spot. This can cause errors in the game.",
         "do": "Turn off one of the two mods, or check whether there is a version that works together with the other one."
+      },
+      "scripts_failed": {
+        "title": "redscript failed – no mod script is running",
+        "says": "redscript could not compile the scripts. Then not a single mod script runs in this game, not even those of mods that are fine.",
+        "do": "Update or disable the named mod. If it needs another mod, install or enable that one."
       }
     },
     "switch": {
@@ -2226,7 +2272,7 @@
     },
     "order": {
       "title": "Load order · {count} problems",
-      "intro": "Here the Crash-Helper checks the enabled mods of the open profile. It looks for mods in the wrong order and for too many mods doing the same thing. It only knows the rules built into it – no findings does not mean everything is surely right. In Anvil, the mod higher up in the list wins. Archives placed in the game folder by hand are not checked.",
+      "intro": "Here the Crash-Helper checks the enabled mods of the open profile. It looks for mods in the wrong order and for too many mods doing the same thing. It also finds mods that interfere: they replace the same spot in the game, or Nexus marks them as outdated or incompatible. It only knows the rules built into it – no findings does not mean everything is surely right. In Anvil, the mod higher up in the list wins. Archives placed in the game folder by hand are not checked.",
       "filter_all": "All",
       "filter_order": "Order",
       "filter_too_many": "Too many",
@@ -2258,7 +2304,7 @@
       "err_shared": "“{mod}” is shared from Default. Its order comes from Default – move it there.",
       "err_group": "“{mod}” belongs to the group “{group}”. Please drag groups as a whole by hand.",
       "health_title": "Load order: {count} problems with mods",
-      "health_body": "Some mods are in the wrong place or are too many. The “Load order” page explains what is going on and sorts with one click.",
+      "health_body": "Some mods are in the wrong place, are too many or interfere with each other. The “Load order” page explains what is going on and sorts with one click.",
       "duplicate": {
         "title": "The same mod is enabled twice",
         "why": "{mods} are the same mod under different names. Only one arrives in the game, the other just gets in the way.",
@@ -2322,7 +2368,49 @@
         "title": "Eye Depth Fix is no longer needed",
         "why": "“{a}” was for old game versions. From version 2.5 on it is not needed, says the modding wiki. You have {version}.",
         "fix": "You can switch “{a}” off."
-      }
+      },
+      "filter_same_job": "Interfere",
+      "group_same_job": "Interfere",
+      "area_job": "Mods do not work right or mess each other up",
+      "same_spot": {
+        "title": "Two mods change the same spot",
+        "why": "“{a}” and “{b}” both replace the same spots in the game (number: {count} – {spots}). Only one can win – the other has no effect there, or both mess each other up.",
+        "fix": "Test them separately: “Test separately” switches one off, you play and check. Keep the one that works. If they belong together (patch, add-on), click “Intended”."
+      },
+      "replaced_by": {
+        "title": "Outdated mod – replaced by another",
+        "why": "Nexus says for “{a}”: replaced by {b}. You have both enabled – they do the same thing.",
+        "fix": "Switch off “{a}” and keep the new mod."
+      },
+      "incompatible": {
+        "title": "Not compatible according to Nexus",
+        "why": "Nexus says “{a}” does not work together with “{b}”. You have both enabled.",
+        "fix": "Keep only one of them. Test them separately if you don't know which."
+      },
+      "same_slot": {
+        "title": "Two mods need the same cyberware slot",
+        "why": "“{a}” takes the slot {slots} for itself, “{b}” puts its own cyberware right there. At the ripperdoc one of them can't be installed (clicking the slot does nothing).",
+        "fix": "Test them separately or keep only one. If you have a patch that makes both work together, click “Intended”."
+      },
+      "same_topic": {
+        "title": "Several mods for the same thing",
+        "why_driving": "{count} mods change how vehicles drive: {mods}.",
+        "why_ripperdoc_stock": "{count} mods rebuild the ripperdoc shops: {mods}.",
+        "why_prices": "{count} mods change the prices in the game: {mods}.",
+        "why_traffic": "{count} mods change traffic or crowds: {mods}.",
+        "fix": "Better keep one per topic. Several together can cancel each other out."
+      },
+      "split_test": "Test separately",
+      "accept": "Intended",
+      "split_test_shared": "One of the mods comes from Default – testing separately only works in the Default profile.",
+      "split_test_confirm": "Test separately\n\nAnvil switches “{off}” off, “{other}” stays on. A backup is made first.\nStart the game and check.\n\nIf the problem is still there, answer “Crashed” on the “Bisect” page – then it is “{other}”. If it is gone, answer “No crash” – then it was “{off}”.\n\nStart?"
+    },
+    "scripts": {
+      "missing": "“{mod}” needs “{module}”. It is not installed.",
+      "off": "“{mod}” needs “{need}”. “{need}” is installed, but disabled in profile “{profile}”.",
+      "off_here": "“{mod}” needs “{need}”. “{need}” is installed, but disabled.",
+      "fw_off": "“{mod}” needs the framework “{need}”. It is installed, but disabled.",
+      "on": "“{mod}” needs “{module}” from “{need}”. “{need}” is enabled, but redscript cannot find it. Maybe “{need}” is too old or did not reach the game. Restart Anvil and play again."
     }
   },
   "default_intro": {
@@ -2409,6 +2497,19 @@
     "feet_tip": "Shoes – fit every body.",
     "top_tip": "Top – only the chest counts. Fits: {bodies}",
     "unfitting_button": "Turn off unfitting ({count})",
+    "where_on": "{profile}: on",
+    "where_off": "{profile}: off",
+    "filter": "Filter ▾",
+    "filter_count": "Filter ({count}) ▾",
+    "filter_tip": "Show only certain clothing: by compartment, core mods, body or modder",
+    "filter_group": "Compartment",
+    "filter_core": "Core mods",
+    "filter_body": "Body",
+    "filter_author": "Modder",
+    "filter_unknown": "Unknown",
+    "filter_clear": "Clear filter",
+    "filter_search": "Search modder …",
+    "filter_none": "No clothing matches the filter.",
     "unfitting_tip": "Clothing that is on here but does not fit the profile's body – click to turn it off",
     "unfitting_title": "Turn off unfitting clothing",
     "unfitting_header": "In profile “{profile}” (body: {body}) {count} clothing mods are on that do not fit. Checked ones will be turned off.",
@@ -2486,7 +2587,7 @@
     "not_linked": "{body} is on, but Default is not linked to “{profile}”.",
     "tip": "{body} is in the profile “{profile}”. Click: turn {body} on and link Default to it.",
     "missing": "No {body} body installed.",
-    "done": "{body} is on · {on} clothes on, {off} off · game profile now: {profile} · Click: undo",
+    "done": "{body} is on · {on} clothes on, {off} off · Default linked to “{profile}” · Click: undo",
     "undone": "Body switch undone.",
     "undo_failed": "Undo failed: {error}"
   },
@@ -2503,7 +2604,7 @@
     "no_bodies": "Profile “{profile}” has no body mod.",
     "log": "Body in “{profile}”: {body} – {on} mods on, {off} off.",
     "family_blocked": "Blocked: {names} does not fit into “{profile}”. It already has a body of another family ({bodies}). A profile only holds bodies of one family.",
-    "shared_body": "“{name}” comes from Default and is active here. Turn that body off there, then choose here.",
+    "shared_body": "“{name}” comes from Default and is active here. Turn that body off there or remove it here (untick it), then choose here.",
     "shared_in": "Body shared from Default into “{profile}” – turned off there: {names}"
   },
   "translation": {
@@ -2525,8 +2626,45 @@
     "link_ok": "Link",
     "auto_linked": "Translation linked automatically: {name} → {original}",
     "tip_unsure": "⚠ Translation – original not recognized for sure. Right-click → “Link as translation …”",
-    "tip_other_separator": "⚠ Sits under a different separator and may not win there – drag it to the original: {names}",
     "order_fixed": "Translations: order in “{profile}” fixed (translation above its mod)",
-    "backup_failed": "Translations: backup failed, order not changed: {error}"
+    "backup_failed": "Translations: backup failed, order not changed: {error}",
+    "backup_failed_follow": "Translations: backup failed – for now, Anvil only switches off translations without their main mod and switches none back on: {error}",
+    "follow_fixed": "Translations follow their main mod: adjusted on/off in “{profile}”",
+    "moved_with_main": "Translation moves with its main mod: {names}",
+    "alone_main_elsewhere": "“{name}” is a translation of “{main}”. The main mod is not in “{profile}” – the translation stays off there.",
+    "taken_out_here": "“{name}” is now off in this profile. To bring it back, just switch it on here again.",
+    "main_off": "“{name}” is a translation. Enable the main mod “{main}” first – without it the translation breaks the game.",
+    "main_elsewhere": "“{name}” is a translation of “{main}”. That mod belongs to another profile – without it the translation breaks the game, so it stays off here."
+  },
+  "gamepatch": {
+    "title": "Game update",
+    "new_patch_title": "Cyberpunk {version} is out",
+    "new_patch_missing": "Cyberpunk {version} has been released. You have {installed}.\n\nThese frameworks have no update for {version} yet:\n{list}\n\nOnly update the game once all of them are ready – otherwise these frameworks and every mod that needs them stop working.",
+    "new_patch_ready": "Cyberpunk {version} has been released. You have {installed}.\n\nAll your frameworks already have an update for {version}. Some mods may still need one – after the first start Anvil marks them with an hourglass.",
+    "steam_tip": "Tip: To stop Steam from updating on its own: Library → right-click Cyberpunk 2077 → Properties → Updates → “Only update this game when I launch it”.",
+    "fw_all_ready": "All frameworks now have an update for Cyberpunk {version}. You can update the game.",
+    "mods_all_ready": "All {count} mods waiting for Cyberpunk {version} now have an update for it.",
+    "update_title": "Update probably doesn't fit your game",
+    "update_text": "The update of “{name}” is probably made for Cyberpunk {version}. You have {installed}.\n\nWith the wrong game version the mod – or even compiling all scripts – can fail. Get the update once you have updated the game.",
+    "skip": "Don't get it",
+    "get_anyway": "Get it anyway",
+    "launch_title": "Steam will update the game",
+    "launch_text": "Steam will update Cyberpunk to {version} when it starts. You have {installed}.\n\n{count} frameworks have no update for {version} yet:\n{list}\n\nAfterwards these frameworks and every mod that needs them stop working. Do you really want to start?",
+    "launch_text_unknown": "Steam will update Cyberpunk when it starts. Anvil doesn't know whether your frameworks fit the new version yet.\n\nIf a framework doesn't fit, it and every mod that needs it stop working. Do you really want to start?",
+    "launch_no": "Don't start",
+    "launch_yes": "I'm sure – start",
+    "batch_hint": "Mods whose update is probably already made for Cyberpunk {version} are switched off. Your game is still older.",
+    "batch_item": "probably for game {version}",
+    "batch_item_tip": "This update is probably made for Cyberpunk {version}. Get it once you have updated the game.",
+    "wait_tip_dll": "Didn't run with Cyberpunk {version}: RED4ext rejected the mod. It needs an update for this game version.",
+    "wait_tip_script": "Didn't run with Cyberpunk {version}: its script failed to compile. It needs an update – or a mod it is missing.",
+    "mods_failed": "{count} mods didn't run with Cyberpunk {version} at the last start: {list}",
+    "mods_fixed": "{count} mods run again: {list}",
+    "setting": "Look for new Cyberpunk versions (asks Steam online)",
+    "setting_tip": "Once a day Anvil asks Steam whether there is a new Cyberpunk patch. Steam only sees your IP address.",
+    "new_patch_mods": "{count} of your enabled mods bring a RED4ext plugin and have no update since the patch – they probably don't run with {version} yet.",
+    "batch_skipped": "Left out {count} updates because they are probably already made for Cyberpunk {version}: {list}",
+    "wait_tip_ready": "There is now an update of this mod for Cyberpunk {version}.",
+    "wait_tip_installed": "The update for Cyberpunk {version} is installed. At the next game start Anvil sees whether the mod runs again."
   }
 }

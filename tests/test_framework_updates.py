@@ -246,6 +246,8 @@ def _fenster(tmp_path: Path, frameworks, log_versionen=None, verwaltet=None, log
         if name.startswith("_fw") or name.startswith("_on_fw"):
             setattr(w, name, getattr(_FwUpdatesMixin, name).__get__(w))
     w._build_fw_dict = _FrameworkMenuMixin._build_fw_dict.__get__(w)
+    w._game_patch_refresh = lambda *a, **k: None
+    w._game_patch_fw_update_ok = lambda *a: True
     return w, inst
 
 

@@ -1,5 +1,5 @@
 """Körper-Knöpfe über der Suche: Klick schaltet den Körper in seinem Profil an
-und koppelt Default damit (Experiment)."""
+und koppelt Default damit."""
 
 from tests.test_koerperwahl_fenster import _INSTANZ
 
@@ -95,7 +95,7 @@ ergebnis["solo_body_aus"] = "Solo Body" not in an("solo")
 ergebnis["solo_aus_markiert"] = fenster._body_buttons["solo"].isChecked()
 """, design="Anvil Cyberpunk")
     # Am Anfang ist nichts gekoppelt; nur installierte Körper haben einen Knopf,
-    # Marcs Reihenfolge zuerst
+    # Feste Reihenfolge zuerst
     assert ergebnis["start"] == {"ebb": [True, False, True], "solo": [True, False, True],
                                  "ebbrb": [True, False, True]}
     assert list(ergebnis["start"]) == ["ebb", "solo", "ebbrb"]
@@ -389,7 +389,17 @@ ergebnis["gemerkt"] = [str(t) for t in fenster._settings().value("body_buttons/o
 fenster._body_buttons["ebb"].click()
 ruhe()
 ergebnis["klick"] = fenster._coupled_profile()
+# Nur ein gemerkter Knopf: die Ini-Datei liefert ihn nach einem Neustart als
+# Text "solo" zurück -- er darf nicht in Buchstaben zerfallen
+s = fenster._settings()
+s.setValue("body_buttons/order", "solo")
+s.sync()
+ergebnis["einer"] = fenster._body_buttons_order(["ebb", "solo", "ebbrb"])
+fenster._body_buttons_save_order()
+ergebnis["einer_gemerkt"] = [str(t) for t in fenster._settings().value("body_buttons/order", [], type=list)]
 """, design="Anvil Cyberpunk")
+    assert ergebnis["einer"] == ["solo", "ebb", "ebbrb"]
+    assert all(len(t) > 1 for t in ergebnis["einer_gemerkt"]), ergebnis["einer_gemerkt"]
     assert ergebnis["vorher"] == ["ebb", "solo", "ebbrb"]
     assert ergebnis["nachher"] == ["solo", "ebb", "ebbrb"]
     assert ergebnis["kein_klick"] is True

@@ -99,7 +99,7 @@ MODERN_BASE: dict[str, dict[str, str]] = {
         "txt": "#dbe6f2", "txt2": "#8fa3b8",
         "txt3": "#5b6e84",
         "ok": "#3ddc84", "warn": "#ff7847", "accent_text": "#05070b",
-        "chrome": "#05070b", "bad": "#ff3b5c",
+        "chrome": "#0b0f16", "bad": "#ff3b5c",
     },
 }
 

@@ -568,3 +568,24 @@ ergebnis["knopf"] = fenster._search_scope_btn.isHidden()
 ergebnis["strich"] = fenster._search_divider.isHidden()
 """)
     assert ergebnis == {"knopf": True, "strich": True}
+
+
+def test_klick_ins_feld_zeigt_die_treffer_wieder(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_FENSTER.replace("TRENNEN", "'true'") + """
+from PySide6.QtTest import QTest
+fenster.resize(1400, 900)
+fenster.show()
+QApplication.processEvents()
+fenster._search_set_scope("all")
+box = fenster._search_popup
+suchen("eve")
+taste(Qt.Key.Key_Escape)
+ergebnis["zu"] = box.isHidden()
+QTest.mouseClick(fenster._mod_search, Qt.MouseButton.LeftButton)
+QApplication.processEvents()
+ergebnis["wieder_auf"] = not box.isHidden()
+ergebnis["zeilen"] = [box.row_text(i)[0] for i in range(box.row_count())]
+ergebnis["text"] = fenster._mod_search.text()
+""")
+    assert ergebnis == {"zu": True, "wieder_auf": True,
+                        "zeilen": ["Eve", "Eve Mod"], "text": "eve"}

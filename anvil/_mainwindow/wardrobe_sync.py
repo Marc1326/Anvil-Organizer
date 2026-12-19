@@ -20,6 +20,7 @@ from anvil.core import mod_owners, shared_mods
 from anvil.core import wardrobe as W
 from anvil.core import wardrobe_addons as A
 from anvil.core import wardrobe_groups as G
+from anvil.core import mod_translations as T
 from anvil.core.mod_list_io import (
     read_active_mods, read_profile_modlist, remove_mod_globally, separator_label,
     write_active_mods, write_profile_modlist)
@@ -104,9 +105,15 @@ class _WardrobeSyncMixin:
         ordnen: dict[str, list[str]] = {}
         if s["separator"]:
             reihe = [m for _g, m in W.ordered_mods(s)]
+            # Übersetzungen bleiben direkt über ihrer Mod, auch im Block --
+            # sonst holte jeder Abgleich sie heraus und das Laden zurück
+            paare_in = self._translation_pairs_in()
             for p in self._get_profile_list():
                 order = read_profile_modlist(paths.profiles / p, paths.profiles)
                 neu = W.normalize_order(order, s["separator"], reihe)
+                paare = paare_in(p)
+                if paare:
+                    neu = T.place_above(neu, paare)
                 if neu != order:
                     ordnen[p] = neu
         return plan, ordnen, koerper
@@ -157,6 +164,7 @@ class _WardrobeSyncMixin:
 
     def _wardrobe_apply(self, plan: dict, ordnen: dict, koerper: dict) -> None:
         profiles_dir = _active_instance_paths(self).profiles
+        tr_vorher = self._translation_owner_snapshot()
         dazu: dict[str, list[str]] = {}
         weg: dict[str, list[str]] = {}
         heimatlos: list[str] = []
@@ -219,6 +227,8 @@ class _WardrobeSyncMixin:
                 write_active_mods(profiles_dir / p, read_active_mods(profiles_dir / p) | an)
         for p, reihe in ordnen.items():
             write_profile_modlist(profiles_dir / p, reihe, profiles_dir, propagate=False)
+        # Übersetzungen ziehen mit ihrer Haupt-Mod in deren Profile
+        self._translations_follow_owner(tr_vorher)
         if heimatlos:
             s = W.load_settings(profiles_dir)
             # Ohne Haupt-Mod nützen die Zusätze nichts: sie kommen mit heraus
@@ -400,8 +410,10 @@ class _WardrobeSyncMixin:
                 # Frisch installiert: gleich in den Profilen mit passendem Körper
                 self._wardrobe_new_homes(neu)
             # Körper zur Not aus dem Namen: eigenes Fach, sonst der Trenner
+            tr_vorher = self._translation_owner_snapshot()
             fertig, geblieben = self._wardrobe_take_ownership(
                 neu, origin if fest else group, arten or None)
+            self._translations_follow_owner(tr_vorher)
             angenommen += fertig
             for teil in _teile(geblieben):
                 self._log_panel.add_log("warning", tr("wardrobe.put_skipped", names=teil))

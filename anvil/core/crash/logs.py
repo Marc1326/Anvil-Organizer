@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 from datetime import time as dtime
 from pathlib import Path
 
+from anvil.core.crash.knowledge import SCRIPTS_FAILED
 from anvil.core.crash.model import LogLine
 
 # Wo Logs liegen, relativ zum Spielordner (bzw. zu .overwrite)
@@ -216,6 +217,14 @@ def lines_in_window(text: str, start: float, end: float | None,
     return out
 
 
+_REDSCRIPT_LEVEL = {"ERROR": "error", "WARN": "warn", "WARNING": "warn"}
+
+
+def _limit(text: str) -> int:
+    # die Liste der schuldigen Mods kann lang sein -- sie soll nicht abgeschnitten werden
+    return 4000 if SCRIPTS_FAILED.search(text) else 500
+
+
 def problem_lines(rel: str, dated: list[tuple[float, str]]) -> list[LogLine]:
     """Nur Fehler und Warnungen, mit Vergleichsschluessel.
 
@@ -227,13 +236,24 @@ def problem_lines(rel: str, dated: list[tuple[float, str]]) -> list[LogLine]:
     out: list[LogLine] = []
     open_msg = False
     for ts, raw in dated:
-        lvl = level_of(raw) if not redscript or _REDSCRIPT_TS.match(raw) else ""
+        head = _REDSCRIPT_TS.match(raw) if redscript else None
+        if redscript:
+            # die Stufe steht vorn („[ERROR - …]“) -- ein „failed“ in einer INFO-Zeile ist kein Fehler
+            lvl = _REDSCRIPT_LEVEL.get(head.group(1).upper(), "") if head else ""
+        else:
+            lvl = level_of(raw)
         if redscript and not lvl:
-            if _REDSCRIPT_TS.match(raw):
+            if head:
                 open_msg = False
-            elif open_msg and out and len(out[-1].text) < 500:
+            elif open_msg and out and len(out[-1].text) < (limit := _limit(out[-1].text)):
                 last = out[-1]
-                text = f"{last.text} {raw.strip()}"[:500]
+                # Aufzählungen („- AudioXL“) bleiben eigene Zeilen, sonst verschwimmen Namen mit Bindestrich
+                sep = "\n" if raw.lstrip().startswith("- ") else " "
+                text = f"{last.text}{sep}{raw.strip()}"
+                if len(text) > limit:
+                    # nur ganze Zeilen -- ein halber Mod-Name wäre ein falscher Name
+                    open_msg = False
+                    continue
                 out[-1] = LogLine(last.ts, rel, last.level, text, f"{kind}|{normalize(text)}")
             continue
         if not lvl:

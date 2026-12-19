@@ -553,7 +553,9 @@ def _win(tmp_path, model, **kw):
     from anvil._mainwindow.crash_help import _CrashHelpMixin
     from anvil._mainwindow.crash_order import _CrashOrderMixin
 
-    class W(_CrashOrderMixin, _CrashHelpMixin):
+    from PySide6.QtCore import QObject
+
+    class W(_CrashOrderMixin, _CrashHelpMixin, QObject):    # QObject: Uhren hängen am Fenster
         pass
 
     w = W()

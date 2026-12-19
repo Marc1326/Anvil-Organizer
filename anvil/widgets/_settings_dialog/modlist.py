@@ -36,6 +36,15 @@ class _ModListTabMixin:
         self._cb_check_updates_install.setChecked(
             settings.value("ModList/check_updates_after_install", True, type=bool))
         ml_layout.addWidget(self._setting_row(self._cb_check_updates_install))
+        self._cb_game_patch = QCheckBox(tr("gamepatch.setting"))
+        self._cb_game_patch.setToolTip(tr("gamepatch.setting_tip"))
+        self._cb_game_patch.setChecked(
+            settings.value("ModList/game_patch_check", True, type=bool))
+        zeile = self._setting_row(self._cb_game_patch)
+        ml_layout.addWidget(zeile)
+        # Nur bei Spielen, deren Patches Anvil beobachtet (Cyberpunk)
+        plugin = getattr(self.parent(), "_current_plugin", None)
+        zeile.setVisible(bool(getattr(plugin, "GamePatchWatch", False)))
         self._cb_new_mods_top = QCheckBox(tr("settings.new_mods_top"))
         self._cb_new_mods_top.setToolTip(tr("settings.new_mods_top_tip"))
         self._cb_new_mods_top.setChecked(

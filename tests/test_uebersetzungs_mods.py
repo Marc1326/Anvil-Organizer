@@ -183,9 +183,8 @@ ergebnis["oben"] = read_profile_modlist(profiles / "Default", profiles)
 fenster._owner_hidden = {"RedWindows"}
 ergebnis["fremd"] = fenster._translation_links()
 fenster._owner_hidden = set()
-# Aus Default geteilt: der Schalter im Reiter darf nichts ändern
+# Aus Default geteilt: in Default selbst ändert der Schalter im Reiter nichts
 fenster._shared_forced = {"DE - RedWindows Texte"}
-fenster._on_shared_toggle_refused = lambda _n: None
 ergebnis["geteilt"] = (fenster._translation_toggle("DE - RedWindows Texte", False),
                        "DE - RedWindows Texte" in read_active_mods(profiles / "Default"))
 fenster._shared_forced = set()
@@ -241,11 +240,11 @@ def test_kette_und_kreis_verlieren_nichts():
     assert T.root_of("A", {"A": "B", "B": "A"}) == ""
 
 
-def test_kein_trennerwechsel():
-    """Liegt das Original unter einem anderen Trenner, bleibt die Übersetzung
-    in ihrem -- ein Wechsel könnte sie in anderen Profilen an- oder ausschalten."""
+def test_trennerwechsel():
+    """Liegt das Original unter einem anderen Trenner, zieht die Übersetzung
+    dorthin mit (Marc 16.12.: sie ist ohnehin an/aus wie ihr Original)."""
     order = ["A_separator", "T", "a", "B_separator", "Orig"]
-    assert T.place_above(order, {"T": "Orig"}) == order
+    assert T.place_above(order, {"T": "Orig"}) == ["A_separator", "a", "B_separator", "T", "Orig"]
     # Unter-Trenner sind keine Grenze
     order = ["A_separator", "Orig", "Sub_subseparator", "T"]
     assert T.place_above(order, {"T": "Orig"}) == ["A_separator", "T", "Orig", "Sub_subseparator"]
@@ -306,15 +305,7 @@ def test_rechtsklick_nicht_bei_trennern_und_eigenen_originalen():
         assert wort in teil
 
 
-def test_anderer_trenner_bleibt_sichtbar():
-    links = {"DE - X": "X"}
-    assert T.apart(["A_separator", "DE - X", "B_separator", "X"], links) == {"DE - X"}
-    assert T.apart(["A_separator", "DE - X", "X", "B_separator"], links) == set()
-    # Unter-Trenner sind keine Grenze
-    assert T.apart(["A_separator", "DE - X", "U_subseparator", "X"], links) == set()
-
-
-def test_anderer_trenner_warnung_und_lade_durchlauf(hauptfenster_prozess):
+def test_anderer_trenner_lade_durchlauf(hauptfenster_prozess):
     e = hauptfenster_prozess("""
 from pathlib import Path
 from anvil.core.mod_list_io import (write_global_modlist, ensure_profile_modlists,
@@ -345,33 +336,28 @@ def zeilen():
 def markierung(name):
     idx = model.index(zeilen().index(name), COL_MARKERS)
     return model.data(idx, Qt.ItemDataRole.DisplayRole), model.data(idx, Qt.ItemDataRole.ToolTipRole)
-# 1) Anderer Trenner: sichtbar, ⚠ am Original
-fenster._tr_fixed_for = None
-fenster._reload_mod_list()
-ergebnis["getrennt"] = ("DE - X" in zeilen(), markierung("X"), gesichert[:], geplant[:])
-# 2) In denselben Trenner gezogen: ausgeblendet, kein ⚠
-write_profile_modlist(profiles / "Default", ["A_separator", "B_separator", "X", "DE - X", "Y"],
-                      profiles, propagate=False)
-fenster._reload_mod_list()
-# 3) Lade-Durchlauf (neue Instanz): Spiel läuft -> nichts
+# 1) Altfall: Übersetzung unter einem anderen Trenner. Spiel läuft -> nichts
 fenster._tr_fixed_for = None
 fenster._wardrobe_game_running = lambda: True
 fenster._reload_mod_list()
-ergebnis["spiel"] = (read_profile_modlist(profiles / "Default", profiles), fenster._tr_fixed_for)
-# 4) Spiel aus: Sicherung, Log, Redeploy, Anzeige gleich richtig
+ergebnis["getrennt"] = ("DE - X" in zeilen(), markierung("X"), gesichert[:],
+                        read_profile_modlist(profiles / "Default", profiles))
+ergebnis["spiel"] = fenster._tr_fixed_for
+# 2) Spiel aus: Sicherung, Log, Redeploy, Anzeige gleich richtig
 fenster._wardrobe_game_running = lambda: False
 fenster._reload_mod_list()
 ergebnis["gerichtet"] = (read_profile_modlist(profiles / "Default", profiles), "DE - X" in zeilen(),
                          markierung("X")[0], len(gesichert), len(geplant) > 0, log[:],
                          zeilen())
 """)
-    sichtbar, (badge, tip), gesichert, _geplant = e["getrennt"]
-    assert sichtbar and badge == "DE ⚠" and "anderen Trenner" in tip
-    assert gesichert == []                       # nichts zu richten -> keine Sicherung
-    reihe, fertig = e["spiel"]
-    assert reihe.index("DE - X") > reihe.index("X") and fertig is None
+    sichtbar, (badge, tip), gesichert, reihe = e["getrennt"]
+    # Kein ⚠ „anderer Trenner“ mehr: die Übersetzung ist immer ausgeblendet
+    assert not sichtbar and badge == "DE"
+    assert gesichert == [] and reihe == ["A_separator", "DE - X", "B_separator", "X", "Y"]
+    assert e["spiel"] is None
     reihe, sichtbar, badge, n_sich, redeploy, log, z = e["gerichtet"]
-    assert reihe.index("DE - X") == reihe.index("X") - 1
+    # Altfall gerichtet: die Übersetzung steht jetzt im Trenner ihres Originals
+    assert reihe == ["A_separator", "B_separator", "DE - X", "X", "Y"]
     assert not sichtbar and badge == "DE"
     assert n_sich == 1 and redeploy
     assert any("Default" in t for t in log)

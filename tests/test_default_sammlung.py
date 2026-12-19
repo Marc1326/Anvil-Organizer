@@ -208,7 +208,7 @@ def test_abbau_hebt_dauer_modus_nur_beim_spielwechsel_auf():
         w = SimpleNamespace(
             _redeploy_timer=mock.MagicMock(), _fw_query_queue=[], _fw_query_active=False,
             _updates_stop=mock.Mock(), _update_batch_abort=mock.Mock(),
-            _fw_updates_stop=mock.Mock(), _crash_help_stop=mock.Mock(),
+            _fw_updates_stop=mock.Mock(), _crash_help_stop=mock.Mock(), _game_patch_stop=mock.Mock(),
             _wardrobe_instance_changed=mock.Mock(),
             _fw_update_requests={}, _fw_update_mod_requests={},
             _collection_abort=mock.Mock(),

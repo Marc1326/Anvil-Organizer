@@ -292,6 +292,7 @@ class _Fenster:
     _wardrobe_auto = lambda self: None   # noqa: E731 -- Kleiderschrank hat eigene Tests
     _wardrobe_new_later = lambda self: None   # noqa: E731
     _wardrobe_after_toggle = lambda self, names, enabled=None: None   # noqa: E731
+    _crash_overlap_after_toggle = lambda self, names: None   # noqa: E731 -- Crash-Helper hat eigene Tests
     _body_family_blocked = lambda self, names, profil="", only_on=False: []   # noqa: E731
     _body_shared_wins = lambda self, profil: False   # noqa: E731
     _default_order = _MW._default_order
@@ -300,7 +301,11 @@ class _Fenster:
     _mark_shared_rows = _MW._mark_shared_rows
     _mark_also_rows = _MW._mark_also_rows
     _multi_profile_on = _MW._multi_profile_on
-    _refuse_shared_toggle = _MW._refuse_shared_toggle
+    _toggle_shared_row = _MW._toggle_shared_row
+    _take_out_here = _MW._take_out_here
+    _take_out_backup = _MW._take_out_backup
+    _shared_separators_here = _MW._shared_separators_here
+    _confirm_take_out_separators = _MW._confirm_take_out_separators
     _write_current_modlist = _MW._write_current_modlist
     _share_targets = _MW._share_targets
     _can_share = _MW._can_share
@@ -319,6 +324,16 @@ class _Fenster:
     _coupled_profile = _MW._coupled_profile
     _stored_coupling = _MW._stored_coupling
     _coupling_data = _MW._coupling_data
+    _profile_states = _MW._profile_states
+    # Übersetzungen folgen ihrer Haupt-Mod: eigene Tests in test_uebersetzung_folgt
+    _translation_pairs = lambda self: {}   # noqa: E731
+    _with_translations = _MW._with_translations
+    _translations_share_like_main = lambda self: False   # noqa: E731
+    _share_entries_by_name = _MW._share_entries_by_name
+    _translations_follow_all = lambda self, vorher=None: {}   # noqa: E731
+    _translations_follow_here = lambda self: set()   # noqa: E731
+    _translation_needs_main = lambda self, name: False   # noqa: E731
+    _translations_need_main = lambda self, names, also_on=(): []   # noqa: E731
     del _MW
 
     def __init__(self, view, profiles, profil, eintraege):
@@ -463,7 +478,7 @@ def test_ablauf_im_echten_hauptfenster(hauptfenster_prozess):
         ergebnis["kann_teilen"] = fenster._can_share([zeile])
 
         class _Dlg:
-            def __init__(self, parent, titel, ziele, zustand, gesperrt):
+            def __init__(self, parent, titel, ziele, zustand, gesperrt, **_k):
                 ergebnis["ziele"] = ziele
             def exec(self):
                 return 1
@@ -478,19 +493,20 @@ def test_ablauf_im_echten_hauptfenster(hauptfenster_prozess):
         ergebnis["leicht_geteilt"] = [r.folder_name for r in model._rows if r.is_shared]
         ergebnis["menue_in_leicht"] = fenster._can_share([0])
 
-        # Ausschalten in Leicht wird zurueckgenommen
-        meldungen = []
-        geteilt_mod.Toast = lambda _p, text, **_k: meldungen.append(text)
         opt = next(i for i, r in enumerate(model._rows) if r.folder_name == "Opt 1")
-        model.setData(model.index(opt, 0), Qt.CheckState.Unchecked.value,
-                      Qt.ItemDataRole.CheckStateRole)
-        ergebnis["opt_an"] = model._rows[opt].enabled
-        ergebnis["meldung"] = meldungen == [tr("toast.shared_only_in_default")]
-        ergebnis["leicht_aktiv_danach"] = sorted(read_active_mods(profiles / "Leicht"))
         ergebnis["grau"] = model.data(model.index(opt, 1),
                                       Qt.ItemDataRole.BackgroundRole) is not None
         ergebnis["hinweis"] = model.data(model.index(opt, 1),
                                          Qt.ItemDataRole.ToolTipRole)
+        # Ausschalten in Leicht nimmt sie nur dort heraus
+        meldungen = []
+        geteilt_mod.Toast = lambda _p, text, **_k: meldungen.append(text)
+        fenster._wardrobe_backup = lambda: ""
+        model.setData(model.index(opt, 0), Qt.CheckState.Unchecked.value,
+                      Qt.ItemDataRole.CheckStateRole)
+        ergebnis["meldung"] = meldungen == [tr("toast.shared_taken_out", name="Opt 1")]
+        ergebnis["leicht_aktiv_danach"] = sorted(read_active_mods(profiles / "Leicht"))
+        ergebnis["leicht_zeilen_danach"] = [r.folder_name for r in model._rows]
 
         fenster._on_profile_changed("Default")
         ergebnis["zurueck_zeilen"] = [r.folder_name for r in model._rows]
@@ -510,9 +526,10 @@ def test_ablauf_im_echten_hauptfenster(hauptfenster_prozess):
                                          "Optimierung_separator", "Opt 1", "Opt 2"]
     assert ergebnis["leicht_geteilt"] == ["Optimierung_separator", "Opt 1", "Opt 2"]
     assert not ergebnis["menue_in_leicht"]
-    assert ergebnis["opt_an"] is True
     assert ergebnis["meldung"]
-    assert ergebnis["leicht_aktiv_danach"] == ["Opt 1", "Opt 2"]
+    assert ergebnis["leicht_aktiv_danach"] == ["Opt 2"]
+    # Getrennte Profile aus: sie steht noch da, aber aus
+    assert "Opt 1" in ergebnis["leicht_zeilen_danach"]
     assert ergebnis["grau"]
     assert ergebnis["hinweis"] == tr("tooltip.shared_from_default")
     assert ergebnis["zurueck_zeilen"] == order
@@ -618,8 +635,8 @@ def test_gruppe_ohne_kopf_bleibt_offen(qt_widgets, tmp_path):
     assert v._proxy_model.rowCount() == 2
 
 
-def test_mehrfachauswahl_sperrt_profile_ueber_den_trenner(qt_widgets, profiles,
-                                                         monkeypatch):
+def test_mehrfachauswahl_zeigt_profile_ueber_den_trenner(qt_widgets, profiles,
+                                                        monkeypatch):
     from anvil.widgets.mod_list import ModListView
     import anvil.dialogs.share_profiles_dialog as dlg_mod
     v = ModListView()
@@ -630,8 +647,8 @@ def test_mehrfachauswahl_sperrt_profile_ueber_den_trenner(qt_widgets, profiles,
     gesehen = {}
 
     class _Dlg:
-        def __init__(self, parent, titel, ziele, zustand, gesperrt):
-            gesehen.update(zustand=zustand, gesperrt=gesperrt)
+        def __init__(self, parent, titel, ziele, zustand, gesperrt, via=None):
+            gesehen.update(zustand=zustand, gesperrt=gesperrt, via=via)
 
         def exec(self):
             return 0
@@ -641,8 +658,11 @@ def test_mehrfachauswahl_sperrt_profile_ueber_den_trenner(qt_widgets, profiles,
     from anvil.mainwindow import MainWindow
     f._ctx_share_to_profiles = lambda rows: MainWindow._ctx_share_to_profiles(f, rows)
     f._ctx_share_to_profiles([ORDER.index("Opt 1"), ORDER.index("Opt 2")])
-    assert gesehen["gesperrt"] == {"Leicht"}
-    assert gesehen["zustand"] == {"Schwer": Qt.CheckState.Unchecked}
+    # Über den Trenner: angezeigt und an, aber abwählbar
+    assert not gesehen["gesperrt"]
+    assert gesehen["via"] == {"Leicht"}
+    assert gesehen["zustand"] == {"Leicht": Qt.CheckState.Checked,
+                                  "Schwer": Qt.CheckState.Unchecked}
 
 
 def test_umbenennen_und_neues_profil_im_echten_fenster(hauptfenster_prozess):
@@ -716,7 +736,7 @@ def test_mehrfachauswahl_legt_keine_doppelten_eintraege_an(qt_widgets, profiles,
     f._log_panel = type("L", (), {"add_log": lambda *a: None})()
 
     class _Dlg:
-        def __init__(self, *a):
+        def __init__(self, *a, **_k):
             pass
 
         def exec(self):
@@ -805,7 +825,7 @@ def test_installieren_und_umsortieren_im_zielprofil(hauptfenster_prozess):
 class _Dlg:
     auswahl_wert: dict = {}
 
-    def __init__(self, *a):
+    def __init__(self, *a, **k):
         pass
 
     def exec(self):
@@ -849,6 +869,9 @@ def test_trenner_teilen_ersetzt_eintraege_darunter(qt_widgets, profiles, monkeyp
     zeile = ORDER.index("Optimierung_separator")
     _teilen_per_dialog(monkeypatch, f, [zeile], {"Leicht": Qt.CheckState.Checked})
     assert "Opt 1" not in sm.load_shared(profiles).mods
+    from PySide6.QtWidgets import QMessageBox
+    monkeypatch.setattr("anvil._mainwindow.shared.QMessageBox.question",
+                        lambda *a, **k: QMessageBox.StandardButton.Yes)
     _teilen_per_dialog(monkeypatch, f, [zeile], {"Leicht": Qt.CheckState.Unchecked})
     assert read_active_mods(profiles / "Leicht") == set()
 
@@ -883,7 +906,7 @@ def test_profilkarten_zeigen_neue_zahl_nach_dem_teilen(hauptfenster_prozess):
         ergebnis["vorher"] = karte("Leicht").sub_text()
 
         class _Dlg:
-            def __init__(self, *a):
+            def __init__(self, *a, **_k):
                 pass
             def exec(self):
                 return 1
@@ -1128,7 +1151,8 @@ def test_alle_ausschalten_laesst_geteiltes_an(qt_widgets, profiles, monkeypatch)
     f._bg3_installer = None
     f._schedule_redeploy = lambda: None
     f._update_active_count = lambda: None
-    MainWindow._ctx_enable_selected(f, list(range(len(zeilen))), False)
+    # Wie „Deaktiviere alle“: Geteiltes geht dabei nicht heraus
+    MainWindow._ctx_enable_selected(f, list(range(len(zeilen))), False, take_out=False)
     an = {r.folder_name for r in v.source_model()._rows
           if r.enabled and not r.is_separator}
     assert an == {"Opt 1", "Opt 2"}

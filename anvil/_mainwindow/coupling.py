@@ -121,7 +121,9 @@ class _CouplingMixin:
                                             or shared_mods.is_separator(order[i + 1])))]
         # Der Trenner des Kleiderschranks wird nie geteilt
         kleiderschrank = self._wardrobe_separator()
-        zeigen = [n for n in zeigen if n != kleiderschrank]
+        # Übersetzungen gehen mit ihrer Haupt-Mod (Abgleich), keine eigene Zeile
+        uebersetzungen = set(self._translation_pairs())
+        zeigen = [n for n in zeigen if n != kleiderschrank and n not in uebersetzungen]
         labels = {e.name: e.display_name or separator_label(e.name) for e in self._current_mod_entries}
         # „So wie jetzt“ steht immer oben: Enter aendert nichts
         templates = [(tr("default_intro.current"), default_intro.template_on(data, ziel, order, exclude))]
@@ -141,7 +143,8 @@ class _CouplingMixin:
                 Toast(self, tr("default_intro.backup_failed"))
                 return False
             default_intro.apply_choice(data, ziel, order,
-                                       default_intro.chosen_with_subseparators(order, dlg.chosen()),
+                                       default_intro.chosen_with_subseparators(
+                                           order, set(self._with_translations(dlg.chosen()))),
                                        exclude, an)
         else:
             data.fresh = [p for p in data.fresh if p != ziel]

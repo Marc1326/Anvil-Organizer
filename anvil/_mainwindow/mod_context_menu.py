@@ -580,7 +580,7 @@ class _ModContextMenuMixin:
         elif chosen == act_enable:
             self._ctx_enable_selected(selected_rows, True)
         elif chosen == act_disable:
-            self._ctx_enable_selected(selected_rows, False)
+            self._ctx_enable_selected(selected_rows, False, take_out=True)
         elif act_enable_sep is not None and chosen == act_enable_sep:
             self._ctx_enable_separators(selected_rows, True)
         elif act_disable_sep is not None and chosen == act_disable_sep:

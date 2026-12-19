@@ -367,11 +367,13 @@ class _PresetsMixin:
     def _on_preset_toggled(self, folder: str, enabled: bool) -> None:
         """Preset im eigenen Bereich an- oder abgeschaltet."""
         if folder in getattr(self, "_shared_forced", set()):
-            # Aus Default geteilt: geschaltet wird nur dort
-            self._on_shared_toggle_refused(folder)
-            QTimer.singleShot(
-                0, lambda: self._load_preset_section(
-                    self._current_plugin, self._preset_namen))
+            # Aus Default geteilt: aus nimmt es nur aus diesem Profil heraus --
+            # erst nach dem Signal, das Herausnehmen baut die Listen neu
+            def danach():
+                if not enabled:
+                    self._take_out_here([folder])
+                self._load_preset_section(self._current_plugin, self._preset_namen)
+            QTimer.singleShot(0, danach)
             return
         for e in self._current_mod_entries:
             if e.name == folder:

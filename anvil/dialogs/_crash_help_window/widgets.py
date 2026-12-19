@@ -29,8 +29,15 @@ LEVEL_OF_KIND = {"gpu": "bad", "vram": "bad", "mod": "warn", "engine": "info", "
 
 
 def t(text: Text) -> str:
-    """Kern-Text in der eingestellten Sprache (auch Texte in den Platzhaltern)."""
-    return tr(text.key, **{k: t(v) if isinstance(v, Text) else v for k, v in text.kwargs().items()})
+    """Kern-Text in der eingestellten Sprache (auch Texte in den Platzhaltern).
+    Mehrere Texte in einem Platzhalter (Tupel) stehen je auf einer eigenen Zeile."""
+    def one(v):
+        if isinstance(v, Text):
+            return t(v)
+        if isinstance(v, tuple) and all(isinstance(x, Text) for x in v):
+            return "\n".join(t(x) for x in v)
+        return v
+    return tr(text.key, **{k: one(v) for k, v in text.kwargs().items()})
 
 
 def when(ts: float) -> str:

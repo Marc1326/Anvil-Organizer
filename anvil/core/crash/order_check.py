@@ -512,8 +512,8 @@ def run(mods: list[OrderMod], mods_dir: Path | None, game_version: str = "") -> 
 
 
 def health(found: list[OrderFinding]) -> Finding | None:
-    """Ein Eintrag in „Gesundheit“, wenn es Reihenfolge- oder Zu-viel-Funde gibt."""
-    strong = [f for f in found if f.group in ("order", "too_many")]
+    """Ein Eintrag in „Gesundheit“, wenn es Reihenfolge-, Zu-viel- oder Stören-sich-Funde gibt."""
+    strong = [f for f in found if f.group in ("order", "too_many", "same_job")]
     if not strong:
         return None
     level = "high" if any(f.level == "high" for f in strong) else "medium"

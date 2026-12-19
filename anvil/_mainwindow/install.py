@@ -31,10 +31,12 @@ from anvil._mainwindow.helpers import _active_instance_paths, _read_order, _writ
 # Schluessel der meta.ini, die zur ersetzten Fassung gehoeren
 _NUR_ALTE_FASSUNG = ("version", "newestVersion", "ignoredVersion", "nexusUpdated",
                      "installDate", "installationFile", "fileid", "newestFileId",
-                     "newestFileName", "fileCategory", "lastUpdateCheck", "merged")
+                     "newestFileName", "fileCategory", "lastUpdateCheck", "merged",
+                     "newestUploaded", "newestGameVersions")
 # Nach dem Zusammenfuehren neu zu pruefen
 _NACH_ZUSAMMENFUEHREN = ("newestFileId", "newestFileName", "fileCategory",
-                         "lastUpdateCheck", "nexusUpdated")
+                         "lastUpdateCheck", "nexusUpdated", "newestUploaded",
+                         "newestGameVersions")
 
 
 class _InstallMixin:
@@ -447,7 +449,7 @@ class _InstallMixin:
             alte_meta: dict[str, str] = {}
             nur_eintragen = auch_hier = False  # Mod liegt schon woanders (Fenster)
             still_ersetzt = (alle_ersetzen and dest.exists()   # liegt sie woanders: fragen
-                             and not self._other_profiles_of(mod_name))
+                             and not self._lies_elsewhere(mod_name))
             if update_ordner:
                 # Alte Fassung kommt in die Sicherung, Name und Platz bleiben
                 mod_name = update_ordner
@@ -730,6 +732,8 @@ class _InstallMixin:
             self._schedule_redeploy()
             # Kleidung kommt gleich in den Kleiderschrank
             self._wardrobe_after_install(neu_installiert)
+            # stört sich eine neue Mod mit einer eingeschalteten?
+            self._crash_overlap_after_install(neu_installiert)
 
     def _write_install_meta(self, archive: Path, mod_name: str) -> None:
         """Write installed=true and installationFile=mod_name to the archive's .meta file."""

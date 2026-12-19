@@ -8,7 +8,7 @@
     "scope_shared": "Von Default weitergeleitet",
     "scope_presets": "Presets",
     "scope_tooltip": "Wo gesucht wird",
-    "tooltip": "Suchen",
+    "tooltip": "Suchen – „-wort“ schließt aus",
     "no_hits": "Nichts gefunden",
     "on": "an",
     "off": "aus",
@@ -24,7 +24,15 @@
     "forward_profiles": "Profile",
     "more": "… und {count} weitere — genauer suchen",
     "not_visible": "„{name}“ ist in der Liste gerade nicht zu sehen (Filter?).",
-    "forward_none": "nirgendwohin"
+    "forward_none": "nirgendwohin",
+    "exact": "✓ genau",
+    "no_exact": "Keine Mod heißt genau so – nur ähnliche Treffer:",
+    "to_list_in": "In Mod-Liste zeigen: {profile}",
+    "to_list_tip": "Wechselt ins Profil der gewählten Zeile (Pfeiltasten) und filtert dort die Mod-Liste – auch mit Strg+Enter. Die Reihenfolge (modlist.txt) bleibt, wie sie ist.",
+    "list_hint": "Liste gefiltert: „{text}“",
+    "list_exact": "Genau so heißt: {name}",
+    "list_no_exact": "Keine Mod heißt genau so",
+    "list_clear": "Filter aufheben"
   },
   "menu": {
     "file": "Datei",
@@ -244,6 +252,9 @@
     "remove_mod_multi": "{count} Mods wirklich löschen?\n\n{list}\n\nDie Mod-Ordner werden unwiderruflich gelöscht.",
     "remove_only_here": "Diese Mods liegen noch in anderen Profilen. Sie werden nur aus diesem Profil genommen, ihr Ordner bleibt:\n\n{list}",
     "remove_only_here_one": "„{name}“ liegt noch in anderen Profilen. Sie wird nur aus diesem Profil genommen, ihr Ordner bleibt.",
+    "remove_translation_title": "Übersetzung auch löschen?",
+    "remove_translation_one": "Zur Mod gehört die Übersetzung „{name}“. Soll sie auch gelöscht werden?",
+    "remove_translation_many": "Zu den Mods gehören {count} Übersetzungen:\n{list}\n\nSollen sie auch gelöscht werden?",
     "create_empty_mod_title": "Leere Mod erstellen",
     "create_empty_mod_prompt": "Name der Mod:",
     "mod_exists_message": "Eine Mod mit dem Namen \"{name}\" existiert bereits.",
@@ -313,7 +324,7 @@
     "share_title": "In Profilen aktivieren",
     "share_header": "„{name}“ ist in diesen Profilen an:",
     "share_header_many": "{count} ausgewählte Einträge sind in diesen Profilen an:",
-    "share_explanation": "Dort ist die Mod farbig hinterlegt – neu geteilt ganz unten, die eigenen Mods des Profils gewinnen. Sie ist dort an, solange sie in Default an ist; geschaltet wird nur in Default. Ein Trenner nimmt alle Mods mit, die unter ihm liegen – auch spätere.",
+    "share_explanation": "Dort ist die Mod farbig hinterlegt – neu geteilt ganz unten, die eigenen Mods des Profils gewinnen. Sie ist dort an, solange sie in Default an ist. Haken raus nimmt sie aus diesem Profil heraus, auch wenn sie über ihren Trenner kommt. Ein Trenner nimmt alle Mods mit, die unter ihm liegen – auch spätere.",
     "share_via_separator": "{name} (über den Trenner)",
     "also_title": "Auch in Profil nutzen",
     "also_header": "„{name}“ liegt in diesen Profilen:",
@@ -324,7 +335,10 @@
     "share_partly": "{name} (bei manchen der gewählten an)",
     "create_subseparator_title": "Unter-Trenner erstellen",
     "create_subseparator_prompt": "Name des Unter-Trenners:",
-    "separator_bad_name": "Der Name darf kein / oder \\ enthalten."
+    "separator_bad_name": "Der Name darf kein / oder \\ enthalten.",
+    "take_out_separator_title": "Aus Profilen herausnehmen",
+    "take_out_separator_message": "Du nimmst den Trenner {names} aus {profiles} heraus. Mods darunter, die dabei mit herausgehen: {count}.\n\nIn Default und den anderen Profilen bleibt alles, wie es ist. Zurückholen kannst du ihn im Profil Default: Rechtsklick → „In Profilen aktivieren …“.\n\nTrotzdem herausnehmen?",
+    "take_out_separators_message": "Du nimmst die Trenner {names} aus {profiles} heraus. Mods darunter, die dabei mit herausgehen: {count}.\n\nIn Default und den anderen Profilen bleibt alles, wie es ist. Zurückholen kannst du sie im Profil Default: Rechtsklick → „In Profilen aktivieren …“.\n\nTrotzdem herausnehmen?"
   },
   "button": {
     "replace_all": "Alle ersetzen",
@@ -367,7 +381,7 @@
     "update_newer_version": "Auf Nexus gibt es eine neuere Version: {current} → {newest}",
     "update_changed_on_nexus": "Auf Nexus am {date} geändert – nach deiner Installation. Vielleicht gibt es ein Update.",
     "keep_file_names": "Anvil lässt die Dateinamen dieser Mod unverändert.\nIhre Position in der Liste wirkt dadurch nicht mehr, und eine gleichnamige Datei einer anderen Mod kann zusätzlich im Spiel liegen.",
-    "shared_from_default": "Diese Mod wurde im Profil Default für dieses Profil eingeschaltet. Ändern kannst du das nur dort (Rechtsklick → In Profilen aktivieren …).",
+    "shared_from_default": "Diese Mod wurde im Profil Default für dieses Profil eingeschaltet. Haken raus nimmt sie nur aus diesem Profil heraus; zurückholen geht im Profil Default (Rechtsklick → In Profilen aktivieren …).",
     "shared_separator_from_default": "Dieser Trenner ist im Profil Default für dieses Profil geteilt. Mods, die du dort unter ihn legst, sind hier automatisch an.",
     "header_also_in": "In welchen anderen Profilen die Mod auch liegt, mit ihrer Priorität dort. Grau: dort aus.",
     "also_in_on": "{profile}: Priorität {priority}, an",
@@ -510,7 +524,8 @@
     "tidy_catch_all_done": "Nach „{ziel}“ verschoben: {count}",
     "modlist_sort_locked": "Verschieben geht nur, solange nach Priorität (aufsteigend) sortiert ist.",
     "plugins_sort_locked": "Verschieben geht nur, solange nach Index (aufsteigend) sortiert ist.",
-    "subseparator_created": "Unter-Trenner erstellt: {name}"
+    "subseparator_created": "Unter-Trenner erstellt: {name}",
+    "modlist_filter_locked": "Verschieben ist gesperrt, solange die Liste nach einem Suchtext gefiltert ist. Erst den Suchfilter aufheben (✕ über der Liste)."
   },
   "log": {
     "framework_mod_folder_synced": "– auch im Mod-Ordner aktualisiert: {folders}",
@@ -531,7 +546,9 @@
     "profile_orders_created_no_backup": "Jedes Profil hat jetzt seine eigene Ladereihenfolge; im Spiel ändert sich nichts. Eine Sicherung ließ sich vorher nicht anlegen.",
     "fw_migrated": "Frameworks in die eigene Ablage umgezogen: {names}. Sicherung: {backup}",
     "fw_migration_failed": "Framework-Umzug abgebrochen, alles bleibt wie es war: {error}",
-    "fw_migration_postponed": "Frameworks noch nicht umgezogen: Es liegen noch Mods im Spiel. Der Umzug läuft, sobald Anvil sie abgeräumt hat (z. B. nach dem Ausschalten von „Mods nach Spielende liegen lassen“)."
+    "fw_migration_postponed": "Frameworks noch nicht umgezogen: Es liegen noch Mods im Spiel. Der Umzug läuft, sobald Anvil sie abgeräumt hat (z. B. nach dem Ausschalten von „Mods nach Spielende liegen lassen“).",
+    "shared_taken_out": "Aus Profil „{profile}“ herausgenommen: {names}",
+    "shared_backup_failed": "Sicherung fehlgeschlagen, nichts herausgenommen: {error}"
   },
   "batch_query": {
     "title": "Alle Nexus-Infos abrufen",
@@ -573,13 +590,13 @@
     "game_path_missing": "Spielpfad nicht gefunden — bitte in den Einstellungen anpassen.",
     "storage_path_unavailable": "Speicherort nicht verfügbar: {path}",
     "profiles_hint": "Profile werden in der Profil-Leiste über der Mod-Liste verwaltet.",
-    "shared_only_in_default": "Diese Mod schaltest du im Profil Default (Rechtsklick → In Profilen aktivieren …).",
     "shared_save_failed": "Die Auswahl konnte nicht gespeichert werden.",
-    "shared_kept_by_separator": "Manche Mods bleiben im abgewählten Profil an, weil ihr ganzer Trenner dorthin geteilt ist.",
     "moved_to_profile": "{count} Einträge nach „{profile}“ verschoben",
     "also_in_changed": "Profile geändert",
     "multi_not_to_default": "Liegt noch in anderen Profilen, bleibt hier: {names}. Nach Default erst, wenn sie nur noch in einem Profil liegt (Rechtsklick → Auch in Profil nutzen …).",
-    "moved_one_to_profile": "1 Eintrag nach „{profile}“ verschoben"
+    "moved_one_to_profile": "1 Eintrag nach „{profile}“ verschoben",
+    "shared_taken_out": "„{name}“ ist in diesem Profil jetzt aus. Zurückholen: im Profil Default → Rechtsklick → „In Profilen aktivieren …“.",
+    "shared_taken_out_many": "{count} Einträge aus Default sind in diesem Profil jetzt aus. Zurückholen: im Profil Default → Rechtsklick → „In Profilen aktivieren …“."
   },
   "error": {
     "install_failed_title": "Installation fehlgeschlagen",
@@ -1789,7 +1806,18 @@
     "already_there": "{name} (liegt schon dort)",
     "this_profile": "{name} (dieses Profil)",
     "merge_use": "Zusammenführen und in den gewählten Profilen nutzen",
-    "merge": "Zusammenführen (Dateien in die vorhandene Mod mischen)"
+    "merge": "Zusammenführen (Dateien in die vorhandene Mod mischen)",
+    "default_hidden": "Sie gehört Default und ist in diesem Profil nicht freigegeben – deshalb siehst du sie hier nicht.",
+    "default_off": "„{mod}“ gehört Default und ist dort ausgeschaltet. Default ist der Hauptschalter: Schalte „{mod}“ in Default an, dann kommt sie in: {profiles}.",
+    "default_off_none": "„{mod}“ gehört Default, ist dort ausgeschaltet und für dieses Profil nicht freigegeben. Schalte „{mod}“ in Default an und gib sie dort frei (Rechtsklick → „In Profilen aktivieren …“).",
+    "release_switch": "Aus Default freigeben:",
+    "release": "In diesem Profil freigeben (Dateien bleiben)",
+    "replace_release": "Ersetzen und in diesem Profil freigeben",
+    "merge_release": "Zusammenführen und in diesem Profil freigeben",
+    "log_released": "„{name}“ ist jetzt aus Default in „{profile}“ freigegeben.",
+    "with_main": "Sie ist eine Übersetzung – ihre Haupt-Mod „{main}“ wird mit freigegeben.",
+    "default_blocked": "„{mod}“ gehört Default, kann hier aber nicht freigegeben werden: In diesem Profil liegt schon ein Körper einer anderen Familie.",
+    "is_translation": "Sie ist eine Übersetzung und folgt ihrer Haupt-Mod „{main}“."
   },
   "crash": {
     "menu": "Crash-Helper …",
@@ -1804,8 +1832,15 @@
       "body": "Der Crash-Helper hat den Absturz gesichert. Klicke hier, um ihn zu öffnen.",
       "crack_title": "Frühwarnung: neuer Riss",
       "crack_body": "„{mod}“: {what}. Neue starke Risse: {count}. Klicke hier, um sie anzusehen.",
-      "order_title": "Crash-Helper: Mods stehen falsch",
-      "order_body": "{count} neue Probleme mit der Reihenfolge oder zu vielen Mods. Klicke hier, um sie anzusehen."
+      "order_title": "Crash-Helper: Probleme in der Mod-Liste",
+      "order_body": "{count} neue Probleme: Mods in falscher Reihenfolge, zu viele Mods oder Mods, die sich stören. Klicke hier, um sie anzusehen.",
+      "scripts_title": "Kein Mod-Skript läuft",
+      "scripts_body": "redscript ist gescheitert. Schuld: {mods}.",
+      "scripts_toast": "Kein Mod-Skript läuft – hier klicken für den Crash-Helper",
+      "overlap_title": "Neue Mod könnte sich stören",
+      "overlap_body": "„{mod}“ ändert dieselben Stellen oder braucht denselben Cyberware-Platz wie {mods}. Schaltest du beide ein, wirkt eine davon vielleicht nicht – dann teste sie getrennt.",
+      "overlap_on_title": "Mod könnte sich stören",
+      "overlap_on_body": "„{mod}“ ist jetzt an und stört sich vielleicht mit {mods} (gleiche Stellen oder gleicher Cyberware-Platz). Klicke hier: Crash-Helper, Seite „Reihenfolge“ – dort kannst du sie getrennt testen."
     },
     "bezel": {
       "game": "Spiel",
@@ -2040,6 +2075,11 @@
         "body": "Noch kein früheres sauberes Spiel zum Vergleichen – ob der Riss neu ist, weiß man noch nicht ({count}× im Log). {says}\n\nLogzeile: {line}",
         "rest": "Noch kein früheres sauberes Spiel zum Vergleichen. Ob diese Meldungen harmlos sind, zeigt erst das nächste Spiel. Betroffen: {mods}",
         "title": "Noch nicht verglichen: {count} Meldungen"
+      },
+      "scripts_failed": {
+        "title": "Kein Mod-Skript läuft in diesem Spiel",
+        "body": "redscript konnte die Skripte nicht übersetzen. Dann läuft kein einziges Mod-Skript – auch nicht die von Mods, die in Ordnung sind.\n\nSchuld laut redscript: {mods}",
+        "body_why": "redscript konnte die Skripte nicht übersetzen. Dann läuft kein einziges Mod-Skript – auch nicht die von Mods, die in Ordnung sind.\n\nSchuld laut redscript: {mods}\n\nGrund:\n{why}"
       }
     },
     "mods": {
@@ -2120,7 +2160,8 @@
       "scripts_bad": "redscript meldet {count} Fehler – betroffene Skripte laufen nicht.",
       "acr_yes": "Installiert – Abstürze werden genau aufgezeichnet.",
       "acr_no": "Nicht installiert (optional, Nexus 34403).",
-      "hint": "Frameworks und ihre Versionen kommen aus den Logs des letzten Spielstarts. Updates zeigt Anvil im Framework-Bereich."
+      "hint": "Frameworks und ihre Versionen kommen aus den Logs des letzten Spielstarts. Updates zeigt Anvil im Framework-Bereich.",
+      "scripts_failed": "redscript ist gescheitert ({count} Fehler) – kein Mod-Skript läuft. Schuld: {mods}."
     },
     "settings": {
       "logs_title": "Absturz-Logs",
@@ -2213,6 +2254,11 @@
         "title": "Zwei Skript-Mods ändern dieselbe Stelle",
         "says": "Zwei Mods ersetzen dieselbe Funktion im Spiel. Nur eine davon wirkt, die andere geht an dieser Stelle verloren. Das kann im Spiel Fehler machen.",
         "do": "Eine der beiden Mods ausschalten oder nachsehen, ob es eine Version gibt, die mit der anderen zusammen geht."
+      },
+      "scripts_failed": {
+        "title": "redscript ist gescheitert – kein Mod-Skript läuft",
+        "says": "redscript konnte die Skripte nicht übersetzen. Dann läuft in diesem Spiel kein einziges Mod-Skript, auch nicht die von Mods, die in Ordnung sind.",
+        "do": "Die genannte Mod aktualisieren oder ausschalten. Braucht sie eine andere Mod, diese installieren oder einschalten."
       }
     },
     "switch": {
@@ -2226,7 +2272,7 @@
     },
     "order": {
       "title": "Reihenfolge · {count} Probleme",
-      "intro": "Hier prüft der Crash-Helper die eingeschalteten Mods im offenen Profil. Er sucht Mods in der falschen Reihenfolge und zu viele Mods für dieselbe Sache. Er kennt nur die Regeln, die eingebaut sind – keine Funde heißt also nicht, dass sicher alles stimmt. In Anvil gewinnt die Mod, die weiter oben steht. Archive, die von Hand im Spielordner liegen, sieht er nicht.",
+      "intro": "Hier prüft der Crash-Helper die eingeschalteten Mods im offenen Profil. Er sucht Mods in der falschen Reihenfolge und zu viele Mods für dieselbe Sache. Außerdem findet er Mods, die sich stören: Sie ersetzen dieselbe Stelle im Spiel oder sind laut Nexus veraltet oder unverträglich. Er kennt nur die Regeln, die eingebaut sind – keine Funde heißt also nicht, dass sicher alles stimmt. In Anvil gewinnt die Mod, die weiter oben steht. Archive, die von Hand im Spielordner liegen, sieht er nicht.",
       "filter_all": "Alle",
       "filter_order": "Reihenfolge",
       "filter_too_many": "Zu viel",
@@ -2258,7 +2304,7 @@
       "err_shared": "„{mod}“ ist aus Default geteilt. Ihre Reihenfolge kommt aus Default – verschiebe sie dort.",
       "err_group": "„{mod}“ gehört zur Gruppe „{group}“. Gruppen bitte von Hand als Ganzes ziehen.",
       "health_title": "Reihenfolge: {count} Probleme bei den Mods",
-      "health_body": "Manche Mods stehen falsch oder sind zu viel. Die Seite „Reihenfolge“ erklärt, was los ist, und sortiert auf Knopfdruck.",
+      "health_body": "Manche Mods stehen falsch, sind zu viel oder stören sich. Die Seite „Reihenfolge“ erklärt, was los ist, und sortiert auf Knopfdruck.",
       "duplicate": {
         "title": "Dieselbe Mod ist doppelt an",
         "why": "{mods} sind dieselbe Mod unter verschiedenen Namen. Im Spiel kommt nur eine an, die andere stört nur.",
@@ -2322,7 +2368,49 @@
         "title": "Eye Depth Fix ist nicht mehr nötig",
         "why": "„{a}“ war für alte Spielversionen. Ab Version 2.5 ist sie laut Modding-Wiki unnötig. Du hast {version}.",
         "fix": "Du kannst „{a}“ ausschalten."
-      }
+      },
+      "filter_same_job": "Stören sich",
+      "group_same_job": "Stören sich",
+      "area_job": "Mods wirken nicht richtig oder bringen sich gegenseitig durcheinander",
+      "same_spot": {
+        "title": "Zwei Mods ändern dieselbe Stelle",
+        "why": "„{a}“ und „{b}“ ersetzen beide dieselben Stellen im Spiel (Anzahl: {count} – {spots}). Nur eine kann gewinnen – die andere wirkt dort nicht, oder beide bringen sich durcheinander.",
+        "fix": "Teste sie getrennt: „Getrennt testen“ schaltet eine aus, du spielst und schaust. Behalte die, die funktioniert. Gehören beide zusammen (Patch, Zusatz), klicke „Ist gewollt“."
+      },
+      "replaced_by": {
+        "title": "Veraltete Mod – ersetzt durch eine andere",
+        "why": "Auf Nexus steht bei „{a}“: ersetzt durch {b}. Du hast beide an – sie machen dasselbe.",
+        "fix": "Schalte „{a}“ aus und behalte die neue Mod."
+      },
+      "incompatible": {
+        "title": "Laut Nexus nicht verträglich",
+        "why": "Auf Nexus steht bei „{a}“, dass sie sich nicht mit „{b}“ verträgt. Du hast beide an.",
+        "fix": "Behalte nur eine von beiden. Teste sie getrennt, wenn du nicht weißt, welche."
+      },
+      "same_slot": {
+        "title": "Zwei Mods brauchen denselben Cyberware-Platz",
+        "why": "„{a}“ nimmt den Platz {slots} für sich, „{b}“ legt eigene Cyberware genau dorthin. Beim Ripperdoc lässt sich dann eines davon nicht einsetzen (Klick auf das Feld tut nichts).",
+        "fix": "Teste sie getrennt oder behalte nur eine. Hast du einen Patch, der beide verträglich macht, klicke „Ist gewollt“."
+      },
+      "same_topic": {
+        "title": "Mehrere Mods für dasselbe",
+        "why_driving": "{count} Mods ändern das Fahrverhalten: {mods}.",
+        "why_ripperdoc_stock": "{count} Mods bauen die Ripperdoc-Läden um: {mods}.",
+        "why_prices": "{count} Mods ändern die Preise im Spiel: {mods}.",
+        "why_traffic": "{count} Mods ändern Verkehr oder Menschenmengen: {mods}.",
+        "fix": "Besser nur eine pro Thema. Mehrere zusammen können sich gegenseitig aufheben."
+      },
+      "split_test": "Getrennt testen",
+      "accept": "Ist gewollt",
+      "split_test_shared": "Eine der Mods kommt aus Default – getrennt testen geht nur im Profil Default.",
+      "split_test_confirm": "Getrennt testen\n\nAnvil schaltet „{off}“ aus, „{other}“ bleibt an. Vorher wird gesichert.\nSpiel starten und schauen.\n\nIst das Problem noch da, antworte auf der Seite „Halbieren“ mit „Abgestürzt“ – dann liegt es an „{other}“. Ist es weg, antworte „Kein Absturz“ – dann lag es an „{off}“.\n\nStarten?"
+    },
+    "scripts": {
+      "missing": "„{mod}“ braucht „{module}“. Das ist nicht installiert.",
+      "off": "„{mod}“ braucht „{need}“. „{need}“ ist installiert, aber im Profil „{profile}“ aus.",
+      "off_here": "„{mod}“ braucht „{need}“. „{need}“ ist installiert, aber aus.",
+      "fw_off": "„{mod}“ braucht das Framework „{need}“. Es ist installiert, aber aus.",
+      "on": "„{mod}“ braucht „{module}“ aus „{need}“. „{need}“ ist an, aber redscript findet es nicht. Vielleicht ist „{need}“ zu alt oder kam nicht im Spiel an. Starte Anvil neu und spiele noch einmal."
     }
   },
   "default_intro": {
@@ -2409,6 +2497,19 @@
     "feet_tip": "Schuhe – passen auf jeden Körper.",
     "top_tip": "Oberteil – nur die Brust zählt. Passt zu: {bodies}",
     "unfitting_button": "Unpassende aus ({count})",
+    "where_on": "{profile}: an",
+    "where_off": "{profile}: aus",
+    "filter": "Filter ▾",
+    "filter_count": "Filter ({count}) ▾",
+    "filter_tip": "Nur gewisse Kleidung zeigen: nach Fach, Core-Mods, Körper oder Modder",
+    "filter_group": "Fach",
+    "filter_core": "Core-Mods",
+    "filter_body": "Körper",
+    "filter_author": "Modder",
+    "filter_unknown": "Unbekannt",
+    "filter_clear": "Filter löschen",
+    "filter_search": "Modder suchen …",
+    "filter_none": "Keine Kleidung passt zum Filter.",
     "unfitting_tip": "Kleidung, die hier an ist, aber nicht zum Körper des Profils passt – zum Ausschalten",
     "unfitting_title": "Unpassende Kleidung ausschalten",
     "unfitting_header": "Im Profil „{profile}“ (Körper: {body}) sind {count} Kleidungs-Mods an, die nicht passen. Angehakte werden ausgeschaltet.",
@@ -2486,7 +2587,7 @@
     "not_linked": "{body} ist an, aber Default ist nicht mit „{profile}“ verbunden.",
     "tip": "{body} liegt im Profil „{profile}“. Klick: {body} anschalten und Default damit verbinden.",
     "missing": "Kein {body}-Körper installiert.",
-    "done": "{body} ist an · {on} Kleider an, {off} aus · Spielprofil jetzt: {profile} · Klick: Rückgängig",
+    "done": "{body} ist an · {on} Kleider an, {off} aus · Default verbunden mit „{profile}“ · Klick: Rückgängig",
     "undone": "Körper-Wechsel rückgängig gemacht.",
     "undo_failed": "Rückgängig ging nicht: {error}"
   },
@@ -2503,7 +2604,7 @@
     "no_bodies": "Im Profil „{profile}“ liegt keine Körper-Mod.",
     "log": "Körper in „{profile}“: {body} – {on} Mods an, {off} aus.",
     "family_blocked": "Gesperrt: {names} passt nicht in „{profile}“. Dort liegt schon ein Körper einer anderen Familie ({bodies}). In ein Profil gehören nur Körper einer Familie.",
-    "shared_body": "„{name}“ kommt aus Default und ist hier an. Den Körper dort ausschalten, dann hier wählen.",
+    "shared_body": "„{name}“ kommt aus Default und ist hier an. Den Körper dort ausschalten oder hier herausnehmen (Haken raus), dann hier wählen.",
     "shared_in": "Körper aus Default in „{profile}“ geteilt – dort aus: {names}"
   },
   "translation": {
@@ -2525,8 +2626,45 @@
     "link_ok": "Verknüpfen",
     "auto_linked": "Übersetzung automatisch verknüpft: {name} → {original}",
     "tip_unsure": "⚠ Übersetzung – Original nicht sicher erkannt. Rechtsklick → „Als Übersetzung verknüpfen …“",
-    "tip_other_separator": "⚠ Liegt unter einem anderen Trenner und gewinnt dort womöglich nicht – zum Original ziehen: {names}",
     "order_fixed": "Übersetzungen: Reihenfolge in „{profile}“ gerichtet (Übersetzung über ihrer Mod)",
-    "backup_failed": "Übersetzungen: Sicherung fehlgeschlagen, Reihenfolge nicht geändert: {error}"
+    "backup_failed": "Übersetzungen: Sicherung fehlgeschlagen, Reihenfolge nicht geändert: {error}",
+    "backup_failed_follow": "Übersetzungen: Sicherung fehlgeschlagen – vorerst schaltet Anvil Übersetzungen ohne Haupt-Mod nur aus, aber keine wieder an: {error}",
+    "follow_fixed": "Übersetzungen folgen ihrer Haupt-Mod: in „{profile}“ an/aus angepasst",
+    "moved_with_main": "Übersetzung zieht mit ihrer Haupt-Mod um: {names}",
+    "alone_main_elsewhere": "„{name}“ ist eine Übersetzung von „{main}“. Die Haupt-Mod liegt nicht in „{profile}“ – dort bleibt die Übersetzung aus.",
+    "taken_out_here": "„{name}“ ist in diesem Profil jetzt aus. Wieder an: hier einfach wieder einschalten.",
+    "main_off": "„{name}“ ist eine Übersetzung. Schalte zuerst die Haupt-Mod „{main}“ ein – ohne sie bricht die Übersetzung das Spiel.",
+    "main_elsewhere": "„{name}“ ist eine Übersetzung von „{main}“. Diese Mod gehört einem anderen Profil – ohne sie bricht die Übersetzung das Spiel, darum bleibt sie hier aus."
+  },
+  "gamepatch": {
+    "title": "Spiel-Update",
+    "new_patch_title": "Cyberpunk {version} ist da",
+    "new_patch_missing": "Cyberpunk {version} ist erschienen. Du hast {installed}.\n\nFür diese Frameworks gibt es noch kein Update für {version}:\n{list}\n\nAktualisiere das Spiel erst, wenn alle bereit sind – sonst laufen diese Frameworks und alle Mods, die sie brauchen, nicht mehr.",
+    "new_patch_ready": "Cyberpunk {version} ist erschienen. Du hast {installed}.\n\nAlle deine Frameworks haben schon ein Update für {version}. Einzelne Mods brauchen vielleicht noch eins – nach dem ersten Start zeigt Anvil sie mit einer Sanduhr.",
+    "steam_tip": "Tipp: Damit Steam nicht von selbst aktualisiert: Bibliothek → Rechtsklick auf Cyberpunk 2077 → Eigenschaften → Updates → „Nur aktualisieren, wenn ich das Spiel starte“.",
+    "fw_all_ready": "Alle Frameworks haben jetzt ein Update für Cyberpunk {version}. Du kannst das Spiel aktualisieren.",
+    "mods_all_ready": "Alle {count} Mods, die auf Cyberpunk {version} warten, haben jetzt ein Update dafür.",
+    "update_title": "Update passt wohl nicht zu deinem Spiel",
+    "update_text": "Das Update von „{name}“ ist wohl für Cyberpunk {version} gemacht. Du hast {installed}.\n\nMit der falschen Spielversion kann die Mod – oder sogar das Übersetzen aller Skripte – scheitern. Hol das Update erst, wenn du das Spiel aktualisiert hast.",
+    "skip": "Nicht holen",
+    "get_anyway": "Trotzdem holen",
+    "launch_title": "Steam aktualisiert das Spiel",
+    "launch_text": "Steam wird Cyberpunk beim Start auf {version} aktualisieren. Du hast {installed}.\n\nFür {count} Frameworks gibt es noch kein Update für {version}:\n{list}\n\nDanach laufen diese Frameworks und alle Mods, die sie brauchen, nicht mehr. Willst du wirklich starten?",
+    "launch_text_unknown": "Steam wird Cyberpunk beim Start aktualisieren. Anvil weiß nicht, ob deine Frameworks schon zur neuen Version passen.\n\nPasst ein Framework nicht, laufen es und alle Mods, die es brauchen, nicht mehr. Willst du wirklich starten?",
+    "launch_no": "Nicht starten",
+    "launch_yes": "Ich bin sicher – starten",
+    "batch_hint": "Mods, deren Update wohl schon für Cyberpunk {version} gemacht ist, sind ausgeschaltet. Dein Spiel ist noch älter.",
+    "batch_item": "wohl für Spiel {version}",
+    "batch_item_tip": "Dieses Update ist wohl für Cyberpunk {version} gemacht. Hol es erst, wenn du das Spiel aktualisiert hast.",
+    "wait_tip_dll": "Lief nicht mit Cyberpunk {version}: RED4ext hat die Mod abgelehnt. Sie braucht ein Update für diese Spielversion.",
+    "wait_tip_script": "Lief nicht mit Cyberpunk {version}: Ihr Skript ließ sich nicht übersetzen. Sie braucht ein Update – oder eine Mod, die ihr fehlt.",
+    "mods_failed": "{count} Mods liefen beim letzten Start nicht mit Cyberpunk {version}: {list}",
+    "mods_fixed": "{count} Mods laufen wieder: {list}",
+    "setting": "Nach neuen Cyberpunk-Versionen suchen (fragt Steam im Internet)",
+    "setting_tip": "Einmal am Tag fragt Anvil bei Steam nach, ob es einen neuen Cyberpunk-Patch gibt. Steam sieht dabei nur deine IP-Adresse.",
+    "new_patch_mods": "{count} deiner eingeschalteten Mods bringen ein RED4ext-Plugin mit und haben noch kein Update nach dem Patch – sie laufen mit {version} wahrscheinlich noch nicht.",
+    "batch_skipped": "{count} Updates ausgelassen, weil sie wohl schon für Cyberpunk {version} gemacht sind: {list}",
+    "wait_tip_ready": "Für Cyberpunk {version} gibt es jetzt ein Update dieser Mod.",
+    "wait_tip_installed": "Das Update für Cyberpunk {version} ist installiert. Beim nächsten Spielstart sieht Anvil, ob die Mod wieder läuft."
   }
 }
