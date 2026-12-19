@@ -9,7 +9,7 @@ from anvil.core.mod_list_io import (
     apply_visible_move,
 )
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import _active_instance_paths, _write_order
+from anvil._mainwindow.helpers import _main, _active_instance_paths, _write_order
 
 
 class _ModlistMixin:
@@ -170,6 +170,9 @@ class _ModlistMixin:
         model = self._mod_list_view.source_model()
         if not (0 <= row < len(model._rows)):
             return
+        if _main(self, '_main_view_blocked', default=False):
+            self._reload_mod_list()
+            return
         row_data = model._rows[row]
 
         # ── BG3-Weiche: Toggle + Installer-State updaten ──
@@ -241,6 +244,9 @@ class _ModlistMixin:
     def _on_mods_reordered(self) -> None:
         """Mods were reordered via drag & drop — sync entries and persist."""
         model = self._mod_list_view.source_model()
+        if _main(self, '_main_view_blocked', default=False):
+            self._reload_mod_list()
+            return
 
         # ── BG3-Weiche: Reihenfolge über Installer speichern ──
         if self._bg3_installer is not None:
@@ -460,6 +466,7 @@ class _ModlistMixin:
         """Schedule the debounced cleanup after a mod list change (500ms)."""
         if not self._current_instance_path:
             return
+        _main(self, '_main_rebuild')
         self.statusBar().showMessage(tr("status.pending_launch"), 3000)
         self._redeploy_timer.start()
 
@@ -486,6 +493,7 @@ class _ModlistMixin:
                   flush=True)
             return True
         print("[PURGE] Cleaning up leftover deployment", flush=True)
+        _main(self, '_main_rebuild')
         purge_result = self._game_panel.silent_purge()
         if keep and self._default_uncoupled():
             # Sonst laedt ein Start ueber Steam die ganze Sammlung

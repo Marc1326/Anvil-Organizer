@@ -73,6 +73,8 @@ from anvil._mainwindow.shared import _SharedModsMixin
 from anvil._mainwindow.owners import _ModOwnersMixin
 from anvil._mainwindow.multi_profile import _MultiProfileMixin
 from anvil._mainwindow.coupling import _CouplingMixin
+from anvil._mainwindow.main_profile import _MainProfileMixin
+from anvil._mainwindow.body_sleep import _BodySleepMixin
 from anvil._mainwindow.separators import _SeparatorsMixin
 from anvil._mainwindow.groups import _GroupsMixin
 from anvil._mainwindow.frameworks import _FrameworksMixin
@@ -129,6 +131,8 @@ class MainWindow(
     _BodyButtonsMixin,
     _SharedModsMixin,
     _CouplingMixin,
+    _MainProfileMixin,
+    _BodySleepMixin,
     _ModOwnersMixin,
     _MultiProfileMixin,
     _SeparatorsMixin,

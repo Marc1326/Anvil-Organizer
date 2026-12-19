@@ -17,7 +17,7 @@ from anvil.core import mod_translations as T
 from anvil.core.translator import tr
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths, _order_profile, _read_order
+from anvil._mainwindow.helpers import _main, _active_instance_paths, _order_profile, _read_order
 
 
 class _MultiProfileMixin:
@@ -26,6 +26,7 @@ class _MultiProfileMixin:
         plugin = getattr(self, "_current_plugin", None)
         return (bool(getattr(plugin, "GameModsInSeveralProfiles", False))
                 and self._separation_on()
+                and not _main(self, '_main_on', default=False)      # Haupt-Profil: jede Mod nur einmal
                 and not self._in_default_profile())
 
     def _multi_profile_entries(self, rows: list[int]) -> list:

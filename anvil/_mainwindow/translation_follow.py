@@ -38,7 +38,8 @@ class _TranslationFollowMixin:
             e, h = eintraege.get(name), eintraege.get(haupt)
             # Gehört die Haupt-Mod einem anderen Profil, lässt sie sich hier nicht anschalten
             key = ("translation.main_elsewhere"
-                   if haupt in getattr(self, "_owner_hidden", set()) else "translation.main_off")
+                   if haupt in getattr(self, "_owner_hidden", set())
+                   and haupt not in getattr(self, "_sleep_hidden", set()) else "translation.main_off")
             Toast(self, tr(key, name=(e.display_name or name) if e else name,
                            main=(h.display_name or haupt) if h else haupt))
         return gesperrt

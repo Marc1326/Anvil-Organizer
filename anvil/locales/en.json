@@ -2589,7 +2589,10 @@
     "missing": "No {body} body installed.",
     "done": "{body} is on · {on} clothes on, {off} off · Default linked to “{profile}” · Click: undo",
     "undone": "Body switch undone.",
-    "undo_failed": "Undo failed: {error}"
+    "undo_failed": "Undo failed: {error}",
+    "show_all": "Show all",
+    "show_all_tip": "Show sleeping bodies and mods that belong to another body in the list",
+    "done_main": "{body} is on · {on} clothes on, {off} off · Click: undo"
   },
   "body_choice": {
     "button": "Choose body …",
@@ -2666,5 +2669,15 @@
     "batch_skipped": "Left out {count} updates because they are probably already made for Cyberpunk {version}: {list}",
     "wait_tip_ready": "There is now an update of this mod for Cyberpunk {version}.",
     "wait_tip_installed": "The update for Cyberpunk {version} is installed. At the next game start Anvil sees whether the mod runs again."
+  },
+  "main_profile": {
+    "title": "Main profile",
+    "card_tooltip": "This goes into the game: Default first, then the profiles marked “In game”, the higher one wins. View only.",
+    "in_game": "In game",
+    "not_in_game": "Not in game",
+    "in_game_tooltip": "Use this profile in the game – it goes into the main profile",
+    "toggled_on": "“{name}” is now in the game",
+    "toggled_off": "“{name}” is no longer in the game",
+    "read_only": "The main profile can't be changed – open the profile instead"
   }
 }

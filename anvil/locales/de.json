@@ -2589,7 +2589,10 @@
     "missing": "Kein {body}-Körper installiert.",
     "done": "{body} ist an · {on} Kleider an, {off} aus · Default verbunden mit „{profile}“ · Klick: Rückgängig",
     "undone": "Körper-Wechsel rückgängig gemacht.",
-    "undo_failed": "Rückgängig ging nicht: {error}"
+    "undo_failed": "Rückgängig ging nicht: {error}",
+    "show_all": "Alle zeigen",
+    "show_all_tip": "Schlafende Körper und Mods, die zu einem anderen Körper gehören, in der Liste zeigen",
+    "done_main": "{body} ist an · {on} Kleider an, {off} aus · Klick: Rückgängig"
   },
   "body_choice": {
     "button": "Körper wählen …",
@@ -2666,5 +2669,15 @@
     "batch_skipped": "{count} Updates ausgelassen, weil sie wohl schon für Cyberpunk {version} gemacht sind: {list}",
     "wait_tip_ready": "Für Cyberpunk {version} gibt es jetzt ein Update dieser Mod.",
     "wait_tip_installed": "Das Update für Cyberpunk {version} ist installiert. Beim nächsten Spielstart sieht Anvil, ob die Mod wieder läuft."
+  },
+  "main_profile": {
+    "title": "Haupt-Profil",
+    "card_tooltip": "Das geht ins Spiel: Default zuerst, dann die Profile mit „Im Spiel“, das obere gewinnt. Nur ansehen.",
+    "in_game": "Im Spiel",
+    "not_in_game": "Nicht im Spiel",
+    "in_game_tooltip": "Dieses Profil fürs Spiel aktivieren – es kommt ins Haupt-Profil",
+    "toggled_on": "„{name}“ ist jetzt im Spiel",
+    "toggled_off": "„{name}“ ist nicht mehr im Spiel",
+    "read_only": "Im Haupt-Profil lässt sich nichts ändern – öffne dafür das Profil"
   }
 }

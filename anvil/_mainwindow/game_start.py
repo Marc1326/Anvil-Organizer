@@ -14,6 +14,9 @@ from anvil.core.profile_settings import local_inis_enabled, save_to_owner
 from anvil.core.translator import tr
 
 
+from anvil._mainwindow.helpers import _main
+
+
 class _GameStartMixin:
     def _log_game_dir_state(self, phase: str) -> None:
         """Write a headcount of the game directory to the log.
@@ -45,9 +48,10 @@ class _GameStartMixin:
     def _default_is_collection(self) -> bool:
         """Default ist bei getrennten Profilen die Mod-Sammlung, kein Spielprofil."""
         from anvil.core.mod_owners import DEFAULT_PROFILE
+        # Mit Haupt-Profil ist Default ein normales Profil
         return (self._current_profile_path is not None
                 and self._current_profile_path.name == DEFAULT_PROFILE
-                and self._separation_on())
+                and self._separation_on() and not _main(self, '_main_on', default=False))
 
     def _predeploy_for_launch(self, reason: str) -> bool | None:
         """Purge/deploy for a launch.
@@ -73,6 +77,7 @@ class _GameStartMixin:
             return None
         if self._current_instance_path:
             print(f"[LAUNCH] pre-launch deploy, reason={reason}", flush=True)
+            _main(self, '_main_rebuild')
             self._log_game_dir_state("before deploy")
             print("[PURGE] Pre-launch purge", flush=True)
             purge_result = self._game_panel.silent_purge()

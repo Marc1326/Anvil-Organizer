@@ -16,7 +16,8 @@ from anvil.core.translator import tr
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.models.mod_list_model import mod_entry_to_row
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import (
+from anvil._mainwindow.helpers import (  # noqa: F401
+    _main,
     _active_instance_paths, _read_order, _write_order,
 )
 
@@ -332,11 +333,15 @@ class _SharedModsMixin:
         """
         if self._bg3_installer is not None:
             return
+        if getattr(self, "_main_view", False) and _main(self, '_main_on', default=False):
+            _main(self, '_main_show_view')
+            return
         visible = [
             e for e in self._current_mod_entries
             if not e.is_direct_install
         ]
         visible = self._split_shared(visible)
+        visible = _main(self, '_split_sleeping', visible, default=visible)
         visible = self._split_presets(self._current_plugin, visible)
         visible = self._split_wardrobe(visible)
         visible = self._split_translations(visible)

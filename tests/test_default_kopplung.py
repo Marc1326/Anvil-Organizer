@@ -325,6 +325,7 @@ for p in ("Vanilla", "Mein sehr langes Profil mit ganz viel Text"):
     (inst / ".profiles" / p / "active_mods.json").write_text("[]")
 daten = im.load_instance("Test")
 daten["separate_profiles"] = True
+daten["use_main_profile"] = False
 im.save_instance("Test", daten)
 im.set_current_instance("Test")
 fenster.switch_instance("Test")
@@ -403,8 +404,8 @@ ergebnis["geloescht"] = [bar.coupling_text(), panel._start_target, panel._curren
 @pytest.mark.parametrize("design", ["Anvil Dunkel", "Anvil Cyberpunk"])
 def test_gespeicherte_kopplung_beim_laden_und_trennung_aus(hauptfenster_prozess, design):
     instanz = _INSTANZ.replace(
-        'daten["separate_profiles"] = True\n',
-        'daten["separate_profiles"] = True\ndaten["default_coupling"] = "Vanilla"\n')
+        'daten["separate_profiles"] = True\ndaten["use_main_profile"] = False\n',
+        'daten["separate_profiles"] = True\ndaten["use_main_profile"] = False\ndaten["default_coupling"] = "Vanilla"\n')
     ergebnis = hauptfenster_prozess(instanz + """
 bar = fenster._profile_bar
 panel = fenster._game_panel
@@ -417,6 +418,7 @@ app.processEvents()
 ergebnis["ohne_trennung"] = [bar.coupling_text(), panel._start_target,
                              panel._current_profile_name, bar._coupling_choices]
 daten["separate_profiles"] = True
+daten["use_main_profile"] = False
 im.save_instance("Test", daten)
 fenster._apply_separation_change(False)
 app.processEvents()
@@ -503,8 +505,8 @@ if hasattr(bar, "_tab_container"):
 @pytest.mark.parametrize("design", ["Anvil Dunkel", "Anvil Cyberpunk"])
 def test_verwaist_breite_und_kein_spiel(hauptfenster_prozess, design):
     instanz = _INSTANZ.replace(
-        'daten["separate_profiles"] = True\n',
-        'daten["separate_profiles"] = True\ndaten["default_coupling"] = "Weg"\n')
+        'daten["separate_profiles"] = True\ndaten["use_main_profile"] = False\n',
+        'daten["separate_profiles"] = True\ndaten["use_main_profile"] = False\ndaten["default_coupling"] = "Weg"\n')
     ergebnis = hauptfenster_prozess(instanz + """
 bar = fenster._profile_bar
 panel = fenster._game_panel

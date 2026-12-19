@@ -13,11 +13,11 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QInputDialog, QMessageBox
 
-from anvil.core import subseparators
+from anvil.core import main_profile, subseparators
 from anvil.core.mod_owners import DEFAULT_PROFILE
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _main, _active_instance_paths
 
 COUPLING_KEY = "default_coupling"
 
@@ -44,13 +44,16 @@ class _CouplingMixin:
         return ziel
 
     def _coupled_profile(self) -> str:
-        """Das Profil, mit dem Default startet -- nur bei getrennten Profilen."""
-        if not self._separation_on():
+        """Das Profil, mit dem Default startet -- nur bei getrennten Profilen.
+        Mit Haupt-Profil gibt es keine Kopplung mehr."""
+        if not self._separation_on() or _main(self, '_main_on', default=False):
             return ""
         return self._stored_coupling()
 
     def _deploy_profile_name(self, name: str) -> str:
         """Welches Profil ins Spiel geht, wenn *name* ausgewählt ist."""
+        if _main(self, '_main_on', default=False):
+            return main_profile.MAIN_PROFILE_NAME
         if name == DEFAULT_PROFILE:
             return self._coupled_profile() or name
         return name
@@ -58,6 +61,8 @@ class _CouplingMixin:
     def _deploy_profile_path(self, path: Path | None) -> Path | None:
         if path is None:
             return None
+        if _main(self, '_main_on', default=False):
+            return main_profile.main_dir(path.parent)
         name = self._deploy_profile_name(path.name)
         return path if name == path.name else path.parent / name
 
@@ -233,8 +238,11 @@ class _CouplingMixin:
         ziel = self._coupled_profile()
         bar = getattr(self, "_profile_bar", None)
         if bar is not None and hasattr(bar, "set_default_coupling"):
+            # Mit Haupt-Profil gibt es nichts zu koppeln
             bar.set_default_coupling(
-                ziel, self._coupling_choices() if self._separation_on() else None)
+                ziel, self._coupling_choices()
+                if self._separation_on() and not _main(self, '_main_on', default=False) else None)
+        _main(self, '_main_refresh_ui')
         in_default = (self._current_profile_path is not None
                       and self._current_profile_path.name == DEFAULT_PROFILE)
         panel = getattr(self, "_game_panel", None)

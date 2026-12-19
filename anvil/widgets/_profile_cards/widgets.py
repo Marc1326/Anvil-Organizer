@@ -1,7 +1,7 @@
 """Kleine Widgets der Profil-Karten."""
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
 
 from anvil.core.translator import tr
 
@@ -37,6 +37,7 @@ class ProfileCard(QFrame):
 
     clicked = Signal()
     double_clicked = Signal()
+    game_toggled = Signal(bool)     # Schalter „Im Spiel“ (Haupt-Profil)
 
     def __init__(self, name: str, parent=None):
         super().__init__(parent)
@@ -67,6 +68,15 @@ class ProfileCard(QFrame):
         self._badge.setObjectName("profileCardBadge")
         self._badge.setVisible(False)
         top.addWidget(self._badge)
+        self._game = QPushButton(tr("main_profile.in_game"))
+        self._game.setObjectName("profileGameSwitch")
+        self._game.setCheckable(True)
+        self._game.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._game.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._game.setToolTip(tr("main_profile.in_game_tooltip"))
+        self._game.setVisible(False)
+        self._game.toggled.connect(self._on_game_toggled)
+        top.addWidget(self._game)
         lay.addLayout(top)
         self._sub = QLabel("")
         self._sub.setObjectName("profileCardSub")
@@ -74,6 +84,21 @@ class ProfileCard(QFrame):
         for lbl in (self._name_lbl, self._coupling, self._badge, self._sub):
             lbl.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setMinimumHeight(54)
+
+    def _on_game_toggled(self, an: bool) -> None:
+        self._game.setText(tr("main_profile.in_game" if an else "main_profile.not_in_game"))
+        self.game_toggled.emit(an)
+
+    def set_game(self, available: bool, an: bool) -> None:
+        """Schalter zeigen und setzen, ohne Signal."""
+        self._game.setVisible(available)
+        self._game.blockSignals(True)
+        self._game.setChecked(an)
+        self._game.setText(tr("main_profile.in_game" if an else "main_profile.not_in_game"))
+        self._game.blockSignals(False)
+
+    def game_on(self) -> bool:
+        return self._game.isChecked()
 
     def text(self) -> str:  # noqa: D401 - Qt-Name
         return self._name

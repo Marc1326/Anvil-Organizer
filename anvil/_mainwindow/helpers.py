@@ -213,3 +213,10 @@ def _stop_workers(worker, gestoppt: list, wait: bool) -> list:
         except RuntimeError:
             continue  # schon aufgeraeumt
     return noch
+
+
+def _main(window, name: str, *args, default=None):
+    """Haupt-Profil-Methode aufrufen, wenn das Fenster sie hat (Test-Fenster
+    ohne die Mixins bekommen *default*)."""
+    fn = getattr(window, name, None)
+    return fn(*args) if callable(fn) else default

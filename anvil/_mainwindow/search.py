@@ -284,7 +284,8 @@ class _SearchMixin:
         keine Kette (dieselben Regeln wie ``_translation_links``)."""
         proxy = self._mod_list_view._proxy_model
         in_liste = {e.name for e in proxy._mod_entries}
-        anderswo = getattr(self, "_owner_hidden", set())
+        # Schlafende Körper-Mods liegen hier, nicht in einem anderen Profil
+        anderswo = getattr(self, "_owner_hidden", set()) - getattr(self, "_sleep_hidden", set())
         eintraege = getattr(self, "_current_mod_entries", None) or []
         ziel_von = {e.name: getattr(e, "translation_of", "") for e in eintraege}
         namen: dict[str, list[str]] = {}

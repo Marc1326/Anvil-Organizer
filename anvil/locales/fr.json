@@ -2589,7 +2589,10 @@
     "missing": "Aucun corps {body} installé.",
     "done": "{body} activé · {on} vêtements activés, {off} désactivés · Default lié à « {profile} » · Clic : annuler",
     "undone": "Changement de corps annulé.",
-    "undo_failed": "Impossible d’annuler : {error}"
+    "undo_failed": "Impossible d’annuler : {error}",
+    "show_all": "Tout afficher",
+    "show_all_tip": "Afficher dans la liste les corps en sommeil et les mods d'un autre corps",
+    "done_main": "{body} activé · {on} vêtements activés, {off} désactivés · Clic : annuler"
   },
   "body_choice": {
     "button": "Choisir le corps …",
@@ -2666,5 +2669,15 @@
     "batch_skipped": "{count} mises à jour laissées de côté, car sans doute déjà faites pour Cyberpunk {version} : {list}",
     "wait_tip_ready": "Il y a maintenant une mise à jour de ce mod pour Cyberpunk {version}.",
     "wait_tip_installed": "La mise à jour pour Cyberpunk {version} est installée. Au prochain lancement du jeu, Anvil verra si le mod fonctionne à nouveau."
+  },
+  "main_profile": {
+    "title": "Profil principal",
+    "card_tooltip": "Ceci va dans le jeu : d'abord Default, puis les profils marqués « En jeu », le plus haut l'emporte. Lecture seule.",
+    "in_game": "En jeu",
+    "not_in_game": "Hors jeu",
+    "in_game_tooltip": "Utiliser ce profil dans le jeu – il entre dans le profil principal",
+    "toggled_on": "« {name} » est maintenant en jeu",
+    "toggled_off": "« {name} » n'est plus en jeu",
+    "read_only": "Le profil principal ne peut pas être modifié – ouvrez plutôt le profil"
   }
 }

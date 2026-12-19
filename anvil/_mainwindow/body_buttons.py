@@ -18,7 +18,7 @@ from anvil.core import wardrobe as W
 from anvil.core.mod_list_io import read_active_mods
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _main, _active_instance_paths
 
 # Feste Reihenfolge zuerst, dann die übrigen Körper wie in W.BODIES
 _FIRST = ("ebb", "eve", "angel", "solo")
@@ -88,6 +88,16 @@ class _BodyButtonsMixin:
         self._body_buttons_timer.setInterval(150)
         self._body_buttons_timer.timeout.connect(self._body_buttons_refresh)
         self._body_buttons_sorter = _DragSorter(self)
+        # Haupt-Profil: schlafende Körper und Mods in Default zeigen
+        self._body_show_all_btn = QPushButton(tr("body_buttons.show_all"))
+        self._body_show_all_btn.setObjectName("bodyBtn")
+        self._body_show_all_btn.setFlat(True)
+        self._body_show_all_btn.setCheckable(True)
+        self._body_show_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._body_show_all_btn.setToolTip(tr("body_buttons.show_all_tip"))
+        self._body_show_all_btn.toggled.connect(self._body_show_all_toggled)
+        self._body_show_all_btn.setVisible(False)
+        box._head_layout.insertWidget(2, self._body_show_all_btn)
         self._body_buttons_schedule()
 
     def _body_buttons_schedule(self) -> None:
@@ -156,6 +166,17 @@ class _BodyButtonsMixin:
             return {}, {}
         paths = _active_instance_paths(self)
         s = self._wardrobe_settings()
+        if _main(self, '_main_on', default=False):
+            # Haupt-Profil: alle Körper liegen in Default, jeder ist wählbar
+            an = read_active_mods(paths.profiles / shared_mods.DEFAULT_PROFILE)
+            koerper = [(n, W.body_of_mod(paths.mods, n)) for n in
+                       self._body_mod_names(shared_mods.DEFAULT_PROFILE, s, shared=False)]
+            koerper.sort(key=lambda mt: mt[0] not in an)
+            gefunden = {}
+            for n, tag in koerper:
+                if tag in W.BODIES and tag not in gefunden:
+                    gefunden[tag] = (shared_mods.DEFAULT_PROFILE, n)
+            return gefunden, {}
         vorne = [self._coupled_profile(), self._current_profile_path.name]
         profile = self._wardrobe_profiles()
         profile = [p for p in vorne if p in profile] + [p for p in profile if p not in vorne]
@@ -189,6 +210,8 @@ class _BodyButtonsMixin:
     def _body_buttons_active(self) -> tuple[str, bool]:
         """(Körper, der im gekoppelten Profil an ist, aus Default geteilt?) --
         ("", False) ohne Kopplung."""
+        if _main(self, '_main_on', default=False):
+            return _main(self, '_body_active_in_default', default=""), False
         ziel = self._coupled_profile()
         if not ziel:
             return "", False
@@ -214,6 +237,12 @@ class _BodyButtonsMixin:
         self._body_buttons_sync(self._body_buttons_order(
             [t for t in ORDER if t in gefunden or t in grund or t == aktiv]))
         self._body_buttons_spacer.changeSize(80 if self._body_buttons else 0, 0)
+        zeigen = getattr(self, "_body_show_all_btn", None)
+        if zeigen is not None:
+            zeigen.setVisible(bool(self._body_buttons) and _main(self, '_body_sleep_on', default=False))
+            # immer ganz hinten in der Reihe
+            self._body_buttons_head.removeWidget(zeigen)
+            self._body_buttons_head.insertWidget(2 + len(self._body_buttons), zeigen)
         self._body_buttons_head.invalidate()
         for tag, knopf in self._body_buttons.items():
             name = body_button_label(tag)
@@ -245,11 +274,12 @@ class _BodyButtonsMixin:
             vorher = read_active_mods(_active_instance_paths(self).profiles / profil)
             if not self._body_apply(profil, mod):
                 return
-            if not self._set_coupling(profil):
+            if not _main(self, '_main_on', default=False) and not self._set_coupling(profil):
                 # Körper ist umgeschaltet, Default aber nicht verbunden
                 Toast(self, tr("body_buttons.not_linked", body=name, profile=profil))
                 return
-            print(f"[BODY] button {tag}: {mod} in {profil}, Default coupled", flush=True)
+            print(f"[BODY] button {tag}: {mod} in {profil}"
+                  + ("" if _main(self, '_main_on', default=False) else ", Default coupled"), flush=True)
             danach = self._body_snapshot()
             rueck = {"instance": stand["instance"], "coupling": stand["coupling"],
                      "coupling_after": danach["coupling"], "done": False,
@@ -263,7 +293,8 @@ class _BodyButtonsMixin:
                 return
             kleidung = set(self._wardrobe_settings()["mods"])
             nachher = read_active_mods(_active_instance_paths(self).profiles / profil)
-            meldung = Toast(self, tr("body_buttons.done", body=name, profile=profil,
+            meldung = Toast(self, tr("body_buttons.done_main" if _main(self, '_main_on', default=False) else "body_buttons.done",
+                                     body=name, profile=profil,
                                      on=len((nachher - vorher) & kleidung),
                                      off=len((vorher - nachher) & kleidung)),
                             duration=UNDO_MS, clickable=True)

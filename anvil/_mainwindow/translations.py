@@ -28,7 +28,8 @@ class _TranslationsMixin:
     def _translation_links(self) -> dict[str, list]:
         """{Original: [Übersetzungen]} -- nur, wenn das Original hier zu sehen
         ist (bei getrennten Profilen nicht die Mods anderer Profile)."""
-        anderswo = getattr(self, "_owner_hidden", set())
+        # Schlafende Körper-Mods liegen hier, nicht in einem anderen Profil
+        anderswo = getattr(self, "_owner_hidden", set()) - getattr(self, "_sleep_hidden", set())
         namen = {e.name for e in self._current_mod_entries
                  if not e.is_foreign and e.name not in anderswo}
         alle = {e.name: getattr(e, "translation_of", "") for e in self._current_mod_entries}

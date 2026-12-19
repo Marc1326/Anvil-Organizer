@@ -22,7 +22,7 @@ from anvil.models.mod_list_model import mod_entry_to_row
 from anvil.core import framework_state, framework_store
 from anvil.core.translator import tr
 from anvil.core.mod_deployer import matches_direct_install as _matches_direct_install
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _main, _active_instance_paths
 
 
 def _schaltbar(fenster, r) -> bool:
@@ -684,12 +684,17 @@ class _ModActionsMixin:
             if mods_dir.is_dir():
                 existing_folders = {d.name for d in mods_dir.iterdir() if d.is_dir()}
                 self._group_manager.cleanup_orphans(existing_folders)
+        if getattr(self, "_main_view", False) and _main(self, '_main_on', default=False):
+            _main(self, '_main_show_view')
+            return
+        _main(self, '_main_set_read_only', False)
         # Wie oben: Frameworks stehen nie in der Mod-Liste.
         visible_entries = [
             e for e in self._current_mod_entries
             if not e.is_direct_install
         ]
         visible_entries = self._split_shared(visible_entries)
+        visible_entries = _main(self, '_split_sleeping', visible_entries, default=visible_entries)
         visible_entries = self._split_presets(self._current_plugin, visible_entries)
         visible_entries = self._split_wardrobe(visible_entries)
         visible_entries = self._split_translations(visible_entries)
