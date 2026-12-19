@@ -5,7 +5,7 @@ from __future__ import annotations
 from anvil.core import mod_owners
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _main, _active_instance_paths
 
 
 class _ModOwnersMixin:
@@ -199,7 +199,12 @@ class _ModOwnersMixin:
             if e.is_separator or getattr(e, "is_subseparator", False):
                 mit.update(kinder_aller.get(e.name, ()))
         gesperrt = self._body_family_blocked(sorted(mit), ziel)
-        if gesperrt:
+        bleibt = set()
+        if gesperrt and _main(self, "_body_sleep_on", default=False):
+            # Haupt-Profil: Körper wohnen in Default und bleiben dort
+            bleibt = set(gesperrt)
+            eintraege = [e for e in eintraege if e.name not in bleibt]
+        elif gesperrt:
             self._body_family_toast(gesperrt, ziel)
             return
         profiles_dir = _active_instance_paths(self).profiles
@@ -240,7 +245,7 @@ class _ModOwnersMixin:
         tr_vorher = self._translation_owner_snapshot()
         verschoben = mod_owners.move(
             profiles_dir, [e.name for e in eintraege], ziel,
-            self._owner_order(), self._owner_keep(),
+            self._owner_order(), self._owner_keep() | bleibt,
             from_profile=self._current_profile_path.name,
             shared_order=self._default_order())
         if mehrfach:
