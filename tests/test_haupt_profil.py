@@ -185,8 +185,10 @@ def test_fremder_trenner_wird_im_profil_nicht_geloescht(tmp_path, monkeypatch):
 def test_auch_in_profil_gilt_im_haupt_profil_nicht(tmp_path):
     from anvil.core import mod_owners
     profiles = _setup(tmp_path)
+    for p in ("eve", "Vanilla"):
+        (profiles / p).mkdir(exist_ok=True)
     (profiles / "Default" / "mod_owners.json").write_text(
-        '{"owners": {"Kleid": "eve"}, "also": {"Kleid": ["Default"]}}', encoding="utf-8")
-    assert mod_owners.load_also(profiles) == {"Kleid": ["Default"]}
+        '{"owners": {"Kleid": "eve"}, "also": {"Kleid": ["Vanilla"]}}', encoding="utf-8")
+    assert mod_owners.load_also(profiles) == {"Kleid": ["Vanilla"]}
     main_profile.save_active(profiles, ["Default"])
     assert mod_owners.load_also(profiles) == {}
