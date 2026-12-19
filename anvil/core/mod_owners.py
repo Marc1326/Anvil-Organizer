@@ -101,6 +101,8 @@ def load_also(profiles_dir: Path, owners: dict[str, str] | None = None
 
     Nur fuer Mods, die einem Profil gehoeren, und nur Profile, die es gibt.
     """
+    if (profiles_dir / DEFAULT_PROFILE / "main_profile.json").is_file():
+        return {}   # Haupt-Profil: jede Mod liegt in genau einem Profil
     roh = _read(profiles_dir).get("also")
     if not isinstance(roh, dict):
         return {}
