@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QWidget,
     QVBoxLayout,
+    QHBoxLayout,
     QTreeWidget,
     QAbstractItemView,
     QHeaderView,
@@ -314,6 +315,13 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         wr.installEventFilter(self)
         for griff in range(1, self._splitter.count()):
             self._splitter.handle(griff).installEventFilter(self)
+        # Zeile unter der Suche, über den Spalten (Knöpfe des Kleiderschranks)
+        self.tool_row = QWidget(self)
+        self.tool_row_layout = QHBoxLayout(self.tool_row)
+        self.tool_row_layout.setContentsMargins(0, 0, 0, 0)
+        self.tool_row_layout.addStretch(1)
+        self.tool_row.setVisible(False)
+        layout.addWidget(self.tool_row)
         self.filter_hint = FilterHint(self)
         layout.addWidget(self.filter_hint)
         layout.addWidget(self._splitter)

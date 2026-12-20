@@ -382,3 +382,24 @@ def test_passende_kleidung_ist_tuerkis_unpassende_rot():
     assert farbe(0, COL_MARKERS).color().name() == theme_color("ok", "#4cae7d").lower()
     assert farbe(1, COL_NAME).color().name() == theme_color("bad", "#d0574f").lower()
     assert farbe(1, COL_MARKERS) is None and farbe(2, COL_MARKERS) is None
+
+
+def test_knoepfe_stehen_in_der_zeile_unter_der_suche():
+    from PySide6.QtWidgets import QApplication
+    from anvil.widgets.mod_list import ModListView
+    QApplication.instance() or QApplication([])
+    liste = ModListView()
+
+    class _F(_Fenster):
+        _mod_list_view = liste
+        _wp_here = staticmethod(lambda: True)
+        _wardrobe_unfitting_now = staticmethod(lambda: ["a"])
+
+    f = _F(_settings({}))
+    f._wp_buttons_refresh()
+    zeile = liste.tool_row_layout
+    assert all(zeile.indexOf(k) >= 0 for k in f._wp_btns)
+    assert not liste.tool_row.isHidden()
+    _F._wp_here = staticmethod(lambda: False)
+    f._wp_buttons_refresh()
+    assert liste.tool_row.isHidden()

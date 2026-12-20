@@ -532,7 +532,8 @@ class _WardrobeProfileMixin:
 
     def _wp_buttons(self):
         knoepfe = getattr(self, "_wp_btns", None)
-        kopf = getattr(self, "_body_buttons_head", None)
+        liste = getattr(self, "_mod_list_view", None)
+        kopf = getattr(liste, "tool_row_layout", None)
         if knoepfe is None and kopf is not None:
             from PySide6.QtWidgets import QPushButton
             from anvil.core.translator import tr
@@ -550,7 +551,7 @@ class _WardrobeProfileMixin:
             for k in knoepfe:
                 k.setObjectName("bodyBtn")
                 k.setVisible(False)
-                kopf.addWidget(k)
+                kopf.insertWidget(kopf.count() - 1, k)
             self._wp_btns = knoepfe
         return knoepfe
 
@@ -571,6 +572,7 @@ class _WardrobeProfileMixin:
         filt.setText(tr("wardrobe.filter_count", count=aktiv) if aktiv else tr("wardrobe.filter"))
         filt.setChecked(bool(aktiv))
         filt.setVisible(hier)
+        self._mod_list_view.tool_row.setVisible(hier)
 
     def _wp_open_filter(self) -> None:
         from anvil.widgets._mod_list import wardrobe_filter as WF
