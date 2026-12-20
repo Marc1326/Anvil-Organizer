@@ -482,6 +482,9 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             if c == COL_NAME and getattr(r, "wr_misfit", False):
                 # Kleidung passt nicht zum Körper
                 return QBrush(QColor(theme_color("bad", "#d0574f")))
+            if c == COL_MARKERS and getattr(r, "wr_fit", False):
+                # Kleidung passt zum Körper: wie früher die Spalte „Passt“
+                return QBrush(QColor(theme_color("ok", "#4cae7d")))
             if c == COL_NAME and not self._is_head(r) and not r.enabled:
                 # Deaktivierte Mods gedämpft (Handoff: txt3)
                 return QBrush(QColor(theme_color("txt3", "#666d78")))

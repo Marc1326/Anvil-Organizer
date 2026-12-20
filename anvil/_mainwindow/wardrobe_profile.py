@@ -469,7 +469,7 @@ class _WardrobeProfileMixin:
         s = self._wardrobe_settings()
         kleidung = set(s["mods"])
         for e in self._current_mod_entries:
-            e.wr_badge, e.wr_tip, e.wr_misfit = "", "", False
+            e.wr_badge, e.wr_tip, e.wr_misfit, e.wr_fit = "", "", False, False
         if not self._wp_here():
             weg = kleidung | ({s["separator"]} if s["separator"] else set())
             self._wp_buttons_refresh()
@@ -490,6 +490,7 @@ class _WardrobeProfileMixin:
             teile = [z.get("bodies_tip") or "", z.get("fit_text") or ""]
             e.wr_tip = "\n".join(t for t in teile if t)
             e.wr_misfit = z.get("fit") is False
+            e.wr_fit = z.get("fit") is True
         self._wr_misfit = W.unfitting(profil, body, hier_tags, pins)
         f = WF.load()
         if WF.count(f):

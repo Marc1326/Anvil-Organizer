@@ -367,3 +367,18 @@ def test_filter_zieht_beim_umbenennen_mit(monkeypatch):
     monkeypatch.setattr(WF, "save", lambda f: gemerkt.update(f))
     _WardrobeProfileMixin._wp_filter_rename("Schuhe", "Stiefel")
     assert gemerkt[WF.GROUP] == {"Stiefel"}
+
+
+def test_passende_kleidung_ist_tuerkis_unpassende_rot():
+    from PySide6.QtCore import Qt
+    from anvil.models.mod_list_model import COL_MARKERS, COL_NAME, ModListModel
+    from anvil.models._mod_list_model.rows import ModRow
+    from anvil.styles.dark_theme import theme_color
+    m = ModListModel()
+    m.set_mods([ModRow(True, "Passt", folder_name="Passt", wr_badge="EVE", wr_fit=True),
+                ModRow(True, "Rot", folder_name="Rot", wr_badge="EBB", wr_misfit=True),
+                ModRow(True, "Unklar", folder_name="Unklar", wr_badge="?")])
+    farbe = lambda z, s: m.data(m.index(z, s), Qt.ItemDataRole.ForegroundRole)
+    assert farbe(0, COL_MARKERS).color().name() == theme_color("ok", "#4cae7d").lower()
+    assert farbe(1, COL_NAME).color().name() == theme_color("bad", "#d0574f").lower()
+    assert farbe(1, COL_MARKERS) is None and farbe(2, COL_MARKERS) is None

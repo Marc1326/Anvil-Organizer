@@ -108,6 +108,7 @@ class ModEntry:
     wr_badge: str = ""
     wr_tip: str = ""
     wr_misfit: bool = False
+    wr_fit: bool = False
 
     # Group membership (set by GroupManager, NOT from meta.ini)
     group: str = ""                        # Group name this mod belongs to
