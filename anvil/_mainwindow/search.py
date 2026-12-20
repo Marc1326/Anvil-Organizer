@@ -20,7 +20,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QMenu, QToolButton
 from anvil.core import mod_owners, mod_search as ms, shared_mods, wardrobe_groups
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _main
 from anvil.widgets.toast import Toast
 
 _SCOPE_KEY = "ModList/search_scope"
@@ -554,6 +554,8 @@ class _SearchMixin:
         hit = self._search_hits[nr]
         self._search_timer.stop()
         self._search_popup.hide()
+        if _main(self, "_wm_search", hit, default=False):
+            return
         if not self._search_open_profile(hit.profile):
             return
         self._search_in_list = True
@@ -564,6 +566,8 @@ class _SearchMixin:
 
     def _search_show_in_profile(self, hit: ms.Hit) -> None:
         if not hit.profile:
+            return
+        if _main(self, "_wm_search", hit, default=False):
             return
         if not self._search_open_profile(hit.profile):
             return

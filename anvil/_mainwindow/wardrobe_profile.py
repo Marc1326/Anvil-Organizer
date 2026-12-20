@@ -72,6 +72,10 @@ class _WardrobeProfileMixin:
         if _main(self, "_wi_sync", default=False) and self._wp_here():
             self._wp_marks_refresh()
         _main(self, "_wi_ask_later")
+        if self._wp_here():
+            # Der Spint ist ein Bereich unter der Liste, kein Profil zum Hineingehen
+            from PySide6.QtCore import QTimer
+            QTimer.singleShot(0, lambda: _main(self, "_wm_leave_spint"))
         if neu:
             self._profile_bar.set_profiles(self._get_profile_list(),
                                            active=self._current_profile_path.name)
@@ -593,18 +597,14 @@ class _WardrobeProfileMixin:
         luecke.changeSize(24 if da else 0, 0, fest, fest)
         kopf.invalidate()
         knopf.setVisible(da)
-        knopf.setChecked(da and self._wp_here() and not getattr(self, "_main_view", False))
+        knopf.setChecked(da and bool(_main(self, "_wm_open_now", default=False)))
         bar = getattr(self, "_profile_bar", None)
         if bar is not None and hasattr(bar, "set_hidden_profiles"):
             bar.set_hidden_profiles({WARDROBE} if da else set())
 
     def _wp_spint_open(self) -> None:
-        bar = getattr(self, "_profile_bar", None)
-        if self._wp_here() and not getattr(self, "_main_view", False) or bar is None:
-            self._wp_spint_refresh()
-            return
-        bar._select_profile(WARDROBE)
-        bar.profile_changed.emit(WARDROBE)
+        """Spint-Knopf: Kleiderschrank-Bereich unter der Liste auf/zu."""
+        _main(self, "_wm_open")
         self._wp_spint_refresh()
 
     def _wp_open_filter(self) -> None:

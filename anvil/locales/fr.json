@@ -706,7 +706,8 @@
     "query_nexus_parsed_id": "Détecté dans le nom de fichier : Mod ID {id}. Utiliser ?",
     "custom_executables": "Programmes personnalisés",
     "check_in": "Check-in",
-    "default_uncoupled_text": "Default n’est couplé à aucun profil. Continuer ?\n\nAvec « Oui » tu choisis un profil. Ensuite Default démarre toujours avec lui – tu peux rester dans Default."
+    "default_uncoupled_text": "Default n’est couplé à aucun profil. Continuer ?\n\nAvec « Oui » tu choisis un profil. Ensuite Default démarre toujours avec lui – tu peux rester dans Default.",
+    "install_as_preset": "Installer comme préréglage {kind}"
   },
   "filter": {
     "search_placeholder": "Rechercher un Mod...",
@@ -1448,7 +1449,10 @@
     "stray_failed": "Échec du déplacement : {error}",
     "stray_exists": "« {name} » existe déjà à destination. Rien n’a été modifié.",
     "already_installed": "« {file} » est déjà installé sous « {mod} » — ignoré",
-    "all_already_installed": "Rien installé, déjà présents : {count}"
+    "all_already_installed": "Rien installé, déjà présents : {count}",
+    "none_found": "Aucun préréglage {kind} dans « {name} » – rien n'a été installé.",
+    "ask_title": "Préréglage {kind} ?",
+    "ask_text": "« {name} » contient {count} préréglage(s) {kind} et d'autres fichiers (p. ex. un visage).\n\nInstaller les préréglages comme préréglages {kind} ? Le reste est installé comme mod, comme d'habitude.\nNon : tout reste ensemble dans un seul mod."
   },
   "preset_reqs": {
     "refresh": "Charger depuis Nexus",
@@ -2428,7 +2432,7 @@
     "show_all": "Tout afficher",
     "rescan": "Vérifier à nouveau",
     "locker": "Casier",
-    "locker_tip": "Ouvrir la garde-robe – passer à un profil la referme",
+    "locker_tip": "Ouvrir ou fermer la garde-robe",
     "ids_log": "Casier : corps {old} → {new} : {on} activés, {off} désactivés",
     "ids_show_all": "Tout afficher (+{count})",
     "ids_show_all_tip": "Afficher aussi les vêtements qui n’appartiennent pas à ce corps",

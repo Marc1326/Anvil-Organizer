@@ -10,7 +10,8 @@ from anvil.core import wardrobe as W
 from anvil.core import wardrobe_ids as I
 from anvil.core.main_profile import WARDROBE_PROFILE as WARDROBE
 from anvil.core.mod_list_io import read_active_mods, write_active_mods
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _main
+from PySide6.QtCore import QTimer
 
 
 class _WardrobeIdsMixin:
@@ -127,6 +128,8 @@ class _WardrobeIdsMixin:
                     e.enabled = False
             self._update_active_count()
         print(f"[WARDROBE] ID {tag}: {len(weg)} not in this body -> off", flush=True)
+        if _main(self, "_wm_on", default=False):
+            QTimer.singleShot(0, self._wardrobe_fill)
         if getattr(self, "_main_view", False):
             # Ansicht „Haupt-Profil“ zeigt den Spint mit -- neu aufbauen
             self._refresh_shared_view()
@@ -318,9 +321,13 @@ class _WardrobeIdsMixin:
 
     # ── Fenster „Für welchen Körper?“ ────────────────────────────────
 
+    def _wi_spint_seen(self) -> bool:
+        """Spint offen: als Profil oder als Bereich unter der Liste."""
+        return self._wp_here() or bool(_main(self, "_wm_open_now", default=False))
+
     def _wi_ask_later(self) -> None:
         if getattr(self, "_wi_ask_planned", False) or getattr(self, "_wi_ask_open", False) \
-                or not self._wp_here():
+                or not self._wi_spint_seen():
             return
         if not I.load(_active_instance_paths(self).profiles)["ask"]:
             return
@@ -330,7 +337,7 @@ class _WardrobeIdsMixin:
 
     def _wi_ask(self) -> None:
         self._wi_ask_planned = False
-        if not self._wp_here() or self._wardrobe_game_running():
+        if not self._wi_spint_seen() or self._wardrobe_game_running():
             return
         paths = _active_instance_paths(self)
         daten = I.load(paths.profiles)

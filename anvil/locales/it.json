@@ -706,7 +706,8 @@
     "query_nexus_parsed_id": "Rilevato dal nome file: Mod ID {id}. Usare?",
     "custom_executables": "Programmi personalizzati",
     "check_in": "Check-in",
-    "default_uncoupled_text": "Default non è accoppiato a nessun profilo. Continuare?\n\nCon «Sì» scegli un profilo. Da allora Default si avvia sempre con esso – puoi restare in Default."
+    "default_uncoupled_text": "Default non è accoppiato a nessun profilo. Continuare?\n\nCon «Sì» scegli un profilo. Da allora Default si avvia sempre con esso – puoi restare in Default.",
+    "install_as_preset": "Installa come preset {kind}"
   },
   "filter": {
     "search_placeholder": "Cerca Mod...",
@@ -1448,7 +1449,10 @@
     "stray_failed": "Spostamento non riuscito: {error}",
     "stray_exists": "«{name}» esiste già nella destinazione. Non è stato modificato nulla.",
     "already_installed": "«{file}» è già installato come «{mod}»: saltato",
-    "all_already_installed": "Non installato nulla, già presenti: {count}"
+    "all_already_installed": "Non installato nulla, già presenti: {count}",
+    "none_found": "Nessun preset {kind} in «{name}»: non è stato installato nulla.",
+    "ask_title": "Preset {kind}?",
+    "ask_text": "«{name}» contiene {count} preset {kind} e altri file (ad es. un volto).\n\nInstallare i preset come preset {kind}? Il resto viene installato come mod, come sempre.\nNo: tutto resta insieme in un'unica mod."
   },
   "preset_reqs": {
     "refresh": "Carica da Nexus",
@@ -2428,7 +2432,7 @@
     "show_all": "Mostra tutto",
     "rescan": "Controlla di nuovo",
     "locker": "Armadietto",
-    "locker_tip": "Apri il guardaroba – passando a un profilo si richiude",
+    "locker_tip": "Apri o chiudi il guardaroba",
     "ids_log": "Armadietto: corpo {old} → {new}: {on} attivati, {off} disattivati",
     "ids_show_all": "Mostra tutto (+{count})",
     "ids_show_all_tip": "Mostra anche i vestiti che non appartengono a questo corpo",

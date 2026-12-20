@@ -17,6 +17,7 @@ from anvil._mainwindow.helpers import (
     _PRESET_SEP_COLOR,
     _has_installable_content,
     _active_instance_paths,
+    _main,
     _read_order,
     _write_order,
 )
@@ -339,7 +340,8 @@ class _PresetsMixin:
 
         arten = self._preset_kinds(plugin)
         self._preset_namen = set(namen)
-        if not arten or not namen:
+        # Haupt-Profil: die Presets-Leiste bekommt später einen anderen Platz
+        if not arten or not namen or _main(self, "_wp_on", default=False):
             self._mod_list_view.load_presets([])
             return
 
@@ -395,6 +397,42 @@ class _PresetsMixin:
             0, lambda: self._load_preset_section(
                 self._current_plugin, self._preset_namen))
 
+    def _preset_wanted(self, temp_dir: Path, archive: Path, arten: list,
+                       enable: bool) -> bool:
+        """Presets herauslösen? Reine Preset-Pakete: ja. Liegt anderes dabei
+        (z. B. ein Gesicht als .archive), wird gefragt. Über „Als Preset
+        installieren“ (Downloads) ohne Frage."""
+        from anvil.core import character_presets as cp
+        gefunden = {d for k in arten for d in cp.find_presets(temp_dir, k)}
+        erzwungen = getattr(self, "_preset_force", False)
+        if not gefunden:
+            if erzwungen:
+                # „Als Preset installieren“, aber keins drin: nichts installieren
+                self.statusBar().showMessage(
+                    tr("preset.none_found", kind=arten[0].label, name=archive.name), 8000)
+                return None
+            return False
+        # Vorschaubilder machen aus einem Preset-Paket kein gemischtes
+        bilder = {d for d in temp_dir.rglob("*")
+                  if d.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}}
+        if erzwungen or not enable or not _has_installable_content(temp_dir, gefunden | bilder) \
+                or not _main(self, "_wp_on", default=False):
+            return True
+        antwort = QMessageBox.question(
+            self, tr("preset.ask_title", kind=arten[0].label),
+            tr("preset.ask_text", kind=arten[0].label, name=archive.name, count=len(gefunden)),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes)
+        return antwort == QMessageBox.StandardButton.Yes
+
+    def _install_presets_as_preset(self, paths: list) -> None:
+        """Downloads, Rechtsklick „Als …-Preset installieren“."""
+        self._preset_force = True
+        try:
+            self._on_downloads_install(paths)
+        finally:
+            self._preset_force = False
+
     def _install_presets_from(self, temp_dir: Path, archive: Path,
                               enable: bool = True) -> bool:
         """Legt gefundene Presets als eigene Mods an.
@@ -418,6 +456,11 @@ class _PresetsMixin:
 
         arten = plugin.get_preset_kinds()
         if not arten:
+            return False
+        gewollt = self._preset_wanted(temp_dir, archive, arten, enable)
+        if gewollt is None:
+            return True         # nichts installieren
+        if not gewollt:
             return False
 
         mods_dir = _active_instance_paths(self).mods

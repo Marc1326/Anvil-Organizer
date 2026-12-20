@@ -126,11 +126,14 @@ class _WardrobeMixin:
         if not self._wardrobe_on():
             pane.setVisible(False)
             return visible_entries
+        if _main(self, "_wm_on", default=False):
+            # Haupt-Profil: Bereich zeigt den Spint, egal in welchem Profil
+            return self._wm_split(visible_entries)
         if _main(self, "_wp_on", default=False):
-            # Haupt-Profil: kein eigener Bereich -- Kleidung steht in der Liste
             pane.setVisible(False)
             return _main(self, "_wp_split", visible_entries, default=visible_entries)
         self._wardrobe_connect()
+        _main(self, "_wm_reset", pane)
         pane.setVisible(True)
         s = self._wardrobe_settings()
         weg = set(s["mods"]) | ({s["separator"]} if s["separator"] else set())
@@ -247,6 +250,8 @@ class _WardrobeMixin:
         pane = self._mod_list_view.wardrobe
         if not self._wardrobe_on():
             return
+        if _main(self, "_wm_on", default=False):
+            return self._wm_fill()
         if _main(self, "_wp_on", default=False):
             # Haupt-Profil: Kleidung steht in der Mod-Liste des Profils „Kleiderschrank“
             _main(self, "_wp_marks_refresh")
@@ -267,18 +272,20 @@ class _WardrobeMixin:
         pane.set_busy(getattr(self, "_wr_worker", None) is not None)
         self._wardrobe_scan()
 
-    def _wardrobe_data(self, show_all: bool = False):
+    def _wardrobe_data(self, show_all: bool = False, profil=None, an=None):
         """Zeilen des Kleiderschranks als Baum (Fach, Zeilen, Unter-Fächer) --
-        dazu Profil, Körper, Körper je Kleidung hier und die Pins."""
+        dazu Profil, Körper, Körper je Kleidung hier und die Pins. *profil*/*an*:
+        anderes Profil und sein An (Spint im Haupt-Profil)."""
         from anvil.models.mod_list_model import _update_tooltip, mod_entry_to_row
         s = self._wardrobe_settings()
         paths = _active_instance_paths(self)
         owners = mod_owners.load_owners(paths.profiles)
         also = mod_owners.load_also(paths.profiles, owners)
-        profil = self._wardrobe_here()
+        profil = self._wardrobe_here() if profil is None else profil
         koerper = self._wardrobe_profile_bodies(s, [profil] if profil else [])
         body = koerper.get(profil, "")
-        an = {e.name for e in self._current_mod_entries if e.enabled and not e.is_foreign}
+        an = ({e.name for e in self._current_mod_entries if e.enabled and not e.is_foreign}
+              if an is None else set(an))
         alle = not profil or show_all
         eintraege = {e.name: e for e in self._current_mod_entries if not e.is_foreign}
         quellen = {W.SOURCE_ARCHIVE: tr("wardrobe.src_archive"),
@@ -399,6 +406,8 @@ class _WardrobeMixin:
 
     def _wardrobe_toggle_mod(self, name: str, on: bool) -> None:
         """Haken im Bereich = Schalter der Mod in diesem Profil."""
+        if _main(self, "_wm_on", default=False):
+            return self._wm_toggle(name, on)
         profil = self._wardrobe_here()
         if not profil:
             return
@@ -442,6 +451,8 @@ class _WardrobeMixin:
         return [n for n in unpassend if n in an]
 
     def _wardrobe_show_unfitting(self) -> None:
+        if _main(self, "_wm_on", default=False):
+            return
         if _main(self, "_wp_on", default=False):
             _main(self, "_wp_buttons_refresh")
             return
@@ -449,6 +460,8 @@ class _WardrobeMixin:
 
     def _wardrobe_unfitting_off(self) -> None:
         """Knopf „Unpassende aus“: Liste zum Bestätigen, dann aus."""
+        if _main(self, "_wm_on", default=False):
+            return self._wm_unfitting_off()
         from anvil.dialogs.unfitting_dialog import UnfittingDialog
         profil = self._wardrobe_here()
         namen = self._wardrobe_unfitting_now()
@@ -626,6 +639,8 @@ class _WardrobeMixin:
     def _wardrobe_context(self, ordner: list, pos) -> None:
         menu = QMenu(self)
         self._wardrobe_context_fill(menu, ordner)
+        if ordner and _main(self, "_wm_on", default=False):
+            self._wi_menu(menu, ordner)
         if not menu.isEmpty():
             menu.exec(pos)
 

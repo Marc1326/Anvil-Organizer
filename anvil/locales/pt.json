@@ -706,7 +706,8 @@
     "query_nexus_parsed_id": "Detetado do nome do ficheiro: Mod ID {id}. Usar?",
     "custom_executables": "Programas personalizados",
     "check_in": "Check-in",
-    "default_uncoupled_text": "O Default não está acoplado a nenhum perfil. Continuar?\n\nCom “Sim” escolhes um perfil. A partir daí o Default inicia sempre com ele – podes ficar no Default."
+    "default_uncoupled_text": "O Default não está acoplado a nenhum perfil. Continuar?\n\nCom “Sim” escolhes um perfil. A partir daí o Default inicia sempre com ele – podes ficar no Default.",
+    "install_as_preset": "Instalar como predefinição {kind}"
   },
   "filter": {
     "search_placeholder": "Procurar Mod...",
@@ -1448,7 +1449,10 @@
     "stray_failed": "Falha ao mover: {error}",
     "stray_exists": "«{name}» já existe no destino. Nada foi alterado.",
     "already_installed": "«{file}» já está instalado como «{mod}» — ignorado",
-    "all_already_installed": "Nada instalado, já existem: {count}"
+    "all_already_installed": "Nada instalado, já existem: {count}",
+    "none_found": "Nenhuma predefinição {kind} em «{name}» – nada foi instalado.",
+    "ask_title": "Predefinição {kind}?",
+    "ask_text": "«{name}» contém {count} predefinição(ões) {kind} e outros ficheiros (p. ex. um rosto).\n\nInstalar as predefinições como predefinições {kind}? O resto é instalado como mod, como sempre.\nNão: fica tudo junto num só mod."
   },
   "preset_reqs": {
     "refresh": "Carregar do Nexus",
@@ -2428,7 +2432,7 @@
     "show_all": "Mostrar tudo",
     "rescan": "Verificar de novo",
     "locker": "Cacifo",
-    "locker_tip": "Abrir o guarda-roupa – ao mudar para um perfil fecha-se de novo",
+    "locker_tip": "Abrir ou fechar o guarda-roupa",
     "ids_log": "Cacifo: corpo {old} → {new}: {on} ligados, {off} desligados",
     "ids_show_all": "Mostrar tudo (+{count})",
     "ids_show_all_tip": "Mostrar também a roupa que não pertence a este corpo",

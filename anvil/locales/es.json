@@ -706,7 +706,8 @@
     "query_nexus_parsed_id": "Detectado del nombre de archivo: Mod ID {id}. ¿Usar?",
     "custom_executables": "Programas personalizados",
     "check_in": "Check-in",
-    "default_uncoupled_text": "Default no está acoplado a ningún perfil. ¿Continuar?\n\nCon «Sí» eliges un perfil. A partir de entonces Default siempre inicia con él – puedes quedarte en Default."
+    "default_uncoupled_text": "Default no está acoplado a ningún perfil. ¿Continuar?\n\nCon «Sí» eliges un perfil. A partir de entonces Default siempre inicia con él – puedes quedarte en Default.",
+    "install_as_preset": "Instalar como preajuste de {kind}"
   },
   "filter": {
     "search_placeholder": "Buscar Mod...",
@@ -1448,7 +1449,10 @@
     "stray_failed": "Error al mover: {error}",
     "stray_exists": "«{name}» ya existe en el destino. No se cambió nada.",
     "already_installed": "«{file}» ya está instalado como «{mod}»: omitido",
-    "all_already_installed": "No se instaló nada, ya existen: {count}"
+    "all_already_installed": "No se instaló nada, ya existen: {count}",
+    "none_found": "No hay preajustes de {kind} en «{name}»: no se instaló nada.",
+    "ask_title": "¿Preajuste de {kind}?",
+    "ask_text": "«{name}» contiene {count} preajuste(s) de {kind} y además otros archivos (p. ej. una cara).\n\n¿Instalar los preajustes como preajustes de {kind}? El resto se instala como mod, como siempre.\nNo: todo queda junto en un mod."
   },
   "preset_reqs": {
     "refresh": "Cargar desde Nexus",
@@ -2428,7 +2432,7 @@
     "show_all": "Mostrar todo",
     "rescan": "Comprobar de nuevo",
     "locker": "Taquilla",
-    "locker_tip": "Abrir el armario – al cambiar a un perfil se cierra de nuevo",
+    "locker_tip": "Abrir o cerrar el armario",
     "ids_log": "Taquilla: cuerpo {old} → {new}: {on} activadas, {off} desactivadas",
     "ids_show_all": "Mostrar todo (+{count})",
     "ids_show_all_tip": "Mostrar también la ropa que no pertenece a este cuerpo",

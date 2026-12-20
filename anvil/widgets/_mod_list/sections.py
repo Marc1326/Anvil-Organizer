@@ -70,6 +70,9 @@ class _SectionsMixin:
             self._close_section(container)
         elif merken:
             self._open_heights[container] = h
+            speichern = getattr(container, "save_height", None)
+            if speichern is not None:
+                speichern(h)
 
     def _min_visible(self, container) -> int:
         """Höhe, bei der im Bereich keine Zeile zu sehen ist (ein Bereich kann
@@ -118,6 +121,10 @@ class _SectionsMixin:
         groessen = self._splitter.sizes()
         gesamt = sum(groessen)
         i = self._splitter.indexOf(container)
+        if ziel is None and getattr(container, "save_height", None) is not None \
+                and getattr(container, "open_share", None) is None \
+                and container in self._open_heights:
+            ziel = min(self._open_heights[container], groessen[0] + groessen[i] - _MOD_LIST_MIN)
         if ziel is None:
             anteil = getattr(container, "open_share", None)
             # Anteil vom Platz, den Liste und Bereich jetzt haben -- offene
@@ -179,7 +186,9 @@ class _SectionsMixin:
             # Startwert, aber nie so klein, dass keine Zeile zu sehen ist
             start = max(_SECTION_AUTO_HEIGHT, self._min_visible(bereich) + 40)
             if neu:
-                self._open_section(bereich, start)
+                # Bereich mit eigener Höhe (Kleiderschrank im Haupt-Profil): die nehmen
+                eigen = getattr(bereich, "save_height", None) is not None
+                self._open_section(bereich, None if eigen else start)
             elif self._splitter.sizes()[
                     self._splitter.indexOf(bereich)] <= self._min_visible(bereich):
                 self._open_section(bereich, self._open_heights.get(bereich, start))

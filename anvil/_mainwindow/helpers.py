@@ -31,14 +31,14 @@ PROFILE_MIN_WIDTH = 200
 TOP_DEFAULT_HEIGHT = 200
 
 
-def _has_installable_content(root: Path) -> bool:
+def _has_installable_content(root: Path, skip=frozenset()) -> bool:
     """True, wenn unter *root* noch etwas liegt, das eine Mod ergibt.
 
     Nach dem Herausloesen der Presets bleiben oft nur noch Liesmich-Dateien
     uebrig. Daraus eine leere Mod zu bauen waere nur Ballast.
     """
     for pfad in root.rglob("*"):
-        if not pfad.is_file():
+        if not pfad.is_file() or pfad in skip:
             continue
         if pfad.name.lower() in _NUR_BEIWERK_NAMEN:
             continue

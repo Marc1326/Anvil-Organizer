@@ -11,7 +11,7 @@ from anvil.core import wardrobe_kind as K
 from anvil.core.translator import tr
 from anvil.core.ui_helpers import get_text_input
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _main
 
 
 class _WardrobeGroupsMixin:
@@ -83,12 +83,17 @@ class _WardrobeGroupsMixin:
         """Rechtsklick auf ein Fach: umbenennen, darunter das gewohnte Menü für
         die ausgewählten Mods."""
         menu = QMenu(self)
-        if gruppe:
+        haupt = bool(_main(self, "_wm_on", default=False))
+        # Im Haupt-Profil ist das Fach ein Trenner im Spint -- dort umbenennen
+        if gruppe and not haupt:
             menu.addAction(tr("wardrobe.rename_group")).triggered.connect(
                 lambda _c=False: self._wardrobe_rename_group(gruppe))
             menu.addSeparator()
         self._wardrobe_context_fill(menu, ordner)
-        menu.exec(pos)
+        if ordner and haupt:
+            self._wi_menu(menu, ordner)
+        if not menu.isEmpty():
+            menu.exec(pos)
 
     def _wardrobe_rename_group(self, gruppe: str) -> None:
         name, ok = get_text_input(self, tr("wardrobe.rename_title"),

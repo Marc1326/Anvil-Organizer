@@ -33,6 +33,7 @@ from anvil._mainwindow.helpers import (
     PROFILE_MIN_WIDTH,
     TOP_DEFAULT_HEIGHT,
     _CenteredClearLineEdit,
+    _main,
 )
 from anvil.core.translator import tr
 from anvil.models.mod_list_model import ROLE_IS_SEPARATOR
@@ -391,6 +392,8 @@ class _LayoutMixin:
             name = keep[0]
         if not self._current_instance_path or (name and self._details_args(name) is None):
             name = None
+        # Kleid im Kleiderschrank-Bereich gewählt (zuletzt angeklickt): es gilt
+        name = _main(self, "_wm_details_name", default=None) or name
         if name != self._details_panel.current_folder():
             self._details_panel.show_mod(name)
             self._update_details_picture()

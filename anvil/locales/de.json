@@ -706,7 +706,8 @@
     "query_nexus_parsed_id": "Aus Dateiname erkannt: Mod-ID {id}. Verwenden?",
     "custom_executables": "Eigene Programme",
     "check_in": "Check-in",
-    "default_uncoupled_text": "Default ist mit keinem Profil gekoppelt. Weitermachen?\n\nBei „Ja“ wählst du ein Profil. Default startet ab dann immer damit – du kannst in Default bleiben."
+    "default_uncoupled_text": "Default ist mit keinem Profil gekoppelt. Weitermachen?\n\nBei „Ja“ wählst du ein Profil. Default startet ab dann immer damit – du kannst in Default bleiben.",
+    "install_as_preset": "Als {kind}-Preset installieren"
   },
   "filter": {
     "search_placeholder": "Mod suchen...",
@@ -1448,7 +1449,10 @@
     "stray_failed": "Verschieben fehlgeschlagen: {error}",
     "stray_exists": "Am Zielort liegt bereits „{name}“. Es wurde nichts verändert.",
     "already_installed": "„{file}“ ist bereits installiert als „{mod}“ — übersprungen",
-    "all_already_installed": "Nichts installiert, bereits vorhanden: {count}"
+    "all_already_installed": "Nichts installiert, bereits vorhanden: {count}",
+    "none_found": "Keine {kind}-Presets in „{name}“ – nichts installiert.",
+    "ask_title": "{kind}-Preset?",
+    "ask_text": "In „{name}“ liegen {count} {kind}-Preset(s) und dazu andere Dateien (z. B. ein Gesicht).\n\nPresets als {kind}-Preset installieren? Der Rest wird wie immer als Mod installiert.\nNein: alles bleibt zusammen in einer Mod."
   },
   "preset_reqs": {
     "refresh": "Von Nexus laden",
@@ -2428,7 +2432,7 @@
     "show_all": "Alle zeigen",
     "rescan": "Neu prüfen",
     "locker": "Spint",
-    "locker_tip": "Kleiderschrank öffnen – beim Wechsel in ein Profil geht er wieder zu",
+    "locker_tip": "Kleiderschrank auf- oder zuklappen",
     "ids_log": "Spint: Körper {old} → {new}: {on} an, {off} aus",
     "ids_show_all": "Alle zeigen (+{count})",
     "ids_show_all_tip": "Auch die Kleidung zeigen, die nicht zu diesem Körper gehört",

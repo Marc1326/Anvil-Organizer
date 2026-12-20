@@ -706,7 +706,8 @@
     "query_nexus_parsed_id": "Detected from filename: Mod ID {id}. Use it?",
     "custom_executables": "Custom programs",
     "check_in": "Check in",
-    "default_uncoupled_text": "Default is not coupled with any profile. Continue?\n\nWith “Yes” you pick a profile. From then on Default always starts with it – you can stay in Default."
+    "default_uncoupled_text": "Default is not coupled with any profile. Continue?\n\nWith “Yes” you pick a profile. From then on Default always starts with it – you can stay in Default.",
+    "install_as_preset": "Install as {kind} preset"
   },
   "filter": {
     "search_placeholder": "Search mods...",
@@ -1448,7 +1449,10 @@
     "stray_failed": "Move failed: {error}",
     "stray_exists": "“{name}” already exists at the target. Nothing was changed.",
     "already_installed": "“{file}” is already installed as “{mod}” — skipped",
-    "all_already_installed": "Nothing installed, already present: {count}"
+    "all_already_installed": "Nothing installed, already present: {count}",
+    "none_found": "No {kind} presets in “{name}” – nothing installed.",
+    "ask_title": "{kind} preset?",
+    "ask_text": "“{name}” contains {count} {kind} preset(s) plus other files (e.g. a face).\n\nInstall the presets as {kind} presets? The rest is installed as a mod as usual.\nNo: everything stays together in one mod."
   },
   "preset_reqs": {
     "refresh": "Load from Nexus",
@@ -2428,7 +2432,7 @@
     "show_all": "Show all",
     "rescan": "Check again",
     "locker": "Locker",
-    "locker_tip": "Open the wardrobe – switching to a profile closes it again",
+    "locker_tip": "Open or close the wardrobe",
     "ids_log": "Locker: body {old} → {new}: {on} on, {off} off",
     "ids_show_all": "Show all (+{count})",
     "ids_show_all_tip": "Also show clothing that does not belong to this body",
