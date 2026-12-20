@@ -119,6 +119,7 @@ class WardrobePane(QWidget):
         # Filter „Nur gewisse Mods zeigen“ -- leuchtet, solange er etwas ausblendet
         self._filter = WF.load()
         self._last: tuple = ([], "", "")
+        self._search = None        # Suche „Mit Update“: mod_search.Query, sonst None
         self.filter_btn = QPushButton(tr("wardrobe.filter"))
         self.filter_btn.setToolTip(tr("wardrobe.filter_tip"))
         self.filter_btn.setCheckable(True)
@@ -299,9 +300,17 @@ class WardrobePane(QWidget):
         if aktiv and not groups and self._last[0]:
             # Es gibt Kleidung, nur nicht mit diesem Filter
             hint = tr("wardrobe.filter_none")
+        if self._search is not None:
+            vorher = bool(groups)
+            groups = WF.search(groups, self._search)
+            if groups:
+                hint = tr("wardrobe.only_updates")
+            elif vorher:
+                hint = tr("wardrobe.no_updates")
         self.hint.setText(hint)
         self.hint.setVisible(bool(hint))
-        zu = self._closed
+        # Bei der Suche alles offen -- Treffer in zugeklappten Fächern sähe man sonst nicht
+        zu = set() if self._search is not None else self._closed
         from anvil.models.mod_list_model import _shared_color
         self._filling = True
         self.tree.clear()
@@ -353,7 +362,8 @@ class WardrobePane(QWidget):
         for k in kinder:
             item.addChild(self._mod_item(k))
         if kinder:
-            item.setExpanded(_MOD_KEY + z["folder"] not in self._closed)
+            item.setExpanded(self._search is not None
+                             or _MOD_KEY + z["folder"] not in self._closed)
         return 1 + len(kinder)
 
     def _mod_item(self, z: dict) -> QTreeWidgetItem:
@@ -468,6 +478,12 @@ class WardrobePane(QWidget):
         """Mit den letzten Daten neu zeigen. Der Status kann inzwischen direkt
         an der Leiste stehen („Prüfe …“)."""
         self.show_data(self._last[0], self.bar.status(), self._last[2])
+
+    def set_search(self, query) -> None:
+        """Suche „Mit Update“ an (*query*: ``mod_search.Query``) oder aus (None)."""
+        if query != self._search:
+            self._search = query
+            self._refill()
 
     def set_busy(self, busy: bool) -> None:
         self.rescan.setEnabled(not busy)

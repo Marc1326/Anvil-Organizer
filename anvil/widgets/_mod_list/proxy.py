@@ -6,11 +6,15 @@ from anvil.core import mod_search
 from anvil.models.mod_list_model import (
     COL_PRIORITY,
     MIME_MOD_ROWS,
-    ROLE_IS_SEPARATOR,
     ROLE_FOLDER_NAME,
     ROLE_GROUP_NAME,
     ROLE_IS_GROUP_HEAD,
 )
+
+# Rollen, die nur das Aussehen ändern -- danach muss niemand neu filtern
+_LOOK_ROLES = {Qt.ItemDataRole.BackgroundRole.value, Qt.ItemDataRole.ForegroundRole.value,
+               Qt.ItemDataRole.FontRole.value, Qt.ItemDataRole.ToolTipRole.value,
+               Qt.ItemDataRole.DecorationRole.value}
 
 
 class ModListProxyModel(QSortFilterProxyModel):
@@ -27,6 +31,9 @@ class ModListProxyModel(QSortFilterProxyModel):
         self._filter_prop_ids: set[int] = set()
         self._filter_cat_ids: set[int] = set()
         self._filter_nexus_cat_ids: set[int] = set()
+        self._only_updates = False     # Suche „Mit Update“: nur Mods, für die Nexus Neueres hat
+        # Je Quellzeile: (Trenner, Unter-Trenner) darüber, -1 = keiner (None = neu bauen)
+        self._parents: list[tuple[int, int]] | None = None
         self._mod_entries: list = []  # Reference to MainWindow._current_mod_entries
         self._query_cache: tuple = (None, None, mod_search.Query())
         # Original -> Namen seiner verknüpften Übersetzungen (stehen in seiner Zeile)
@@ -42,6 +49,10 @@ class ModListProxyModel(QSortFilterProxyModel):
         self._resort_timer.setSingleShot(True)
         self._resort_timer.setInterval(0)
         self._resort_timer.timeout.connect(self._resort)
+        self._refilter_timer = QTimer(self)
+        self._refilter_timer.setSingleShot(True)
+        self._refilter_timer.setInterval(0)
+        self._refilter_timer.timeout.connect(self.invalidateFilter)
 
     # ── Sortierung ────────────────────────────────────────────────
     #
@@ -77,8 +88,13 @@ class ModListProxyModel(QSortFilterProxyModel):
 
     def _drop_ranks(self, *args) -> None:
         self._ranks = None
+        self._parents = None
 
     def _on_source_data_changed(self, top_left, bottom_right, roles=()) -> None:
+        if self.has_filter() and (not roles or {getattr(r, "value", r) for r in roles}
+                                   - _LOOK_ROLES):
+            # Qt prüft nur die geänderte Zeile -- ihr Trenner kann jetzt leer sein
+            self._refilter_timer.start()
         if self.is_priority_order():
             return
         col = self.sortColumn()
@@ -123,6 +139,14 @@ class ModListProxyModel(QSortFilterProxyModel):
     def has_text_filter(self) -> bool:
         return bool(self._filter_text.strip())
 
+    def only_updates(self) -> bool:
+        return self._only_updates
+
+    def set_only_updates(self, on: bool) -> None:
+        if on != self._only_updates:
+            self._only_updates = on
+            self.invalidateFilter()
+
     def set_translations(self, names: dict[str, list[str]]) -> None:
         if names != self._translations:
             self._translations = names
@@ -157,11 +181,9 @@ class ModListProxyModel(QSortFilterProxyModel):
             return []
         q = self._text_query()
         # Nur was auch zu sehen ist (andere Filter, z. B. „nur aktive“, blenden aus)
-        trenner = ("is_separator", "is_subseparator")
         treffer = []
         for i, e in enumerate(self._mod_entries):
-            # Trenner stehen bei jedem Filter in der Liste, Mods nur, wenn sie passen
-            if not (any(getattr(e, t, False) for t in trenner) or self._entry_matches_filter(i)):
+            if not self._row_visible(i):
                 continue
             namen = self._mod_names(e)
             if mod_search.same_name(q, *namen):
@@ -273,6 +295,7 @@ class ModListProxyModel(QSortFilterProxyModel):
     def set_mod_entries(self, entries: list):
         """Set reference to the current mod entries for filter logic."""
         self._mod_entries = entries
+        self._parents = None
         self._query_cache = (None, None, mod_search.Query())   # Liste kann dieselbe sein, aber geändert
         self.entries_changed.emit()
 
@@ -280,9 +303,16 @@ class ModListProxyModel(QSortFilterProxyModel):
         """Set CategoryManager reference for category name lookup."""
         self._category_manager = manager
 
+    def has_filter(self) -> bool:
+        return bool(self._filter_text or self._only_updates or self._other_filters())
+
+    def _other_filters(self) -> bool:
+        """Filter außer dem Suchtext (Filter-Knopf, „Mit Update“)."""
+        return bool(self._filter_prop_ids or self._filter_cat_ids
+                    or self._filter_nexus_cat_ids or self._only_updates)
+
     def filterAcceptsRow(self, source_row, source_parent):
-        has_filter = (self._filter_text or self._filter_prop_ids
-                      or self._filter_cat_ids or self._filter_nexus_cat_ids)
+        has_filter = self.has_filter()
         if source_row in self._hidden_rows:
             # When search/filter is active, show mods even in collapsed separators
             if not has_filter:
@@ -291,44 +321,115 @@ class ModListProxyModel(QSortFilterProxyModel):
         # If no filters active, accept all
         if not has_filter:
             return True
+        return self._row_visible(source_row)
 
-        # Separators always visible (they structure the list)
-        source = self.sourceModel()
-        if source:
-            from anvil.models.mod_list_model import (
-                ROLE_IS_SEPARATOR, ROLE_IS_SUBSEPARATOR, ROLE_IS_GROUP_HEAD, ROLE_GROUP_NAME)
-            idx = source.index(source_row, 0)
-            if source.data(idx, ROLE_IS_SEPARATOR) or source.data(idx, ROLE_IS_SUBSEPARATOR):
+    def _is_sep(self, row: int) -> bool:
+        e = self._mod_entries[row] if row < len(self._mod_entries) else None
+        return bool(e is not None and (getattr(e, "is_separator", False)
+                                       or getattr(e, "is_subseparator", False)))
+
+    def _parent_rows(self) -> list[tuple[int, int]]:
+        """Je Zeile der Trenner und der Unter-Trenner darüber (-1 = keiner)."""
+        if self._parents is None or len(self._parents) != len(self._mod_entries):
+            eltern, trenner, unter = [], -1, -1
+            for i, e in enumerate(self._mod_entries):
+                if getattr(e, "is_separator", False):
+                    trenner, unter = i, -1
+                    eltern.append((-1, -1))
+                elif getattr(e, "is_subseparator", False):
+                    unter = i
+                    eltern.append((trenner, -1))
+                else:
+                    eltern.append((trenner, unter))
+            self._parents = eltern
+        return self._parents
+
+    def _sep_name_fits(self, row: int) -> bool:
+        """Passt der sichtbare Name dieses (Unter-)Trenners zum Suchtext? (Nur Minus-Wörter
+        passen auf keinen Trenner.)"""
+        if row < 0 or not self.has_text_filter():
+            return False
+        q = self._text_query()
+        return bool(q.words) and mod_search.query_fits(
+            q, self._mod_names(self._mod_entries[row])[0])
+
+    def _own_text(self, entry) -> str:
+        """Name, Ordner und Modder einer Mod -- dagegen gelten Minus-Wörter."""
+        return f"{entry.display_name or entry.name} {entry.name} {entry.author or ''}".lower()
+
+    def _row_visible(self, row: int) -> bool:
+        """Zeile bei aktivem Filter zeigen? Trenner nur, wenn darunter etwas zu sehen ist
+        (oder ihr Name passt); passt der Name eines Trenners, kommen seine Mods mit."""
+        if row >= len(self._mod_entries):
+            return True
+        if not self._is_sep(row):
+            return self._mod_visible(row)
+        eltern = self._parent_rows()
+        haupt = getattr(self._mod_entries[row], "is_separator", False)
+        if self._sep_name_fits(row) and not self._other_filters():
+            return True
+        for i in range(row + 1, len(self._mod_entries)):
+            e = self._mod_entries[i]
+            if getattr(e, "is_separator", False) or (not haupt and self._is_sep(i)):
+                break
+            if self._is_sep(i):
+                if self._sep_name_fits(i) and not self._other_filters():
+                    return True
+                continue
+            if row in eltern[i] and self._mod_visible(i):
                 return True
+        return False
 
-            # Group-head: visible if ANY member passes the filter
-            if source.data(idx, ROLE_IS_GROUP_HEAD) and self._group_manager:
-                group_name = source.data(idx, ROLE_GROUP_NAME) or ""
-                if group_name:
-                    members = self._group_manager.get_members(group_name)
-                    for member_folder in members:
-                        for sr in range(source.rowCount()):
-                            sr_idx = source.index(sr, 0)
-                            if source.data(sr_idx, ROLE_FOLDER_NAME) == member_folder:
-                                if sr != source_row and self._entry_matches_filter(sr):
-                                    return True
-                                break
+    def _mod_visible(self, row: int) -> bool:
+        if self._entry_matches_filter(row):
+            return True
+        if self._group_head_visible(row):
+            return True
+        # Trenner-Treffer: seine Mods kommen mit (Minus-Wörter und die übrigen Filter
+        # gelten weiter)
+        trenner, unter = self._parent_rows()[row]
+        if not (self._sep_name_fits(trenner) or self._sep_name_fits(unter)):
+            return False
+        eigen = self._own_text(self._mod_entries[row])
+        return not any(w in eigen for w in self._text_query().without) \
+            and self._entry_matches_filter(row, text=False)
 
-        # Get corresponding ModEntry (visible_entries index = source_row)
-        return self._entry_matches_filter(source_row)
+    def _group_head_visible(self, source_row: int) -> bool:
+        """Gruppen-Kopf: sichtbar, wenn eines seiner Mitglieder durch den Filter kommt."""
+        source = self.sourceModel()
+        if not source or not self._group_manager:
+            return False
+        idx = source.index(source_row, 0)
+        if not source.data(idx, ROLE_IS_GROUP_HEAD):
+            return False
+        group_name = source.data(idx, ROLE_GROUP_NAME) or ""
+        if not group_name:
+            return False
+        for member_folder in self._group_manager.get_members(group_name):
+            for sr in range(source.rowCount()):
+                sr_idx = source.index(sr, 0)
+                if source.data(sr_idx, ROLE_FOLDER_NAME) == member_folder:
+                    if sr != source_row and self._entry_matches_filter(sr):
+                        return True
+                    break
+        return False
 
-    def _entry_matches_filter(self, source_row: int) -> bool:
-        """Check if the entry at source_row matches current filters."""
+    def _entry_matches_filter(self, source_row: int, text: bool = True) -> bool:
+        """Check if the entry at source_row matches current filters (*text*: auch den Suchtext)."""
         source = self.sourceModel()
 
         if source_row >= len(self._mod_entries):
             return True
         entry = self._mod_entries[source_row]
 
+        if self._only_updates:
+            rows = getattr(source, "_rows", None) or []
+            row_data = rows[source_row] if source_row < len(rows) else None
+            if not (row_data and getattr(row_data, "update_info", ())):
+                return False
+
         # Text filter (AND: all words must match name, author, or category; -wort schließt aus)
-        if self._filter_text:
-            search_name = (entry.display_name or entry.name).lower()
-            search_author = (entry.author or "").lower()
+        if text and self._filter_text:
             # Resolve category name for text search
             cat_name = ""
             if self._category_manager and entry.primary_category:
@@ -336,7 +437,7 @@ class ModListProxyModel(QSortFilterProxyModel):
             # Auch der Ordnername: eine Mod heißt in der Liste oft anders
             # Verknüpfte Übersetzungen stehen in dieser Zeile -- ihr Name findet sie mit
             uebersetzt = " ".join(self._translations.get(entry.name, ())).lower()
-            eigen = f"{search_name} {entry.name.lower()} {search_author}"
+            eigen = self._own_text(entry)
             # Minus-Wörter nur gegen die eigene Zeile -- wie die Trefferbox
             if not mod_search.query_fits(self._text_query(),
                                          f"{eigen} {cat_name} {uebersetzt}", eigen):

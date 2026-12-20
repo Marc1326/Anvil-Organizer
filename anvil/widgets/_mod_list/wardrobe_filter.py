@@ -176,6 +176,51 @@ def apply(groups, f: dict) -> list[tuple]:
     return raus
 
 
+def search(groups, query) -> list[tuple]:
+    """Suche „Mit Update“: nur Kleidung mit Update, die zu *query* passt
+    (``mod_search.Query``). Passt der Name eines Fachs oder einer Haupt-Mod,
+    kommt alles darin mit Update mit. Leere Fächer fallen weg."""
+    from anvil.core import mod_search
+
+    def eigen(z: dict) -> str:
+        return f"{z.get('name', '')} {z.get('folder', '')} {z.get('author', '')}"
+
+    def passt(z: dict) -> bool:
+        return mod_search.query_fits(query, eigen(z))
+
+    def frei(z: dict) -> bool:      # kein Minus-Wort im eigenen Namen
+        return mod_search.query_fits(mod_search.Query(without=query.without), eigen(z))
+
+    def zeilen(liste: list[dict], fach_passt: bool) -> list[dict]:
+        raus = []
+        for z in liste:
+            ganz = (fach_passt and frei(z)) or passt(z)
+            kinder = [k for k in z.get("children") or []
+                      if k.get("update")
+                      and (((ganz or fach_passt) and frei(k)) or passt(k))]
+            if z.get("update") and ganz:
+                raus.append(dict(z, children=kinder))
+            elif kinder:
+                raus.append(dict(z, children=kinder))   # Haupt-Mod nur als Rahmen
+        return raus
+
+    raus = []
+    for eintrag in groups:
+        haupt, eigene = eintrag[0], eintrag[1]
+        kinder = eintrag[2] if len(eintrag) > 2 else []
+        haupt_passt = bool(query.words) and mod_search.query_fits(query, haupt)
+        eigene = zeilen(eigene, haupt_passt)
+        unter = []
+        for name, kz, rest in kinder:
+            kz = zeilen(kz, haupt_passt or (bool(query.words)
+                                             and mod_search.query_fits(query, name)))
+            if kz:
+                unter.append((name, kz, rest))
+        if eigene or unter:
+            raus.append((haupt, eigene, unter))
+    return raus
+
+
 # ── Filter: Menü ─────────────────────────────────────────────────────
 
 class _StayOpenMenu(QMenu):

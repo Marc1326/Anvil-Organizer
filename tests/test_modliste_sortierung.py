@@ -501,7 +501,7 @@ def test_b12_filter_und_sortierung_zusammen(ansicht):
 
     _sortiere(ansicht, COL_NAME, ASC)
     px.set_filter_state("a", set(), set())
-    assert _anzeige(ansicht) == ["A", "Sep1", "Alpha", "Zeta", "Sep2"]
+    assert _anzeige(ansicht) == ["A", "Sep1", "Alpha", "Zeta"]      # Sep2: nichts passt darunter
 
     px.set_filter_state("", set(), set())
     assert _anzeige(ansicht) == ["A", "B", "Sep1", "Alpha", "GKopf", "GMitglied",

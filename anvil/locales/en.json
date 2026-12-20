@@ -33,13 +33,10 @@
     "list_exact": "Exact name: {name}",
     "list_no_exact": "No mod has exactly this name",
     "list_clear": "Clear filter",
+    "list_updates": "Only mods with an update",
     "scope_updates_all": "With update: All",
     "scope_updates_list": "With update: Mod list",
-    "scope_updates_wardrobe": "With update: Wardrobe",
-    "updates_count": "{count} mods with an update",
-    "updates_count_one": "1 mod with an update",
-    "no_updates": "No mods with an update – as of the last update check",
-    "update_date": "changed on Nexus on {date}"
+    "scope_updates_wardrobe": "With update: Wardrobe"
   },
   "menu": {
     "file": "File",
@@ -532,7 +529,7 @@
     "modlist_sort_locked": "Mods can only be moved while sorted by priority (ascending).",
     "plugins_sort_locked": "Plugins can only be moved while sorted by index (ascending).",
     "subseparator_created": "Subseparator created: {name}",
-    "modlist_filter_locked": "Moving is locked while the list is filtered by a search text. Clear the search filter first (✕ above the list)."
+    "modlist_filter_locked": "Moving is locked while the list is filtered (search text, “With update” or filter). Clear the filter first."
   },
   "log": {
     "framework_mod_folder_synced": "– also updated in the mod folder: {folders}",
@@ -2517,6 +2514,8 @@
     "filter_clear": "Clear filter",
     "filter_search": "Search modder …",
     "filter_none": "No clothing matches the filter.",
+    "only_updates": "Only clothing with an update",
+    "no_updates": "No matching clothing with an update",
     "unfitting_tip": "Clothing that is on here but does not fit the profile's body – click to turn it off",
     "unfitting_title": "Turn off unfitting clothing",
     "unfitting_header": "In profile “{profile}” (body: {body}) {count} clothing mods are on that do not fit. Checked ones will be turned off.",

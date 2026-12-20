@@ -524,6 +524,7 @@ class _ModlistMixin:
         proxy = self._mod_list_view._proxy_model
         proxy.set_translations(self._search_translation_names())
         proxy.set_known_names(self._search_known_names())
+        self._search_apply_updates()
         proxy.set_filter_state(
             text.lower(),
             self._filter_panel.active_property_ids(),

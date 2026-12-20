@@ -33,13 +33,10 @@
     "list_exact": "Genau so heißt: {name}",
     "list_no_exact": "Keine Mod heißt genau so",
     "list_clear": "Filter aufheben",
+    "list_updates": "Nur Mods mit Update",
     "scope_updates_all": "Mit Update: Alle",
     "scope_updates_list": "Mit Update: Mod-Liste",
-    "scope_updates_wardrobe": "Mit Update: Kleiderschrank",
-    "updates_count": "{count} Mods mit Update",
-    "updates_count_one": "1 Mod mit Update",
-    "no_updates": "Keine Mods mit Update – Stand der letzten Update-Prüfung",
-    "update_date": "auf Nexus geändert am {date}"
+    "scope_updates_wardrobe": "Mit Update: Kleiderschrank"
   },
   "menu": {
     "file": "Datei",
@@ -532,7 +529,7 @@
     "modlist_sort_locked": "Verschieben geht nur, solange nach Priorität (aufsteigend) sortiert ist.",
     "plugins_sort_locked": "Verschieben geht nur, solange nach Index (aufsteigend) sortiert ist.",
     "subseparator_created": "Unter-Trenner erstellt: {name}",
-    "modlist_filter_locked": "Verschieben ist gesperrt, solange die Liste nach einem Suchtext gefiltert ist. Erst den Suchfilter aufheben (✕ über der Liste)."
+    "modlist_filter_locked": "Verschieben ist gesperrt, solange die Liste gefiltert ist (Suchtext, „Mit Update“ oder Filter). Erst den Filter aufheben."
   },
   "log": {
     "framework_mod_folder_synced": "– auch im Mod-Ordner aktualisiert: {folders}",
@@ -2517,6 +2514,8 @@
     "filter_clear": "Filter löschen",
     "filter_search": "Modder suchen …",
     "filter_none": "Keine Kleidung passt zum Filter.",
+    "only_updates": "Nur Kleidung mit Update",
+    "no_updates": "Keine passende Kleidung mit Update",
     "unfitting_tip": "Kleidung, die hier an ist, aber nicht zum Körper des Profils passt – zum Ausschalten",
     "unfitting_title": "Unpassende Kleidung ausschalten",
     "unfitting_header": "Im Profil „{profile}“ (Körper: {body}) sind {count} Kleidungs-Mods an, die nicht passen. Angehakte werden ausgeschaltet.",

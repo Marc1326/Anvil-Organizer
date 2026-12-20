@@ -271,8 +271,13 @@ ergebnis["danach"] = (fenster._search_in_list, proxy._filter_text,
 def test_trenner_genau_auch_mit_chip_filter():
     proxy = _proxy("optik", "Optik_separator", "Optik Mod")
     proxy._mod_entries[0].is_separator = True
-    proxy._filter_prop_ids = {999}          # Chip-Filter, den keine Mod erfüllt
+    proxy._mod_entries[1].category_ids = []
+    proxy._filter_prop_ids = {999}          # eigene Eigenschaft, die nur „Optik Mod“ hat
+    proxy._mod_entries[1].property_ids = [999]
     assert proxy.exact_names() == ["Optik"]
+    # Erfüllt keine Mod darunter den Filter, ist auch der Trenner weg
+    proxy._mod_entries[1].property_ids = []
+    assert proxy.exact_names() == []
 
 
 def test_knopf_nur_fuer_zeilen_die_die_liste_zeigt(hauptfenster_prozess):
@@ -286,7 +291,8 @@ QApplication.processEvents()
 ergebnis["gewaehlt"] = view.get_current_folder_name()
 """)
     assert ergebnis["zeilen"] == ["Optik", "Mod A", "Haare"]
-    assert ergebnis["knopf"] == ["In Mod-Liste zeigen: Default", "", ""]
+    # Ein passender Trenner bringt in der Liste seine Mods mit -- also überall ein Knopf
+    assert ergebnis["knopf"] == ["In Mod-Liste zeigen: Default"] * 3
     assert ergebnis["gewaehlt"] == "Optik_separator"
 
 

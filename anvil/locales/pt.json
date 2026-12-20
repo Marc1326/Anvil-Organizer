@@ -33,13 +33,10 @@
     "list_exact": "Nome exato: {name}",
     "list_no_exact": "Nenhum mod tem exatamente este nome",
     "list_clear": "Remover filtro",
+    "list_updates": "Só mods com atualização",
     "scope_updates_all": "Com atualização: Tudo",
     "scope_updates_list": "Com atualização: Lista de mods",
-    "scope_updates_wardrobe": "Com atualização: Guarda-roupa",
-    "updates_count": "{count} mods com atualização",
-    "updates_count_one": "1 mod com atualização",
-    "no_updates": "Nenhum mod com atualização – segundo a última verificação",
-    "update_date": "alterado no Nexus em {date}"
+    "scope_updates_wardrobe": "Com atualização: Guarda-roupa"
   },
   "menu": {
     "file": "Ficheiro",
@@ -532,7 +529,7 @@
     "modlist_sort_locked": "Os mods só podem ser movidos enquanto estiverem ordenados por prioridade (crescente).",
     "plugins_sort_locked": "Os plugins só podem ser movidos enquanto estiverem ordenados por índice (crescente).",
     "subseparator_created": "Subseparador criado: {name}",
-    "modlist_filter_locked": "Mover está bloqueado enquanto a lista estiver filtrada por um texto de pesquisa. Remova primeiro o filtro de pesquisa (✕ acima da lista)."
+    "modlist_filter_locked": "Mover está bloqueado enquanto a lista estiver filtrada (texto de pesquisa, «Com atualização» ou filtro). Remova primeiro o filtro."
   },
   "log": {
     "framework_mod_folder_synced": "– também atualizado na pasta de mods: {folders}",
@@ -2517,6 +2514,8 @@
     "filter_clear": "Limpar filtro",
     "filter_search": "Procurar modder …",
     "filter_none": "Nenhuma roupa corresponde ao filtro.",
+    "only_updates": "Só roupas com atualização",
+    "no_updates": "Nenhuma roupa correspondente com atualização",
     "unfitting_tip": "Roupas ativas aqui que não servem no corpo do perfil – clique para desativar",
     "unfitting_title": "Desativar roupas incompatíveis",
     "unfitting_header": "No perfil “{profile}” (corpo: {body}) há {count} mods de roupa ativos que não servem. Os marcados serão desativados.",

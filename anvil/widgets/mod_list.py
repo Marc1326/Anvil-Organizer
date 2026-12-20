@@ -69,7 +69,7 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
     preset_toggled = Signal(str, bool)  # Mod-Ordnername + neuer Zustand
     preset_context_menu_requested = Signal(QPoint, str)  # global pos + Ordnername
     reorder_blocked = Signal()  # forwarded from _DropTreeView
-    filter_drag_blocked = Signal()  # Ziehversuch, während nach Text gefiltert ist
+    filter_drag_blocked = Signal()  # Ziehversuch, während irgendein Filter aktiv ist
     update_clicked = Signal(str)  # Update-Symbol angeklickt (Ordnername)
     frameworks_changed = Signal(int, str)  # Anzahl, Status („alle installiert")
     view_features_changed = Signal(bool)  # Sortieren/Spaltenwahl an (aus bei BG3)

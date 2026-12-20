@@ -33,13 +33,10 @@
     "list_exact": "Nom exact : {name}",
     "list_no_exact": "Aucun mod ne porte exactement ce nom",
     "list_clear": "Retirer le filtre",
+    "list_updates": "Seulement les mods avec mise à jour",
     "scope_updates_all": "Avec mise à jour : Tout",
     "scope_updates_list": "Avec mise à jour : Liste des mods",
-    "scope_updates_wardrobe": "Avec mise à jour : Garde-robe",
-    "updates_count": "{count} mods avec mise à jour",
-    "updates_count_one": "1 mod avec mise à jour",
-    "no_updates": "Aucun mod avec mise à jour – selon la dernière vérification",
-    "update_date": "modifié sur Nexus le {date}"
+    "scope_updates_wardrobe": "Avec mise à jour : Garde-robe"
   },
   "menu": {
     "file": "Fichier",
@@ -532,7 +529,7 @@
     "modlist_sort_locked": "Les mods ne peuvent être déplacés que s'ils sont triés par priorité (croissante).",
     "plugins_sort_locked": "Les plugins ne peuvent être déplacés que s'ils sont triés par index (croissant).",
     "subseparator_created": "Sous-séparateur créé : {name}",
-    "modlist_filter_locked": "Déplacement bloqué tant que la liste est filtrée par un texte de recherche. Retirez d’abord le filtre de recherche (✕ au-dessus de la liste)."
+    "modlist_filter_locked": "Déplacement bloqué tant que la liste est filtrée (texte de recherche, « Avec mise à jour » ou filtre). Retirez d’abord le filtre."
   },
   "log": {
     "framework_mod_folder_synced": "– également mis à jour dans le dossier des mods : {folders}",
@@ -2517,6 +2514,8 @@
     "filter_clear": "Effacer le filtre",
     "filter_search": "Chercher un moddeur …",
     "filter_none": "Aucun vêtement ne correspond au filtre.",
+    "only_updates": "Seulement les vêtements avec mise à jour",
+    "no_updates": "Aucun vêtement correspondant avec mise à jour",
     "unfitting_tip": "Vêtements activés ici qui ne conviennent pas au corps du profil – cliquer pour les désactiver",
     "unfitting_title": "Désactiver les vêtements inadaptés",
     "unfitting_header": "Dans le profil « {profile} » (corps : {body}), {count} mods de vêtements activés ne conviennent pas. Ceux cochés seront désactivés.",

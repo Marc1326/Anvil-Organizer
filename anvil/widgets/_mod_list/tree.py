@@ -43,7 +43,7 @@ class _DropTreeView(QTreeView):
     archives_dropped = Signal(list)  # list of file path strings
     archives_dropped_at = Signal(list, int)  # list of file paths + target source row
     reorder_blocked = Signal()  # Ziehversuch, waehrend nicht nach Priorität sortiert ist
-    filter_drag_blocked = Signal()  # Ziehversuch, waehrend nach Text gefiltert ist
+    filter_drag_blocked = Signal()  # Ziehversuch, waehrend irgendein Filter aktiv ist
     update_clicked = Signal(str)  # Klick auf das Update-Symbol (Ordnername)
     # Ziehen über der Liste: schwebende Leisten lassen die Maus dann durch
     drag_active = Signal(bool)
@@ -412,9 +412,9 @@ class _DropTreeView(QTreeView):
             self._pending_group_toggle = None
             self.reorder_blocked.emit()
             return
-        if isinstance(proxy, ModListProxyModel) and proxy.has_text_filter():
-            # Zwischen den Treffern liegen versteckte Mods -- wohin es fiele,
-            # sähe man nicht
+        if isinstance(proxy, ModListProxyModel) and proxy.has_filter():
+            # Zwischen den Treffern liegen versteckte Mods und Trenner -- wohin es
+            # fiele, sähe man nicht
             self._pending_separator_toggle = None
             self._pending_group_toggle = None
             self.filter_drag_blocked.emit()

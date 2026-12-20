@@ -33,13 +33,10 @@
     "list_exact": "Si chiama esattamente così: {name}",
     "list_no_exact": "Nessuna mod si chiama esattamente così",
     "list_clear": "Rimuovi filtro",
+    "list_updates": "Solo mod con aggiornamento",
     "scope_updates_all": "Con aggiornamento: Tutto",
     "scope_updates_list": "Con aggiornamento: Lista mod",
-    "scope_updates_wardrobe": "Con aggiornamento: Guardaroba",
-    "updates_count": "{count} mod con aggiornamento",
-    "updates_count_one": "1 mod con aggiornamento",
-    "no_updates": "Nessuna mod con aggiornamento – secondo l'ultimo controllo",
-    "update_date": "modificata su Nexus il {date}"
+    "scope_updates_wardrobe": "Con aggiornamento: Guardaroba"
   },
   "menu": {
     "file": "File",
@@ -532,7 +529,7 @@
     "modlist_sort_locked": "I mod si possono spostare solo se ordinati per priorità (crescente).",
     "plugins_sort_locked": "I plugin si possono spostare solo se ordinati per indice (crescente).",
     "subseparator_created": "Sottoseparatore creato: {name}",
-    "modlist_filter_locked": "Spostare è bloccato finché la lista è filtrata da un testo di ricerca. Rimuovi prima il filtro di ricerca (✕ sopra la lista)."
+    "modlist_filter_locked": "Spostare è bloccato finché la lista è filtrata (testo di ricerca, «Con aggiornamento» o filtro). Rimuovi prima il filtro."
   },
   "log": {
     "framework_mod_folder_synced": "– aggiornato anche nella cartella delle mod: {folders}",
@@ -2517,6 +2514,8 @@
     "filter_clear": "Cancella filtro",
     "filter_search": "Cerca modder …",
     "filter_none": "Nessun vestito corrisponde al filtro.",
+    "only_updates": "Solo vestiti con aggiornamento",
+    "no_updates": "Nessun vestito corrispondente con aggiornamento",
     "unfitting_tip": "Vestiti attivi qui che non si adattano al corpo del profilo – clic per disattivarli",
     "unfitting_title": "Disattiva vestiti non adatti",
     "unfitting_header": "Nel profilo «{profile}» (corpo: {body}) sono attivi {count} mod di vestiti non adatti. Quelli spuntati verranno disattivati.",
