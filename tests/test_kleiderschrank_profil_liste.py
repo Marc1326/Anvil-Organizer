@@ -394,6 +394,7 @@ def test_knoepfe_stehen_in_der_zeile_unter_der_suche():
         _wp_here = staticmethod(lambda: True)
         _wardrobe_unfitting_now = staticmethod(lambda: ["a"])
         _wp_spint_refresh = staticmethod(lambda: None)
+        _wi_buttons_refresh = staticmethod(lambda hier: None)
 
     f = _F(_settings({}))
     f._wp_buttons_refresh()

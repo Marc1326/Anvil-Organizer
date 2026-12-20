@@ -278,6 +278,8 @@ class _GameStartMixin:
         self._release_ui_lock()
         # Kleidung, die während des Spiels installiert wurde
         self._wardrobe_new_later()
+        # Spint: Körperwechsel während des Spiels nachholen
+        _main(self, "_wi_enforce")
 
     def _refuse_while_game_runs(self, title: str) -> bool:
         """Block deletions in the game directory while the game is up."""

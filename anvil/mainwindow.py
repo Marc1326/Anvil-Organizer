@@ -76,6 +76,7 @@ from anvil._mainwindow.coupling import _CouplingMixin
 from anvil._mainwindow.main_profile import _MainProfileMixin
 from anvil._mainwindow.body_sleep import _BodySleepMixin
 from anvil._mainwindow.wardrobe_profile import _WardrobeProfileMixin
+from anvil._mainwindow.wardrobe_ids import _WardrobeIdsMixin
 from anvil._mainwindow.separators import _SeparatorsMixin
 from anvil._mainwindow.groups import _GroupsMixin
 from anvil._mainwindow.frameworks import _FrameworksMixin
@@ -133,7 +134,7 @@ class MainWindow(
     _SharedModsMixin,
     _CouplingMixin,
     _MainProfileMixin,
-    _BodySleepMixin, _WardrobeProfileMixin,
+    _BodySleepMixin, _WardrobeProfileMixin, _WardrobeIdsMixin,
     _ModOwnersMixin,
     _MultiProfileMixin,
     _SeparatorsMixin,

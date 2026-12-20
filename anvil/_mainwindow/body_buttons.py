@@ -272,7 +272,9 @@ class _BodyButtonsMixin:
                 return
             profil, mod = ort
             stand = self._body_snapshot()
-            vorher = read_active_mods(_active_instance_paths(self).profiles / profil)
+            # Haupt-Profil: die Kleidung schaltet im Spint um, nicht in Default
+            zaehl = _main(self, '_wi_count_profile', profil, default=profil)
+            vorher = read_active_mods(_active_instance_paths(self).profiles / zaehl)
             if not self._body_apply(profil, mod):
                 return
             if not _main(self, '_main_on', default=False) and not self._set_coupling(profil):
@@ -293,7 +295,7 @@ class _BodyButtonsMixin:
                 Toast(self, tr("body_buttons.already", body=name))
                 return
             kleidung = set(self._wardrobe_settings()["mods"])
-            nachher = read_active_mods(_active_instance_paths(self).profiles / profil)
+            nachher = read_active_mods(_active_instance_paths(self).profiles / zaehl)
             meldung = Toast(self, tr("body_buttons.done_main" if _main(self, '_main_on', default=False) else "body_buttons.done",
                                      body=name, profile=profil,
                                      on=len((nachher - vorher) & kleidung),

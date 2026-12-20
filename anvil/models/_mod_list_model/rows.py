@@ -84,9 +84,9 @@ def _version_newer(neu: str, eigen: str) -> bool:
 
 
 class ModRow:
-    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_subseparator", "sub_parent", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key", "is_shared", "update_info", "also_in", "marker", "lang_badge", "lang_tip", "game_wait", "game_wait_reason", "game_wait_ready", "wr_badge", "wr_tip", "wr_misfit", "wr_fit")
+    __slots__ = ("enabled", "name", "conflicts", "markers", "category", "version", "priority", "is_framework", "is_error", "is_separator", "is_subseparator", "sub_parent", "is_data_override", "folder_name", "color", "file_count", "child_count", "group_name", "is_group_head", "deploy_path", "is_foreign", "has_stray_preset", "keep_file_names", "install_ts", "total_size", "archive_key", "is_shared", "update_info", "also_in", "marker", "lang_badge", "lang_tip", "game_wait", "game_wait_reason", "game_wait_ready", "wr_badge", "wr_tip", "wr_misfit", "wr_fit", "wr_other")
 
-    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_subseparator=False, sub_parent="", is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key="", is_shared=False, update_info=(), also_in=(), marker="", lang_badge="", lang_tip="", game_wait="", game_wait_reason="", game_wait_ready="", wr_badge="", wr_tip="", wr_misfit=False, wr_fit=False):
+    def __init__(self, enabled, name, conflicts="", markers="", category="", version="", priority=0, is_framework=False, is_error=False, is_separator=False, is_subseparator=False, sub_parent="", is_data_override=False, folder_name="", color="", file_count=0, child_count=0, group_name="", is_group_head=False, deploy_path="", is_foreign=False, has_stray_preset=False, keep_file_names=False, install_ts=0.0, total_size=0, archive_key="", is_shared=False, update_info=(), also_in=(), marker="", lang_badge="", lang_tip="", game_wait="", game_wait_reason="", game_wait_ready="", wr_badge="", wr_tip="", wr_misfit=False, wr_fit=False, wr_other=False):
         self.enabled = enabled
         self.name = name
         self.conflicts = conflicts
@@ -117,6 +117,7 @@ class ModRow:
         self.wr_tip = wr_tip
         self.wr_misfit = wr_misfit
         self.wr_fit = wr_fit
+        self.wr_other = wr_other
         self.keep_file_names = keep_file_names
         self.install_ts = install_ts
         self.total_size = total_size
@@ -258,6 +259,7 @@ def mod_entry_to_row(entry: ModEntry, conflict_data: dict | None = None, group_m
         wr_tip=getattr(entry, "wr_tip", ""),
         wr_misfit=getattr(entry, "wr_misfit", False),
         wr_fit=getattr(entry, "wr_fit", False),
+        wr_other=getattr(entry, "wr_other", False),
         game_wait=getattr(entry, "waits_for_game", ""),
         game_wait_reason=getattr(entry, "waits_reason", ""),
         game_wait_ready=game_wait_ready(entry, info),

@@ -155,7 +155,7 @@ class _WardrobeMixin:
             if only is not None and p not in only:
                 continue
             if p == main_profile.WARDROBE_PROFILE and _main(self, "_wp_on", default=False):
-                koerper[p] = _main(self, "_wp_body", default="")
+                koerper[p] = _main(self, "_wi_tag", default="")
                 continue
             if p in settings["profile_bodies"]:
                 koerper[p] = settings["profile_bodies"][p]
@@ -176,7 +176,7 @@ class _WardrobeMixin:
         alle: dict[str, set[str]] = {}
         for p in self._wardrobe_profiles():
             if p == main_profile.WARDROBE_PROFILE and _main(self, "_wp_on", default=False):
-                b = _main(self, "_wp_body", default="")
+                b = _main(self, "_wi_tag", default="")
                 alle[p] = {b} if b else set()
                 continue
             if p in settings["profile_bodies"]:
@@ -565,6 +565,8 @@ class _WardrobeMixin:
         self._mod_list_view.wardrobe.set_busy(False)
         # Genauer erkannte Art: von Anvil Einsortiertes wandert ins richtige Fach
         self._wardrobe_resort(self._wardrobe_settings())
+        # Spint: Körper neu erkannt -- was nicht mehr zur ID gehört, aus
+        _main(self, "_wi_enforce")
         # Neu erkannte Kleidung gleich verteilen
         self._refresh_shared_view()
 

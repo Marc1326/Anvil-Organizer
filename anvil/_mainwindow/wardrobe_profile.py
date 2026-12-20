@@ -10,9 +10,9 @@ from __future__ import annotations
 import json
 
 from anvil.core import main_profile, mod_owners
-from anvil.core import body_choice as C
 from anvil.core import wardrobe as W
 from anvil.core import wardrobe_places as P
+from anvil.core import wardrobe_ids as I
 from anvil.core.mod_list_io import (
     read_active_mods, read_profile_modlist, write_active_mods, write_profile_modlist)
 from anvil._mainwindow.helpers import _main, _active_instance_paths
@@ -51,6 +51,7 @@ class _WardrobeProfileMixin:
                     return
                 self._wr_backup_for = self._current_instance_path
             self._wp_create(paths, s, kleidung)
+            _main(self, "_wi_import_own", paths, s, kleidung)
         owners = mod_owners.load_owners(paths.profiles)
         dazu = [n for n in kleidung + ([s["separator"]] if s["separator"] else [])
                 if owners.get(n) != WARDROBE]
@@ -68,6 +69,9 @@ class _WardrobeProfileMixin:
             if self._wp_sync(paths, s, frisch) and self._current_profile_path is not None \
                     and self._current_profile_path.name == WARDROBE:
                 self._wp_marks_refresh()
+        if _main(self, "_wi_sync", default=False) and self._wp_here():
+            self._wp_marks_refresh()
+        _main(self, "_wi_ask_later")
         if neu:
             self._profile_bar.set_profiles(self._get_profile_list(),
                                            active=self._current_profile_path.name)
@@ -86,7 +90,7 @@ class _WardrobeProfileMixin:
             an = read_active_mods(paths.profiles / kopplung) & set(kleidung)
             self._wp_create_finish(paths, ordner, kleidung, an)
             return
-        body = self._wp_body()
+        body = I.id_of(self._wp_body())
         im_spiel = set()
         for p in main_profile.ranked(paths.profiles):
             im_spiel |= read_active_mods(paths.profiles / p)
@@ -111,37 +115,8 @@ class _WardrobeProfileMixin:
     # ── Körperwechsel ────────────────────────────────────────────────
 
     def _wp_body_switched(self, alt: str, chosen: str, bodies) -> None:
-        """Körper in Default gewechselt: Kleidung im Kleiderschrank mit."""
-        if not self._wp_on():
-            return
-        paths = _active_instance_paths(self)
-        ordner = paths.profiles / WARDROBE
-        if not ordner.is_dir():
-            return
-        if self._current_profile_path is not None and self._current_profile_path.name == WARDROBE:
-            self._write_current_modlist()
-        s = W.load_settings(paths.profiles)
-        owners = mod_owners.load_owners(paths.profiles)
-        kleidung = {n: self._wardrobe_tags(n, s)[0] for n in s["mods"]
-                    if owners.get(n) == WARDROBE}
-        an = read_active_mods(ordner)
-        koerper = {m for m, _t in bodies}
-        from anvil._mainwindow.body_choice import _ProfileBodies
-        d = _ProfileBodies(on=an | ({alt} if alt else set()), bodies=list(bodies),
-                           clothing=kleidung)
-        je = s["choices"].setdefault(WARDROBE, {})
-        if alt and alt != chosen:
-            je[alt] = C.remember(an, kleidung)
-        neu = self._body_switch(d, chosen, je.get(chosen) if alt != chosen else None) - koerper
-        je[chosen] = C.remember(neu, kleidung)
-        W.save_settings(paths.profiles, s)
-        if neu != an:
-            write_active_mods(ordner, neu)
-            print(f"[WARDROBE] {chosen}: +{len(neu - an)} -{len(an - neu)}", flush=True)
-            if self._current_profile_path is not None and self._current_profile_path.name == WARDROBE:
-                for e in self._current_mod_entries:
-                    if not e.is_foreign:
-                        e.enabled = e.name in neu
+        """Körper in Default gewechselt: der Spint holt den Stand dieser ID."""
+        _main(self, "_wi_sync", True)
 
     # ── Fächer = Trenner im Profil ───────────────────────────────────
 
@@ -359,7 +334,7 @@ class _WardrobeProfileMixin:
                 platzieren.append(n)
         an = read_active_mods(ordner)
         an_vorher = set(an)
-        body = self._wp_body()
+        body = I.id_of(self._wp_body())
         # Haupt-Mods zuerst, damit Zusätze darunter Platz finden
         for n in sorted(platzieren, key=lambda m: bool(A.core_of(s, m))):
             if n in reihe:
@@ -469,7 +444,7 @@ class _WardrobeProfileMixin:
         s = self._wardrobe_settings()
         kleidung = set(s["mods"])
         for e in self._current_mod_entries:
-            e.wr_badge, e.wr_tip, e.wr_misfit, e.wr_fit = "", "", False, False
+            e.wr_badge, e.wr_tip, e.wr_misfit, e.wr_fit, e.wr_other = "", "", False, False, False
         if not self._wp_here():
             weg = kleidung | ({s["separator"]} if s["separator"] else set())
             self._wp_buttons_refresh()
@@ -492,6 +467,7 @@ class _WardrobeProfileMixin:
             e.wr_misfit = z.get("fit") is False
             e.wr_fit = z.get("fit") is True
         self._wr_misfit = W.unfitting(profil, body, hier_tags, pins)
+        visible = _main(self, "_wi_split", visible, default=visible)
         f = WF.load()
         if WF.count(f):
             bleibt = {z["folder"] for z in WF._all_rows(WF.apply(baum, f))}
@@ -571,6 +547,7 @@ class _WardrobeProfileMixin:
         filt.setText(tr("wardrobe.filter_count", count=aktiv) if aktiv else tr("wardrobe.filter"))
         filt.setChecked(bool(aktiv))
         filt.setVisible(hier)
+        _main(self, "_wi_buttons_refresh", hier)
         self._wp_spint_refresh()
 
     # ── Knopf „Spint“ hinter den Körpern: öffnet das Profil Kleiderschrank ──
@@ -650,6 +627,7 @@ class _WardrobeProfileMixin:
         """Haupt-Mod aus → ihre Zusätze auch (wie im Kleiderschrank)."""
         if not self._wp_here() or getattr(self, "_wp_toggling", False):
             return
+        _main(self, "_wi_toggled", names, enabled)
         kleidung = self._wardrobe_settings()["mods"]
         mit = []
         for n in names:
@@ -679,5 +657,7 @@ class _WardrobeProfileMixin:
                        for e in eintraege)
         from anvil.core.translator import tr
         menu.addSeparator()
-        self._wardrobe_context_fill(menu.addMenu(tr("wardrobe.title")), namen)
+        unter = menu.addMenu(tr("wardrobe.title"))
+        self._wardrobe_context_fill(unter, namen)
+        _main(self, "_wi_menu", unter, namen)
         return True

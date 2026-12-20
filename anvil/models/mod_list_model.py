@@ -482,6 +482,9 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             if c == COL_NAME and getattr(r, "wr_misfit", False):
                 # Kleidung passt nicht zum Körper
                 return QBrush(QColor(theme_color("bad", "#d0574f")))
+            if c == COL_NAME and getattr(r, "wr_other", False):
+                # Spint, „Alle zeigen“: gehört nicht zu diesem Körper
+                return QBrush(QColor(theme_color("txt3", "#666d78")))
             if c == COL_MARKERS and getattr(r, "wr_fit", False):
                 # Kleidung passt zum Körper: wie früher die Spalte „Passt“
                 return QBrush(QColor(theme_color("ok", "#4cae7d")))

@@ -453,7 +453,7 @@ class _ModlistMixin:
     def _update_active_count(self) -> None:
         """Update the active mod counter in the profile bar."""
         # Bei getrennten Profilen zaehlen die Mods der anderen nicht mit
-        fremd = getattr(self, "_owner_hidden", set())
+        fremd = getattr(self, "_owner_hidden", set()) | _main(self, "_wi_hidden_now", default=set())
         mods = [e for e in self._current_mod_entries
                 if not e.is_separator and not getattr(e, "is_subseparator", False) and e.name not in fremd]
         active = sum(1 for e in mods if e.enabled)

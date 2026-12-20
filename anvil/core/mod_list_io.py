@@ -570,6 +570,8 @@ def rename_mod_globally(
     body_memory.rename_mod(profiles_dir, old_name, new_name)
     from anvil.core import wardrobe_places
     wardrobe_places.rename_mod(profiles_dir, old_name, new_name)
+    from anvil.core import wardrobe_ids
+    wardrobe_ids.rename_mod(profiles_dir, old_name, new_name)
 
 
 def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
@@ -602,6 +604,8 @@ def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
     wardrobe.remove_mod(profiles_dir, mod_name)
     from anvil.core import body_memory
     body_memory.remove_mod(profiles_dir, mod_name)
+    from anvil.core import wardrobe_ids
+    wardrobe_ids.remove_mod(profiles_dir, mod_name)
 
 
 def merge_hidden_order(
