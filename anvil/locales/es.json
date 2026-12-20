@@ -32,7 +32,14 @@
     "list_hint": "Lista filtrada: «{text}»",
     "list_exact": "Se llama exactamente así: {name}",
     "list_no_exact": "Ningún mod se llama exactamente así",
-    "list_clear": "Quitar filtro"
+    "list_clear": "Quitar filtro",
+    "scope_updates_all": "Con actualización: Todo",
+    "scope_updates_list": "Con actualización: Lista de mods",
+    "scope_updates_wardrobe": "Con actualización: Armario",
+    "updates_count": "{count} mods con actualización",
+    "updates_count_one": "1 mod con actualización",
+    "no_updates": "Ningún mod con actualización – según la última comprobación",
+    "update_date": "cambiado en Nexus el {date}"
   },
   "menu": {
     "file": "Archivo",

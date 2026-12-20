@@ -32,7 +32,14 @@
     "list_hint": "List filtered: “{text}”",
     "list_exact": "Exact name: {name}",
     "list_no_exact": "No mod has exactly this name",
-    "list_clear": "Clear filter"
+    "list_clear": "Clear filter",
+    "scope_updates_all": "With update: All",
+    "scope_updates_list": "With update: Mod list",
+    "scope_updates_wardrobe": "With update: Wardrobe",
+    "updates_count": "{count} mods with an update",
+    "updates_count_one": "1 mod with an update",
+    "no_updates": "No mods with an update – as of the last update check",
+    "update_date": "changed on Nexus on {date}"
   },
   "menu": {
     "file": "File",

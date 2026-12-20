@@ -129,6 +129,16 @@ class ModRow:
         self.game_wait_ready = game_wait_ready
 
 
+def install_timestamp(entry: ModEntry) -> float:
+    """Installationszeit aus meta.ini als Zahl (0.0 = unbekannt)."""
+    if getattr(entry, "install_date", ""):
+        try:
+            return datetime.fromisoformat(entry.install_date).timestamp()
+        except (ValueError, OverflowError, OSError):
+            pass
+    return 0.0
+
+
 def update_info(entry: ModEntry, install_ts: float) -> tuple:
     """Hat Nexus etwas Neueres als die installierte Mod?
 
@@ -210,12 +220,7 @@ def mod_entry_to_row(entry: ModEntry, conflict_data: dict | None = None, group_m
     keep_names = getattr(entry, "keep_file_names", False)
     # Einmal beim Zeilenbau umrechnen -- data() und das Sortieren sollen
     # keinen Text parsen.
-    install_ts = 0.0
-    if getattr(entry, "install_date", ""):
-        try:
-            install_ts = datetime.fromisoformat(entry.install_date).timestamp()
-        except (ValueError, OverflowError, OSError):
-            install_ts = 0.0
+    install_ts = install_timestamp(entry)
     archive_file = getattr(entry, "installation_file", "") or ""
     archive_key = Path(archive_file.replace("\\", "/")).name.casefold() if archive_file else ""
     info = update_info(entry, install_ts)

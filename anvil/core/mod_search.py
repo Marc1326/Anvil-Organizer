@@ -25,8 +25,12 @@ SCOPE_WARDROBE_PLACE = "wardrobe_place"
 SCOPE_WARDROBE_TARGETS = "wardrobe_targets"
 SCOPE_SHARED = "shared"
 SCOPE_PRESETS = "presets"
+SCOPE_UPDATES_ALL = "updates_all"
+SCOPE_UPDATES_LIST = "updates_list"
+SCOPE_UPDATES_WARDROBE = "updates_wardrobe"
+UPDATE_SCOPES = (SCOPE_UPDATES_ALL, SCOPE_UPDATES_LIST, SCOPE_UPDATES_WARDROBE)
 SCOPES = (SCOPE_ALL, SCOPE_PROFILE, SCOPE_WARDROBE_PLACE, SCOPE_WARDROBE_TARGETS,
-          SCOPE_SHARED, SCOPE_PRESETS)
+          SCOPE_SHARED, SCOPE_PRESETS) + UPDATE_SCOPES
 WARDROBE_SCOPES = (SCOPE_WARDROBE_PLACE, SCOPE_WARDROBE_TARGETS)
 
 KIND_MOD = "mod"
@@ -52,6 +56,7 @@ class Source:
     presets: set[str] = field(default_factory=set)
     shared: dict[str, list[str]] = field(default_factory=dict)   # aus Default -> Profile
     skip: set[str] = field(default_factory=set)      # Frameworks, fremde Einträge
+    updates: dict[str, str] = field(default_factory=dict)  # Ordner -> „alt → neu“ o. ä.
 
 
 @dataclass
@@ -302,6 +307,47 @@ def _preset_hits(src: Source, words: Query) -> list[Hit]:
     return treffer
 
 
+def _update_hits(src: Source, words: Query, scope: str) -> list[Hit]:
+    """Mods mit Update -- jede nur einmal: im Profil, dem sie gehört (sonst im ersten)."""
+    def passt(name: str) -> bool:
+        return name in src.updates and _mod_fits(src, words, name)
+
+    treffer: list[Hit] = []
+    if scope in (SCOPE_UPDATES_ALL, SCOPE_UPDATES_LIST):
+        gesehen: set[str] = set()
+        eigen = {p: set(_own_mods(src, p)) for p in src.profiles}
+        for profil in src.profiles:
+            trenner = ""
+            for name in src.orders.get(profil, []):
+                if mod_owners.is_separator(name):
+                    trenner = name
+                    continue
+                if name in gesehen or name not in eigen[profil] or not passt(name):
+                    continue
+                besitzer = mod_owners.owner_of(name, src.owners)
+                if besitzer != profil and name in eigen.get(besitzer, ()):
+                    continue        # kommt bei seinem Besitzer
+                gesehen.add(name)
+                treffer.append(_mod_hit(src, name, profil, trenner))
+    if scope in (SCOPE_UPDATES_ALL, SCOPE_UPDATES_WARDROBE):
+        kleider = [f for f in src.wardrobe
+                   if f in src.labels and f not in src.skip and passt(f)]
+        kleider.sort(key=lambda f: (src.wardrobe[f].lower(), src.labels.get(f, f).lower()))
+        treffer += [Hit(folder=f, label=src.labels.get(f, f), group=src.wardrobe[f],
+                        targets=_wardrobe_targets(src, f)) for f in kleider]
+    if scope == SCOPE_UPDATES_ALL:
+        presets: dict[str, Hit] = {}
+        for hit in _preset_hits(src, words):
+            if hit.folder not in src.updates:
+                continue
+            # wie oben: beim Besitzer, sonst im ersten Profil
+            if hit.folder not in presets \
+                    or hit.profile == mod_owners.owner_of(hit.folder, src.owners):
+                presets[hit.folder] = hit
+        treffer += list(presets.values())
+    return treffer
+
+
 def all_names(src: Source) -> list[str]:
     """Alle Namen, die die Suche kennt -- ein genau so lautender Name hebt das Minus auf."""
     namen = list(src.labels) + list(src.labels.values())
@@ -319,9 +365,11 @@ def search(src: Source, text: str, scope: str) -> list[Hit]:
     """Treffer für *text* in *scope* (``SCOPE_PROFILE`` sucht die Liste selbst).
     Was genau so heißt, steht vorn."""
     words = query_for(src, text)
-    if not words.words:
+    if scope in UPDATE_SCOPES:
+        treffer = _update_hits(src, words, scope)     # auch ohne Text: alle mit Update
+    elif not words.words:
         return []
-    if scope == SCOPE_ALL:
+    elif scope == SCOPE_ALL:
         treffer = _profile_hits(src, words) + _wardrobe_hits(src, words)
     elif scope in WARDROBE_SCOPES:
         treffer = _wardrobe_hits(src, words)

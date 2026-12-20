@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QMenu, QToolButton
 from anvil.core import mod_owners, mod_search as ms, shared_mods, wardrobe_groups
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
 from anvil.core.translator import tr
+from anvil.models.mod_list_model import _format_timestamp, install_timestamp, update_info
 from anvil._mainwindow.helpers import _active_instance_paths
 from anvil.widgets.toast import Toast
 
@@ -115,6 +116,8 @@ class _SearchMixin:
         gruppe.setExclusive(True)
         self._search_scope_actions = {}
         for scope in ms.SCOPES:
+            if scope == ms.UPDATE_SCOPES[0]:
+                menu.addSeparator()
             act = menu.addAction(tr(f"search.scope_{scope}"))
             act.setCheckable(True)
             act.setData(scope)
@@ -176,6 +179,8 @@ class _SearchMixin:
             ms.SCOPE_WARDROBE_PLACE: an and self._wardrobe_on(),
             ms.SCOPE_WARDROBE_TARGETS: an and self._wardrobe_on(),
             ms.SCOPE_PRESETS: an and bool(plugin and self._preset_kinds(plugin)),
+            ms.SCOPE_UPDATES_ALL: an, ms.SCOPE_UPDATES_LIST: an,
+            ms.SCOPE_UPDATES_WARDROBE: an and self._wardrobe_on(),
         }
 
     def _search_reset(self) -> None:
@@ -189,7 +194,7 @@ class _SearchMixin:
         self._search_popup.hide()
         da = self._search_available()
         for scope, act in self._search_scope_actions.items():
-            act.setVisible(da[scope])
+            act.setVisible(da.get(scope, False))
         self._search_scope_btn.setVisible(da[ms.SCOPE_ALL])
         self._search_divider.setVisible(da[ms.SCOPE_ALL])
         self._search_scope_label()
@@ -370,6 +375,8 @@ class _SearchMixin:
                 skip=skip,
             )
         src = self._search_src
+        src.updates = self._search_updates(src) \
+            if self._search_scope_now() in ms.UPDATE_SCOPES else {}
         profiles_dir = _active_instance_paths(self).profiles
         default = mod_owners.DEFAULT_PROFILE
         src.profiles = [default] + [p for p in self._get_profile_list() if p != default]
@@ -392,13 +399,29 @@ class _SearchMixin:
                 src.shared.setdefault(name, []).append(p)
         return src
 
+    def _search_updates(self, src: ms.Source) -> dict[str, str]:
+        """Mods mit Update -> „alt → neu“ (gleiche Regel wie die Spalte Version)."""
+        texte: dict[str, str] = {}
+        for e in self._current_mod_entries:
+            if e.is_separator or e.name in src.skip:
+                continue
+            info = update_info(e, install_timestamp(e))
+            if not info:
+                continue
+            if info[0] == "date":       # keine eigene Version: nur das Nexus-Datum
+                texte[e.name] = tr("search.update_date",
+                                   date=_format_timestamp(info[1])[:10])
+            else:
+                texte[e.name] = f"{info[1]} → {info[2]}"
+        return texte
+
     def _search_text_changed(self, text: str) -> None:
         """Erst suchen, wenn kurz nicht getippt wurde."""
         if not text.strip() and self._search_in_list:
             self._search_in_list = False
             self._search_update_hint()
-        if self._search_scope_now() == ms.SCOPE_PROFILE or not text.strip() \
-                or self._search_in_list:     # die Liste zeigt die Treffer schon
+        if self._search_scope_now() == ms.SCOPE_PROFILE or self._search_in_list \
+                or not self._search_has_input(text):     # die Liste zeigt die Treffer schon
             self._search_timer.stop()
             self._search_popup.hide()
             return
@@ -407,7 +430,7 @@ class _SearchMixin:
     def _search_run(self) -> None:
         text = self._mod_search.text()
         scope = self._search_scope_now()
-        if scope == ms.SCOPE_PROFILE or not text.strip():
+        if scope == ms.SCOPE_PROFILE or not self._search_has_input(text):
             self._search_popup.hide()
             return
         src = self._search_source()
@@ -420,6 +443,10 @@ class _SearchMixin:
         treffer = ms.search(src, text, scope)
         grenze = ms.row_limits(treffer, _MAX_ROWS)    # Profile verdrängen den Schrank nicht
         hinweis = tr("search.no_exact") if treffer and not ms.has_exact(treffer) else ""
+        mit_update = scope in ms.UPDATE_SCOPES
+        if mit_update:
+            anzahl = sum(1 + len(h.children) for h in treffer)
+            hinweis = self._search_count("search.updates_count", anzahl) if anzahl else ""
         belegt = {"p": 0, "w": 0}
         for hit in treffer:
             bereich = "w" if hit.group else "p"
@@ -442,8 +469,10 @@ class _SearchMixin:
                      q, f"{h.label} {h.folder} {src.authors.get(h.folder, '')}")) else ""
                  for h, (_n, _o, kind, _g) in zip(self._search_hits, zeilen)]
         self._search_popup.list_btn.setToolTip(tr("search.to_list_tip"))
+        keine = tr("search.no_updates") if mit_update and not (
+            text.strip() and src.updates) else tr("search.no_hits")
         self._search_popup.show_rows(
-            zeilen, self._search_anchor(), tr("search.no_hits"),
+            zeilen, self._search_anchor(), keine,
             tr("search.more", count=weitere) if weitere else "",
             note_text=hinweis, list_texts=knopf, exact_text=tr("search.exact"))
 
@@ -458,9 +487,9 @@ class _SearchMixin:
             if scope != ms.SCOPE_WARDROBE_TARGETS:
                 teile.append(hit.group if child else
                              f"{tr('search.wardrobe')} · {hit.group}")
-            if scope != ms.SCOPE_WARDROBE_PLACE:
+            if scope not in (ms.SCOPE_WARDROBE_PLACE,) + ms.UPDATE_SCOPES:
                 teile.append(ziel)
-            return " · ".join(teile)
+            return " · ".join(teile + self._search_version(hit, scope))
         if not child:
             teile.append(hit.profile)
         if hit.kind == ms.KIND_SEPARATOR:
@@ -471,9 +500,20 @@ class _SearchMixin:
             teile.append(ms.separator_label(hit.separator))
         if hit.enabled is not None:
             teile.append(tr("search.on") if hit.enabled else tr("search.off"))
-        if hit.targets or scope == ms.SCOPE_SHARED:
+        if (hit.targets or scope == ms.SCOPE_SHARED) and scope not in ms.UPDATE_SCOPES:
             teile.append(ziel)
-        return " · ".join(teile)
+        return " · ".join(teile + self._search_version(hit, scope))
+
+    def _search_version(self, hit: ms.Hit, scope: str) -> list[str]:
+        """Bei „Mit Update“: „alt → neu“ ans Ende des Fundorts."""
+        src = self._search_src
+        if scope not in ms.UPDATE_SCOPES or src is None or hit.folder not in src.updates:
+            return []
+        return [src.updates[hit.folder]]
+
+    def _search_has_input(self, text: str) -> bool:
+        """Box auch bei leerem Feld: „Mit Update“ zeigt dann alle."""
+        return bool(text.strip()) or self._search_scope_now() in ms.UPDATE_SCOPES
 
     @staticmethod
     def _search_count(key: str, anzahl: int) -> str:
@@ -506,7 +546,7 @@ class _SearchMixin:
         return True
 
     def _search_reopen(self) -> None:
-        if self._search_popup.isHidden() and self._mod_search.text().strip():
+        if self._search_popup.isHidden() and self._search_has_input(self._mod_search.text()):
             self._search_timer.stop()
             self._search_run()
 

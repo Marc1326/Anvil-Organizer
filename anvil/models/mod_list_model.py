@@ -44,6 +44,7 @@ from anvil.models._mod_list_model.rows import (  # noqa: F401
     _get_conflict_icon,
     _get_marker_icon,
     _ICON_DIR,
+    install_timestamp,
     mod_entry_to_row,
     update_info,
     ModRow,

@@ -32,7 +32,14 @@
     "list_hint": "Liste filtrée : « {text} »",
     "list_exact": "Nom exact : {name}",
     "list_no_exact": "Aucun mod ne porte exactement ce nom",
-    "list_clear": "Retirer le filtre"
+    "list_clear": "Retirer le filtre",
+    "scope_updates_all": "Avec mise à jour : Tout",
+    "scope_updates_list": "Avec mise à jour : Liste des mods",
+    "scope_updates_wardrobe": "Avec mise à jour : Garde-robe",
+    "updates_count": "{count} mods avec mise à jour",
+    "updates_count_one": "1 mod avec mise à jour",
+    "no_updates": "Aucun mod avec mise à jour – selon la dernière vérification",
+    "update_date": "modifié sur Nexus le {date}"
   },
   "menu": {
     "file": "Fichier",
