@@ -494,6 +494,9 @@ class _SharedModsMixin:
     def _can_share(self, rows: list[int]) -> bool:
         if not (self._shared_available() and self._in_default_profile()):
             return False
+        # Mit Haupt-Profil schaltet man die Profile direkt an der Profil-Karte
+        if _main(self, "_main_on", default=False):
+            return False
         if not self._share_targets():
             return False
         return bool(self._share_entries(rows))

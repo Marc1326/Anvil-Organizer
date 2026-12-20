@@ -4,7 +4,6 @@ from PySide6.QtWidgets import QSplitterHandle
 from PySide6.QtCore import Qt, QTimer, QEvent
 
 from anvil.widgets._mod_list.common import (
-    _MOD_LIST_MIN,
     _SECTION_AUTO_HEIGHT,
     _SECTION_BAR_HEIGHT,
     _SECTION_OPEN_HEIGHT,
@@ -41,7 +40,7 @@ class _SectionsMixin:
         # bereich: sonst schrumpft beim Aufziehen des einen der andere.
         wachstum = -versatz
         wachstum = max(wachstum, container.minimumHeight() - groessen[i])
-        wachstum = min(wachstum, groessen[0] - _MOD_LIST_MIN)
+        wachstum = min(wachstum, groessen[0] - self._tree.minimumHeight())
         leiste = self._section_bar(container)
         if leiste.collapsed:
             if wachstum <= 0:
@@ -68,6 +67,9 @@ class _SectionsMixin:
             # Offen, aber ohne sichtbare Zeile hilft niemandem
             self._section_bar(container).set_collapsed(True)
             self._close_section(container)
+            zu = getattr(container, "on_drag_closed", None)
+            if zu is not None:
+                zu()
         elif merken:
             self._open_heights[container] = h
             speichern = getattr(container, "save_height", None)
@@ -124,7 +126,7 @@ class _SectionsMixin:
         if ziel is None and getattr(container, "save_height", None) is not None \
                 and getattr(container, "open_share", None) is None \
                 and container in self._open_heights:
-            ziel = min(self._open_heights[container], groessen[0] + groessen[i] - _MOD_LIST_MIN)
+            ziel = min(self._open_heights[container], groessen[0] + groessen[i] - self._tree.minimumHeight())
         if ziel is None:
             anteil = getattr(container, "open_share", None)
             # Anteil vom Platz, den Liste und Bereich jetzt haben -- offene
@@ -134,12 +136,12 @@ class _SectionsMixin:
                 ziel = round(eigen * anteil)
                 # Der Liste bleiben 120 px -- reicht der Rest nicht zum Sehen,
                 # gibt wie sonst der offene Nachbar ab
-                if eigen - _MOD_LIST_MIN > self._min_visible(container):
-                    ziel = min(ziel, eigen - _MOD_LIST_MIN)
+                if eigen - self._tree.minimumHeight() > self._min_visible(container):
+                    ziel = min(ziel, eigen - self._tree.minimumHeight())
             else:
                 ziel = self._open_heights.get(container, _SECTION_OPEN_HEIGHT)
         groessen[i] = ziel
-        fehlt = sum(groessen[1:]) + _MOD_LIST_MIN - gesamt
+        fehlt = sum(groessen[1:]) + self._tree.minimumHeight() - gesamt
         for bereich, leiste, _ in self._lower_sections():
             j = self._splitter.indexOf(bereich)
             if fehlt <= 0 or j == i or leiste.collapsed or bereich.isHidden():

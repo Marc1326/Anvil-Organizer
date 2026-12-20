@@ -123,6 +123,8 @@ class _WardrobeMixin:
         if pane is None:
             return visible_entries
         _main(self, "_wp_buttons_refresh")
+        if not _main(self, "_wm_on", default=False):
+            _main(self, "_wm_reset", pane)
         if not self._wardrobe_on():
             pane.setVisible(False)
             return visible_entries
@@ -133,7 +135,6 @@ class _WardrobeMixin:
             pane.setVisible(False)
             return _main(self, "_wp_split", visible_entries, default=visible_entries)
         self._wardrobe_connect()
-        _main(self, "_wm_reset", pane)
         pane.setVisible(True)
         s = self._wardrobe_settings()
         weg = set(s["mods"]) | ({s["separator"]} if s["separator"] else set())

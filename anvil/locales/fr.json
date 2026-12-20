@@ -1553,7 +1553,8 @@
     "cet_show_text": "Afficher les fichiers texte",
     "cet_hide_text": "Masquer les fichiers texte",
     "tab_files": "Fichiers",
-    "nexus_id": "Nexus {id}"
+    "nexus_id": "Nexus {id}",
+    "tab_cet": "Codes CET"
   },
   "layout_switch": {
     "title": "Autre disposition",
@@ -2431,9 +2432,9 @@
     "title": "Garde-robe",
     "show_all": "Tout afficher",
     "rescan": "Vérifier à nouveau",
-    "locker": "Casier",
+    "locker": "Garde-robe",
     "locker_tip": "Ouvrir ou fermer la garde-robe",
-    "ids_log": "Casier : corps {old} → {new} : {on} activés, {off} désactivés",
+    "ids_log": "Garde-robe : corps {old} → {new} : {on} activés, {off} désactivés",
     "ids_show_all": "Tout afficher (+{count})",
     "ids_show_all_tip": "Afficher aussi les vêtements qui n’appartiennent pas à ce corps",
     "ids_menu": "Appartient au corps",

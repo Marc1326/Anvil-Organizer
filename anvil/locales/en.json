@@ -1553,7 +1553,8 @@
     "cet_show_text": "Show text files",
     "cet_hide_text": "Hide text files",
     "tab_files": "Files",
-    "nexus_id": "Nexus {id}"
+    "nexus_id": "Nexus {id}",
+    "tab_cet": "CET codes"
   },
   "layout_switch": {
     "title": "Different layout",
@@ -2431,9 +2432,9 @@
     "title": "Wardrobe",
     "show_all": "Show all",
     "rescan": "Check again",
-    "locker": "Locker",
+    "locker": "Wardrobe",
     "locker_tip": "Open or close the wardrobe",
-    "ids_log": "Locker: body {old} → {new}: {on} on, {off} off",
+    "ids_log": "Wardrobe: body {old} → {new}: {on} on, {off} off",
     "ids_show_all": "Show all (+{count})",
     "ids_show_all_tip": "Also show clothing that does not belong to this body",
     "ids_menu": "Belongs to body",

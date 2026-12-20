@@ -1553,7 +1553,8 @@
     "cet_show_text": "Mostrar archivos de texto",
     "cet_hide_text": "Ocultar archivos de texto",
     "tab_files": "Archivos",
-    "nexus_id": "Nexus {id}"
+    "nexus_id": "Nexus {id}",
+    "tab_cet": "Códigos CET"
   },
   "layout_switch": {
     "title": "Otra disposición",
@@ -2431,9 +2432,9 @@
     "title": "Armario",
     "show_all": "Mostrar todo",
     "rescan": "Comprobar de nuevo",
-    "locker": "Taquilla",
+    "locker": "Armario",
     "locker_tip": "Abrir o cerrar el armario",
-    "ids_log": "Taquilla: cuerpo {old} → {new}: {on} activadas, {off} desactivadas",
+    "ids_log": "Armario: cuerpo {old} → {new}: {on} activadas, {off} desactivadas",
     "ids_show_all": "Mostrar todo (+{count})",
     "ids_show_all_tip": "Mostrar también la ropa que no pertenece a este cuerpo",
     "ids_menu": "Pertenece al cuerpo",

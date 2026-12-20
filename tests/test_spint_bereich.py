@@ -216,8 +216,13 @@ def test_beta_ohne_haupt_profil_fragt_nie(tmp_path, monkeypatch):
 def test_beta_bereich_bekommt_seine_einstellungen_zurueck():
     from anvil.widgets._mod_list.wardrobe import WardrobePane
 
+    from PySide6.QtWidgets import QSplitter, QTreeView
+
     class _Ansicht:
         _open_heights = {}
+        _tree = QTreeView()
+        _splitter = QSplitter()
+        wardrobe = None
 
     class F(PM._WardrobePaneMainMixin):
         _mod_list_view = _Ansicht()
@@ -226,10 +231,15 @@ def test_beta_bereich_bekommt_seine_einstellungen_zurueck():
     f = F()
     _Ansicht._open_heights[pane] = 500
     f._wm_apply_mode(pane)
-    assert pane.save_height is not None
+    # Haupt-Profil: immer ganz auf, Liste darf ganz verschwinden
+    assert pane.save_height is not None and pane.open_share == 1.0
+    assert pane not in _Ansicht._open_heights and _Ansicht._tree.minimumHeight() == 1
+    _Ansicht._open_heights[pane] = 500
     f._wm_reset(pane)
     assert pane.open_share == WardrobePane.open_share
     assert pane.save_height is None and pane not in _Ansicht._open_heights
+    from anvil.widgets._mod_list.common import _MOD_LIST_MIN
+    assert _Ansicht._tree.minimumHeight() == _MOD_LIST_MIN
 
 
 def test_preset_mit_vorschaubild_fragt_nicht(tmp_path, monkeypatch):

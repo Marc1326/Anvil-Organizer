@@ -1553,7 +1553,8 @@
     "cet_show_text": "Mostrar ficheiros de texto",
     "cet_hide_text": "Ocultar ficheiros de texto",
     "tab_files": "Arquivos",
-    "nexus_id": "Nexus {id}"
+    "nexus_id": "Nexus {id}",
+    "tab_cet": "Códigos CET"
   },
   "layout_switch": {
     "title": "Outro layout",
@@ -2431,9 +2432,9 @@
     "title": "Guarda-roupa",
     "show_all": "Mostrar tudo",
     "rescan": "Verificar de novo",
-    "locker": "Cacifo",
+    "locker": "Guarda-roupa",
     "locker_tip": "Abrir ou fechar o guarda-roupa",
-    "ids_log": "Cacifo: corpo {old} → {new}: {on} ligados, {off} desligados",
+    "ids_log": "Guarda-roupa: corpo {old} → {new}: {on} ligados, {off} desligados",
     "ids_show_all": "Mostrar tudo (+{count})",
     "ids_show_all_tip": "Mostrar também a roupa que não pertence a este corpo",
     "ids_menu": "Pertence ao corpo",

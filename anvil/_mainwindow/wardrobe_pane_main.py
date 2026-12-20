@@ -7,7 +7,7 @@ egal in welchem Profil man gerade ist, und schaltet sie dort -- An/Aus steht in
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSettings, QTimer
+from PySide6.QtCore import QTimer
 
 from anvil.core import shared_mods
 from anvil.core import wardrobe as W
@@ -20,7 +20,6 @@ from anvil.widgets.toast import Toast
 from anvil.widgets._mod_list.wardrobe import FOLDER_ROLE
 from anvil._mainwindow.helpers import _active_instance_paths
 
-_HEIGHT_KEY = "wardrobe/main_open_height"
 
 
 def _walk(baum):
@@ -76,26 +75,42 @@ class _WardrobePaneMainMixin:
             pane.tree.clearSelection()
             self._details_timer.start()
 
+    def _wm_list_min(self, offen: bool) -> None:
+        """Offen deckt der Bereich die ganze Liste samt Spalten zu -- bis unter
+        die Suche; nur dann darf die Liste fast ganz verschwinden.
+        1 statt 0: bei 0 nähme Qt die Mindestgröße der Liste (Kopf + Zeile)."""
+        from anvil.widgets._mod_list.common import _MOD_LIST_MIN
+        ansicht = self._mod_list_view
+        ansicht._tree.setMinimumHeight(1 if offen else _MOD_LIST_MIN)
+        # Offen bekommt der Bereich den Zuwachs beim Vergrößern des Fensters
+        i = ansicht._splitter.indexOf(ansicht.wardrobe)
+        if i > 0:
+            ansicht._splitter.setStretchFactor(0, 0 if offen else 1)
+            ansicht._splitter.setStretchFactor(i, 1 if offen else 0)
+
     def _wm_reset(self, pane) -> None:
         """Beta-Weg (ohne Haupt-Profil): Bereich wieder wie immer."""
         if not getattr(pane, "_wm_mode", False):
             return
         pane._wm_mode = False
+        self._wm_list_min(False)
+        pane.on_drag_closed = None
         pane.bar.set_tool_allowed(pane.choose_body, True)
         pane.__dict__.pop("open_share", None)
         pane.save_height = None
         self._mod_list_view._open_heights.pop(pane, None)
 
     def _wm_apply_mode(self, pane) -> None:
-        """Offen: ganze Höhe der Liste -- oder was man gezogen hat."""
+        """Offen: ganze Höhe der Liste, bis unter die Suche."""
         pane._wm_mode = True
+        self._wm_list_min(not pane.bar.collapsed)
         # Der Körper kommt im Haupt-Profil von den Körper-Knöpfen
         pane.bar.set_tool_allowed(pane.choose_body, False)
-        h = QSettings().value(_HEIGHT_KEY, 0, type=int)
-        pane.open_share = None if h > 0 else 1.0
-        if h > 0:
-            self._mod_list_view._open_heights[pane] = h
-        pane.save_height = lambda hoehe: QSettings().setValue(_HEIGHT_KEY, int(hoehe))
+        # Aufklappen = immer ganz auf; Ziehen verkleinert nur bis zum Zuklappen
+        pane.open_share = 1.0
+        self._mod_list_view._open_heights.pop(pane, None)
+        pane.save_height = lambda _hoehe: None
+        pane.on_drag_closed = lambda: self._wm_bar_toggled(False)
 
     # ── Anzeigen ─────────────────────────────────────────────────────
 
@@ -105,10 +120,11 @@ class _WardrobePaneMainMixin:
         self._wm_setup(pane)
         self._wm_apply_mode(pane)
         pane.setVisible(True)
-        if getattr(self, "_wm_first_open", False) and not pane.bar.collapsed:
-            # Offen gestartet: volle bzw. gemerkte Höhe statt der Startgröße
+        if getattr(self, "_wm_first_open", False):
             self._wm_first_open = False
-            QTimer.singleShot(0, lambda: self._mod_list_view._open_section(pane))
+            if not pane.bar.collapsed:
+                # Offen gestartet: volle Höhe statt der Startgröße
+                QTimer.singleShot(0, lambda: self._mod_list_view._open_section(pane))
         kleidung = set(self._wardrobe_settings()["mods"])
         self._wm_fill()
         return [e for e in visible_entries if e.name not in kleidung]
@@ -209,10 +225,12 @@ class _WardrobePaneMainMixin:
         if offen is None:
             offen = pane.bar.collapsed
         if offen:
+            self._wm_list_min(True)
             pane.bar.expand()       # meldet sich über toggled (Frage-Fenster)
         elif not pane.bar.collapsed:
             pane.bar.set_collapsed(True)
             self._mod_list_view._on_section_toggled(pane, False)
+            self._wm_list_min(False)
         self._wp_spint_refresh()
 
     def _wm_open_now(self) -> bool:
@@ -221,7 +239,15 @@ class _WardrobePaneMainMixin:
 
     def _wm_bar_toggled(self, offen: bool) -> None:
         self._wp_spint_refresh()
+        if not self._wm_on():
+            return
+        self._wm_list_min(offen)
+        self._wm_first_open = False
         if offen:
+            # Leiste angeklickt: die Liste gab erst nur bis 120 px her
+            pane = self._mod_list_view.wardrobe
+            if not pane.bar.collapsed:
+                self._mod_list_view._open_section(pane)
             self._wi_ask_later()
 
     def _wm_search(self, hit) -> bool:

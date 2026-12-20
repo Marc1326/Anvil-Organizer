@@ -1,6 +1,6 @@
 """Mod-Liste: Bereich „Kleiderschrank“ (Kleidung passend zum Körper der Profile)."""
 
-from PySide6.QtCore import QEvent, QSettings, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QRect, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -9,6 +9,8 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QPushButton,
+    QStyle,
+    QStyleOptionViewItem,
     QStyledItemDelegate,
     QTreeWidget,
     QTreeWidgetItem,
@@ -41,6 +43,29 @@ _COL_MIN = 60
 def _rows(zeilen: list[dict]) -> int:
     """Zeilen samt Zusätzen."""
     return sum(1 + len(z.get("children") or []) for z in zeilen)
+
+
+class _Tree(QTreeWidget):
+    """Gewählte Kleider: kein Auswahl-Kästchen im Einrückrand links."""
+
+    def drawBranches(self, painter, rect, index):
+        hoehe = max(1, self.sizeHintForRow(0))
+        zeile = (rect.top() + self.verticalOffset()) // hoehe
+        pal = self.palette()
+        anders = self.alternatingRowColors() and zeile % 2
+        painter.fillRect(rect, pal.alternateBase() if anders else pal.base())
+        if not index.model().hasChildren(index):
+            return
+        # Nur der Pfeil -- ohne Auswahl-Zustand
+        S = QStyle.StateFlag
+        opt = QStyleOptionViewItem()
+        opt.initFrom(self)
+        breite = self.indentation()
+        opt.rect = QRect(rect.right() - breite + 1, rect.top(), breite, rect.height())
+        opt.state = S.State_Enabled | S.State_Item | S.State_Children
+        if self.isExpanded(index):
+            opt.state |= S.State_Open
+        self.style().drawPrimitive(QStyle.PrimitiveElement.PE_IndicatorBranch, opt, painter, self)
 
 
 class _SwitchDelegate(CheckboxDelegate):
@@ -136,7 +161,7 @@ class WardrobePane(QWidget):
         inhalt.addWidget(self.hint)
         self._filling = False
 
-        self.tree = QTreeWidget(self.content)
+        self.tree = _Tree(self.content)
         self.tree.setHeaderLabels([
             "",  # Schaltspalte wie in der Mod-Liste
             tr("label.name"), tr("label.header_version"),

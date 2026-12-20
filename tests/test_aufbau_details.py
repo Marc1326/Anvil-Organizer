@@ -222,9 +222,10 @@ def test_details_bauen_reiter_erst_beim_zeigen(app, tmp_path):
     assert panel.built_tabs() == {"overview"}
     panel._tabs.setCurrentIndex(panel.tab_index("files"))
     assert panel.built_tabs() == {"overview", "files"}
-    # Nur vier Reiter (Marc 30.11.)
+    # Vier Reiter (Marc 30.11.) + CET-Codes, nur sichtbar bei Mods mit Codes (Marc 20.12.)
     from anvil.widgets.mod_details_panel import _TABS
-    assert [k for k, _t, _b in _TABS] == ["overview", "files", "requirements", "conflicts"]
+    assert [k for k, _t, _b in _TABS] == ["overview", "cet", "files", "requirements", "conflicts"]
+    assert not panel._tabs.isTabVisible(panel.tab_index("cet"))
     panel.show_mod(None)
     assert panel.current_folder() is None and panel.built_tabs() == set()
     assert not panel._tabs.isVisibleTo(panel)

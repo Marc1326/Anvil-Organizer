@@ -74,12 +74,12 @@ def _args(mod, spiel="cyberpunk2077"):
                 archive_hashes={})
 
 
-def test_uebersicht_zeigt_codes_zum_kopieren(app, tmp_path):
-    from anvil.widgets.mod_details_panel import _build_overview
+def test_cet_reiter_zeigt_codes_zum_kopieren(app, tmp_path):
+    from anvil.widgets.mod_details_panel import _build_cet
     mod = tmp_path / "Jacke"
     mod.mkdir()
     (mod / "readme.txt").write_text('Spawn:\nGame.AddToInventory("Items.jacke", 1)\n', encoding="utf-8")
-    seite = _build_overview(_args(mod))
+    seite = _build_cet(_args(mod))
     from PySide6.QtWidgets import QTreeWidget
     liste = seite.findChild(QTreeWidget, "modDetailsCetList")
     assert liste.topLevelItem(0).text(0) == 'Game.AddToInventory("Items.jacke", 1)'
@@ -100,13 +100,13 @@ def test_uebersicht_zeigt_codes_zum_kopieren(app, tmp_path):
 
 
 def test_ohne_codes_oder_anderes_spiel_kein_block(app, tmp_path):
-    from anvil.widgets.mod_details_panel import _build_overview
+    from anvil.widgets.mod_details_panel import _build_cet
     mod = tmp_path / "Lizenz"
     mod.mkdir()
     (mod / "LICENSE.txt").write_text("MIT License\n", encoding="utf-8")
     from PySide6.QtWidgets import QTreeWidget
     def liste(spiel="cyberpunk2077"):
-        return _build_overview(_args(mod, spiel)).findChild(QTreeWidget, "modDetailsCetList")
+        return _build_cet(_args(mod, spiel)).findChild(QTreeWidget, "modDetailsCetList")
     assert liste() is None
     (mod / "codes.txt").write_text("Items.x\n", encoding="utf-8")
     assert liste("skyrimse") is None
@@ -173,3 +173,23 @@ def test_schnelles_durchklicken_fragt_nexus_nur_einmal(app, tmp_path, monkeypatc
 def tr_none():
     from anvil.core.translator import tr
     return tr("preset_reqs.none")
+
+
+def test_cet_reiter_nur_bei_mods_mit_codes(app, tmp_path):
+    from anvil.widgets.mod_details_panel import ModDetailsPanel, _build_overview
+    from PySide6.QtWidgets import QTreeWidget
+    mit = tmp_path / "Jacke"; mit.mkdir()
+    (mit / "readme.txt").write_text("Items.jacke\n", encoding="utf-8")
+    ohne = tmp_path / "Leer"; ohne.mkdir()
+    mods = {"Jacke": _args(mit), "Leer": _args(ohne)}
+    panel = ModDetailsPanel()
+    panel.set_provider(mods.get)
+    cet = panel.tab_index("cet")
+    panel.show_mod("Jacke")
+    assert panel._tabs.isTabVisible(cet)
+    panel._tabs.setCurrentIndex(cet)
+    panel.show_mod("Leer")
+    assert not panel._tabs.isTabVisible(cet)
+    assert panel._tabs.currentIndex() == panel.tab_index("overview")
+    # Übersicht ohne Codes
+    assert _build_overview(_args(mit)).findChild(QTreeWidget, "modDetailsCetList") is None

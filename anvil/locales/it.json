@@ -1553,7 +1553,8 @@
     "cet_show_text": "Mostra i file di testo",
     "cet_hide_text": "Nascondi i file di testo",
     "tab_files": "File",
-    "nexus_id": "Nexus {id}"
+    "nexus_id": "Nexus {id}",
+    "tab_cet": "Codici CET"
   },
   "layout_switch": {
     "title": "Layout diverso",
@@ -2431,9 +2432,9 @@
     "title": "Guardaroba",
     "show_all": "Mostra tutto",
     "rescan": "Controlla di nuovo",
-    "locker": "Armadietto",
+    "locker": "Guardaroba",
     "locker_tip": "Apri o chiudi il guardaroba",
-    "ids_log": "Armadietto: corpo {old} → {new}: {on} attivati, {off} disattivati",
+    "ids_log": "Guardaroba: corpo {old} → {new}: {on} attivati, {off} disattivati",
     "ids_show_all": "Mostra tutto (+{count})",
     "ids_show_all_tip": "Mostra anche i vestiti che non appartengono a questo corpo",
     "ids_menu": "Appartiene al corpo",
