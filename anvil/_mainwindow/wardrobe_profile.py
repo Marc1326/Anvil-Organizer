@@ -579,8 +579,9 @@ class _WardrobeProfileMixin:
         knopf = self._wp_spint()
         if knopf is None:
             return
-        da = (self._wp_on() and self._current_instance_path is not None
-              and (_active_instance_paths(self).profiles / WARDROBE).is_dir())
+        # Knopf oben bleibt aus (Marc 20.12.): der Kleiderschrank geht über
+        # seine Leiste unter der Mod-Liste auf
+        da = False
         kopf = self._body_buttons_head
         from PySide6.QtWidgets import QSizePolicy, QSpacerItem
         fest = QSizePolicy.Policy.Fixed
