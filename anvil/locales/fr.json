@@ -2427,6 +2427,8 @@
     "title": "Garde-robe",
     "show_all": "Tout afficher",
     "rescan": "Vérifier à nouveau",
+    "locker": "Casier",
+    "locker_tip": "Ouvrir la garde-robe – passer à un profil la referme",
     "rescan_tip": "Relit les archives pour savoir pour quels corps les vêtements sont faits.",
     "column_bodies": "Marqueurs",
     "column_fit": "Adapté",

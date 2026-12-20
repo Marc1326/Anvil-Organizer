@@ -532,8 +532,7 @@ class _WardrobeProfileMixin:
 
     def _wp_buttons(self):
         knoepfe = getattr(self, "_wp_btns", None)
-        liste = getattr(self, "_mod_list_view", None)
-        kopf = getattr(liste, "tool_row_layout", None)
+        kopf = getattr(self, "_mods_tool_row_layout", None)
         if knoepfe is None and kopf is not None:
             from PySide6.QtWidgets import QPushButton
             from anvil.core.translator import tr
@@ -572,7 +571,64 @@ class _WardrobeProfileMixin:
         filt.setText(tr("wardrobe.filter_count", count=aktiv) if aktiv else tr("wardrobe.filter"))
         filt.setChecked(bool(aktiv))
         filt.setVisible(hier)
-        self._mod_list_view.tool_row.setVisible(hier)
+        self._wp_spint_refresh()
+
+    # ── Knopf „Spint“ hinter den Körpern: öffnet das Profil Kleiderschrank ──
+
+    def _wp_spint(self):
+        knopf = getattr(self, "_wp_spint_btn", None)
+        kopf = getattr(self, "_body_buttons_head", None)
+        if knopf is None and kopf is not None:
+            from PySide6.QtCore import Qt
+            from PySide6.QtWidgets import QPushButton
+            from anvil.core.translator import tr
+            knopf = QPushButton(tr("wardrobe.locker"))
+            knopf.setObjectName("bodyBtn")
+            knopf.setFlat(True)
+            knopf.setCheckable(True)
+            knopf.setCursor(Qt.CursorShape.PointingHandCursor)
+            knopf.setToolTip(tr("wardrobe.locker_tip"))
+            knopf.clicked.connect(lambda _c=False: self._wp_spint_open())
+            knopf.setVisible(False)
+            kopf.addWidget(knopf)
+            self._wp_spint_btn = knopf
+        return knopf
+
+    def _wp_spint_refresh(self) -> None:
+        knopf = self._wp_spint()
+        if knopf is None:
+            return
+        da = (self._wp_on() and self._current_instance_path is not None
+              and (_active_instance_paths(self).profiles / WARDROBE).is_dir())
+        kopf = self._body_buttons_head
+        from PySide6.QtWidgets import QSizePolicy, QSpacerItem
+        fest = QSizePolicy.Policy.Fixed
+        luecke = getattr(self, "_wp_spint_gap", None)
+        if luecke is None:
+            luecke = self._wp_spint_gap = QSpacerItem(0, 0, fest, fest)
+        # immer gleich hinter den Körpern (und „Alle zeigen“), mit etwas Abstand
+        hinter = 2 + len(getattr(self, "_body_buttons", {})) + 1
+        if kopf.indexOf(knopf) != hinter + 1 or kopf.indexOf(luecke) != hinter:
+            kopf.removeItem(luecke)
+            kopf.removeWidget(knopf)
+            kopf.insertItem(hinter, luecke)
+            kopf.insertWidget(hinter + 1, knopf)
+        luecke.changeSize(24 if da else 0, 0, fest, fest)
+        kopf.invalidate()
+        knopf.setVisible(da)
+        knopf.setChecked(da and self._wp_here() and not getattr(self, "_main_view", False))
+        bar = getattr(self, "_profile_bar", None)
+        if bar is not None and hasattr(bar, "set_hidden_profiles"):
+            bar.set_hidden_profiles({WARDROBE} if da else set())
+
+    def _wp_spint_open(self) -> None:
+        bar = getattr(self, "_profile_bar", None)
+        if self._wp_here() and not getattr(self, "_main_view", False) or bar is None:
+            self._wp_spint_refresh()
+            return
+        bar._select_profile(WARDROBE)
+        bar.profile_changed.emit(WARDROBE)
+        self._wp_spint_refresh()
 
     def _wp_open_filter(self) -> None:
         from anvil.widgets._mod_list import wardrobe_filter as WF

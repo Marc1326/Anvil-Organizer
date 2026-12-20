@@ -2427,6 +2427,8 @@
     "title": "Kleiderschrank",
     "show_all": "Alle zeigen",
     "rescan": "Neu prüfen",
+    "locker": "Spint",
+    "locker_tip": "Kleiderschrank öffnen – beim Wechsel in ein Profil geht er wieder zu",
     "rescan_tip": "Liest noch einmal aus den Archiven, für welche Körper die Kleidung gemacht ist.",
     "column_bodies": "Markierungen",
     "column_fit": "Passt",

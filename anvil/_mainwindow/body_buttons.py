@@ -243,6 +243,7 @@ class _BodyButtonsMixin:
             # immer ganz hinten in der Reihe
             self._body_buttons_head.removeWidget(zeigen)
             self._body_buttons_head.insertWidget(2 + len(self._body_buttons), zeigen)
+        _main(self, "_wp_spint_refresh")
         self._body_buttons_head.invalidate()
         for tag, knopf in self._body_buttons.items():
             name = body_button_label(tag)

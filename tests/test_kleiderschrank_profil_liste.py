@@ -385,21 +385,34 @@ def test_passende_kleidung_ist_tuerkis_unpassende_rot():
 
 
 def test_knoepfe_stehen_in_der_zeile_unter_der_suche():
-    from PySide6.QtWidgets import QApplication
-    from anvil.widgets.mod_list import ModListView
+    from PySide6.QtWidgets import QApplication, QHBoxLayout, QWidget
     QApplication.instance() or QApplication([])
-    liste = ModListView()
+    zeile = QWidget()
 
     class _F(_Fenster):
-        _mod_list_view = liste
+        _mods_tool_row_layout = QHBoxLayout(zeile)
         _wp_here = staticmethod(lambda: True)
         _wardrobe_unfitting_now = staticmethod(lambda: ["a"])
+        _wp_spint_refresh = staticmethod(lambda: None)
 
     f = _F(_settings({}))
     f._wp_buttons_refresh()
-    zeile = liste.tool_row_layout
-    assert all(zeile.indexOf(k) >= 0 for k in f._wp_btns)
-    assert not liste.tool_row.isHidden()
+    assert all(_F._mods_tool_row_layout.indexOf(k) >= 0 for k in f._wp_btns)
+    assert all(not k.isHidden() for k in f._wp_btns)
     _F._wp_here = staticmethod(lambda: False)
     f._wp_buttons_refresh()
-    assert liste.tool_row.isHidden()
+    assert all(k.isHidden() for k in f._wp_btns)
+
+
+def test_profil_karte_laesst_sich_verstecken():
+    from PySide6.QtWidgets import QApplication
+    from anvil.widgets.profile_cards import ProfileCards
+    QApplication.instance() or QApplication([])
+    bar = ProfileCards()
+    bar.set_profiles(["Default", "Kleiderschrank"], active="Kleiderschrank")
+    bar.set_hidden_profiles({"Kleiderschrank"})
+    karte = {c.text(): c for c in bar._tabs}
+    assert karte["Kleiderschrank"].isHidden() and not karte["Default"].isHidden()
+    assert bar.current_profile() == "Kleiderschrank"
+    bar.set_profiles(["Default", "Kleiderschrank"], active="Default")
+    assert {c.text(): c for c in bar._tabs}["Kleiderschrank"].isHidden()

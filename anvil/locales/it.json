@@ -2427,6 +2427,8 @@
     "title": "Guardaroba",
     "show_all": "Mostra tutto",
     "rescan": "Controlla di nuovo",
+    "locker": "Armadietto",
+    "locker_tip": "Apri il guardaroba – passando a un profilo si richiude",
     "rescan_tip": "Rilegge gli archivi per vedere per quali corpi sono fatti i vestiti.",
     "column_bodies": "Contrassegni",
     "column_fit": "Adatto",

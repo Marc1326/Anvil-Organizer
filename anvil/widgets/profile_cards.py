@@ -55,6 +55,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         self._main_available = False
         self._main_selected = False
         self._game_profiles: set[str] = set()
+        self._hidden: set[str] = set()   # Karten, die anderswo geöffnet werden
         self._suppress_click = False
         self._inline_input: QLineEdit | None = None
         self._scroll_before_input = 0
@@ -193,6 +194,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
             self._tabs_layout.takeAt(0)
         for card in self._tabs:
             self._tabs_layout.addWidget(card)
+            card.setVisible(card.text() not in self._hidden)
         self._tabs_layout.addWidget(self._btn_add)
         self._tabs_layout.addStretch()
 
@@ -351,6 +353,14 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
             card.hide_badge(self._coupling_choices is not None)
 
     # ── Haupt-Profil ──────────────────────────────────────────────
+
+    def set_hidden_profiles(self, names: set[str]) -> None:
+        """Diese Profile bekommen keine Karte (sie haben einen eigenen Knopf)."""
+        if set(names) == self._hidden:
+            return
+        self._hidden = set(names)
+        for card in self._tabs:
+            card.setVisible(card.text() not in self._hidden)
 
     def set_main_available(self, an: bool) -> None:
         self._main_available = an

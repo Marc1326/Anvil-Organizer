@@ -2427,6 +2427,8 @@
     "title": "Wardrobe",
     "show_all": "Show all",
     "rescan": "Check again",
+    "locker": "Locker",
+    "locker_tip": "Open the wardrobe – switching to a profile closes it again",
     "rescan_tip": "Reads the archives again to see which bodies the clothing was made for.",
     "column_bodies": "Markers",
     "column_fit": "Fits",

@@ -2427,6 +2427,8 @@
     "title": "Guarda-roupa",
     "show_all": "Mostrar tudo",
     "rescan": "Verificar de novo",
+    "locker": "Cacifo",
+    "locker_tip": "Abrir o guarda-roupa – ao mudar para um perfil fecha-se de novo",
     "rescan_tip": "Lê os arquivos de novo para ver para que corpos a roupa foi feita.",
     "column_bodies": "Marcações",
     "column_fit": "Serve",

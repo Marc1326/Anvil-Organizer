@@ -275,6 +275,13 @@ class _LayoutMixin:
         search_row.addWidget(self._filter_btn)
         box.body.addLayout(search_row)
         self._search_row = search_row
+        # Zeile unter der Suche, über den Spalten (Knöpfe des Kleiderschranks).
+        # Nur ein Layout, kein eigenes Widget: so bleibt der Hintergrund der
+        # des Kastens; ohne sichtbare Knöpfe nimmt die Zeile keinen Platz.
+        self._mods_tool_row_layout = QHBoxLayout()
+        self._mods_tool_row_layout.setSpacing(6)
+        self._mods_tool_row_layout.addStretch(1)
+        box.body.addLayout(self._mods_tool_row_layout)
 
         self._mod_list_view = ModListView()
         self._mod_list_view._tree.doubleClicked.connect(self._on_mod_double_click)

@@ -2427,6 +2427,8 @@
     "title": "Armario",
     "show_all": "Mostrar todo",
     "rescan": "Comprobar de nuevo",
+    "locker": "Taquilla",
+    "locker_tip": "Abrir el armario – al cambiar a un perfil se cierra de nuevo",
     "rescan_tip": "Vuelve a leer los archivos para ver para qué cuerpos está hecha la ropa.",
     "column_bodies": "Marcas",
     "column_fit": "Encaja",
