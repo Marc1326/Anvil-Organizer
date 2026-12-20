@@ -368,6 +368,9 @@ class _ModActionsMixin:
 
         old_path = _active_instance_paths(self).mods / old_name
         new_path = _active_instance_paths(self).mods / new_name
+        # Fach-Trenner im Kleiderschrank: Name eines anderen Fachs ist vergeben
+        if _main(self, "_wp_rename_blocked", old_name, new_name, default=False):
+            return
 
         if new_path.exists():
             QMessageBox.warning(
@@ -392,6 +395,7 @@ class _ModActionsMixin:
         schrank = getattr(self._mod_list_view, "wardrobe", None)
         if schrank is not None:
             schrank.rename_mod_state(old_name, new_name)
+        _main(self, "_wp_renamed", old_name, new_name)
         self._update_install_meta_name(old_name, new_name)
         # Anzeigename (meta.ini "name") nachziehen, sonst zeigt die Liste den alten Namen
         from anvil.core.mod_metadata import write_meta_ini

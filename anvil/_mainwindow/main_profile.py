@@ -10,7 +10,7 @@ from __future__ import annotations
 from anvil.core import main_profile
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _main
 
 COUPLING_KEY = "default_coupling"
 
@@ -136,6 +136,7 @@ class _MainProfileMixin:
         self._mod_list_view.source_model().set_mods(rows)
         self._mod_list_view._proxy_model.set_mod_entries(eintraege)
         self._main_set_read_only(True)
+        _main(self, "_wp_buttons_refresh")
         self._search_reset()
         self._mod_list_view._tree._apply_separator_filter()
 

@@ -164,6 +164,8 @@ class _ModlistMixin:
         write_active_mods(self._current_profile_path, active_mods)
         # Übersetzungen folgen ihrer Haupt-Mod
         self._translations_follow_here()
+        # Profil „Kleiderschrank“: unter einen anderen Trenner gezogen = anderes Fach
+        _main(self, "_wp_after_write")
 
     def _on_mod_toggled(self, row: int, enabled: bool) -> None:
         """A mod checkbox was toggled — update entries and persist."""

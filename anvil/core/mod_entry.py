@@ -104,6 +104,10 @@ class ModEntry:
     # Am Original berechnet (nicht aus meta.ini): „DE“, „DE FR ⚠“, Tooltip
     lang_badge: str = ""
     lang_tip: str = ""
+    # Kleiderschrank-Profil: Körper der Kleidung, Erklärung, passt nicht zum Körper
+    wr_badge: str = ""
+    wr_tip: str = ""
+    wr_misfit: bool = False
 
     # Group membership (set by GroupManager, NOT from meta.ini)
     group: str = ""                        # Group name this mod belongs to

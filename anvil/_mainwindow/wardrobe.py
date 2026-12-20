@@ -122,9 +122,14 @@ class _WardrobeMixin:
         pane = getattr(self._mod_list_view, "wardrobe", None)
         if pane is None:
             return visible_entries
+        _main(self, "_wp_buttons_refresh")
         if not self._wardrobe_on():
             pane.setVisible(False)
             return visible_entries
+        if _main(self, "_wp_on", default=False):
+            # Haupt-Profil: kein eigener Bereich -- Kleidung steht in der Liste
+            pane.setVisible(False)
+            return _main(self, "_wp_split", visible_entries, default=visible_entries)
         self._wardrobe_connect()
         pane.setVisible(True)
         s = self._wardrobe_settings()
@@ -242,6 +247,29 @@ class _WardrobeMixin:
         pane = self._mod_list_view.wardrobe
         if not self._wardrobe_on():
             return
+        if _main(self, "_wp_on", default=False):
+            # Haupt-Profil: Kleidung steht in der Mod-Liste des Profils „Kleiderschrank“
+            _main(self, "_wp_marks_refresh")
+            return
+        baum, profil, body, hier_tags, pins = self._wardrobe_data(pane.show_all.isChecked())
+        s = self._wardrobe_settings()
+        status = ""
+        if getattr(self, "_wr_worker", None) is not None:
+            status = tr("wardrobe.scanning")
+        elif profil:
+            status = (tr("wardrobe.body_status", body=W.BODIES[body]) if body
+                      else tr("wardrobe.no_body"))
+        pane.show_data(baum, status, hint="" if s["mods"] else tr("wardrobe.empty_hint"))
+        # Was hier nicht passt (an oder aus) -- der Knopf zählt die eingeschalteten
+        self._wr_misfit = (W.unfitting(profil, body, hier_tags, pins)
+                           if profil else [])
+        self._wardrobe_show_unfitting()
+        pane.set_busy(getattr(self, "_wr_worker", None) is not None)
+        self._wardrobe_scan()
+
+    def _wardrobe_data(self, show_all: bool = False):
+        """Zeilen des Kleiderschranks als Baum (Fach, Zeilen, Unter-Fächer) --
+        dazu Profil, Körper, Körper je Kleidung hier und die Pins."""
         from anvil.models.mod_list_model import _update_tooltip, mod_entry_to_row
         s = self._wardrobe_settings()
         paths = _active_instance_paths(self)
@@ -251,7 +279,7 @@ class _WardrobeMixin:
         koerper = self._wardrobe_profile_bodies(s, [profil] if profil else [])
         body = koerper.get(profil, "")
         an = {e.name for e in self._current_mod_entries if e.enabled and not e.is_foreign}
-        alle = not profil or pane.show_all.isChecked()
+        alle = not profil or show_all
         eintraege = {e.name: e for e in self._current_mod_entries if not e.is_foreign}
         quellen = {W.SOURCE_ARCHIVE: tr("wardrobe.src_archive"),
                    W.SOURCE_NAME: tr("wardrobe.src_name"),
@@ -362,24 +390,12 @@ class _WardrobeMixin:
                 gruppen[s["mods"][zusatz]].remove(z)
                 k.setdefault("children", []).append(z)
 
-        status = ""
-        if getattr(self, "_wr_worker", None) is not None:
-            status = tr("wardrobe.scanning")
-        elif profil:
-            status = (tr("wardrobe.body_status", body=W.BODIES[body]) if body
-                      else tr("wardrobe.no_body"))
         baum = []
         for haupt, unter in G.tree(s):
             kinder = [(g, gruppen[g], []) for g in unter if gruppen.get(g)]
             if gruppen.get(haupt) or kinder:
                 baum.append((haupt, gruppen.get(haupt, []), kinder))
-        pane.show_data(baum, status, hint="" if s["mods"] else tr("wardrobe.empty_hint"))
-        # Was hier nicht passt (an oder aus) -- der Knopf zählt die eingeschalteten
-        self._wr_misfit = (W.unfitting(profil, body, hier_tags, pins)
-                           if profil else [])
-        self._wardrobe_show_unfitting()
-        pane.set_busy(getattr(self, "_wr_worker", None) is not None)
-        self._wardrobe_scan()
+        return baum, profil, body, hier_tags, pins
 
     def _wardrobe_toggle_mod(self, name: str, on: bool) -> None:
         """Haken im Bereich = Schalter der Mod in diesem Profil."""
@@ -426,6 +442,9 @@ class _WardrobeMixin:
         return [n for n in unpassend if n in an]
 
     def _wardrobe_show_unfitting(self) -> None:
+        if _main(self, "_wp_on", default=False):
+            _main(self, "_wp_buttons_refresh")
+            return
         self._mod_list_view.wardrobe.set_unfitting(len(self._wardrobe_unfitting_now()))
 
     def _wardrobe_unfitting_off(self) -> None:
@@ -634,11 +653,11 @@ class _WardrobeMixin:
                 menu.addMenu(tr("wardrobe.change_group")), ordner,
                 next(iter(jetzt)) if len(jetzt) == 1 else None)
             self._wardrobe_addon_menu(menu, ordner, s)
-            if profil:
+            if profil and not _main(self, "_wp_on", default=False):
                 self._wardrobe_pin_menu(menu, ordner, profil, s)
             raus = menu.addAction(tr("wardrobe.take_out", count=len(A.with_addons(s, ordner))))
             raus.triggered.connect(lambda _c=False: self._wardrobe_take_out(ordner))
-        if profil:
+        if profil and not _main(self, "_wp_on", default=False):
             if ordner:
                 menu.addSeparator()
             self._wardrobe_body_menu(menu, profil)
@@ -738,6 +757,8 @@ class _WardrobeMixin:
     def _wardrobe_list_menu(self, menu: QMenu, rows: list[int]) -> None:
         """Einträge im Rechtsklick der Mod-Liste."""
         if not self._wardrobe_on():
+            return
+        if _main(self, "_wp_context", menu, rows, default=False):
             return
         entries = [self._entry_for_row(r) for r in rows]
         namen = self._wardrobe_candidates(entries)

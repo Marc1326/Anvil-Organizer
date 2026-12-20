@@ -45,6 +45,7 @@ class _SharedModsMixin:
         naechste Abgleich darf sie nicht wieder ausschalten.
         Eingeschaltete prueft der Crash-Helper auf Mods, die sich stoeren (Glocke).
         """
+        _main(self, "_wp_after_toggle", names, enabled)
         if enabled:
             self._crash_overlap_after_toggle(list(names))
         if not self._shared_available() or self._current_profile_path is None:

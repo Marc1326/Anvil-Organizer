@@ -402,7 +402,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
             if c == COL_MARKERS:
                 zeichen = r.markers if (r.markers and self._keep_names_wirkt()) else ""
                 sprache = getattr(r, "lang_badge", "")
-                return " ".join(t for t in (sprache, zeichen) if t)
+                return " ".join(t for t in (getattr(r, "wr_badge", ""), sprache, zeichen) if t)
             if c == COL_CATEGORY:
                 return self._resolve_category_name(r.category)
             if c == COL_VERSION:
@@ -479,6 +479,9 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
         if role == Qt.ItemDataRole.ForegroundRole:
             if c == COL_VERSION and getattr(r, "update_info", ()):
                 return QBrush(QColor(theme_color("warn", "#b8923f")))
+            if c == COL_NAME and getattr(r, "wr_misfit", False):
+                # Kleidung passt nicht zum Körper
+                return QBrush(QColor(theme_color("bad", "#d0574f")))
             if c == COL_NAME and not self._is_head(r) and not r.enabled:
                 # Deaktivierte Mods gedämpft (Handoff: txt3)
                 return QBrush(QColor(theme_color("txt3", "#666d78")))
@@ -526,8 +529,11 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                           if self._is_head(r) else "tooltip.shared_from_default")
             if getattr(r, "has_stray_preset", False) and c == COL_NAME:
                 return tr("tooltip.stray_preset")
-            if c == COL_MARKERS and (getattr(r, "marker", "") or getattr(r, "lang_tip", "")):
+            if c == COL_MARKERS and (getattr(r, "marker", "") or getattr(r, "lang_tip", "")
+                                     or getattr(r, "wr_tip", "")):
                 zeilen = [tr(marker_label_key(r.marker))] if getattr(r, "marker", "") else []
+                if getattr(r, "wr_tip", ""):
+                    zeilen.append(r.wr_tip)
                 if getattr(r, "lang_tip", ""):
                     zeilen.append(r.lang_tip)
                 if getattr(r, "keep_file_names", False) and self._keep_names_wirkt():
@@ -537,6 +543,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
                     and c in (COL_NAME, COL_MARKERS)
                     and self._keep_names_wirkt()):
                 return tr("tooltip.keep_file_names")
+            if c == COL_NAME and getattr(r, "wr_tip", ""):
+                return r.wr_tip
             # Separator with custom deploy path shows path as tooltip
             if r.is_separator and c == COL_NAME and getattr(r, "deploy_path", ""):
                 return f"Deploy \u2192 {r.deploy_path}"
