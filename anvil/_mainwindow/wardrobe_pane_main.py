@@ -96,6 +96,7 @@ class _WardrobePaneMainMixin:
         self._wm_list_min(False)
         pane.on_drag_closed = None
         pane.bar.set_tool_allowed(pane.choose_body, True)
+        pane.bar.set_slide_left(True)
         pane.__dict__.pop("open_share", None)
         pane.save_height = None
         self._mod_list_view._open_heights.pop(pane, None)
@@ -106,6 +107,8 @@ class _WardrobePaneMainMixin:
         self._wm_list_min(not pane.bar.collapsed)
         # Der Körper kommt im Haupt-Profil von den Körper-Knöpfen
         pane.bar.set_tool_allowed(pane.choose_body, False)
+        # Leiste bleibt zugeklappt ganz stehen, fährt nicht nach links ein
+        pane.bar.set_slide_left(False)
         # Aufklappen = immer ganz auf; Ziehen verkleinert nur bis zum Zuklappen
         pane.open_share = 1.0
         self._mod_list_view._open_heights.pop(pane, None)

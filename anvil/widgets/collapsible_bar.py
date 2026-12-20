@@ -134,6 +134,25 @@ class CollapsibleSectionBar(QWidget):
 
     # ── Public API ─────────────────────────────────────────────────
 
+    def set_slide_left(self, an: bool) -> None:
+        """Zugeklappt nach links einfahren (an) oder immer ganz stehen."""
+        if self._slide_left == an:
+            return
+        if not an:
+            if self._anim is not None:
+                self._anim.stop()
+            self._slide_left = False
+            self.setMaximumWidth(_MAX_HEIGHT)
+            self._update_text()
+            self._update_tools()
+            self.update_opacity(animate=False)
+        else:
+            self._slide_left = True
+            self._apply_slide(animate=False)
+        for hoerer in list(self._slide_listeners):
+            if shiboken6.isValid(hoerer):
+                hoerer.slide_changed()
+
     def apply_theme_metrics(self) -> None:
         """Leisten-Optik an das aktive Theme anpassen (Live-Theme-Wechsel)."""
         # Inline-Style entfernen, #sectionBar-QSS greift
