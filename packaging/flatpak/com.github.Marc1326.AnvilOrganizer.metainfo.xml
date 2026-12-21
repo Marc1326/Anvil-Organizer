@@ -35,6 +35,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="2.0.5" date="2026-12-21">
+      <description>
+        <p>Cyberpunk: a main profile decides what goes into the game, the wardrobe is its own profile and sorts clothing by body. New Crash-Helper that reads crashes and finds mods in the wrong order. Frameworks have their own list, translations follow their main mod, better search and dragging in the mod list, new design Cyber-Red.</p>
+      </description>
+    </release>
     <release version="2.0.1" date="2026-12-08">
       <description>
         <p>Runs on KDE 6.11 (KDE 6.7 is end-of-life). The Nexus API key is now stored in the system keyring.</p>
