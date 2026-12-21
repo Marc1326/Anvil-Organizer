@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (
     QApplication, QTreeView, QTreeWidget, QAbstractItemView, QStyle, QStyleOptionViewItem,
 )
 from PySide6.QtCore import Qt, QEvent, QModelIndex, QPoint, Signal, QTimer, QItemSelection
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QPainter
 
 from anvil.core.mod_installer import is_installable_archive
 from anvil.models.mod_list_model import (
@@ -21,6 +21,7 @@ from anvil.models.mod_list_model import (
 )
 from anvil.widgets._mod_list.scrollbar import SeparatorMarkingScrollBar
 from anvil.widgets._mod_list.proxy import ModListProxyModel
+from anvil.widgets._mod_list import drop_target
 
 
 def auto_scroll_speed(y: int, height: int) -> int:
@@ -132,6 +133,7 @@ class _DropTreeView(QTreeView):
         # Platz zum Weiterrollen unter der letzten Zeile (schwebende Leisten)
         self._extra_bottom = 0
         self._own_drag = False
+        self._drop_mark = self._drop_rows = self._drop_pos = None   # drop_target
 
         # Install custom scrollbar for separator markings
         self._sep_scrollbar = SeparatorMarkingScrollBar(self)
@@ -376,6 +378,7 @@ class _DropTreeView(QTreeView):
         if folder and folder in self._collapsed_separators:
             self._collapsed_separators.discard(folder)
             self._apply_separator_filter()
+            drop_target.retrack(self)
         self._expand_hover_index = QModelIndex()
 
     def _stop_expand_timer(self) -> None:
@@ -392,6 +395,7 @@ class _DropTreeView(QTreeView):
             return
         sb = self.verticalScrollBar()
         sb.setValue(sb.value() + self._auto_scroll_speed)
+        drop_target.retrack(self)
 
     def _stop_auto_scroll(self) -> None:
         """Stop the auto-scroll timer."""
@@ -460,6 +464,8 @@ class _DropTreeView(QTreeView):
         self.viewport().update()
 
     def dragEnterEvent(self, event):
+        # Mods: eigene Linie + Rahmen um den Ziel-Trenner (drop_target)
+        self.setDropIndicatorShown(not event.mimeData().hasFormat(MIME_MOD_ROWS))
         super().dragEnterEvent(event)
         self.drag_active.emit(True)
         if event.mimeData().hasUrls():
@@ -473,6 +479,7 @@ class _DropTreeView(QTreeView):
 
     def dragMoveEvent(self, event):
         super().dragMoveEvent(event)
+        drop_target.track(self, event)
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
@@ -532,7 +539,17 @@ class _DropTreeView(QTreeView):
         self._expand_hover_index = proxy_idx
         self._expand_timer.start()
 
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self._drop_mark is not None:
+            maler = QPainter(self.viewport())
+            try:
+                drop_target.paint(self, maler)
+            finally:
+                maler.end()
+
     def dragLeaveEvent(self, event):
+        drop_target.clear(self)
         self._stop_auto_scroll()
         self._stop_expand_timer()
         super().dragLeaveEvent(event)
@@ -540,6 +557,7 @@ class _DropTreeView(QTreeView):
             self.drag_active.emit(False)
 
     def dropEvent(self, event):
+        drop_target.clear(self)
         self._stop_auto_scroll()
         self._stop_expand_timer()
         if not self._own_drag:
