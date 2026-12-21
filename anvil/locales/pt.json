@@ -2696,6 +2696,8 @@
     "toggled_off": "«{name}» já não está no jogo",
     "read_only": "O perfil principal não pode ser alterado – abra o perfil",
     "separator_foreign": "Este separador pertence a outro perfil e fica – apagá-lo removê-lo-ia em todo o lado.",
-    "wardrobe_locked": "O perfil «Kleiderschrank» (guarda-roupa) é fixo – fica no fim e não pode ser renomeado nem apagado."
+    "wardrobe_locked": "O perfil «Kleiderschrank» (guarda-roupa) é fixo – fica no fim e não pode ser renomeado nem apagado.",
+    "hide_card": "Ocultar perfil principal",
+    "show_card": "Mostrar perfil principal"
   }
 }

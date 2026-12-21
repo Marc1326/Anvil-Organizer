@@ -2696,6 +2696,8 @@
     "toggled_off": "«{name}» ya no está en el juego",
     "read_only": "El perfil principal no se puede cambiar: abre el perfil",
     "separator_foreign": "Este separador pertenece a otro perfil y se queda: borrarlo lo quitaría en todas partes.",
-    "wardrobe_locked": "El perfil «Kleiderschrank» (armario) es fijo: queda abajo y no se puede renombrar ni borrar."
+    "wardrobe_locked": "El perfil «Kleiderschrank» (armario) es fijo: queda abajo y no se puede renombrar ni borrar.",
+    "hide_card": "Ocultar perfil principal",
+    "show_card": "Mostrar perfil principal"
   }
 }

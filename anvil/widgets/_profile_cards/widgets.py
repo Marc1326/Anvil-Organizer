@@ -68,6 +68,7 @@ class ProfileCard(QFrame):
         self._badge.setObjectName("profileCardBadge")
         self._badge.setVisible(False)
         top.addWidget(self._badge)
+        top.addSpacing(10)   # „AKTIV“ nicht direkt an „Im Spiel“
         self._game = QPushButton(tr("main_profile.in_game"))
         self._game.setObjectName("profileGameSwitch")
         self._game.setCheckable(True)

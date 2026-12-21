@@ -159,6 +159,7 @@ class _LayoutMixin:
 
         box = self._profile_box = PanelBox(tr("profile.cards_title"), name="profiles")
         box.setMinimumWidth(PROFILE_MIN_WIDTH)
+        box.add_head_widget(bar.main_toggle)
         box.body.addWidget(bar, 1)
 
         settings_row = QHBoxLayout()

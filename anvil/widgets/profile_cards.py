@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from PySide6.QtCore import QPoint, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -90,6 +90,13 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         self._main_card.clicked.connect(self._on_main_clicked)
         self._main_card.setVisible(False)
         layout.addWidget(self._main_card)
+        # Kleiner Knopf in der Kopfzeile „PROFILE“: Haupt-Profil-Karte aus/ein
+        self._main_hidden = bool(QSettings().value("profiles/main_hidden", False, type=bool))
+        self.main_toggle = self._action_button("")
+        self.main_toggle.setCheckable(True)
+        self.main_toggle.setVisible(False)
+        self.main_toggle.toggled.connect(self._on_main_toggle)
+        self._update_main_toggle()
 
         self._scroll_area = QScrollArea()
         self._scroll_area.setObjectName("profileCardsScroll")
@@ -362,9 +369,25 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         for card in self._tabs:
             card.setVisible(card.text() not in self._hidden)
 
+    def _update_main_toggle(self) -> None:
+        knopf = self.main_toggle
+        knopf.blockSignals(True)
+        knopf.setChecked(self._main_hidden)
+        knopf.blockSignals(False)
+        knopf.setText("▸" if self._main_hidden else "▾")
+        knopf.setToolTip(tr("main_profile.show_card") if self._main_hidden
+                         else tr("main_profile.hide_card"))
+
+    def _on_main_toggle(self, versteckt: bool) -> None:
+        self._main_hidden = versteckt
+        QSettings().setValue("profiles/main_hidden", versteckt)
+        self._update_main_toggle()
+        self._main_card.setVisible(self._main_available and not versteckt)
+
     def set_main_available(self, an: bool) -> None:
         self._main_available = an
-        self._main_card.setVisible(an)
+        self._main_card.setVisible(an and not self._main_hidden)
+        self.main_toggle.setVisible(an)
         for card in self._tabs:
             card.set_game(an, card.text() in self._game_profiles)
         if not an:
