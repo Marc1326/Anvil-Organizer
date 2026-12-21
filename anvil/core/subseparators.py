@@ -8,6 +8,9 @@ Unter-Trennern (Teilen, Zielordner, Besitz, Konflikte).
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 SUFFIX = "_subseparator"
 SEP_SUFFIX = "_separator"
 
@@ -20,12 +23,50 @@ def is_any_separator(name: str) -> bool:
     return name.endswith(SEP_SUFFIX) or name.endswith(SUFFIX)
 
 
-def folder_name(display: str) -> str:
-    return f"{display}{SUFFIX}"
+def separator_display(name: str) -> str:
+    """Der sichtbare Name eines (Unter-)Trenners: ohne Endung und ohne stille Nummer.
+    Die einzige Stelle dafür (``mod_list_io``/``mod_search.separator_label``)."""
+    if name.endswith(SUFFIX):
+        return strip_number(name[:-len(SUFFIX)])
+    if name.endswith(SEP_SUFFIX):
+        return strip_number(name[:-len(SEP_SUFFIX)])
+    return name
 
 
-def display_name(name: str) -> str:
-    return name[:-len(SUFFIX)] if is_subseparator(name) else name
+def number_duplicates(labels: list[str]) -> list[str]:
+    """Gleiche Namen in einer Auswahl unterscheidbar: der zweite „HUD (2)“ usw."""
+    vergeben: set[str] = set()
+    aus = []
+    for a in labels:
+        text, n = a, 1
+        while text in vergeben or (n > 1 and text in labels):
+            n += 1
+            text = f"{a} ({n})"
+        vergeben.add(text)
+        aus.append(text)
+    return aus
+
+
+# Gleichnamige Trenner (z. B. mehrmals „deaktiviert“): der Ordner bekommt still
+# eine Nummer -- „deaktiviert~2_subseparator“ --, angezeigt wird sie nie.
+_NUMMER = re.compile(r"~\d+$")
+
+
+def strip_number(label: str) -> str:
+    return _NUMMER.sub("", label)
+
+
+def has_number(label: str) -> bool:
+    return bool(_NUMMER.search(label))
+
+
+def free_folder(mods_dir: Path, display: str, suffix: str, ausser: str = "") -> str:
+    """Ordnername für einen (Unter-)Trenner *display*: ist er vergeben, mit der
+    nächsten freien Nummer. *ausser*: der eigene alte Ordner (Umbenennen)."""
+    name, n = f"{display}{suffix}", 2
+    while name != ausser and (mods_dir / name).exists():
+        name, n = f"{display}~{n}{suffix}", n + 1
+    return name
 
 
 def sub_children(name: str, order: list[str]) -> list[str]:

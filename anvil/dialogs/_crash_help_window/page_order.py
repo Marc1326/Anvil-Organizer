@@ -83,8 +83,9 @@ class OrderPage(Page):
         buttons = []
         if f.move:
             mod, above = f.move
-            here, there = self._ctx.provider.separator_of(mod), self._ctx.provider.separator_of(above)
-            if here != there:
+            sep = self._ctx.provider.separator_of
+            here, there = sep(mod), sep(above)
+            if sep(mod, folder=True) != sep(above, folder=True):   # Namen können doppelt sein
                 text = (tr("crash.order.separator_change", separator=there) if there
                         else tr("crash.order.separator_leave", separator=here))
                 card.add(label(text, "crashMuted", wrap=True))

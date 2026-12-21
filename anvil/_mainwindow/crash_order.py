@@ -14,6 +14,7 @@ from PySide6.QtCore import QTimer
 
 from anvil.core.crash import archive, bisect
 from anvil.core.crash.order_check import OrderMod
+from anvil.core.mod_list_io import separator_label
 from anvil.core.translator import tr
 
 _SEEN_FILE = "order_seen.json"
@@ -128,16 +129,17 @@ class _CrashOrderMixin:
                 if target_sep:
                     model._adjust_child_count(target_sep, +1)
 
-    def _crash_help_separator_of(self, name: str) -> str:
-        """Anzeigename des Trenners, unter dem eine Mod steht ("" = keiner)."""
+    def _crash_help_separator_of(self, name: str, folder: bool = False) -> str:
+        """Anzeigename des Trenners, unter dem eine Mod steht ("" = keiner).
+        *folder*: der Ordnername -- zum Vergleichen, Namen können doppelt sein."""
         model = self._mod_list_view.source_model()
         for i, r in enumerate(model._rows):
             if r.folder_name == name and not r.is_separator:
                 sep = model._find_parent_separator(i)
-                if not sep:
-                    return ""
+                if not sep or folder:
+                    return sep or ""
                 row = next((x for x in model._rows if x.folder_name == sep), None)
-                return (row.name if row is not None and row.name else sep).removesuffix("_separator")
+                return row.name if row is not None and row.name else separator_label(sep)
         return ""
 
     # ── Glocke ────────────────────────────────────────────────────────

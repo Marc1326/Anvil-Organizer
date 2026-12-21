@@ -167,10 +167,9 @@ def _build_entry(
     is_sep = name.endswith("_separator")
     is_sub = name.endswith("_subseparator")
     display = meta.get("name", "")
-    if is_sep and not display:
-        display = name[:-len("_separator")]
-    if is_sub and not display:
-        display = name[:-len("_subseparator")]
+    if (is_sep or is_sub) and not display:
+        from anvil.core.mod_list_io import separator_label
+        display = separator_label(name)
 
     # Parse comma-separated category IDs (primary first)
     raw_cat = meta.get("category", "")

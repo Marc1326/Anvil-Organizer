@@ -60,8 +60,14 @@ class _PresetsMixin:
         if not ok or not name.strip():
             return ""
 
-        folder = f"{name.strip()}_separator"
+        name = name.strip()
+        if not (self._separator_name_ok(name, "preset.separator_title")
+                and self._separator_number_ok(name, "preset.separator_title")):
+            return ""
         mods_dir = _active_instance_paths(self).mods
+        # Gleicher Name wie ein vorhandener Trenner: eigener Ordner mit stiller Nummer
+        from anvil.core.subseparators import SEP_SUFFIX, free_folder
+        folder = free_folder(mods_dir, name, SEP_SUFFIX)
 
         (mods_dir / folder).mkdir(parents=True, exist_ok=True)
 

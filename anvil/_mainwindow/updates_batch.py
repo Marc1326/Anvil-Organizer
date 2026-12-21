@@ -9,6 +9,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QDialog, QMessageBox, QProgressDialog
 
+from anvil.core.mod_list_io import separator_label
 from anvil.core.translator import tr
 
 # So lange darf Nexus fuer den Download-Link brauchen
@@ -60,7 +61,7 @@ class _UpdatesBatchMixin:
             if e.name in versteckt:
                 continue
             if e.is_separator:
-                gruppen.append((e.display_name or e.name.removesuffix("_separator"), []))
+                gruppen.append((e.display_name or separator_label(e.name), []))
                 continue
             info = mod_entry_to_row(e).update_info
             if not info or e.nexus_id <= 0:

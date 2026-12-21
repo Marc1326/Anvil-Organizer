@@ -335,17 +335,14 @@ class _SeparatorsMixin:
             return
 
         # ── Standard path: Ordner in .mods/ + modlist.txt ──
-        if not self._separator_name_ok(name, "dialog.create_separator_title"):
+        if not (self._separator_name_ok(name, "dialog.create_separator_title")
+                and self._separator_number_ok(name, "dialog.create_separator_title")):
             return
         mods_dir = _active_instance_paths(self).mods
+        # Gleicher Name erlaubt: der Ordner bekommt still eine Nummer
+        from anvil.core.subseparators import SEP_SUFFIX, free_folder
+        folder_name = free_folder(mods_dir, name, SEP_SUFFIX)
         sep_path = mods_dir / folder_name
-
-        if sep_path.exists():
-            QMessageBox.warning(
-                self, tr("dialog.create_separator_title"),
-                tr("dialog.separator_exists", name=name),
-            )
-            return
 
         try:
             sep_path.mkdir(parents=True, exist_ok=True)
@@ -385,17 +382,13 @@ class _SeparatorsMixin:
         if not ok or not name.strip():
             return
         name = name.strip()
-        if not self._separator_name_ok(name, "dialog.create_subseparator_title"):
+        if not (self._separator_name_ok(name, "dialog.create_subseparator_title")
+                and self._separator_number_ok(name, "dialog.create_subseparator_title")):
             return
-        from anvil.core.subseparators import folder_name as sub_folder
-        folder_name = sub_folder(name)
-        sep_path = _active_instance_paths(self).mods / folder_name
-        if sep_path.exists():
-            QMessageBox.warning(
-                self, tr("dialog.create_subseparator_title"),
-                tr("dialog.separator_exists", name=name),
-            )
-            return
+        from anvil.core.subseparators import SUFFIX, free_folder
+        mods_dir = _active_instance_paths(self).mods
+        folder_name = free_folder(mods_dir, name, SUFFIX)    # gleicher Name: mit Nummer
+        sep_path = mods_dir / folder_name
         try:
             sep_path.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
@@ -423,6 +416,14 @@ class _SeparatorsMixin:
         """Kein Pfad im Namen -- sonst laege der Ordner woanders als in .mods."""
         if "/" in name or "\\" in name or name in (".", ".."):
             QMessageBox.warning(self, tr(title_key), tr("dialog.separator_bad_name"))
+            return False
+        return True
+
+    def _separator_number_ok(self, name: str, title_key: str) -> bool:
+        """„~Zahl“ am Ende ist die stille Nummer gleichnamiger Trenner -- nur bei Trennern."""
+        from anvil.core.subseparators import has_number
+        if has_number(name):
+            QMessageBox.warning(self, tr(title_key), tr("dialog.separator_number_name"))
             return False
         return True
 

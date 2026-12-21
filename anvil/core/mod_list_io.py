@@ -28,6 +28,8 @@ import os
 import sys
 from pathlib import Path
 
+from anvil.core.subseparators import separator_display
+
 _HEADER_V2 = "# Managed by Anvil Organizer v2\n"
 MODLIST_FILE = "modlist.txt"
 PROFILE_MODLISTS_MARKER = "profile_modlists.json"
@@ -166,11 +168,7 @@ def separator_label(name: str) -> str:
     In der Liste steht ueberall der kurze Name -- in Meldungen darf
     nicht ploetzlich der Ordnername auftauchen.
     """
-    if _is_separator_name(name):
-        return name[: -len("_separator")]
-    if name.endswith("_subseparator"):
-        return name[: -len("_subseparator")]
-    return name
+    return separator_display(name)
 
 
 def catch_all_position(order: list[str], catch_all: str, top: bool = False) -> int:

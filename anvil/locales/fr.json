@@ -340,6 +340,7 @@
     "create_subseparator_title": "Créer un sous-séparateur",
     "create_subseparator_prompt": "Nom du sous-séparateur :",
     "separator_bad_name": "Le nom ne doit pas contenir / ni \\.",
+    "separator_number_name": "Les noms de séparateur ne doivent pas se terminer par ~ suivi d'un nombre.",
     "take_out_separator_title": "Retirer des profils",
     "take_out_separator_message": "Vous retirez le séparateur {names} de {profiles}. Mods en dessous retirés avec lui : {count}.\n\nDefault et les autres profils restent inchangés. Vous pouvez le récupérer dans le profil Default : clic droit → « Activer dans les profils … ».\n\nLe retirer quand même ?",
     "take_out_separators_message": "Vous retirez les séparateurs {names} de {profiles}. Mods en dessous retirés avec eux : {count}.\n\nDefault et les autres profils restent inchangés. Vous pouvez les récupérer dans le profil Default : clic droit → « Activer dans les profils … ».\n\nLes retirer quand même ?"

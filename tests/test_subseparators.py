@@ -78,7 +78,7 @@ def test_einfuegestelle_im_block():
 
 def test_namen():
     assert separator_label("Schuhe_subseparator") == "Schuhe"
-    assert sub.folder_name("Schuhe") == "Schuhe_subseparator"
+    assert sub.separator_display("Schuhe_subseparator") == "Schuhe"
     # Ein Mod-Name von aussen darf kein Unter-Trenner werden
     assert clean_name("Tolle Mod_subseparator", "x") == "Tolle Mod subseparator"
 

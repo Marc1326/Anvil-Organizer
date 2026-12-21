@@ -340,6 +340,7 @@
     "create_subseparator_title": "Crear subseparador",
     "create_subseparator_prompt": "Nombre del subseparador:",
     "separator_bad_name": "El nombre no puede contener / ni \\.",
+    "separator_number_name": "Los nombres de separador no pueden terminar en ~ seguido de un número.",
     "take_out_separator_title": "Quitar de perfiles",
     "take_out_separator_message": "Vas a quitar el separador {names} de {profiles}. Mods de debajo que se quitan con él: {count}.\n\nDefault y los demás perfiles quedan como están. Puedes recuperarlo en el perfil Default: clic derecho → «Activar en perfiles …».\n\n¿Quitarlo de todos modos?",
     "take_out_separators_message": "Vas a quitar los separadores {names} de {profiles}. Mods de debajo que se quitan con ellos: {count}.\n\nDefault y los demás perfiles quedan como están. Puedes recuperarlos en el perfil Default: clic derecho → «Activar en perfiles …».\n\n¿Quitarlos de todos modos?"

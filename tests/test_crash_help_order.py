@@ -769,7 +769,7 @@ def test_seite_warnt_wenn_mod_den_trenner_verlaesst(app):
     from anvil.core.translator import tr
     from tests.test_crash_help_window import _Provider
     prov = _Provider()
-    prov.separator_of = lambda n: "Patches" if n == "P" else ""
+    prov.separator_of = lambda n, folder=False: "Patches" if n == "P" else ""
     ctx = SimpleNamespace(provider=prov, move=lambda m: None, can_switch=lambda *a: False,
                           label_of=lambda n: n, go=lambda *a: None, has_mod=lambda n: False,
                           open_url=lambda u: None)

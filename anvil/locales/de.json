@@ -340,6 +340,7 @@
     "create_subseparator_title": "Unter-Trenner erstellen",
     "create_subseparator_prompt": "Name des Unter-Trenners:",
     "separator_bad_name": "Der Name darf kein / oder \\ enthalten.",
+    "separator_number_name": "Trenner-Namen dürfen nicht auf ~ mit einer Zahl enden.",
     "take_out_separator_title": "Aus Profilen herausnehmen",
     "take_out_separator_message": "Du nimmst den Trenner {names} aus {profiles} heraus. Mods darunter, die dabei mit herausgehen: {count}.\n\nIn Default und den anderen Profilen bleibt alles, wie es ist. Zurückholen kannst du ihn im Profil Default: Rechtsklick → „In Profilen aktivieren …“.\n\nTrotzdem herausnehmen?",
     "take_out_separators_message": "Du nimmst die Trenner {names} aus {profiles} heraus. Mods darunter, die dabei mit herausgehen: {count}.\n\nIn Default und den anderen Profilen bleibt alles, wie es ist. Zurückholen kannst du sie im Profil Default: Rechtsklick → „In Profilen aktivieren …“.\n\nTrotzdem herausnehmen?"

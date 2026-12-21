@@ -493,6 +493,8 @@ class _SearchMixin:
         if not child:
             teile.append(hit.profile)
         if hit.kind == ms.KIND_SEPARATOR:
+            if hit.separator and hit.separator != hit.folder:
+                teile.append(ms.separator_label(hit.separator))   # Unter-Trenner: sein Trenner
             teile.append(self._search_count("search.separator_count", len(hit.children)))
         elif hit.kind == ms.KIND_PRESET:
             teile.append(tr("search.presets"))

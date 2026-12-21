@@ -109,7 +109,7 @@ class _Provider:
     def game_running(self):
         return self.running
 
-    def separator_of(self, name):
+    def separator_of(self, name, folder=False):
         return ""
 
     def move_mods(self, moves):

@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from anvil.core import mod_owners
-from anvil.core.subseparators import display_name as subseparator_label, is_subseparator
+from anvil.core.subseparators import is_subseparator, separator_display
 
 SCOPE_ALL = "all"
 SCOPE_PROFILE = "profile"
@@ -38,8 +38,6 @@ KIND_MOD = "mod"
 KIND_SEPARATOR = "separator"
 KIND_GROUP = "group"
 KIND_PRESET = "preset"
-
-_SEP = "_separator"
 
 
 @dataclass
@@ -115,9 +113,7 @@ def has_exact(hits: list[Hit]) -> bool:
 
 
 def separator_label(name: str) -> str:
-    if is_subseparator(name):
-        return subseparator_label(name)
-    return name[:-len(_SEP)] if name.endswith(_SEP) else name
+    return separator_display(name)
 
 
 def _fits(q: Query, *texte: str) -> bool:

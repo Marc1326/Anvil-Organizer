@@ -106,7 +106,7 @@ def _app():
 
 def _dialog(templates, off=frozenset()):
     from anvil.dialogs.default_intro_dialog import DefaultIntroDialog
-    labels = {n: subseparators.display_name(n).replace("_separator", "") for n in ORDER}
+    labels = {n: subseparators.separator_display(n) for n in ORDER}
     return DefaultIntroDialog(None, "Neu", ORDER, labels, templates, set(off))
 
 

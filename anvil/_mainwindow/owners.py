@@ -138,7 +138,10 @@ class _ModOwnersMixin:
             owners, ziel, liste, mod_owners.load_also(profiles_dir, owners),
             shared=geteilt)
         kleiderschrank = self._wardrobe_separator()
-        return [(n, separator_label(n)) for n in namen if n != kleiderschrank]
+        from anvil.core.subseparators import number_duplicates
+        namen = [n for n in namen if n != kleiderschrank]
+        # Gleichnamige Trenner unterscheidbar: „HUD (2)“
+        return list(zip(namen, number_duplicates([separator_label(n) for n in namen])))
 
     def _keep_group_after_new_separator(self, order: list[str], name: str) -> list[str]:
         """Neuer Trenner mitten in einer Gruppe: Unsichtbares bleibt in ihr."""

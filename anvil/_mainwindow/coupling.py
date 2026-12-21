@@ -124,7 +124,14 @@ class _CouplingMixin:
         # Übersetzungen gehen mit ihrer Haupt-Mod (Abgleich), keine eigene Zeile
         uebersetzungen = set(self._translation_pairs())
         zeigen = [n for n in zeigen if n != kleiderschrank and n not in uebersetzungen]
-        labels = {e.name: e.display_name or separator_label(e.name) for e in self._current_mod_entries}
+        labels = {n: separator_label(n) for n in order if shared_mods.is_separator(n)
+                  or n.endswith("_subseparator")}
+        labels.update({e.name: e.display_name or separator_label(e.name)
+                       for e in self._current_mod_entries})
+        # Gleichnamige Haupt-Trenner unterscheidbar: „HUD (2)“
+        from anvil.core.subseparators import number_duplicates
+        haupt = [n for n in zeigen if shared_mods.is_separator(n)]
+        labels.update(zip(haupt, number_duplicates([labels.get(n, n) for n in haupt])))
         # „So wie jetzt“ steht immer oben: Enter aendert nichts
         templates = [(tr("default_intro.current"), default_intro.template_on(data, ziel, order, exclude))]
         for profil in self._get_profile_list():

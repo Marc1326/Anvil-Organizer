@@ -350,6 +350,7 @@ def test_preset_trenner_kommt_in_die_reihenfolge_des_offenen_profils(tmp_path: P
     fenster._current_profile_path = profiles / "Vanilla"
     fenster.instance_manager = SimpleNamespace(current_instance=lambda: None)
     fenster._PRESET_SEP_KEY = MainWindow._PRESET_SEP_KEY
+    fenster._separator_name_ok = fenster._separator_number_ok = lambda *a: True
 
     assert MainWindow._ask_preset_separator(fenster) == "Presets_separator"
 

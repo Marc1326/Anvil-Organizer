@@ -340,6 +340,7 @@
     "create_subseparator_title": "Create Subseparator",
     "create_subseparator_prompt": "Subseparator name:",
     "separator_bad_name": "The name must not contain / or \\.",
+    "separator_number_name": "Separator names must not end with ~ followed by a number.",
     "take_out_separator_title": "Remove from Profiles",
     "take_out_separator_message": "You are removing the separator {names} from {profiles}. Mods below it that are removed with it: {count}.\n\nDefault and the other profiles stay as they are. You can bring it back in the Default profile: right-click → “Enable in profiles …”.\n\nRemove it anyway?",
     "take_out_separators_message": "You are removing the separators {names} from {profiles}. Mods below them that are removed with them: {count}.\n\nDefault and the other profiles stay as they are. You can bring them back in the Default profile: right-click → “Enable in profiles …”.\n\nRemove them anyway?"

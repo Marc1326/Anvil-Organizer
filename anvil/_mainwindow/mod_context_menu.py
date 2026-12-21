@@ -383,7 +383,13 @@ class _ModContextMenuMixin:
         separators = self._mod_list_view.source_model().get_all_separators()
         sort_locked = not self._mod_list_view.is_priority_order()
         if separators and has_selection and not sort_locked:
+            from anvil.core.subseparators import number_duplicates
+            # Gleichnamige Haupt-Trenner: „HUD (2)“ (Unter-Trenner stehen eingerückt darunter)
+            haupt = number_duplicates([n for _r, _f, n in separators if not n.startswith("\u2003")])
+            haupt.reverse()
             for sep_row, sep_folder, sep_name in separators:
+                if not sep_name.startswith("\u2003"):
+                    sep_name = haupt.pop()
                 act_sep = move_to_sep_menu.addAction(_menu_text(sep_name))
                 act_sep.setData(sep_folder)
         else:

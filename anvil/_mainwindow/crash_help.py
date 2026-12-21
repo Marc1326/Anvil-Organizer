@@ -246,8 +246,8 @@ class CrashHelpProvider:
     def game_running(self) -> bool:
         return self._w._crash_help_game_up()
 
-    def separator_of(self, name: str) -> str:
-        return self._w._crash_help_separator_of(name)
+    def separator_of(self, name: str, folder: bool = False) -> str:
+        return self._w._crash_help_separator_of(name, folder)
 
     # ── Halbieren ─────────────────────────────────────────────────────
 

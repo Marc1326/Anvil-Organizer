@@ -15,7 +15,7 @@ from PySide6.QtCore import Qt
 from anvil.core.subprocess_env import host_open_path
 from anvil.core.ui_helpers import _center_on_parent, get_text_input
 from anvil.core.mod_entry import scan_mods_directory
-from anvil.core.mod_list_io import rename_mod_globally, remove_mod_globally
+from anvil.core.mod_list_io import rename_mod_globally, remove_mod_globally, separator_label
 from anvil.core.shared_mods import separator_of
 from anvil.core.subseparators import is_subseparator
 from anvil.models.mod_list_model import mod_entry_to_row
@@ -361,10 +361,26 @@ class _ModActionsMixin:
         if self._bg3_installer is None and not self._separator_name_ok(
                 new_name, "dialog.rename_mod_title"):
             return
-        if old_name.endswith("_separator") and not new_name.endswith("_separator"):
-            new_name += "_separator"
-        elif old_name.endswith("_subseparator") and not new_name.endswith("_subseparator"):
-            new_name += "_subseparator"
+        from anvil.core.subseparators import SEP_SUFFIX, SUFFIX, free_folder
+        endung = (SUFFIX if old_name.endswith(SUFFIX)
+                  else SEP_SUFFIX if old_name.endswith(SEP_SUFFIX) else "")
+        if endung and self._bg3_installer is not None:
+            if not new_name.endswith(endung):     # BG3 bleibt, wie es war
+                new_name += endung
+        elif endung:
+            anzeige = new_name.removesuffix(endung)
+            if not self._separator_number_ok(anzeige, "dialog.rename_mod_title"):
+                return
+            # Trenner dürfen gleich heißen: der Ordner bekommt still eine Nummer
+            new_name = free_folder(_active_instance_paths(self).mods, anzeige, endung,
+                                   ausser=old_name)
+            if new_name == old_name:
+                # Gleicher Ordner (z. B. meta.ini-Name wich ab): nur den Anzeigenamen nachziehen
+                from anvil.core.mod_metadata import write_meta_ini
+                write_meta_ini(_active_instance_paths(self).mods / old_name,
+                               {"name": separator_label(old_name)})
+                self._reload_mod_list()
+                return
 
         old_path = _active_instance_paths(self).mods / old_name
         new_path = _active_instance_paths(self).mods / new_name
@@ -395,14 +411,15 @@ class _ModActionsMixin:
         self._update_install_meta_name(old_name, new_name)
         # Anzeigename (meta.ini "name") nachziehen, sonst zeigt die Liste den alten Namen
         from anvil.core.mod_metadata import write_meta_ini
-        write_meta_ini(new_path, {"name": new_name.removesuffix("_subseparator").removesuffix("_separator")})
+        write_meta_ini(new_path, {"name": separator_label(new_name)})
         # Update mod index cache for the renamed mod
         if self._mod_index is not None:
             self._mod_index.rename(old_name, new_name)
         self._reload_mod_list()
         self._do_redeploy()
         self._game_panel.refresh_downloads()
-        self.statusBar().showMessage(tr("status.renamed", old=old_name, new=new_name), 5000)
+        self.statusBar().showMessage(tr("status.renamed", old=display,
+                                        new=separator_label(new_name)), 5000)
 
     def _ctx_reinstall_mod(self, row: int) -> None:
         """Reinstall a mod from its archive in the configured downloads folder."""
@@ -502,18 +519,20 @@ class _ModActionsMixin:
         # der Ordner bleibt
         nur_hier = self._only_here_names(names)
         loeschen = [n for n in names if n not in nur_hier]
+        # Im Text Trenner ohne Endung und stille Nummer
+        zeige = separator_label
 
         teile = []
         if len(loeschen) == 1:
-            teile.append(tr("dialog.remove_mod_single", name=loeschen[0]))
+            teile.append(tr("dialog.remove_mod_single", name=zeige(loeschen[0])))
         elif loeschen:
-            names_list = "\n".join(f"  • {n}" for n in loeschen)
+            names_list = "\n".join(f"  • {zeige(n)}" for n in loeschen)
             teile.append(tr("dialog.remove_mod_multi", count=len(loeschen), list=names_list))
         if len(nur_hier) == 1:
-            teile.append(tr("dialog.remove_only_here_one", name=nur_hier[0]))
+            teile.append(tr("dialog.remove_only_here_one", name=zeige(nur_hier[0])))
         elif nur_hier:
             teile.append(tr("dialog.remove_only_here",
-                            list="\n".join(f"  • {n}" for n in nur_hier)))
+                            list="\n".join(f"  • {zeige(n)}" for n in nur_hier)))
         msg = "\n\n".join(teile)
 
         reply = QMessageBox.question(
@@ -576,7 +595,8 @@ class _ModActionsMixin:
         self._reload_mod_list()
         self._do_redeploy()
         self._game_panel.refresh_downloads()
-        self.statusBar().showMessage(tr("status.removed", names=", ".join(names)), 5000)
+        self.statusBar().showMessage(
+            tr("status.removed", names=", ".join(separator_label(n) for n in names)), 5000)
 
     def _ctx_open_explorer(self, row: int) -> None:
         """Open the mod folder in the file manager."""
