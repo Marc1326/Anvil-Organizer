@@ -25,7 +25,7 @@ from anvil.core.fomod_parser import (
 )
 from anvil.dialogs.fomod_dialog import FomodDialog
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import _active_instance_paths, _read_order, _write_order
+from anvil._mainwindow.helpers import _main, _active_instance_paths, _read_order, _write_order
 
 
 # Schluessel der meta.ini, die zur ersetzten Fassung gehoeren
@@ -170,6 +170,12 @@ class _InstallMixin:
 
     def _install_archives(self, archives: list[Path], insert_at: int | None = None,
                           reinstall_mod_path: Path | None = None) -> None:
+        if getattr(self, "_main_view", False):
+            # Ins Haupt-Profil wird nicht installiert: zurück ins offene Profil
+            self._main_view = False
+            _main(self, '_main_set_read_only', False)
+            insert_at = None
+            self._reload_mod_list()
         # Update-Pruefungen warten, bis die Liste wieder stimmt
         if not getattr(self, "_install_depth", 0):
             self._install_temp_before = temp_entries()

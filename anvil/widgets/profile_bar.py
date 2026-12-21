@@ -42,11 +42,19 @@ class _ProfileTab(QPushButton):
 
     def __init__(self, name: str, parent=None):
         super().__init__(parent)
+        self._game = False
         self.setText(name)
 
     def setText(self, name: str) -> None:  # noqa: N802
         self._name = name
-        super().setText(name.replace("&", "&&"))
+        marke = "● " if self._game else ""
+        super().setText(marke + name.replace("&", "&&"))
+
+    def set_game(self, an: bool) -> None:
+        """Punkt vor dem Namen: das Profil geht ins Spiel (Haupt-Profil)."""
+        if an != self._game:
+            self._game = an
+            self.setText(self._name)
 
     def text(self) -> str:
         return self._name
@@ -71,6 +79,8 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
     profile_delete_requested = Signal(str)  # Profilname
     profiles_reordered = Signal(list)  # Neue Reihenfolge
     default_coupling_requested = Signal(str)  # Profilname, leer = lösen
+    main_view_requested = Signal()             # Haupt-Profil ansehen
+    game_profile_toggled = Signal(str, bool)   # Profil, im Spiel an/aus
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -87,6 +97,10 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
         self._rename_input: QLineEdit | None = None
         self._rename_tab: QPushButton | None = None
         self._rename_confirmed = False
+        self._hidden: set[str] = set()
+        self._main_available = False
+        self._main_selected = False
+        self._game_profiles: set[str] = set()
 
         # Double-click handling: delay single click to detect double-click
         self._pending_click_profile: str | None = None
@@ -323,6 +337,7 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
         # Create new tabs
         for profile in profiles:
             tab = _ProfileTab(profile)
+            tab.set_game(self._main_available and profile in self._game_profiles)
             tab.setObjectName("profileTab")
             tab.setCheckable(True)
             tab.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -338,6 +353,8 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
             self._button_group.addButton(tab)
             self._tabs_layout.addWidget(tab)
             self._tabs.append(tab)
+            if profile in self._hidden:
+                tab.hide()      # erst nach dem Einsetzen, sonst wird er kurz ein eigenes Fenster
 
         self._tabs_layout.addWidget(self._btn_add)
         self._tabs_layout.addStretch()
@@ -346,9 +363,9 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
         # Select active profile AFTER layout is computed
         def _delayed_select():
             if active and active in profiles:
-                self._select_profile(active, animate=False)
+                self._select_profile(active, animate=False, keep_main=True)
             elif profiles:
-                self._select_profile(profiles[0], animate=False)
+                self._select_profile(profiles[0], animate=False, keep_main=True)
             self._update_fade_visibility()
             self._update_container_width()
 
@@ -356,7 +373,7 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
 
     def _on_tab_clicked(self, profile_name: str):
         """Handle tab click - delayed to allow double-click detection."""
-        if profile_name != self._active_profile:
+        if profile_name != self._active_profile or self._main_selected:
             # Delay profile switch to detect double-click for rename
             self._pending_click_profile = profile_name
             self._click_timer.start()
@@ -371,6 +388,9 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
 
     def _show_tab_context_menu(self, tab: QPushButton, pos):
         """Show context menu for profile tab."""
+        if self._main_available:
+            self._show_main_menu(tab, pos)
+            return
         if tab.text() == "Default":
             # Nicht löschbar -- aber koppelbar, wenn die Profile getrennt sind
             if self._coupling_choices is None:
@@ -390,6 +410,75 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
         action = menu.exec(tab.mapToGlobal(pos))
         if action == delete_action:
             self.profile_delete_requested.emit(tab.text())
+
+    def _show_main_menu(self, tab: QPushButton, pos) -> None:
+        """Haupt-Profil: „Im Spiel“ und Ansehen – im Aufbau mit Kästen sitzt das auf den Karten."""
+        name = tab.text()
+        menu = QMenu(self)
+        menu.setToolTipsVisible(True)
+        im_spiel = menu.addAction(tr("main_profile.in_game"))
+        im_spiel.setCheckable(True)
+        im_spiel.setChecked(name in self._game_profiles)
+        im_spiel.setToolTip(tr("main_profile.in_game_tooltip"))
+        ansehen = menu.addAction(tr("main_profile.view"))
+        loeschen = None
+        if name != "Default" and len(self._tabs) > 1:
+            menu.addSeparator()
+            loeschen = menu.addAction(tr("context.delete_profile"))
+        action = menu.exec(tab.mapToGlobal(pos))
+        menu.deleteLater()
+        if action == im_spiel:
+            self.game_profile_toggled.emit(name, im_spiel.isChecked())
+        elif action == ansehen:
+            self.main_view_requested.emit()
+        elif loeschen is not None and action == loeschen:
+            self.profile_delete_requested.emit(name)
+
+    def set_hidden_profiles(self, names: set[str]) -> None:
+        """Diese Profile bekommen keinen Reiter (z. B. der Kleiderschrank)."""
+        self._hidden = set(names)
+        for tab in self._tabs:
+            if tab is self._rename_tab:
+                continue        # steckt gerade hinter dem Eingabefeld
+            tab.setVisible(tab.text() not in self._hidden)
+        self._update_container_width()
+
+    def set_main_available(self, an: bool) -> None:
+        self._main_available = an
+        if not an:
+            self.set_main_selected(False)
+        self._mark_game_tabs()
+
+    def set_game_profiles(self, profiles: list[str], count: int | None = None) -> None:
+        self._game_profiles = set(profiles)
+        self._mark_game_tabs()
+
+    def _mark_game_tabs(self) -> None:
+        for tab in self._tabs:
+            tab.set_game(self._main_available and tab.text() in self._game_profiles)
+        self._update_container_width()
+
+    def game_profiles(self) -> set[str]:
+        return set(self._game_profiles)
+
+    def set_main_selected(self, an: bool) -> None:
+        """Haupt-Profil wird gezeigt: kein Reiter ist gewählt."""
+        if an == self._main_selected:
+            return
+        self._main_selected = an
+        if not an:
+            self._button_group.setExclusive(True)
+            if self._active_profile:
+                self._select_profile(self._active_profile, animate=False)
+            return
+        # Eine exklusive Gruppe lässt den gewählten Reiter nicht los
+        self._button_group.setExclusive(False)
+        for tab in self._tabs:
+            tab.setChecked(False)
+            tab.setStyleSheet(_tab_style_normal())
+
+    def main_selected(self) -> bool:
+        return self._main_selected
 
     def set_default_coupling(self, target: str, choices: list[str] | None) -> None:
         """Kopplung von Default zeigen; *choices* None = Koppeln nicht möglich."""
@@ -425,9 +514,18 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
     def coupling_text(self) -> str:
         return self._coupling_lbl.text() if self._coupling_lbl.isVisibleTo(self) else ""
 
-    def _select_profile(self, profile_name: str, animate: bool = True):
-        """Select a profile tab."""
+    def _select_profile(self, profile_name: str, animate: bool = True, keep_main: bool = False):
+        """Select a profile tab. *keep_main*: zeigt die Liste gerade das
+        Haupt-Profil, bleibt kein Reiter gewählt (nur das Profil wird gemerkt)."""
         self._active_profile = profile_name
+        if self._main_selected and keep_main:
+            for tab in self._tabs:
+                tab.setChecked(False)
+                tab.setStyleSheet(_tab_style_normal())
+            return
+        if self._main_selected:
+            self._main_selected = False
+            self._button_group.setExclusive(True)
 
         for tab in self._tabs:
             if tab.text() == profile_name:
@@ -449,7 +547,7 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
         for btn in self._action_btns:
             btn.setStyleSheet(_button_style())
         for tab in self._tabs:
-            if tab.text() == self._active_profile:
+            if tab.text() == self._active_profile and not self._main_selected:
                 tab.setStyleSheet(
                     _tab_style_default_selected() if tab.text() == "Default"
                     else _tab_style_selected())

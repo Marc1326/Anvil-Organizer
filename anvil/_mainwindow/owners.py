@@ -5,7 +5,7 @@ from __future__ import annotations
 from anvil.core import mod_owners
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _main, _active_instance_paths
 
 
 class _ModOwnersMixin:
@@ -91,6 +91,11 @@ class _ModOwnersMixin:
                     mod_owners.DEFAULT_PROFILE, profil):
                 # Der Trenner eines anderen Profils bleibt unsichtbar
                 sichtbar.add(trenner)
+        if profil != mod_owners.DEFAULT_PROFILE and _main(self, "_main_on", default=False):
+            # Haupt-Profil: Profile sind getrennt -- ein fremder Trenner ist
+            # hier keine Überschrift, eigene Mods stehen unter eigenen Trennern
+            sichtbar = {n for n in sichtbar if not mod_owners.is_separator(n)
+                        or mod_owners.owner_of(n, owners) == profil}
         self._owner_hidden = {
             n for n in order if n not in sichtbar and n not in geteilt}
         self._owner_block = mod_owners.hidden_separator_blocks(
@@ -180,6 +185,12 @@ class _ModOwnersMixin:
                 if eigen(e.name) or ((e.is_separator or getattr(e, "is_subseparator", False)) and any(
                     eigen(k) for k in kinder.get(e.name, ())))]
 
+    def _body_names_in(self, names) -> set[str]:
+        from anvil.core import wardrobe as W
+        kleidung = self._wardrobe_settings()["mods"]
+        holen = self._body_archives()
+        return {n for n in names if n not in kleidung and W.is_body_mod(n, holen)}
+
     def _ctx_move_to_profile(self, rows: list[int], ziel: str,
                              trenner: str | None = None) -> None:
         """*trenner*: im Ziel ans Ende seiner Gruppe statt an dieselbe
@@ -202,7 +213,14 @@ class _ModOwnersMixin:
             if e.is_separator or getattr(e, "is_subseparator", False):
                 mit.update(kinder_aller.get(e.name, ()))
         gesperrt = self._body_family_blocked(sorted(mit), ziel)
-        if gesperrt:
+        bleibt = set()
+        if ziel != mod_owners.DEFAULT_PROFILE and _main(self, "_body_sleep_on", default=False):
+            # Haupt-Profil: Körper wohnen in Default und bleiben dort
+            bleibt = set(gesperrt) | self._body_names_in(mit)
+            eintraege = [e for e in eintraege if e.name not in bleibt]
+            if not eintraege:
+                return
+        elif gesperrt:
             self._body_family_toast(gesperrt, ziel)
             return
         profiles_dir = _active_instance_paths(self).profiles
@@ -243,7 +261,7 @@ class _ModOwnersMixin:
         tr_vorher = self._translation_owner_snapshot()
         verschoben = mod_owners.move(
             profiles_dir, [e.name for e in eintraege], ziel,
-            self._owner_order(), self._owner_keep(),
+            self._owner_order(), self._owner_keep() | bleibt,
             from_profile=self._current_profile_path.name,
             shared_order=self._default_order())
         if mehrfach:
@@ -273,15 +291,16 @@ class _ModOwnersMixin:
         namen = ", ".join(anzeige.get(n, n) for n in verschoben[:3])
         if len(verschoben) > 3:
             namen += " …"
+        ziel_text = _main(self, "_main_profile_label", ziel, default=ziel)
         self._log_panel.add_log(
-            "info", tr("log.moved_to_profile", names=namen, profile=ziel))
+            "info", tr("log.moved_to_profile", names=namen, profile=ziel_text))
         if mehrfach:
             pass  # der Hinweis oben ist wichtiger
         elif len(verschoben) == 1:
-            Toast(self, tr("toast.moved_one_to_profile", profile=ziel))
+            Toast(self, tr("toast.moved_one_to_profile", profile=ziel_text))
         else:
             Toast(self, tr("toast.moved_to_profile",
-                           count=len(verschoben), profile=ziel))
+                           count=len(verschoben), profile=ziel_text))
         self._reload_mod_list()
         self._refresh_profile_counts()
         self._schedule_redeploy()

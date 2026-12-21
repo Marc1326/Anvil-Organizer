@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from PySide6.QtCore import QPoint, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -39,6 +39,8 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
     profile_delete_requested = Signal(str)
     profiles_reordered = Signal(list)
     default_coupling_requested = Signal(str)   # Profilname, leer = lösen
+    main_view_requested = Signal()             # Karte „Haupt-Profil“
+    game_profile_toggled = Signal(str, bool)   # Profil, im Spiel an/aus
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -50,6 +52,10 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         self._coupling_target = ""
         self._coupling_choices: list[str] | None = None   # None = kein Koppeln
         self._live_count: int | None = None
+        self._main_available = False
+        self._main_selected = False
+        self._game_profiles: set[str] = set()
+        self._hidden: set[str] = set()   # Karten, die anderswo geöffnet werden
         self._suppress_click = False
         self._inline_input: QLineEdit | None = None
         self._scroll_before_input = 0
@@ -76,6 +82,21 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
+
+        # Haupt-Profil: steht fest oben, lässt sich weder ziehen noch ändern
+        self._main_card = ProfileCard(tr("main_profile.title"))
+        self._main_card.setProperty("main", True)
+        self._main_card.setToolTip(tr("main_profile.card_tooltip"))
+        self._main_card.clicked.connect(self._on_main_clicked)
+        self._main_card.setVisible(False)
+        layout.addWidget(self._main_card)
+        # Kleiner Knopf in der Kopfzeile „PROFILE“: Haupt-Profil-Karte aus/ein
+        self._main_hidden = bool(QSettings().value("profiles/main_hidden", False, type=bool))
+        self.main_toggle = self._action_button("")
+        self.main_toggle.setCheckable(True)
+        self.main_toggle.setVisible(False)
+        self.main_toggle.toggled.connect(self._on_main_toggle)
+        self._update_main_toggle()
 
         self._scroll_area = QScrollArea()
         self._scroll_area.setObjectName("profileCardsScroll")
@@ -152,6 +173,9 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
 
         for profile in profiles:
             card = ProfileCard(profile)
+            card.set_game(self._main_available, profile in self._game_profiles)
+            card.game_toggled.connect(
+                lambda an, c=card: self.game_profile_toggled.emit(c.text(), an))
             card.clicked.connect(lambda c=card: self._on_tab_clicked(c.text()))
             card.double_clicked.connect(lambda c=card: self._start_inline_rename(c))
             card.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -177,6 +201,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
             self._tabs_layout.takeAt(0)
         for card in self._tabs:
             self._tabs_layout.addWidget(card)
+            card.setVisible(card.text() not in self._hidden)
         self._tabs_layout.addWidget(self._btn_add)
         self._tabs_layout.addStretch()
 
@@ -215,7 +240,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
             # Das Loslassen nach dem Ziehen ist kein Klick
             self._suppress_click = False
             return
-        if profile_name != self._active_profile:
+        if profile_name != self._active_profile or self._main_selected:
             # Verzögert — ein Doppelklick soll umbenennen, nicht wechseln
             self._pending_click_profile = profile_name
             self._click_timer.start()
@@ -231,6 +256,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
 
     def _select_profile(self, profile_name: str, animate: bool = False):
         self._active_profile = profile_name
+        self.set_main_selected(False)
         for card in self._tabs:
             card.set_active(card.text() == profile_name)
             if card.text() == profile_name:
@@ -333,8 +359,67 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
             # Koppeln geht nur bei getrennten Profilen
             card.hide_badge(self._coupling_choices is not None)
 
+    # ── Haupt-Profil ──────────────────────────────────────────────
+
+    def set_hidden_profiles(self, names: set[str]) -> None:
+        """Diese Profile bekommen keine Karte (sie haben einen eigenen Knopf)."""
+        if set(names) == self._hidden:
+            return
+        self._hidden = set(names)
+        for card in self._tabs:
+            card.setVisible(card.text() not in self._hidden)
+
+    def _update_main_toggle(self) -> None:
+        knopf = self.main_toggle
+        knopf.blockSignals(True)
+        knopf.setChecked(self._main_hidden)
+        knopf.blockSignals(False)
+        knopf.setText("▸" if self._main_hidden else "▾")
+        knopf.setToolTip(tr("main_profile.show_card") if self._main_hidden
+                         else tr("main_profile.hide_card"))
+
+    def _on_main_toggle(self, versteckt: bool) -> None:
+        self._main_hidden = versteckt
+        QSettings().setValue("profiles/main_hidden", versteckt)
+        self._update_main_toggle()
+        self._main_card.setVisible(self._main_available and not versteckt)
+
+    def set_main_available(self, an: bool) -> None:
+        self._main_available = an
+        self._main_card.setVisible(an and not self._main_hidden)
+        self.main_toggle.setVisible(an)
+        for card in self._tabs:
+            card.set_game(an, card.text() in self._game_profiles)
+        if not an:
+            self.set_main_selected(False)
+
+    def set_game_profiles(self, profiles: list[str], count: int | None = None) -> None:
+        self._game_profiles = set(profiles)
+        for card in self._tabs:
+            card.set_game(self._main_available, card.text() in self._game_profiles)
+        if count is not None:
+            self._main_card.set_count(count)
+
+    def game_profiles(self) -> set[str]:
+        return set(self._game_profiles)
+
+    def set_main_selected(self, an: bool) -> None:
+        if an == self._main_selected:
+            return
+        self._main_selected = an
+        self._main_card.set_active(an)
+        for card in self._tabs:
+            card.set_active(not an and card.text() == self._active_profile)
+
+    def main_selected(self) -> bool:
+        return self._main_selected
+
+    def _on_main_clicked(self) -> None:
+        if not self._main_selected:
+            self.main_view_requested.emit()
+
     def apply_theme_metrics(self) -> None:
         """Optik kommt vollständig aus dem QSS — nur neu polieren."""
-        for card in self._tabs:
+        for card in [self._main_card, *self._tabs]:
             card.style().unpolish(card)
             card.style().polish(card)

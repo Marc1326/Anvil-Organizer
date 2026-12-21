@@ -28,7 +28,7 @@ from anvil.core.subseparators import is_subseparator
 from anvil.core.translator import tr
 from anvil.core.ui_helpers import get_text_input
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _main, _active_instance_paths
 
 _NAMEN_JE_ZEILE = 10
 
@@ -125,6 +125,10 @@ class _WardrobeSyncMixin:
         """Vor dem Abgleich der geteilten Mods (``_split_shared``): Kleidung in
         die passenden Profile legen und die Reihenfolgen ordnen."""
         if not self._wardrobe_on():
+            return
+        if _main(self, "_main_on", default=False):
+            # Haupt-Profil: Kleidung liegt im Profil „Kleiderschrank“, nichts wandert
+            _main(self, "_wp_ensure")
             return
         s = self._wardrobe_settings()
         if not s["mods"] and not s["separator"]:
@@ -474,8 +478,14 @@ class _WardrobeSyncMixin:
     def _wardrobe_put_in_new_group(self, names: list[str]) -> None:
         name, ok = get_text_input(self, tr("wardrobe.new_group_title"),
                                   tr("wardrobe.new_group_prompt"))
-        if ok and name.strip():
-            self._wardrobe_put_in(names, name.strip())
+        if not ok or not name.strip():
+            return
+        name = name.strip()
+        if name not in self._wardrobe_settings()["groups"] and \
+                G.folder_taken(self._wardrobe_settings(), name):
+            Toast(self, tr("wardrobe.rename_exists", name=name))
+            return
+        self._wardrobe_put_in(names, name)
 
     def _wardrobe_put_separator(self, separator: str) -> None:
         """Rechtsklick auf einen Trenner: alles darunter in den Kleiderschrank,

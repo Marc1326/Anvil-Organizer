@@ -182,6 +182,7 @@ class _Fenster:
 
     from anvil.mainwindow import MainWindow as _MW
     _install_presets_from = _MW._install_presets_from
+    _preset_wanted = _MW._preset_wanted
     del _MW
 
     def __init__(self, tmp_path):

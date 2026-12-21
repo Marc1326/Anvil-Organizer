@@ -33,6 +33,7 @@ from anvil._mainwindow.helpers import (
     PROFILE_MIN_WIDTH,
     TOP_DEFAULT_HEIGHT,
     _CenteredClearLineEdit,
+    _main,
 )
 from anvil.core.translator import tr
 from anvil.models.mod_list_model import ROLE_IS_SEPARATOR
@@ -152,10 +153,13 @@ class _LayoutMixin:
         bar.profile_delete_requested.connect(self._on_profile_deleted)
         bar.profiles_reordered.connect(self._on_profiles_reordered)
         bar.default_coupling_requested.connect(self._on_coupling_requested)
+        bar.main_view_requested.connect(self._on_main_view_requested)
+        bar.game_profile_toggled.connect(self._on_game_profile_toggled)
         bar.set_count_provider(self._profile_mod_count)
 
         box = self._profile_box = PanelBox(tr("profile.cards_title"), name="profiles")
         box.setMinimumWidth(PROFILE_MIN_WIDTH)
+        box.add_head_widget(bar.main_toggle)
         box.body.addWidget(bar, 1)
 
         settings_row = QHBoxLayout()
@@ -273,6 +277,13 @@ class _LayoutMixin:
         search_row.addWidget(self._filter_btn)
         box.body.addLayout(search_row)
         self._search_row = search_row
+        # Zeile unter der Suche, über den Spalten (Knöpfe des Kleiderschranks).
+        # Nur ein Layout, kein eigenes Widget: so bleibt der Hintergrund der
+        # des Kastens; ohne sichtbare Knöpfe nimmt die Zeile keinen Platz.
+        self._mods_tool_row_layout = QHBoxLayout()
+        self._mods_tool_row_layout.setSpacing(6)
+        self._mods_tool_row_layout.addStretch(1)
+        box.body.addLayout(self._mods_tool_row_layout)
 
         self._mod_list_view = ModListView()
         self._mod_list_view._tree.doubleClicked.connect(self._on_mod_double_click)
@@ -382,6 +393,8 @@ class _LayoutMixin:
             name = keep[0]
         if not self._current_instance_path or (name and self._details_args(name) is None):
             name = None
+        # Kleid im Kleiderschrank-Bereich gewählt (zuletzt angeklickt): es gilt
+        name = _main(self, "_wm_details_name", default=None) or name
         if name != self._details_panel.current_folder():
             self._details_panel.show_mod(name)
             self._update_details_picture()

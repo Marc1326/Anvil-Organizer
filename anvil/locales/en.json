@@ -710,7 +710,8 @@
     "query_nexus_parsed_id": "Detected from filename: Mod ID {id}. Use it?",
     "custom_executables": "Custom programs",
     "check_in": "Check in",
-    "default_uncoupled_text": "Default is not coupled with any profile. Continue?\n\nWith “Yes” you pick a profile. From then on Default always starts with it – you can stay in Default."
+    "default_uncoupled_text": "Default is not coupled with any profile. Continue?\n\nWith “Yes” you pick a profile. From then on Default always starts with it – you can stay in Default.",
+    "install_as_preset": "Install as {kind} preset"
   },
   "filter": {
     "search_placeholder": "Search mods...",
@@ -1452,7 +1453,10 @@
     "stray_failed": "Move failed: {error}",
     "stray_exists": "“{name}” already exists at the target. Nothing was changed.",
     "already_installed": "“{file}” is already installed as “{mod}” — skipped",
-    "all_already_installed": "Nothing installed, already present: {count}"
+    "all_already_installed": "Nothing installed, already present: {count}",
+    "none_found": "No {kind} presets in “{name}” – nothing installed.",
+    "ask_title": "{kind} preset?",
+    "ask_text": "“{name}” contains {count} {kind} preset(s) plus other files (e.g. a face).\n\nInstall the presets as {kind} presets? The rest is installed as a mod as usual.\nNo: everything stays together in one mod."
   },
   "preset_reqs": {
     "refresh": "Load from Nexus",
@@ -1553,7 +1557,8 @@
     "cet_show_text": "Show text files",
     "cet_hide_text": "Hide text files",
     "tab_files": "Files",
-    "nexus_id": "Nexus {id}"
+    "nexus_id": "Nexus {id}",
+    "tab_cet": "CET codes"
   },
   "layout_switch": {
     "title": "Different layout",
@@ -2431,6 +2436,16 @@
     "title": "Wardrobe",
     "show_all": "Show all",
     "rescan": "Check again",
+    "locker": "Wardrobe",
+    "ids_log": "Wardrobe: body {old} → {new}: {on} on, {off} off",
+    "ids_show_all": "Show all (+{count})",
+    "ids_show_all_tip": "Also show clothing that does not belong to this body",
+    "ids_menu": "Belongs to body",
+    "ids_ask_title": "Which body?",
+    "ids_ask_header": "Anvil cannot detect a body for {count} clothing items. Choose which bodies each one belongs to. Anything left open is shown for every body.",
+    "ids_ask_col_where": "Was in profile",
+    "ids_ask_note": "You can also do this later via right-click → Wardrobe → “Belongs to body”.",
+    "ids_ask_later": "Later",
     "rescan_tip": "Reads the archives again to see which bodies the clothing was made for.",
     "column_bodies": "Markers",
     "column_fit": "Fits",
@@ -2595,7 +2610,10 @@
     "missing": "No {body} body installed.",
     "done": "{body} is on · {on} clothes on, {off} off · Default linked to “{profile}” · Click: undo",
     "undone": "Body switch undone.",
-    "undo_failed": "Undo failed: {error}"
+    "undo_failed": "Undo failed: {error}",
+    "show_all": "Show all",
+    "show_all_tip": "Show sleeping bodies and mods that belong to another body in the list",
+    "done_main": "{body} is on · {on} clothes on, {off} off · Click: undo"
   },
   "body_choice": {
     "button": "Choose body …",
@@ -2672,5 +2690,20 @@
     "batch_skipped": "Left out {count} updates because they are probably already made for Cyberpunk {version}: {list}",
     "wait_tip_ready": "There is now an update of this mod for Cyberpunk {version}.",
     "wait_tip_installed": "The update for Cyberpunk {version} is installed. At the next game start Anvil sees whether the mod runs again."
+  },
+  "main_profile": {
+    "title": "Main profile",
+    "card_tooltip": "This goes into the game: Default first, then the profiles marked “In game”, the higher one wins. View only.",
+    "in_game": "In game",
+    "not_in_game": "Not in game",
+    "in_game_tooltip": "Use this profile in the game – it goes into the main profile",
+    "toggled_on": "“{name}” is now in the game",
+    "toggled_off": "“{name}” is no longer in the game",
+    "read_only": "The main profile can't be changed – open the profile instead",
+    "separator_foreign": "This separator belongs to another profile and stays – deleting it would remove it everywhere.",
+    "wardrobe_locked": "The “{name}” profile is fixed – it stays at the bottom and can't be renamed or deleted.",
+    "hide_card": "Hide main profile",
+    "show_card": "Show main profile",
+    "view": "View main profile"
   }
 }

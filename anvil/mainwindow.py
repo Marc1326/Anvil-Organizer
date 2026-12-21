@@ -73,6 +73,11 @@ from anvil._mainwindow.shared import _SharedModsMixin
 from anvil._mainwindow.owners import _ModOwnersMixin
 from anvil._mainwindow.multi_profile import _MultiProfileMixin
 from anvil._mainwindow.coupling import _CouplingMixin
+from anvil._mainwindow.main_profile import _MainProfileMixin
+from anvil._mainwindow.body_sleep import _BodySleepMixin
+from anvil._mainwindow.wardrobe_profile import _WardrobeProfileMixin
+from anvil._mainwindow.wardrobe_ids import _WardrobeIdsMixin
+from anvil._mainwindow.wardrobe_pane_main import _WardrobePaneMainMixin
 from anvil._mainwindow.separators import _SeparatorsMixin
 from anvil._mainwindow.groups import _GroupsMixin
 from anvil._mainwindow.frameworks import _FrameworksMixin
@@ -129,6 +134,9 @@ class MainWindow(
     _BodyButtonsMixin,
     _SharedModsMixin,
     _CouplingMixin,
+    _MainProfileMixin,
+    _BodySleepMixin, _WardrobeProfileMixin, _WardrobeIdsMixin,
+    _WardrobePaneMainMixin,
     _ModOwnersMixin,
     _MultiProfileMixin,
     _SeparatorsMixin,
@@ -316,6 +324,9 @@ class MainWindow(
         self._game_panel.reorder_blocked.connect(
             lambda: self.statusBar().showMessage(tr("status.plugins_sort_locked"), 5000))
         self._game_panel.install_requested.connect(self._on_downloads_install)
+        self._game_panel.install_preset_requested.connect(self._install_presets_as_preset)
+        # „Als ACU-Preset installieren“ nur im Haupt-Profil
+        self._game_panel.preset_menu_allowed = lambda: bool(getattr(self, "_wp_on", lambda: False)())
         self._game_panel.start_requested.connect(self._on_start_game)
         self._game_panel.custom_start_requested.connect(self._on_custom_tool_start)
         self._game_panel.game_started.connect(self._on_game_started)

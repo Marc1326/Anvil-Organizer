@@ -90,6 +90,27 @@ QSplitter#layoutVSplitter::handle:vertical {
   font-weight: 700;
   background: transparent; }
 
+/* Haupt-Profil: fest oben, kräftigerer Rand */
+#profileCard[main="true"] {
+  border: 1px solid {{accent}}; }
+
+/* Schalter „Im Spiel“ an jeder Karte */
+#profileGameSwitch {
+  background: transparent;
+  color: {{txt3}};
+  border: 1px solid {{line}};
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  min-height: 0; }
+  #profileGameSwitch:hover {
+    color: {{txt}};
+    border-color: {{txt3}}; }
+  #profileGameSwitch:checked {
+    color: {{ok}};
+    border-color: {{ok}}; }
+
 #profileInlineInput {
   background: {{panel2}};
   border: 1px solid {{accent}};

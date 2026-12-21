@@ -22,7 +22,7 @@ from anvil.models.mod_list_model import mod_entry_to_row
 from anvil.core import framework_state, framework_store
 from anvil.core.translator import tr
 from anvil.core.mod_deployer import matches_direct_install as _matches_direct_install
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _main, _active_instance_paths
 
 
 def _schaltbar(fenster, r) -> bool:
@@ -381,16 +381,25 @@ class _ModActionsMixin:
                                {"name": separator_label(old_name)})
                 self._reload_mod_list()
                 return
+        self._rename_mod_folder_to(old_name, new_name, display)
 
+    def _rename_mod_folder_to(self, old_name: str, new_name: str, display: str,
+                              wardrobe_check: bool = True) -> bool:
+        """Ordner *old_name* heißt jetzt *new_name* (schon geprüft), alle Listen ziehen nach.
+        *wardrobe_check* False: das Fach ist schon umbenannt (Kleiderschrank-Bereich)."""
         old_path = _active_instance_paths(self).mods / old_name
         new_path = _active_instance_paths(self).mods / new_name
+        # Fach-Trenner im Kleiderschrank: Name eines anderen Fachs ist vergeben
+        if wardrobe_check and _main(self, "_wp_rename_blocked", old_name, new_name,
+                                    default=False):
+            return False
 
         if new_path.exists():
             QMessageBox.warning(
                 self, tr("error.rename_failed_title"),
                 tr("dialog.mod_exists_message", name=new_name),
             )
-            return
+            return False
 
         try:
             old_path.rename(new_path)
@@ -398,7 +407,7 @@ class _ModActionsMixin:
             QMessageBox.warning(
                 self, tr("error.rename_failed_title"), str(exc),
             )
-            return
+            return False
 
         profiles_dir = _active_instance_paths(self).profiles
         rename_mod_globally(profiles_dir, old_name, new_name)
@@ -408,6 +417,7 @@ class _ModActionsMixin:
         schrank = getattr(self._mod_list_view, "wardrobe", None)
         if schrank is not None:
             schrank.rename_mod_state(old_name, new_name)
+        _main(self, "_wp_renamed", old_name, new_name)
         self._update_install_meta_name(old_name, new_name)
         # Anzeigename (meta.ini "name") nachziehen, sonst zeigt die Liste den alten Namen
         from anvil.core.mod_metadata import write_meta_ini
@@ -420,6 +430,7 @@ class _ModActionsMixin:
         self._game_panel.refresh_downloads()
         self.statusBar().showMessage(tr("status.renamed", old=display,
                                         new=separator_label(new_name)), 5000)
+        return True
 
     def _ctx_reinstall_mod(self, row: int) -> None:
         """Reinstall a mod from its archive in the configured downloads folder."""
@@ -479,6 +490,23 @@ class _ModActionsMixin:
         self._game_panel.refresh_downloads()
         self._do_redeploy()
 
+    def _drop_foreign_separators(self, names: list[str]) -> list[str]:
+        """Haupt-Profil: ein Trenner, der einem anderen Profil gehört, steht
+        hier nur als Überschrift -- löschen würde ihn überall entfernen."""
+        if not _main(self, "_main_on", default=False):
+            return names
+        from anvil.core import mod_owners
+        profil = self._current_profile_path.name
+        if profil == mod_owners.DEFAULT_PROFILE:
+            return names
+        owners = mod_owners.load_owners(_active_instance_paths(self).profiles)
+        fremd = [n for n in names if mod_owners.is_separator(n)
+                 and mod_owners.owner_of(n, owners) != profil]
+        if fremd:
+            from anvil.widgets.toast import Toast
+            Toast(self, tr("main_profile.separator_foreign"))
+        return [n for n in names if n not in fremd]
+
     def _ctx_remove_mods(self, rows: list[int]) -> None:
         """Remove selected mods (folder + modlist.txt entry)."""
         if self._refuse_while_game_runs(tr("dialog.remove_mod_title")):
@@ -515,6 +543,9 @@ class _ModActionsMixin:
             return
 
         names = [e.name for e in entries]
+        names = _main(self, "_drop_foreign_separators", names, default=names)
+        if not names:
+            return
         # Liegt eine Mod noch in anderen Profilen, geht sie nur hier weg --
         # der Ordner bleibt
         nur_hier = self._only_here_names(names)
@@ -704,12 +735,17 @@ class _ModActionsMixin:
             if mods_dir.is_dir():
                 existing_folders = {d.name for d in mods_dir.iterdir() if d.is_dir()}
                 self._group_manager.cleanup_orphans(existing_folders)
+        if getattr(self, "_main_view", False) and _main(self, '_main_on', default=False):
+            _main(self, '_main_show_view')
+            return
+        _main(self, '_main_set_read_only', False)
         # Wie oben: Frameworks stehen nie in der Mod-Liste.
         visible_entries = [
             e for e in self._current_mod_entries
             if not e.is_direct_install
         ]
         visible_entries = self._split_shared(visible_entries)
+        visible_entries = _main(self, '_split_sleeping', visible_entries, default=visible_entries)
         visible_entries = self._split_presets(self._current_plugin, visible_entries)
         visible_entries = self._split_wardrobe(visible_entries)
         visible_entries = self._split_translations(visible_entries)

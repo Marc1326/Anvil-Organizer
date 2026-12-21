@@ -556,3 +556,28 @@ def test_fehler_mitten_in_den_einstellungen_bringt_das_geschriebene_ins_spiel(sp
         mw.tr("toast.backup_restore_partial", name=zip_path.name, error="")[:20])
     assert spiel.live[0].read_text() == "[Default]\nwert=alt\n"
     assert spiel.live[1].read_text() == "[live neu]\n"
+
+
+def test_haupt_profil_dateien_kommen_mit_und_zurueck(spiel) -> None:
+    schrank = spiel.profiles / "Zweit"
+    (schrank / "wardrobe_ids.json").write_text('{"body": "eve", "ids": {}}')
+    (schrank / "wardrobe_places.json").write_text('{"Kleid": "Oberteile"}')
+    (spiel.profiles / "profiles_order.json").write_text('["Zweit", "Default"]')
+    (spiel.profiles / "Default" / "main_profile.json.off").write_text('{"active": ["Zweit"]}')
+    fenster = _fenster(spiel.inst, spiel.plugin)
+    zip_path = _sichern(fenster)
+    with zipfile.ZipFile(zip_path) as zf:
+        namen = set(zf.namelist())
+    assert "profiles/Zweit/wardrobe_ids.json" in namen
+    assert "profiles/Zweit/wardrobe_places.json" in namen
+    assert "profiles/profiles_order.json" in namen
+    assert "profiles/Default/main_profile.json.off" in namen
+
+    (schrank / "wardrobe_ids.json").write_text('{"body": "angel", "ids": {}}')
+    (schrank / "wardrobe_places.json").write_text("{}")
+    (spiel.profiles / "profiles_order.json").write_text('["Default", "Zweit"]')
+    _wiederherstellen(fenster, zip_path)
+
+    assert json.loads((schrank / "wardrobe_ids.json").read_text())["body"] == "eve"
+    assert json.loads((schrank / "wardrobe_places.json").read_text()) == {"Kleid": "Oberteile"}
+    assert json.loads((spiel.profiles / "profiles_order.json").read_text()) == ["Zweit", "Default"]

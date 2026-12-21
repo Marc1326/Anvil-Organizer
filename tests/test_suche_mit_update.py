@@ -483,3 +483,21 @@ ergebnis["wahl"] = fenster._search_scope
 ergebnis["filter"] = fenster._mod_list_view._proxy_model.only_updates()
 """, vorher=vorher)
     assert ergebnis == {"wahl": "profile", "filter": False}
+
+
+@pytest.mark.parametrize("haupt, scope, auf", [
+    (False, ms.SCOPE_UPDATES_ALL, True),
+    (True, ms.SCOPE_UPDATES_ALL, False),      # Schrank deckte sonst die gefilterte Liste zu
+    (True, ms.SCOPE_UPDATES_WARDROBE, True),
+])
+def test_mit_update_klappt_schrank_nur_auf_wenn_die_liste_nicht_verdeckt_wird(haupt, scope, auf):
+    from unittest import mock
+    from anvil._mainwindow import search as S
+    pane = mock.Mock()
+    pane.isHidden.return_value = False
+    pane.bar.collapsed = True
+    fenster = mock.Mock()
+    fenster._mod_list_view.wardrobe = pane
+    fenster._wm_on.return_value = haupt
+    S._SearchMixin._search_set_scope(fenster, scope)
+    assert pane.bar.expand.called is auf

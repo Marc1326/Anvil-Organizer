@@ -37,19 +37,29 @@ _FW_LISTE = framework_store.LIST_NAME
 _PLUGINS = "plugins.txt"
 _OWNERS = "mod_owners.json"
 _RESTING = RESTING_FILE
-_PROFILE_FILES = (_PLUGINS, "groups.json", "shared_mods.json", _OWNERS, "wardrobe.json", _RESTING)
+_PROFILE_FILES = (_PLUGINS, "groups.json", "shared_mods.json", _OWNERS, "wardrobe.json", _RESTING,
+                  "body_memory.json", "main_profile.json", "main_profile.json.off",
+                  "wardrobe_ids.json",
+                  "wardrobe_places.json")
+# Reihenfolge der Profil-Leiste: bestimmt mit Haupt-Profil, welches Profil gewinnt
+_PROFILE_ORDER = "profiles_order.json"
 _MOD_FILES = ("meta.ini", "fomod_choices.json")
 _INSTANCE_FILES = ("categories.json", "properties.json")
 # Was die jeweilige Lese-Funktion erwartet -- alles andere verwirft sie
 _JSON_TYPEN = {
     _ACTIVE: list, "groups.json": dict, "fomod_choices.json": dict,
     "shared_mods.json": dict, "mod_owners.json": dict, "wardrobe.json": dict, _RESTING: list,
+    "body_memory.json": dict, "main_profile.json": dict, "main_profile.json.off": dict,
+    "wardrobe_ids.json": dict,
+    "wardrobe_places.json": dict, _PROFILE_ORDER: list,
     "categories.json": list, "properties.json": list, _FRAMEWORKS: dict,
 }
 # Bei diesen Dateien wird ein Symlink nicht beschrieben
 _NICHT_DURCH_LINKS = {_PLUGINS, "groups.json", "fomod_choices.json",
                       "properties.json", "shared_mods.json", "mod_owners.json",
-                      "wardrobe.json", _RESTING}
+                      "wardrobe.json", _RESTING, "body_memory.json", "main_profile.json",
+                      "main_profile.json.off", "wardrobe_ids.json", "wardrobe_places.json",
+                      _PROFILE_ORDER}
 
 
 @dataclass
@@ -116,6 +126,8 @@ def create_backup_zip(zip_path: Path, instance_path: Path,
             zf.write(frameworks, f"profiles/{_FRAMEWORKS}")
         if (profiles_dir / _FW_LISTE).is_file():
             zf.write(profiles_dir / _FW_LISTE, f"profiles/{_FW_LISTE}")
+        if (profiles_dir / _PROFILE_ORDER).is_file():
+            zf.write(profiles_dir / _PROFILE_ORDER, f"profiles/{_PROFILE_ORDER}")
         for name, profile in _profiles(instance_path, profiles_dir).items():
             for datei in (_ACTIVE, *_PROFILE_FILES):
                 if (profile / datei).is_file():
@@ -252,6 +264,8 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
         for datei in _INSTANCE_FILES:
             if datei in namen:
                 dateien[instance_path / datei] = zf.read(datei)
+        if f"profiles/{_PROFILE_ORDER}" in namen and profiles_dir.is_dir():
+            dateien[profiles_dir / _PROFILE_ORDER] = zf.read(f"profiles/{_PROFILE_ORDER}")
     # Gemerkte Übersetzungen: was die Sicherung nicht kennt, ist nicht gemerkt
     # (sonst ginge es mit an)
     for name in aktiv_neu:
@@ -271,7 +285,7 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
             except (OSError, ValueError):
                 pass  # kaputt: Anvil liest sie ohnehin als leer
     for pfad in list(dateien):
-        if pfad.suffix == ".json":
+        if pfad.suffix == ".json" or pfad.name in _JSON_TYPEN:
             _json_pruefen(pfad.name, dateien[pfad])
         if pfad.name == _OWNERS and pfad in dateien:
             # Die gesicherte Liste bekannter Mods kennt spaetere Mods nicht

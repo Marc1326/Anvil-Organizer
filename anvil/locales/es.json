@@ -710,7 +710,8 @@
     "query_nexus_parsed_id": "Detectado del nombre de archivo: Mod ID {id}. ¿Usar?",
     "custom_executables": "Programas personalizados",
     "check_in": "Check-in",
-    "default_uncoupled_text": "Default no está acoplado a ningún perfil. ¿Continuar?\n\nCon «Sí» eliges un perfil. A partir de entonces Default siempre inicia con él – puedes quedarte en Default."
+    "default_uncoupled_text": "Default no está acoplado a ningún perfil. ¿Continuar?\n\nCon «Sí» eliges un perfil. A partir de entonces Default siempre inicia con él – puedes quedarte en Default.",
+    "install_as_preset": "Instalar como preajuste de {kind}"
   },
   "filter": {
     "search_placeholder": "Buscar Mod...",
@@ -1452,7 +1453,10 @@
     "stray_failed": "Error al mover: {error}",
     "stray_exists": "«{name}» ya existe en el destino. No se cambió nada.",
     "already_installed": "«{file}» ya está instalado como «{mod}»: omitido",
-    "all_already_installed": "No se instaló nada, ya existen: {count}"
+    "all_already_installed": "No se instaló nada, ya existen: {count}",
+    "none_found": "No hay preajustes de {kind} en «{name}»: no se instaló nada.",
+    "ask_title": "¿Preajuste de {kind}?",
+    "ask_text": "«{name}» contiene {count} preajuste(s) de {kind} y además otros archivos (p. ej. una cara).\n\n¿Instalar los preajustes como preajustes de {kind}? El resto se instala como mod, como siempre.\nNo: todo queda junto en un mod."
   },
   "preset_reqs": {
     "refresh": "Cargar desde Nexus",
@@ -1553,7 +1557,8 @@
     "cet_show_text": "Mostrar archivos de texto",
     "cet_hide_text": "Ocultar archivos de texto",
     "tab_files": "Archivos",
-    "nexus_id": "Nexus {id}"
+    "nexus_id": "Nexus {id}",
+    "tab_cet": "Códigos CET"
   },
   "layout_switch": {
     "title": "Otra disposición",
@@ -2431,6 +2436,16 @@
     "title": "Armario",
     "show_all": "Mostrar todo",
     "rescan": "Comprobar de nuevo",
+    "locker": "Armario",
+    "ids_log": "Armario: cuerpo {old} → {new}: {on} activadas, {off} desactivadas",
+    "ids_show_all": "Mostrar todo (+{count})",
+    "ids_show_all_tip": "Mostrar también la ropa que no pertenece a este cuerpo",
+    "ids_menu": "Pertenece al cuerpo",
+    "ids_ask_title": "¿Para qué cuerpo?",
+    "ids_ask_header": "Anvil no reconoce ningún cuerpo en {count} prendas. Elige a qué cuerpos pertenece cada una. Lo que dejes abierto se muestra con todos los cuerpos.",
+    "ids_ask_col_where": "Estaba en el perfil",
+    "ids_ask_note": "También puedes hacerlo más tarde con clic derecho → Armario → «Pertenece al cuerpo».",
+    "ids_ask_later": "Más tarde",
     "rescan_tip": "Vuelve a leer los archivos para ver para qué cuerpos está hecha la ropa.",
     "column_bodies": "Marcas",
     "column_fit": "Encaja",
@@ -2595,7 +2610,10 @@
     "missing": "No hay ningún cuerpo {body} instalado.",
     "done": "{body} activado · {on} prendas activadas, {off} desactivadas · Default vinculado a «{profile}» · Clic: deshacer",
     "undone": "Cambio de cuerpo deshecho.",
-    "undo_failed": "No se pudo deshacer: {error}"
+    "undo_failed": "No se pudo deshacer: {error}",
+    "show_all": "Mostrar todo",
+    "show_all_tip": "Mostrar en la lista los cuerpos dormidos y los mods de otro cuerpo",
+    "done_main": "{body} activado · {on} prendas activadas, {off} desactivadas · Clic: deshacer"
   },
   "body_choice": {
     "button": "Elegir cuerpo …",
@@ -2672,5 +2690,20 @@
     "batch_skipped": "Se omitieron {count} actualizaciones porque probablemente ya están hechas para Cyberpunk {version}: {list}",
     "wait_tip_ready": "Ya hay una actualización de este mod para Cyberpunk {version}.",
     "wait_tip_installed": "La actualización para Cyberpunk {version} está instalada. En el próximo inicio del juego, Anvil verá si el mod vuelve a funcionar."
+  },
+  "main_profile": {
+    "title": "Perfil principal",
+    "card_tooltip": "Esto va al juego: primero Default, luego los perfiles marcados «En el juego»; gana el de más arriba. Solo lectura.",
+    "in_game": "En el juego",
+    "not_in_game": "Fuera del juego",
+    "in_game_tooltip": "Usar este perfil en el juego: entra en el perfil principal",
+    "toggled_on": "«{name}» está ahora en el juego",
+    "toggled_off": "«{name}» ya no está en el juego",
+    "read_only": "El perfil principal no se puede cambiar: abre el perfil",
+    "separator_foreign": "Este separador pertenece a otro perfil y se queda: borrarlo lo quitaría en todas partes.",
+    "wardrobe_locked": "El perfil «{name}» es fijo: queda abajo y no se puede renombrar ni borrar.",
+    "hide_card": "Ocultar perfil principal",
+    "show_card": "Mostrar perfil principal",
+    "view": "Ver perfil principal"
   }
 }

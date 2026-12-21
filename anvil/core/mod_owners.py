@@ -101,6 +101,9 @@ def load_also(profiles_dir: Path, owners: dict[str, str] | None = None
 
     Nur fuer Mods, die einem Profil gehoeren, und nur Profile, die es gibt.
     """
+    from anvil.core import main_profile
+    if main_profile.in_use(profiles_dir):
+        return {}   # Haupt-Profil: jede Mod liegt in genau einem Profil
     roh = _read(profiles_dir).get("also")
     if not isinstance(roh, dict):
         return {}

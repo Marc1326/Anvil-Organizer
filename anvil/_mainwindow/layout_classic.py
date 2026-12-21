@@ -58,6 +58,8 @@ class _ClassicLayoutMixin:
         self._profile_bar.profile_delete_requested.connect(self._on_profile_deleted)
         self._profile_bar.profiles_reordered.connect(self._on_profiles_reordered)
         self._profile_bar.default_coupling_requested.connect(self._on_coupling_requested)
+        self._profile_bar.main_view_requested.connect(self._on_main_view_requested)
+        self._profile_bar.game_profile_toggled.connect(self._on_game_profile_toggled)
         left_layout.addWidget(self._profile_bar)
 
         # ── Mod-Suche ──

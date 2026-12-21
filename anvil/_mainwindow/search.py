@@ -20,7 +20,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QMenu, QToolButton
 from anvil.core import mod_owners, mod_search as ms, shared_mods, wardrobe_groups
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _main
 from anvil.widgets.toast import Toast
 
 _SCOPE_KEY = "ModList/search_scope"
@@ -275,7 +275,11 @@ class _SearchMixin:
         self._search_scope_label()
         self._on_filter_changed()
         pane = getattr(getattr(self, "_mod_list_view", None), "wardrobe", None)
-        if scope in _WARDROBE_UPDATES and pane is not None and not pane.isHidden() \
+        # Mit Haupt-Profil deckt der offene Schrank die ganze Liste zu: bei „alle“
+        # bliebe vom Listenfilter nichts zu sehen, dort geht er nur bei „nur Schrank“ auf
+        bedeckt = bool(_main(self, "_wm_on", default=False))
+        oeffnen = (ms.SCOPE_UPDATES_WARDROBE,) if bedeckt else _WARDROBE_UPDATES
+        if scope in oeffnen and pane is not None and not pane.isHidden() \
                 and pane.bar.collapsed:     # versteckt (Spiel ohne Schrank): Zustand nicht ändern
             pane.bar.expand()       # sonst sähe man vom Filter im Schrank nichts
         self._search_run()
@@ -312,7 +316,8 @@ class _SearchMixin:
         keine Kette (dieselben Regeln wie ``_translation_links``)."""
         proxy = self._mod_list_view._proxy_model
         in_liste = {e.name for e in proxy._mod_entries}
-        anderswo = getattr(self, "_owner_hidden", set())
+        # Schlafende Körper-Mods liegen hier, nicht in einem anderen Profil
+        anderswo = getattr(self, "_owner_hidden", set()) - getattr(self, "_sleep_hidden", set())
         eintraege = getattr(self, "_current_mod_entries", None) or []
         ziel_von = {e.name: getattr(e, "translation_of", "") for e in eintraege}
         namen: dict[str, list[str]] = {}
@@ -468,13 +473,17 @@ class _SearchMixin:
         # Knopf „in die Liste“ je Zeile: nur wo es ein Profil gibt (Kleidung steht im
         # Schrank); die Mods eines Trenner-Treffers zeigt die gefilterte Liste mit
         mit_knopf = scope in (ms.SCOPE_ALL, ms.SCOPE_SHARED)
-        knopf = [tr("search.to_list_in", profile=h.profile) if mit_knopf and h.profile else ""
+        knopf = [tr("search.to_list_in", profile=self._search_profile_label(h.profile))
+                 if mit_knopf and h.profile else ""
                  for h in self._search_hits]
         self._search_popup.list_btn.setToolTip(tr("search.to_list_tip"))
         self._search_popup.show_rows(
             zeilen, self._search_anchor(), tr("search.no_hits"),
             tr("search.more", count=weitere) if weitere else "",
             note_text=hinweis, list_texts=knopf, exact_text=tr("search.exact"))
+
+    def _search_profile_label(self, name: str) -> str:
+        return _main(self, "_main_profile_label", name, default=name)
 
     def _search_place(self, hit: ms.Hit, scope: str, child: bool = False) -> str:
         """Grauer Fundort hinter dem Namen."""
@@ -491,7 +500,7 @@ class _SearchMixin:
                 teile.append(ziel)
             return " · ".join(teile)
         if not child:
-            teile.append(hit.profile)
+            teile.append(self._search_profile_label(hit.profile))
         if hit.kind == ms.KIND_SEPARATOR:
             if hit.separator and hit.separator != hit.folder:
                 teile.append(ms.separator_label(hit.separator))   # Unter-Trenner: sein Trenner
@@ -591,6 +600,8 @@ class _SearchMixin:
         hit = self._search_hits[nr]
         self._search_timer.stop()
         self._search_popup.hide()
+        if _main(self, "_wm_search", hit, default=False):
+            return
         if not self._search_open_profile(hit.profile):
             return
         self._search_in_list = True
@@ -601,6 +612,8 @@ class _SearchMixin:
 
     def _search_show_in_profile(self, hit: ms.Hit) -> None:
         if not hit.profile:
+            return
+        if _main(self, "_wm_search", hit, default=False):
             return
         if not self._search_open_profile(hit.profile):
             return

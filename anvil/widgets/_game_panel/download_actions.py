@@ -141,6 +141,12 @@ class _DownloadActionsMixin:
 
         # ── Group 1: Install ──
         act_install = menu.addAction(tr("game_panel.install"))
+        act_preset = None
+        arten = (self._current_plugin.get_preset_kinds()
+                 if self._current_plugin is not None
+                 and hasattr(self._current_plugin, "get_preset_kinds") else [])
+        if arten and getattr(self, "preset_menu_allowed", lambda: False)():
+            act_preset = menu.addAction(tr("game_panel.install_as_preset", kind=arten[0].label))
 
         menu.addSeparator()
 
@@ -195,6 +201,8 @@ class _DownloadActionsMixin:
 
         if chosen == act_install:
             self.install_requested.emit(paths)
+        elif act_preset is not None and chosen == act_preset:
+            self.install_preset_requested.emit(paths)
         elif chosen == act_nexus:
             game = (getattr(self._current_plugin, "GameNexusName", "")
                     or self._current_short_name or "site")

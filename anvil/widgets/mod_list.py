@@ -54,7 +54,8 @@ from anvil.widgets._mod_list.tree import _DropFrameworkTree, _DropTreeView  # no
 from anvil.widgets._mod_list.sections import _SectionsMixin
 from anvil.widgets._mod_list.columns import _ColumnsMixin
 from anvil.widgets._mod_list.extras import _ExtrasMixin
-from anvil.widgets._mod_list.wardrobe import WardrobePane
+from anvil.widgets._mod_list.wardrobe import WardrobePane, FOLDER_ROLE  # noqa: F401
+from anvil.widgets._mod_list import wardrobe_filter  # noqa: F401
 from anvil.widgets._mod_list.filter_hint import FilterHint
 from anvil.widgets._mod_list.slide_dock import DockSplitter, SlideDock
 

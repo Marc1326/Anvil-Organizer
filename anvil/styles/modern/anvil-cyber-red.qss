@@ -51,7 +51,7 @@ QPushButton, QToolButton {
     border: 1px solid {{line}}; }
 
 QToolBar QToolButton {
-  color: {{txt2}}; }
+  color: {{r_title}}; }
   QToolBar QToolButton:hover, QToolBar QToolButton:pressed {
     background: {{r_button_soft}};
     color: {{r_button}}; }

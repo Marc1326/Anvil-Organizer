@@ -23,7 +23,7 @@ from anvil.dialogs.mod_detail_dialog import (
     _build_nexus_tab,
     _build_presets_tab,
 )
-from anvil.widgets.mod_details_cet import build_cet_block
+from anvil.widgets.mod_details_cet import build_cet_block, collect
 from anvil.widgets.panel_box import PanelBox
 
 DETAILS_MIN_WIDTH = 260
@@ -33,23 +33,35 @@ def _is_cyberpunk(game_plugin) -> bool:
 
 
 def _build_overview(args: dict) -> QWidget:
-    """Nexus-Infos; bei Cyberpunk darüber die CET-Codes aus den Textdateien."""
+    return _build_nexus_tab(args["mod_path"])
+
+
+def _has_cet(args: dict) -> bool:
+    """Liest die Textdateien einmal und merkt sie für den Reiter."""
+    if not _is_cyberpunk(args.get("game_plugin")):
+        return False
+    args["cet_data"] = collect(args["mod_path"])
+    return bool(args["cet_data"][0])
+
+
+def _build_cet(args: dict) -> QWidget:
+    """CET-Codes aus den Textdateien (nur Cyberpunk, eigener Reiter)."""
     seite = QWidget()
     lay = QVBoxLayout(seite)
     lay.setContentsMargins(0, 0, 0, 0)
-    lay.setSpacing(6)
     if _is_cyberpunk(args.get("game_plugin")):
-        block = build_cet_block(args["mod_path"])
+        block = build_cet_block(args["mod_path"], args.get("cet_data"))
         if block is not None:
             lay.addWidget(block)
-    lay.addWidget(_build_nexus_tab(args["mod_path"]), 1)
+    lay.addStretch(1)
     return seite
 
 
 # Schlüssel, Reitertitel, Baustein. args = Daten der Mod (siehe show_mod).
-# Nur vier Reiter -- alles andere bleibt im Detail-Dialog (Doppelklick).
+# Nur diese Reiter -- alles andere bleibt im Detail-Dialog (Doppelklick).
 _TABS: tuple[tuple[str, str, Callable[[dict], QWidget]], ...] = (
     ("overview", "mod_details.tab_overview", _build_overview),
+    ("cet", "mod_details.tab_cet", _build_cet),
     ("files", "mod_details.tab_files",
      lambda a: _build_filetree_tab(a["mod_path"])),
     ("requirements", "mod_details.tab_requirements",
@@ -230,6 +242,13 @@ class ModDetailsPanel(PanelBox):
             self._meta.setText("")
             return
 
+        # Reiter „CET-Codes“ nur, wenn die Mod welche mitbringt
+        cet = self.tab_index("cet")
+        sichtbar = _has_cet(args)
+        if not sichtbar and self._tabs.currentIndex() == cet:
+            # vorher selbst auf die Übersicht -- sonst baut Qt erst „Dateien“
+            self._tabs.setCurrentIndex(self.tab_index("overview"))
+        self._tabs.setTabVisible(cet, sichtbar)
         entry = args.get("mod_entry")
         self._name.setText(getattr(entry, "display_name", "") or args["mod_name"])
         self._meta.setText(self._meta_text(entry))

@@ -156,7 +156,9 @@ class _DragMixin:
             except RuntimeError:
                 pass  # Widget bereits gelöscht
             # Style zurücksetzen
-            is_active = self._drag_tab.text() == self._active_profile
+            # zeigt die Liste das Haupt-Profil, ist kein Reiter gewählt
+            is_active = (self._drag_tab.text() == self._active_profile
+                         and not getattr(self, "_main_selected", False))
             if is_active:
                 style = _tab_style_default_selected() if self._drag_tab.text() == "Default" else _tab_style_selected()
             else:

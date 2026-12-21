@@ -7,10 +7,7 @@ Aufbau mit Kästen (Downloads zuerst, Knöpfe in einer Zeile darunter).
 
 from __future__ import annotations
 
-import os
-
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QIcon
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -26,7 +23,6 @@ from PySide6.QtWidgets import (
 )
 
 from anvil.core.persistent_header import PersistentHeader
-from anvil.core.resource_path import get_anvil_base
 from anvil.core.translator import tr
 from anvil.widgets._game_panel.items import _DraggableDownloadTable, _PluginOrderTree
 
@@ -71,10 +67,6 @@ class _TabsMixin:
     def _build_downloads_tab(self, classic: bool):
         downloads, dl_layout = self._tab_page(classic)
         reload_btn = QPushButton(tr("game_panel.reload"))
-        _refresh_icon2 = str(get_anvil_base() / "styles" / "icons" / "refresh.svg")
-        if os.path.exists(_refresh_icon2):
-            reload_btn.setIcon(QIcon(_refresh_icon2))
-        reload_btn.setIconSize(QSize(20, 20))
         reload_btn.clicked.connect(self.refresh_downloads)
         if classic:
             dl_layout.addWidget(reload_btn)

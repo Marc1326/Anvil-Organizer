@@ -17,6 +17,7 @@ from anvil.core.ui_helpers import _center_on_parent
 from anvil.models.mod_list_model import mod_entry_to_row
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import (
+    _main,
     _active_instance_paths, _read_order, _write_order,
 )
 
@@ -44,6 +45,7 @@ class _SharedModsMixin:
         naechste Abgleich darf sie nicht wieder ausschalten.
         Eingeschaltete prueft der Crash-Helper auf Mods, die sich stoeren (Glocke).
         """
+        _main(self, "_wp_after_toggle", names, enabled)
         if enabled:
             self._crash_overlap_after_toggle(list(names))
         if not self._shared_available() or self._current_profile_path is None:
@@ -332,11 +334,15 @@ class _SharedModsMixin:
         """
         if self._bg3_installer is not None:
             return
+        if getattr(self, "_main_view", False) and _main(self, '_main_on', default=False):
+            _main(self, '_main_show_view')
+            return
         visible = [
             e for e in self._current_mod_entries
             if not e.is_direct_install
         ]
         visible = self._split_shared(visible)
+        visible = _main(self, '_split_sleeping', visible, default=visible)
         visible = self._split_presets(self._current_plugin, visible)
         visible = self._split_wardrobe(visible)
         visible = self._split_translations(visible)
@@ -487,6 +493,9 @@ class _SharedModsMixin:
 
     def _can_share(self, rows: list[int]) -> bool:
         if not (self._shared_available() and self._in_default_profile()):
+            return False
+        # Mit Haupt-Profil schaltet man die Profile direkt an der Profil-Karte
+        if _main(self, "_main_on", default=False):
             return False
         if not self._share_targets():
             return False

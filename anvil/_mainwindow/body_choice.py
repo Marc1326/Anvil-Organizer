@@ -20,7 +20,7 @@ from anvil.core import wardrobe_addons as A
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist, write_active_mods
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _main, _active_instance_paths
 
 
 @dataclass
@@ -87,7 +87,10 @@ class _BodyChoiceMixin:
         reihe = self._body_owned(profil)
         eigene = [n for n in reihe if n not in s["mods"]]
         an = read_active_mods(paths.profiles / profil)
-        bodies = self._body_same_family(W.body_mods(paths.mods, eigene, holen), an)
+        bodies = W.body_mods(paths.mods, eigene, holen)
+        if not (profil == shared_mods.DEFAULT_PROFILE and _main(self, '_main_on', default=False)):
+            # Haupt-Profil: in Default liegen alle Körper, jeder ist wählbar
+            bodies = self._body_same_family(bodies, an)
         d = _ProfileBodies(on=an, bodies=bodies)
         # Haupt-Mods passen auch auf die Körper ihrer Zusätze hier, Zusätze
         # ohne eigenen Körper wie ihre Haupt-Mod
@@ -233,10 +236,13 @@ class _BodyChoiceMixin:
             je[alt] = C.remember(d.on, d.clothing)
         gemerkt = je.get(chosen) if alt != chosen else None
         neu = self._body_switch(d, chosen, gemerkt)
+        neu = _main(self, '_body_memory_switch', profil, d, alt, chosen, neu, default=neu)
         je[chosen] = C.remember(neu, d.clothing)
         W.save_settings(paths.profiles, s)
         if neu != d.on:
             write_active_mods(paths.profiles / profil, neu)
+        if profil == shared_mods.DEFAULT_PROFILE:
+            _main(self, "_wp_body_switched", alt, chosen, d.bodies)
         tag = dict(d.bodies)[chosen]
         self._log_panel.add_log("info", tr(
             "body_choice.log", profile=profil, body=W.BODIES.get(tag, chosen),
@@ -255,7 +261,8 @@ class _BodyChoiceMixin:
     def _body_after_toggle(self, names, enabled: bool | None) -> bool:
         """Körper-Mod in der Liste angeschaltet: wie ein Wechsel im Fenster
         (der andere Körper geht aus, Kleidung schaltet mit). True: erledigt."""
-        profil = self._wardrobe_here()
+        # Haupt-Profil: die Körper liegen in Default
+        profil = shared_mods.DEFAULT_PROFILE if _main(self, '_body_sleep_on', default=False) else self._wardrobe_here()
         if not enabled or not profil:
             return False
         holen = self._body_archives()

@@ -710,7 +710,8 @@
     "query_nexus_parsed_id": "Detetado do nome do ficheiro: Mod ID {id}. Usar?",
     "custom_executables": "Programas personalizados",
     "check_in": "Check-in",
-    "default_uncoupled_text": "O Default não está acoplado a nenhum perfil. Continuar?\n\nCom “Sim” escolhes um perfil. A partir daí o Default inicia sempre com ele – podes ficar no Default."
+    "default_uncoupled_text": "O Default não está acoplado a nenhum perfil. Continuar?\n\nCom “Sim” escolhes um perfil. A partir daí o Default inicia sempre com ele – podes ficar no Default.",
+    "install_as_preset": "Instalar como predefinição {kind}"
   },
   "filter": {
     "search_placeholder": "Procurar Mod...",
@@ -1452,7 +1453,10 @@
     "stray_failed": "Falha ao mover: {error}",
     "stray_exists": "«{name}» já existe no destino. Nada foi alterado.",
     "already_installed": "«{file}» já está instalado como «{mod}» — ignorado",
-    "all_already_installed": "Nada instalado, já existem: {count}"
+    "all_already_installed": "Nada instalado, já existem: {count}",
+    "none_found": "Nenhuma predefinição {kind} em «{name}» – nada foi instalado.",
+    "ask_title": "Predefinição {kind}?",
+    "ask_text": "«{name}» contém {count} predefinição(ões) {kind} e outros ficheiros (p. ex. um rosto).\n\nInstalar as predefinições como predefinições {kind}? O resto é instalado como mod, como sempre.\nNão: fica tudo junto num só mod."
   },
   "preset_reqs": {
     "refresh": "Carregar do Nexus",
@@ -1553,7 +1557,8 @@
     "cet_show_text": "Mostrar ficheiros de texto",
     "cet_hide_text": "Ocultar ficheiros de texto",
     "tab_files": "Arquivos",
-    "nexus_id": "Nexus {id}"
+    "nexus_id": "Nexus {id}",
+    "tab_cet": "Códigos CET"
   },
   "layout_switch": {
     "title": "Outro layout",
@@ -2431,6 +2436,16 @@
     "title": "Guarda-roupa",
     "show_all": "Mostrar tudo",
     "rescan": "Verificar de novo",
+    "locker": "Guarda-roupa",
+    "ids_log": "Guarda-roupa: corpo {old} → {new}: {on} ligados, {off} desligados",
+    "ids_show_all": "Mostrar tudo (+{count})",
+    "ids_show_all_tip": "Mostrar também a roupa que não pertence a este corpo",
+    "ids_menu": "Pertence ao corpo",
+    "ids_ask_title": "Para que corpo?",
+    "ids_ask_header": "O Anvil não reconhece nenhum corpo em {count} peças de roupa. Escolhe a que corpos pertence cada uma. O que deixares em aberto aparece em todos os corpos.",
+    "ids_ask_col_where": "Estava no perfil",
+    "ids_ask_note": "Também podes fazer isto mais tarde com clique direito → Guarda-roupa → «Pertence ao corpo».",
+    "ids_ask_later": "Mais tarde",
     "rescan_tip": "Lê os arquivos de novo para ver para que corpos a roupa foi feita.",
     "column_bodies": "Marcações",
     "column_fit": "Serve",
@@ -2595,7 +2610,10 @@
     "missing": "Nenhum corpo {body} instalado.",
     "done": "{body} ativado · {on} roupas ativadas, {off} desativadas · Default ligado a «{profile}» · Clique: desfazer",
     "undone": "Mudança de corpo desfeita.",
-    "undo_failed": "Não foi possível desfazer: {error}"
+    "undo_failed": "Não foi possível desfazer: {error}",
+    "show_all": "Mostrar tudo",
+    "show_all_tip": "Mostrar na lista os corpos adormecidos e os mods de outro corpo",
+    "done_main": "{body} ativado · {on} roupas ativadas, {off} desativadas · Clique: desfazer"
   },
   "body_choice": {
     "button": "Escolher corpo …",
@@ -2672,5 +2690,20 @@
     "batch_skipped": "{count} atualizações deixadas de fora porque provavelmente já foram feitas para Cyberpunk {version}: {list}",
     "wait_tip_ready": "Agora há uma atualização deste mod para Cyberpunk {version}.",
     "wait_tip_installed": "A atualização para Cyberpunk {version} está instalada. No próximo início do jogo, o Anvil verá se o mod volta a funcionar."
+  },
+  "main_profile": {
+    "title": "Perfil principal",
+    "card_tooltip": "Isto vai para o jogo: primeiro Default, depois os perfis marcados «No jogo»; ganha o de cima. Só leitura.",
+    "in_game": "No jogo",
+    "not_in_game": "Fora do jogo",
+    "in_game_tooltip": "Usar este perfil no jogo – entra no perfil principal",
+    "toggled_on": "«{name}» está agora no jogo",
+    "toggled_off": "«{name}» já não está no jogo",
+    "read_only": "O perfil principal não pode ser alterado – abra o perfil",
+    "separator_foreign": "Este separador pertence a outro perfil e fica – apagá-lo removê-lo-ia em todo o lado.",
+    "wardrobe_locked": "O perfil «{name}» é fixo – fica no fim e não pode ser renomeado nem apagado.",
+    "hide_card": "Ocultar perfil principal",
+    "show_card": "Mostrar perfil principal",
+    "view": "Ver perfil principal"
   }
 }

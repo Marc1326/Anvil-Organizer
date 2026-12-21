@@ -79,10 +79,20 @@ def set_by_hand(settings: dict, names) -> None:
     settings["auto"] = [m for m in settings["auto"] if m not in raus]
 
 
+def folder_taken(settings: dict, name: str, ausser: str = "") -> bool:
+    """Ein anderes Fach hätte denselben Trenner-Ordner („A/B“ und „A-B“)."""
+    from anvil.core.wardrobe_places import folder_part
+    teil = folder_part(name).casefold()
+    return any(folder_part(g).casefold() == teil
+               for g in settings["groups"] if g not in (name, ausser))
+
+
 def rename_group(settings: dict, old: str, new: str) -> bool:
-    """Fach umbenennen. False, wenn *new* leer ist oder schon vergeben."""
+    """Fach umbenennen. False, wenn *new* leer ist oder schon vergeben (auch als Ordner)."""
     new = new.strip()
     if not new or old not in settings["groups"] or (new != old and new in settings["groups"]):
+        return False
+    if new != old and folder_taken(settings, new, ausser=old):
         return False
     settings["groups"] = [new if g == old else g for g in settings["groups"]]
     settings["mods"] = {m: (new if g == old else g) for m, g in settings["mods"].items()}

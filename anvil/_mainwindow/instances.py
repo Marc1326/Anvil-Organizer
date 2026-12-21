@@ -27,6 +27,7 @@ from anvil.core import framework_state
 from anvil.core.translator import tr
 from anvil.core.mod_deployer import matches_direct_install as _matches_direct_install
 from anvil._mainwindow.helpers import (
+    _main,
     _blocking_unavailable_storage, _ensure_list, _missing_downloads,
 )
 
@@ -238,6 +239,9 @@ class _InstancesMixin:
         self._shared_namen = set()
         self._shared_forced = set()
         self._owner_hidden = set()
+        self._sleep_hidden = set()
+        self._main_view = False
+        _main(self, '_main_set_read_only', False)
         self._owner_block = set()
         self._owner_forbidden = set()
         self._stray_presets_of = {}
@@ -566,6 +570,8 @@ class _InstancesMixin:
         if profile_name not in profile_folders:
             profile_name = profile_folders[0]
 
+        profile_folders = _main(self, "_main_wardrobe_last", profile_folders,
+                                default=profile_folders)
         self._profile_bar.set_profiles(profile_folders, active=profile_name)
         self._current_profile_path = profiles_dir / profile_name
 
@@ -620,6 +626,7 @@ class _InstancesMixin:
         # Aus Default Geteiltes wird gekennzeichnet, Presets bekommen einen
         # eigenen Bereich.
         visible_entries = self._split_shared(visible_entries)
+        visible_entries = _main(self, '_split_sleeping', visible_entries, default=visible_entries)
         visible_entries = self._split_presets(plugin, visible_entries)
         visible_entries = self._split_wardrobe(visible_entries)
         visible_entries = self._split_translations(visible_entries)

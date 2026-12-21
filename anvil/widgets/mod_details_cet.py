@@ -1,4 +1,4 @@
-"""Block „CET-Codes“ in der Übersicht der Mod-Details.
+"""Reiter „CET-Codes“ der Mod-Details.
 
 Jeder Befehl aus den Textdateien der Mod steht in einer Zeile, daneben
 „Kopieren“ -- so muss man für die CET-Konsole nicht erst den Detail-Dialog
@@ -43,9 +43,10 @@ def collect(mod_path: str) -> tuple[list[str], list[tuple[str, str]]]:
     return codes[:MAX_CODES], texte
 
 
-def build_cet_block(mod_path: str) -> QWidget | None:
-    """Der Block, oder None, wenn die Mod keine Codes mitbringt."""
-    codes, texte = collect(mod_path)
+def build_cet_block(mod_path: str, daten=None) -> QWidget | None:
+    """Der Block, oder None, wenn die Mod keine Codes mitbringt.
+    *daten*: schon gelesenes Ergebnis von collect()."""
+    codes, texte = daten if daten is not None else collect(mod_path)
     if not codes:
         return None
 

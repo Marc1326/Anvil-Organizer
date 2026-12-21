@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QStyle
 from anvil.core.shared_mods import DEFAULT_PROFILE
 from anvil.core.translator import tr
 from anvil.styles.icon_proxy_style import NO_SUBMENU_ARROW as NO_ARROW
+from anvil._mainwindow.helpers import _main
 
 
 def _menu_text(name: str) -> str:
@@ -110,5 +111,6 @@ def add_move_entries(window, menu: QMenu, entries: list, targets: list[str]):
     if andere:
         move_menu = untermenue(menu, tr("context.move_to_profile"))
         for ziel in andere:
-            ziel_eintrag(move_menu, _menu_text(ziel), ziel)
+            anzeige = _main(window, "_main_profile_label", ziel, default=ziel)
+            ziel_eintrag(move_menu, _menu_text(anzeige), ziel)
     return act_move, klick

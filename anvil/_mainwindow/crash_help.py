@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QThread, QTimer, Signal
 
-from anvil._mainwindow.helpers import _active_instance_paths, _stop_workers
+from anvil._mainwindow.helpers import _main, _active_instance_paths, _stop_workers
 from anvil.core.crash import analysis, archive, bisect, inventory, order_check, overlap, reports, sessions
 from anvil.core.crash.locate import ModLocator
 from anvil.core.crash.logs import ACR_PROGRAM
@@ -555,7 +555,7 @@ class _CrashHelpMixin:
         try:
             from anvil.core.mod_list_io import read_active_mods
             played = self._crash_help_played_profile()   # gekoppeltes Default startet ein anderes Profil
-            active = read_active_mods(played)
+            active = read_active_mods(_main(self, "_deploy_profile_path", played, default=played))
             if played == self._current_profile_path:
                 active |= set(getattr(self, "_shared_forced", set()))
             archive.record_launch(base, now, played.name, sorted(active),
@@ -654,6 +654,8 @@ class _CrashHelpMixin:
         return ""
 
     def _crash_help_played_profile(self) -> Path | None:
+        if _main(self, '_main_on', default=False):   # Haupt-Profil: hier schalten
+            return self._current_profile_path
         try:
             return self._deploy_profile_path(self._current_profile_path)
         except AttributeError:

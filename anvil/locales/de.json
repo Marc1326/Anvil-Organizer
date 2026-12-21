@@ -710,7 +710,8 @@
     "query_nexus_parsed_id": "Aus Dateiname erkannt: Mod-ID {id}. Verwenden?",
     "custom_executables": "Eigene Programme",
     "check_in": "Check-in",
-    "default_uncoupled_text": "Default ist mit keinem Profil gekoppelt. Weitermachen?\n\nBei „Ja“ wählst du ein Profil. Default startet ab dann immer damit – du kannst in Default bleiben."
+    "default_uncoupled_text": "Default ist mit keinem Profil gekoppelt. Weitermachen?\n\nBei „Ja“ wählst du ein Profil. Default startet ab dann immer damit – du kannst in Default bleiben.",
+    "install_as_preset": "Als {kind}-Preset installieren"
   },
   "filter": {
     "search_placeholder": "Mod suchen...",
@@ -1452,7 +1453,10 @@
     "stray_failed": "Verschieben fehlgeschlagen: {error}",
     "stray_exists": "Am Zielort liegt bereits „{name}“. Es wurde nichts verändert.",
     "already_installed": "„{file}“ ist bereits installiert als „{mod}“ — übersprungen",
-    "all_already_installed": "Nichts installiert, bereits vorhanden: {count}"
+    "all_already_installed": "Nichts installiert, bereits vorhanden: {count}",
+    "none_found": "Keine {kind}-Presets in „{name}“ – nichts installiert.",
+    "ask_title": "{kind}-Preset?",
+    "ask_text": "In „{name}“ liegen {count} {kind}-Preset(s) und dazu andere Dateien (z. B. ein Gesicht).\n\nPresets als {kind}-Preset installieren? Der Rest wird wie immer als Mod installiert.\nNein: alles bleibt zusammen in einer Mod."
   },
   "preset_reqs": {
     "refresh": "Von Nexus laden",
@@ -1553,7 +1557,8 @@
     "cet_show_text": "Textdateien zeigen",
     "cet_hide_text": "Textdateien ausblenden",
     "tab_files": "Dateien",
-    "nexus_id": "Nexus {id}"
+    "nexus_id": "Nexus {id}",
+    "tab_cet": "CET-Codes"
   },
   "layout_switch": {
     "title": "Anderer Aufbau",
@@ -2431,6 +2436,16 @@
     "title": "Kleiderschrank",
     "show_all": "Alle zeigen",
     "rescan": "Neu prüfen",
+    "locker": "Kleiderschrank",
+    "ids_log": "Kleiderschrank: Körper {old} → {new}: {on} an, {off} aus",
+    "ids_show_all": "Alle zeigen (+{count})",
+    "ids_show_all_tip": "Auch die Kleidung zeigen, die nicht zu diesem Körper gehört",
+    "ids_menu": "Gehört zu Körper",
+    "ids_ask_title": "Für welchen Körper?",
+    "ids_ask_header": "Bei {count} Kleidungsstücken erkennt Anvil keinen Körper. Wähle für jedes, zu welchen Körpern es gehört. Was du offen lässt, ist bei jedem Körper zu sehen.",
+    "ids_ask_col_where": "Lag in Profil",
+    "ids_ask_note": "Später geht das auch per Rechtsklick → Kleiderschrank → „Gehört zu Körper“.",
+    "ids_ask_later": "Später",
     "rescan_tip": "Liest noch einmal aus den Archiven, für welche Körper die Kleidung gemacht ist.",
     "column_bodies": "Markierungen",
     "column_fit": "Passt",
@@ -2595,7 +2610,10 @@
     "missing": "Kein {body}-Körper installiert.",
     "done": "{body} ist an · {on} Kleider an, {off} aus · Default verbunden mit „{profile}“ · Klick: Rückgängig",
     "undone": "Körper-Wechsel rückgängig gemacht.",
-    "undo_failed": "Rückgängig ging nicht: {error}"
+    "undo_failed": "Rückgängig ging nicht: {error}",
+    "show_all": "Alle zeigen",
+    "show_all_tip": "Schlafende Körper und Mods, die zu einem anderen Körper gehören, in der Liste zeigen",
+    "done_main": "{body} ist an · {on} Kleider an, {off} aus · Klick: Rückgängig"
   },
   "body_choice": {
     "button": "Körper wählen …",
@@ -2672,5 +2690,20 @@
     "batch_skipped": "{count} Updates ausgelassen, weil sie wohl schon für Cyberpunk {version} gemacht sind: {list}",
     "wait_tip_ready": "Für Cyberpunk {version} gibt es jetzt ein Update dieser Mod.",
     "wait_tip_installed": "Das Update für Cyberpunk {version} ist installiert. Beim nächsten Spielstart sieht Anvil, ob die Mod wieder läuft."
+  },
+  "main_profile": {
+    "title": "Haupt-Profil",
+    "card_tooltip": "Das geht ins Spiel: Default zuerst, dann die Profile mit „Im Spiel“, das obere gewinnt. Nur ansehen.",
+    "in_game": "Im Spiel",
+    "not_in_game": "Nicht im Spiel",
+    "in_game_tooltip": "Dieses Profil fürs Spiel aktivieren – es kommt ins Haupt-Profil",
+    "toggled_on": "„{name}“ ist jetzt im Spiel",
+    "toggled_off": "„{name}“ ist nicht mehr im Spiel",
+    "read_only": "Im Haupt-Profil lässt sich nichts ändern – öffne dafür das Profil",
+    "separator_foreign": "Dieser Trenner gehört einem anderen Profil und bleibt – löschen würde ihn überall entfernen.",
+    "wardrobe_locked": "Das Profil „{name}“ ist fest – es bleibt unten und lässt sich nicht umbenennen oder löschen.",
+    "hide_card": "Haupt-Profil ausblenden",
+    "show_card": "Haupt-Profil einblenden",
+    "view": "Haupt-Profil ansehen"
   }
 }

@@ -57,6 +57,7 @@ for p in ("lx", "solo"):
     {"separators": {"Kleidung_separator": ["lx"]}}))
 daten = im.load_instance("Test")
 daten["separate_profiles"] = True
+daten["use_main_profile"] = False
 daten["use_wardrobe"] = True
 im.save_instance("Test", daten)
 im.set_current_instance("Test")

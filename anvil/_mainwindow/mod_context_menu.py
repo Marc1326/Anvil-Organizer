@@ -100,6 +100,8 @@ class _ModContextMenuMixin:
             return
         if self._storage_blocked_notice():
             return
+        if getattr(self, "_main_view", False):
+            return      # Haupt-Profil: nur ansehen
 
         selected_rows = self._mod_list_view.get_selected_source_rows()
         has_selection = len(selected_rows) > 0

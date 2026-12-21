@@ -416,6 +416,17 @@ def test_menuepunkt_nur_im_default(qt_widgets, profiles):
     assert not _Fenster(v, profiles, "Leicht", eintraege)._can_share([1])
 
 
+def test_menuepunkt_fehlt_mit_haupt_profil(qt_widgets, profiles):
+    """Mit Haupt-Profil schaltet man Profile an der Karte (Marc 20.12.)."""
+    from anvil.widgets.mod_list import ModListView
+    v = ModListView()
+    qt_widgets.addWidget(v)
+    f = _Fenster(v, profiles, "Default", _eintraege())
+    assert f._can_share([1])
+    f._main_on = lambda: True
+    assert not f._can_share([1])
+
+
 def test_menuepunkt_fehlt_bei_bg3(qt_widgets, profiles):
     from anvil.widgets.mod_list import ModListView
     v = ModListView()
