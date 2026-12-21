@@ -1,5 +1,5 @@
 Name:           anvil-organizer
-Version:        2.0.1
+Version:        2.0.5
 Release:        1%{?dist}
 Summary:        Native Linux Mod Manager
 
