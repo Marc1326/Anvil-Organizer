@@ -599,9 +599,12 @@ class _WardrobeProfileMixin:
         kopf.invalidate()
         knopf.setVisible(da)
         knopf.setChecked(da and bool(_main(self, "_wm_open_now", default=False)))
+        # Die Karte „Kleiderschrank“ bleibt weg: er hat seinen Bereich unter der Liste
+        bereich = (self._wp_on() and self._current_instance_path is not None
+                   and (_active_instance_paths(self).profiles / WARDROBE).is_dir())
         bar = getattr(self, "_profile_bar", None)
         if bar is not None and hasattr(bar, "set_hidden_profiles"):
-            bar.set_hidden_profiles({WARDROBE} if da else set())
+            bar.set_hidden_profiles({WARDROBE} if bereich else set())
 
     def _wp_spint_open(self) -> None:
         """Spint-Knopf: Kleiderschrank-Bereich unter der Liste auf/zu."""
