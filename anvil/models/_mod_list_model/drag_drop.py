@@ -177,6 +177,10 @@ class _DragDropMixin:
             return False
 
         sorted_rows = sorted(source_rows)
+        # Am Stück und in oder direkt an diesem Stück losgelassen: es ändert sich nichts
+        if sorted_rows[-1] - sorted_rows[0] + 1 == len(sorted_rows) \
+                and sorted_rows[0] <= target <= sorted_rows[-1] + 1:
+            return False
 
         # Extrahiere die ModRows in Originalreihenfolge
         extracted = [self._rows[r] for r in sorted_rows]

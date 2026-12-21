@@ -864,6 +864,22 @@ def test_modell_merkt_sich_was_gezogen_wurde(qt_widgets):
     assert m._last_moved == ["B_separator"]
 
 
+def test_mehrere_an_eigener_stelle_bewegen_nichts(qt_widgets):
+    # Auf der eigenen Auswahl losgelassen: kein Umsortieren, kein Speichern
+    from PySide6.QtCore import QModelIndex, Qt
+    m = _modell(["X", "A", "B", "C", "Y"])
+    gefeuert = []
+    m.mods_reordered.connect(lambda *a: gefeuert.append(a))
+    for ziel in (1, 2, 3, 4):
+        assert not m.dropMimeData(m.mimeData([m.index(r, 0) for r in (1, 2, 3)]),
+                                  Qt.DropAction.MoveAction, ziel, 0, QModelIndex())
+    assert gefeuert == [] and [r.folder_name for r in m._rows] == ["X", "A", "B", "C", "Y"]
+    assert m._move_multiple_rows([1, 2, 3], 5)       # daneben schon
+    assert [r.folder_name for r in m._rows] == ["X", "Y", "A", "B", "C"]
+    assert m._move_multiple_rows([0, 3], 2)         # mit Lücke: zieht zusammen
+    assert [r.folder_name for r in m._rows] == ["Y", "X", "B", "A", "C"]
+
+
 def test_modell_merkt_gruppenzug(qt_widgets):
     m = _modell(["A_separator", "g1", "g2", "B_separator", "b1"], gruppe=("g1", "g2"))
     assert m._move_group_block(1, 5)

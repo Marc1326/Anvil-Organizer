@@ -7,6 +7,8 @@ selbst (bei Filter `_filtered_drop_row`). Ein reiner Trenner-Zug bekommt nur
 die Linie.
 """
 
+from contextlib import contextmanager
+
 from PySide6.QtCore import QModelIndex, QRect
 from PySide6.QtGui import QPalette, QPen
 
@@ -120,6 +122,19 @@ def _visible_separator(proxy, trenner: int) -> int:
         while trenner >= 0 and not proxy._is_sep(trenner):
             trenner -= 1
     return -1
+
+
+@contextmanager
+def checking(view):
+    """Solange Qt prüft, ob abgelegt werden darf, liefert die View keine Auswahl: Qt
+    lehnt jede gewählte Zeile als Ziel ab -- beim Filtern liegt der Ziel-Trenner oft
+    mitten in der Shift-Auswahl. Bewegt wird nach den gezogenen Zeilen (MIME), nicht
+    nach der Auswahl; die bleibt, wie sie ist."""
+    view._drop_check = True
+    try:
+        yield
+    finally:
+        view._drop_check = False
 
 
 def clear(view) -> None:

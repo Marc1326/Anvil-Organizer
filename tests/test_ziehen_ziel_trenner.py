@@ -146,11 +146,30 @@ drop_target.track(baum, ev)
 ergebnis["trenner_marke"] = list(baum._drop_mark or ())
 drop_target.clear(baum)
 ergebnis["danach"] = zaehle()
+# Qt lehnt Ablegen auf gewählten Zeilen ab (Shift-Auswahl über den Ziel-Trenner):
+# während Qt prüft, sieht es keine Auswahl; davor und danach bleibt sie
+from PySide6.QtCore import QItemSelectionModel
+from PySide6.QtGui import QDropEvent
+from PySide6.QtWidgets import QTreeView
+gesehen = []
+QTreeView.dragMoveEvent = lambda self, ev: gesehen.append(len(self.selectedIndexes()))
+QTreeView.dropEvent = lambda self, ev: gesehen.append(len(self.selectedIndexes()))
+for z in (1, ziel, 3):
+    baum.selectionModel().select(proxy.index(z, 0), QItemSelectionModel.SelectionFlag.Select
+                                 | QItemSelectionModel.SelectionFlag.Rows)
+vorher = len(baum.selectedIndexes())
+pos = QPoint(300, baum.visualRect(proxy.index(ziel, 0)).center().y())
+baum.dragMoveEvent(QDragMoveEvent(pos, Qt.DropAction.MoveAction, mime, Qt.MouseButton.LeftButton,
+                                  Qt.KeyboardModifier.NoModifier))
+baum.dropEvent(QDropEvent(QPointF(pos), Qt.DropAction.MoveAction, mime, Qt.MouseButton.LeftButton,
+                          Qt.KeyboardModifier.NoModifier))
+ergebnis["beim_ziehen"] = [vorher > 0, gesehen, len(baum.selectedIndexes()) == vorher]
 """
 
 
 def test_rahmen_wird_gemalt(hauptfenster_prozess):
     e = hauptfenster_prozess(_RAHMEN)
+    assert e["beim_ziehen"] == [True, [0, 0], True]
     assert e["ohne"] == 0
     # Maus in der unteren Hälfte von „Ziel“: Linie darunter, Rahmen um „Ziel“
     assert e["marke"] == [e["ziel"] + 1, e["ziel"]]

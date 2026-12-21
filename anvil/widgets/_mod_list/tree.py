@@ -134,6 +134,7 @@ class _DropTreeView(QTreeView):
         self._extra_bottom = 0
         self._own_drag = False
         self._drop_mark = self._drop_rows = self._drop_pos = None   # drop_target
+        self._drop_check = False
 
         # Install custom scrollbar for separator markings
         self._sep_scrollbar = SeparatorMarkingScrollBar(self)
@@ -477,8 +478,13 @@ class _DropTreeView(QTreeView):
                         event.acceptProposedAction()
                         return
 
+    def selectedIndexes(self):
+        # drop_target.checking: Qt lehnt sonst gewählte Zeilen als Ziel ab
+        return [] if self._drop_check else super().selectedIndexes()
+
     def dragMoveEvent(self, event):
-        super().dragMoveEvent(event)
+        with drop_target.checking(self):
+            super().dragMoveEvent(event)
         drop_target.track(self, event)
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
@@ -624,7 +630,8 @@ class _DropTreeView(QTreeView):
                         if is_sep:
                             _sep_to_collapse = source.data(source.index(rows[0], 0), ROLE_FOLDER_NAME) or ""
 
-        super().dropEvent(event)
+        with drop_target.checking(self):
+            super().dropEvent(event)
 
         # Auto-collapse the moved separator (Anforderung 4)
         if _sep_to_collapse and _sep_to_collapse not in self._collapsed_separators:
