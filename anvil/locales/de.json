@@ -528,8 +528,7 @@
     "tidy_catch_all_done": "Nach „{ziel}“ verschoben: {count}",
     "modlist_sort_locked": "Verschieben geht nur, solange nach Priorität (aufsteigend) sortiert ist.",
     "plugins_sort_locked": "Verschieben geht nur, solange nach Index (aufsteigend) sortiert ist.",
-    "subseparator_created": "Unter-Trenner erstellt: {name}",
-    "modlist_filter_locked": "Verschieben ist gesperrt, solange die Liste gefiltert ist (Suchtext, „Mit Update“ oder Filter). Erst den Filter aufheben."
+    "subseparator_created": "Unter-Trenner erstellt: {name}"
   },
   "log": {
     "framework_mod_folder_synced": "– auch im Mod-Ordner aktualisiert: {folders}",

@@ -338,8 +338,8 @@ class _SearchMixin:
         proxy = self._mod_list_view._proxy_model
         proxy.set_translations(self._search_translation_names())
         proxy.set_known_names(self._search_known_names())
-        if proxy.has_text_filter():
-            proxy.invalidateFilter()
+        if proxy.has_filter():
+            proxy.invalidateFilter()      # z. B. nach Ziehen: Trenner leer oder wieder voll
         self._search_update_hint()
 
     def _search_update_hint(self) -> None:

@@ -256,29 +256,179 @@ def test_geaenderte_zeile_prueft_ihren_trenner_neu(app):
     assert not proxy._refilter_timer.isActive()
 
 
-class _Signal:
-    def __init__(self):
-        self.gesehen = 0
+def _echter_proxy(eintraege, text, gruppen=None):
+    from PySide6.QtCore import QAbstractListModel, Qt
+    from anvil.widgets._mod_list.proxy import ModListProxyModel
 
-    def emit(self):
-        self.gesehen += 1
+    class Quelle(QAbstractListModel):
+        def __init__(self):
+            super().__init__()
+            self._rows = [SimpleNamespace(update_info=(), group_name=(gruppen or {}).get(e.name, ""))
+                          for e in eintraege]
+
+        def rowCount(self, parent=None):
+            return len(self._rows)
+
+        def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+            return None
+
+    quelle = Quelle()
+    proxy = ModListProxyModel()
+    proxy.setSourceModel(quelle)
+    proxy.set_mod_entries(eintraege)
+    proxy.set_filter_state(text, set(), set())
+    return proxy, quelle
 
 
-def _zieh_versuch(proxy) -> int:
-    from anvil.widgets._mod_list.tree import _DropTreeView
-    baum = SimpleNamespace(model=lambda: proxy, reorder_blocked=_Signal(),
-                           filter_drag_blocked=_Signal())
-    _DropTreeView.startDrag(baum, 0)
-    return baum.filter_drag_blocked.gesehen
+def test_ablegen_bei_filter_unter_die_sichtbare_zeile(app):
+    from PySide6.QtCore import QModelIndex
+    proxy, quelle = _echter_proxy(_LISTE, "naked")
+    sichtbar = [_LISTE[proxy.mapToSource(proxy.index(r, 0)).row()].name
+                for r in range(proxy.rowCount())]
+    assert sichtbar[:3] == ["Optik_separator", "Gebäude_subseparator", "Naked Crowds"]
+    nr = {n: i for i, n in enumerate(e.name for e in _LISTE)}
+    ziel = lambda zeile: proxy._filtered_drop_row(zeile, QModelIndex())
+    # Unter „Gebäude“ (Quelle: davor liegt versteckt „Haus“) -> Anfang des Unter-Trenners,
+    # nicht vor „Naked Crowds“
+    assert ziel(2) == nr["Gebäude_subseparator"] + 1
+    # Unter „naked“-Trenner: Anfang seines Blocks
+    assert ziel(sichtbar.index("naked_separator") + 1) == nr["naked_separator"] + 1
+    # Unter eine Mod: direkt dahinter
+    assert ziel(sichtbar.index("Lizzy") + 1) == nr["Lizzy"] + 1
+    # Ganz oben: an den Listenanfang -- vor „Optik“ läge sie im versteckten „Gameplay“
+    assert ziel(0) == 0
+    # Ganz unten / ins Leere: hinter die letzte sichtbare Zeile
+    assert ziel(-1) == nr["Rock"] + 1 == ziel(proxy.rowCount())
+    # Unter oder über sich selbst losgelassen: nichts tun
+    lizzy = sichtbar.index("Lizzy")
+    for zeile in (lizzy, lizzy + 1):
+        assert proxy._filtered_drop_row(zeile, QModelIndex(), [nr["Lizzy"]]) == -1
 
 
-def test_ziehen_gesperrt_bei_jedem_filter():
-    proxy = _proxy("", _LISTE)
-    assert proxy.has_filter() is False
-    proxy._filter_prop_ids = {1}                    # Filter-Knopf
-    assert _zieh_versuch(proxy) == 1
-    assert _zieh_versuch(_proxy("", _LISTE, nur_updates=True)) == 1
-    assert _zieh_versuch(_proxy("haus", _LISTE)) == 1
+def test_gezogener_trenner_schluckt_keine_versteckten_mods(app):
+    from PySide6.QtCore import QModelIndex
+    liste = [_e("A_separator", sep=True), _e("Ziel x"), _e("Versteckt"),
+             _e("B_separator", sep=True), _e("Bmod"),
+             _e("M x_separator", sep=True), _e("Mmod x"),
+             _e("C_separator", sep=True), _e("U x_subseparator", sub=True), _e("Cmod x")]
+    proxy, _q = _echter_proxy(liste, "x")
+    nr = {e.name: i for i, e in enumerate(liste)}
+    ziel = lambda zeile, gezogen: proxy._filtered_drop_row(zeile, QModelIndex(), [nr[gezogen]])
+    # Sichtbar: A, Ziel x, M x, Mmod x, C, U x, Cmod x -- unter „Ziel x“ ablegen (Zeile 2)
+    assert ziel(2, "Cmod x") == nr["Versteckt"]                 # Mod: direkt darunter
+    assert ziel(2, "C_separator") == nr["B_separator"]          # Trenner: hinter „Versteckt“
+    assert ziel(2, "U x_subseparator") == nr["B_separator"]     # Unter-Trenner ebenso
+
+
+def test_trenner_ganz_oben_laesst_freie_mods_frei(app):
+    from PySide6.QtCore import QModelIndex
+    liste = [_e("Frei A"), _e("Frei B"), _e("HUD_separator", sep=True), _e("HUD e3"),
+             _e("Optik_separator", sep=True), _e("E3 Kleid")]
+    proxy, _q = _echter_proxy(liste, "e3")
+    # Sichtbar: HUD, HUD e3, Optik, E3 Kleid -- „Optik“ ganz nach oben: hinter die freien
+    # Mods (sonst gehörten sie unsichtbar zu „Optik“), vor HUD
+    assert proxy._filtered_drop_row(0, QModelIndex(), [4]) == 2
+    # Eine Mod ganz oben: an den Listenanfang
+    assert proxy._filtered_drop_row(0, QModelIndex(), [5]) == 0
+
+
+def test_mehrere_an_eigener_stelle_losgelassen_bleiben(app):
+    from PySide6.QtCore import QModelIndex
+    liste = [_e("S_separator", sep=True), _e("A x"), _e("B"), _e("C x"), _e("D x")]
+    proxy, _q = _echter_proxy(liste, "x")
+    # Sichtbar: S, A x, C x, D x -- „A x“ + „C x“ stehen sichtbar am Stück (Zeilen 1, 2)
+    for zeile in (1, 2, 3):
+        assert proxy._filtered_drop_row(zeile, QModelIndex(), [1, 3]) == -1
+    assert proxy._filtered_drop_row(4, QModelIndex(), [1, 3]) == 5     # unter „D x“: echt
+    # Mitgewählter Trenner (Shift-Klick über ihn hinweg) zählt nicht: „A x“ + „C x“ bleiben
+    assert proxy._filtered_drop_row(2, QModelIndex(), [0, 1, 3]) == -1
+
+
+def test_shift_auswahl_ueber_trenner_wird_abgelegt(app):
+    from PySide6.QtCore import QModelIndex
+    liste = [_e("HUD_separator", sep=True), _e("E3 HUD"),
+             _e("Ziel_subseparator", sub=True), _e("Schon drin e3"),
+             _e("Optik_separator", sep=True), _e("E3 Kleid")]
+    proxy, _q = _echter_proxy(liste, "e3")
+    # Sichtbar: HUD, E3 HUD, Ziel, Schon drin e3, Optik, E3 Kleid -- alles von „E3 HUD“ bis
+    # „E3 Kleid“ gewählt, unter „Schon drin e3“ losgelassen: die Mods wandern dorthin
+    assert proxy._filtered_drop_row(4, QModelIndex(), [1, 2, 3, 4, 5]) == 4
+
+
+def test_nicht_zwischen_gruppen_kopf_und_versteckte_mitglieder(app):
+    from PySide6.QtCore import QModelIndex
+    liste = [_e("S_separator", sep=True), _e("Kopf x"), _e("Mitglied"), _e("Anderes x"),
+             _e("Noch x")]
+    proxy, _q = _echter_proxy(liste, "x", gruppen={"Kopf x": "g", "Mitglied": "g"})
+    # Sichtbar: S, Kopf x, Anderes x, Noch x -- „Noch x“ unter „Kopf x“ ablegen
+    assert proxy._filtered_drop_row(2, QModelIndex(), [4]) == 3     # hinter „Mitglied“
+
+
+_TRENNER_ZIEHEN = """
+from pathlib import Path
+from PySide6.QtCore import QSettings, QModelIndex, Qt
+from PySide6.QtWidgets import QApplication
+import json
+
+fenster.plugin_loader.get_game = lambda kurz: None
+ordner = fenster.instance_manager.instances_path() / "Spiel"
+reihe = ["HUD_separator", "Project E3 HUD", "Anderes", "Project E3_subseparator",
+         "Zwischen_separator", "Versteckt", "Optik_separator", "Project E3 Kleid", "Haare"]
+for mod in reihe:
+    (ordner / ".mods" / mod).mkdir(parents=True)
+(ordner / ".downloads").mkdir()
+(ordner / ".overwrite").mkdir()
+(ordner / ".profiles" / "Default").mkdir(parents=True)
+for datei in (ordner / ".profiles" / "Default" / "modlist.txt", ordner / ".profiles" / "modlist.txt"):
+    datei.write_text("".join("+" + m + "\\n" for m in reihe))
+(ordner / ".profiles" / "Default" / "active_mods.json").write_text(json.dumps(reihe))
+ini = QSettings(str(ordner / ".anvil.ini"), QSettings.Format.IniFormat)
+ini.beginGroup("General")
+ini.setValue("game_name", "Spiel")
+ini.setValue("game_short_name", "probe")
+ini.setValue("selected_profile", "Default")
+ini.endGroup()
+ini.sync()
+fenster.instance_manager.set_current_instance("Spiel")
+fenster.switch_instance("Spiel")
+QApplication.processEvents()
+fenster._mod_search.setText("project e3")
+from PySide6.QtTest import QTest
+QTest.qWait(250)
+QApplication.processEvents()
+view = fenster._mod_list_view
+proxy = view._proxy_model
+model = view.source_model()
+def sichtbar():
+    return [model._rows[proxy.mapToSource(proxy.index(r, 0)).row()].folder_name
+            for r in range(proxy.rowCount())]
+ergebnis["vorher"] = sichtbar()
+ergebnis["alle"] = [r.folder_name for r in model._rows]
+kleid = [r for r in range(proxy.rowCount()) if sichtbar()[r] == "Project E3 Kleid"][0]
+unter = sichtbar().index("Project E3_subseparator")
+mime = model.mimeData([proxy.mapToSource(proxy.index(kleid, 0))])
+ergebnis["ok"] = proxy.dropMimeData(mime, Qt.DropAction.MoveAction, unter + 1, 0, QModelIndex())
+QTest.qWait(50)
+QApplication.processEvents()
+ergebnis["nachher"] = sichtbar()
+ergebnis["datei"] = [z.lstrip("+") for z in
+                     (ordner / ".profiles" / "Default" / "modlist.txt").read_text().splitlines()
+                     if z and not z.startswith("#")]
+"""
+
+
+def test_gefiltert_in_den_unter_trenner_ziehen(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_TRENNER_ZIEHEN)
+    assert ergebnis["vorher"] == ["HUD_separator", "Project E3 HUD", "Project E3_subseparator",
+                                  "Optik_separator", "Project E3 Kleid"]
+    assert ergebnis["ok"] is True
+    # Unter „Project E3“ abgelegt -- nicht vor die nächste sichtbare Zeile (dann läge sie
+    # im versteckten Trenner „Zwischen“). „Optik“ ist jetzt leer und fällt weg.
+    assert ergebnis["nachher"] == ["HUD_separator", "Project E3 HUD", "Project E3_subseparator",
+                                   "Project E3 Kleid"]
+    assert ergebnis["datei"] == ["HUD_separator", "Project E3 HUD", "Anderes",
+                                 "Project E3_subseparator", "Project E3 Kleid",
+                                 "Zwischen_separator", "Versteckt", "Optik_separator", "Haare"]
 
 
 def test_kleiderschrank_minus_wort_und_hinweis(app, monkeypatch):

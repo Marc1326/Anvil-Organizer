@@ -173,12 +173,12 @@ fenster._mod_search.setText("eve mod")
 QTest.qWait(250)
 ergebnis["genau"] = hint.text.text()
 ergebnis["box_bleibt_zu"] = box.isHidden()
-# Ziehen ist gesperrt
-meldung = []
-view.filter_drag_blocked.connect(lambda: meldung.append(1))
+# Ziehen geht auch gefiltert (das eigentliche Ziehen von Qt abgeklemmt)
+from PySide6.QtWidgets import QTreeView
+gezogen = []
+QTreeView.startDrag = lambda self, aktionen: gezogen.append(1)
 view._tree.startDrag(Qt.DropAction.MoveAction)
-ergebnis["zieh_sperre"] = meldung == [1]
-ergebnis["status"] = fenster.statusBar().currentMessage()
+ergebnis["zieh_frei"] = gezogen == [1]
 # ✕: Liste wieder ganz, Text bleibt für die Box
 hint.close_btn.click()
 QApplication.processEvents()
@@ -199,8 +199,7 @@ ergebnis["unveraendert"] = all(
     assert ergebnis["leiste"] == "Liste gefiltert: „eve mo“ · Keine Mod heißt genau so"
     assert ergebnis["genau"] == "Liste gefiltert: „eve mod“ · Genau so heißt: Eve Mod"
     assert ergebnis["box_bleibt_zu"] is True
-    assert ergebnis["zieh_sperre"] is True
-    assert ergebnis["status"].startswith("Verschieben ist gesperrt")
+    assert ergebnis["zieh_frei"] is True
     assert ergebnis["nach_x"] == ["", False, "eve mod"]
     assert ergebnis["unveraendert"] is True
 
@@ -221,17 +220,15 @@ ergebnis["leiste_weg"] = not hint.isVisibleTo(view)
 from PySide6.QtWidgets import QTreeView
 gezogen = []
 QTreeView.startDrag = lambda self, aktionen: gezogen.append(1)
-meldung = []
-view.filter_drag_blocked.connect(lambda: meldung.append(1))
 view._tree.startDrag(Qt.DropAction.MoveAction)
-ergebnis["ohne_filter_frei"] = (meldung, gezogen)
+ergebnis["ohne_filter_frei"] = gezogen
 """)
     assert ergebnis["leiste"] == "Liste gefiltert: „haare“ · Genau so heißt: Haare"
     assert ergebnis["minus"] == "a -haare"
     assert ergebnis["zeilen"] == 2        # Optik, Mod A -- Haare fällt raus
     assert ergebnis["text"] == ""
     assert ergebnis["leiste_weg"] is True
-    assert ergebnis["ohne_filter_frei"] == [[], [1]]
+    assert ergebnis["ohne_filter_frei"] == [1]
 
 
 def test_leeres_feld_beendet_listen_modus(hauptfenster_prozess):

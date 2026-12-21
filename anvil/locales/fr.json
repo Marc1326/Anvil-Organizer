@@ -528,8 +528,7 @@
     "tidy_catch_all_done": "Déplacés vers « {ziel} » : {count}",
     "modlist_sort_locked": "Les mods ne peuvent être déplacés que s'ils sont triés par priorité (croissante).",
     "plugins_sort_locked": "Les plugins ne peuvent être déplacés que s'ils sont triés par index (croissant).",
-    "subseparator_created": "Sous-séparateur créé : {name}",
-    "modlist_filter_locked": "Déplacement bloqué tant que la liste est filtrée (texte de recherche, « Avec mise à jour » ou filtre). Retirez d’abord le filtre."
+    "subseparator_created": "Sous-séparateur créé : {name}"
   },
   "log": {
     "framework_mod_folder_synced": "– également mis à jour dans le dossier des mods : {folders}",

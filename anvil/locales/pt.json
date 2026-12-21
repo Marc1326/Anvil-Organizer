@@ -528,8 +528,7 @@
     "tidy_catch_all_done": "Movidas para «{ziel}»: {count}",
     "modlist_sort_locked": "Os mods só podem ser movidos enquanto estiverem ordenados por prioridade (crescente).",
     "plugins_sort_locked": "Os plugins só podem ser movidos enquanto estiverem ordenados por índice (crescente).",
-    "subseparator_created": "Subseparador criado: {name}",
-    "modlist_filter_locked": "Mover está bloqueado enquanto a lista estiver filtrada (texto de pesquisa, «Com atualização» ou filtro). Remova primeiro o filtro."
+    "subseparator_created": "Subseparador criado: {name}"
   },
   "log": {
     "framework_mod_folder_synced": "– também atualizado na pasta de mods: {folders}",

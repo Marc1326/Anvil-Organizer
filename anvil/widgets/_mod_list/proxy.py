@@ -1,6 +1,6 @@
 """Proxy-Modell der Mod-Liste: Filter und Sortierung."""
 
-from PySide6.QtCore import Qt, QSortFilterProxyModel, QTimer, Signal
+from PySide6.QtCore import QModelIndex, Qt, QSortFilterProxyModel, QTimer, Signal
 
 from anvil.core import mod_search
 from anvil.models.mod_list_model import (
@@ -10,6 +10,17 @@ from anvil.models.mod_list_model import (
     ROLE_GROUP_NAME,
     ROLE_IS_GROUP_HEAD,
 )
+
+def _rows_in(data) -> list[int]:
+    """Quellzeilen aus den Zieh-Daten (wie ``ModListModel.dropMimeData``)."""
+    from PySide6.QtCore import QDataStream, QIODevice
+    roh = data.data(MIME_MOD_ROWS)       # festhalten -- der Stream liest nur darin
+    stream = QDataStream(roh, QIODevice.OpenModeFlag.ReadOnly)
+    zeilen = []
+    while not stream.atEnd():
+        zeilen.append(stream.readInt32())
+    return zeilen
+
 
 # Rollen, die nur das Aussehen ändern -- danach muss niemand neu filtern
 _LOOK_ROLES = {Qt.ItemDataRole.BackgroundRole.value, Qt.ItemDataRole.ForegroundRole.value,
@@ -271,7 +282,58 @@ class ModListProxyModel(QSortFilterProxyModel):
     def dropMimeData(self, data, action, row, column, parent):
         if data.hasFormat(MIME_MOD_ROWS) and not self.is_priority_order():
             return False
+        if data.hasFormat(MIME_MOD_ROWS) and self.has_filter():
+            gezogen = _rows_in(data)
+            ziel = self._filtered_drop_row(row, parent, gezogen)
+            if ziel < 0:
+                return False                 # an derselben Stelle losgelassen
+            ok = self.sourceModel().dropMimeData(data, action, ziel, column, QModelIndex())
+            self._refilter_timer.start()     # Trenner können jetzt leer oder voll sein
+            return ok
         return super().dropMimeData(data, action, row, column, parent)
+
+    def _source_visible(self, row: int) -> bool:
+        return self.mapFromSource(self.sourceModel().index(row, 0)).isValid()
+
+    def _filtered_drop_row(self, row: int, parent, gezogen=()) -> int:
+        """Quellzeile fürs Ablegen bei Filter (-1: nichts tun). Qt nähme die nächste
+        sichtbare Zeile, dazwischen liegen aber versteckte -- die Mod fiele in einen
+        Trenner, den man nicht sieht. Darum: direkt unter die sichtbare Zeile darüber
+        (unter einem Trenner an den Anfang seines Blocks), ganz oben an den Listenanfang.
+        Ein gezogener (Unter-)Trenner springt hinter die versteckten Zeilen, sonst
+        schluckte er sie (auch ganz oben: freie Mods am Listenanfang); zwischen Gruppen-Kopf
+        und versteckte Mitglieder kommt nichts."""
+        source = self.sourceModel()
+        anzahl = source.rowCount()
+        if parent.isValid():
+            oben = parent.row() - 1       # auf eine Zeile gefallen: darüber, wie ohne Filter
+        elif 0 <= row <= self.rowCount():
+            oben = row - 1
+        else:
+            oben = self.rowCount() - 1    # unter die letzte Zeile
+        # Die gezogenen Zeilen stehen sichtbar am Stück, und losgelassen wird in oder
+        # direkt an diesem Stück: es ändert sich nichts (sonst rutschten versteckte mit).
+        # Bei mehreren zählen nur Mods -- mitgewählte Trenner bewegt das Modell nicht.
+        bewegt = gezogen if len(gezogen) == 1 else [r for r in gezogen if not self._is_sep(r)]
+        sichtbar = sorted(self.mapFromSource(source.index(r, 0)).row() for r in bewegt)
+        if sichtbar and sichtbar[0] >= 0 and sichtbar[-1] - sichtbar[0] + 1 == len(sichtbar) \
+                and sichtbar[0] <= oben + 1 <= sichtbar[-1] + 1:
+            return -1
+        ziel = 0 if oben < 0 else self.mapToSource(self.index(oben, 0)).row() + 1
+        if len(gezogen) == 1 and self._is_sep(gezogen[0]):
+            haupt = getattr(self._mod_entries[gezogen[0]], "is_separator", False)
+            while ziel < anzahl and not self._source_visible(ziel) and ziel != gezogen[0]:
+                e = self._mod_entries[ziel] if ziel < len(self._mod_entries) else None
+                if e is not None and (getattr(e, "is_separator", False)
+                                      or (not haupt and self._is_sep(ziel))):
+                    break                 # davor ist der fremde Block zu Ende
+                ziel += 1
+        zeilen = getattr(source, "_rows", None) or []
+        gruppe = getattr(zeilen[ziel - 1], "group_name", "") if 0 < ziel <= len(zeilen) else ""
+        while gruppe and ziel < len(zeilen) and not self._source_visible(ziel) \
+                and getattr(zeilen[ziel], "group_name", "") == gruppe:
+            ziel += 1
+        return ziel
 
     def set_group_manager(self, manager):
         """Set GroupManager reference for group-head filter logic."""
