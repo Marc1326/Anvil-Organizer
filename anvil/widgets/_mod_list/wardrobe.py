@@ -1,6 +1,8 @@
 """Mod-Liste: Bereich „Kleiderschrank“ (Kleidung passend zum Körper der Profile)."""
 
-from PySide6.QtCore import QEvent, QRect, QSettings, Qt, QTimer, Signal
+import time
+
+from PySide6.QtCore import QEvent, QItemSelectionModel, QRect, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -21,23 +23,35 @@ from PySide6.QtWidgets import (
 
 from anvil.core.translator import tr
 from anvil.styles.dark_theme import theme_color
+from anvil.styles.header_arrow_style import apply_header_arrow_style
 from anvil.widgets.collapsible_bar import CollapsibleSectionBar
 from anvil.widgets._mod_list.common import _SECTION_BAR_HEIGHT, _check_col_width
 from anvil.widgets._mod_list.delegates import CheckboxDelegate
 from anvil.widgets._mod_list import wardrobe_filter as WF
+from anvil.widgets._mod_list import wardrobe_sort as WS
 
 # Eigene Nummern: die Rollen der Mod-Liste (Trenner, Ordner …) liest auch der Schalter
 FOLDER_ROLE = Qt.ItemDataRole.UserRole + 101
 GROUP_ROLE = Qt.ItemDataRole.UserRole + 102
 UPDATE_ROLE = Qt.ItemDataRole.UserRole + 103
-COL_CHECK, COL_NAME, COL_VERSION, COL_BODIES, COL_FIT = range(5)
+COL_CHECK, COL_NAME, COL_VERSION, COL_BODIES, COL_FIT = (
+    WS.COL_CHECK, WS.COL_NAME, WS.COL_VERSION, WS.COL_BODIES, WS.COL_FIT)
 _CLOSED_KEY = "wardrobe/closed_groups"     # zugeklappte Fächer (über den Neustart)
 _MOD_KEY = "mod:"                           # davor: zugeklappte Haupt-Mod (Zusätze)
 _WIDTHS_KEY = "wardrobe/column_widths"     # von Hand gezogene Spaltenbreiten
+_SORT_KEY = "wardrobe/sort"                 # [Spaltenname, absteigend] oder leer (aus)
 _SAVED_COLS = (COL_NAME, COL_VERSION, COL_BODIES)   # „Passt“ füllt den Rest
 _FIT_MIN = 160
 _NAME_MIN = 150
 _COL_MIN = 60
+
+
+def _row_key(item):
+    """Kleidung oder Fach einer Zeile -- überlebt das Neufüllen."""
+    if item is None:
+        return None
+    ordner = item.data(0, FOLDER_ROLE)
+    return ("mod", ordner) if ordner else ("fach", item.data(0, GROUP_ROLE))
 
 
 def _rows(zeilen: list[dict]) -> int:
@@ -206,6 +220,14 @@ class WardrobePane(QWidget):
         self._save_timer.setInterval(300)
         self._save_timer.timeout.connect(self._save_widths)
         kopf.sectionResized.connect(self._on_column_resized)
+        # Klick auf den Spaltenkopf: A–Z, Z–A, aus -- nur innerhalb der Fächer
+        self._sort = WS.load(QSettings().value(_SORT_KEY, []))
+        kopf.setSectionsClickable(True)
+        kopf.sectionClicked.connect(self._on_header_clicked)
+        kopf.sectionDoubleClicked.connect(self._on_header_double_clicked)
+        self._last_click = (None, 0.0)       # (Spalte, Zeit) des letzten gezählten Klicks
+        apply_header_arrow_style((kopf,))
+        self._show_sort()
         self.tree.installEventFilter(self)
         self.tree.viewport().installEventFilter(self)
         inhalt.addWidget(self.tree, 1)
@@ -332,6 +354,7 @@ class WardrobePane(QWidget):
                 hint = tr("wardrobe.only_updates")
             elif vorher:
                 hint = tr("wardrobe.no_updates")
+        groups = WS.sort_groups(groups, self._sort)
         self.hint.setText(hint)
         self.hint.setVisible(bool(hint))
         # Bei der Suche alles offen -- Treffer in zugeklappten Fächern sähe man sonst nicht
@@ -518,6 +541,62 @@ class WardrobePane(QWidget):
         self.unfitting.setText(tr("wardrobe.unfitting_button", count=count))
         # Ohne Stummel (Einstellung aus) wie früher auch zugeklappt sichtbar
         self.bar.set_tool_allowed(self.unfitting, count > 0, when_collapsed=True)
+
+    # ── Sortieren ────────────────────────────────────────────────────
+
+    def _show_sort(self) -> None:
+        kopf = self.tree.header()
+        if self._sort is None:
+            kopf.setSortIndicatorShown(False)
+            kopf.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+        else:
+            kopf.setSortIndicator(self._sort[0], Qt.SortOrder.DescendingOrder if self._sort[1]
+                                  else Qt.SortOrder.AscendingOrder)
+            kopf.setSortIndicatorShown(True)
+
+    def _on_header_double_clicked(self, col: int) -> None:
+        # Schnell geklickt kommt der zweite Klick als Doppelklick -- er zählt nur,
+        # wenn der erste an derselben Spalte gezählt hat (nicht am Spaltenrand)
+        spalte, zeit = self._last_click
+        if spalte == col and time.monotonic() - zeit <= QApplication.doubleClickInterval() / 1000:
+            self._on_header_clicked(col)
+
+    def _on_header_clicked(self, col: int) -> None:
+        self._last_click = (col, time.monotonic())
+        neu = WS.next_state(self._sort, col)
+        if neu == self._sort:
+            self._show_sort()          # Schalter-Spalte: Qt hat den Pfeil schon versetzt
+            return
+        self._sort = neu
+        QSettings().setValue(_SORT_KEY, WS.dump(neu))
+        self._show_sort()
+        # Auswahl und Stelle bleiben -- neu gefüllt wird die ganze Liste
+        aktuell = _row_key(self.tree.currentItem())
+        gewaehlt = {i.data(0, FOLDER_ROLE) for i in self.tree.selectedItems()} - {None}
+        rollen = self.tree.verticalScrollBar().value()
+        self._refill()
+        ziel = None
+        it = QTreeWidgetItemIterator(self.tree)
+        while it.value() is not None:
+            item = it.value()
+            if aktuell is not None and _row_key(item) == aktuell:
+                ziel = item
+            if item.data(0, FOLDER_ROLE) in gewaehlt:
+                item.setSelected(True)
+            it += 1
+        self.tree.doItemsLayout()
+        self.tree.verticalScrollBar().setValue(rollen)
+        if ziel is not None:
+            auto = self.tree.hasAutoScroll()
+            self.tree.setAutoScroll(False)
+            self.tree.setCurrentItem(ziel, 0, QItemSelectionModel.SelectionFlag.NoUpdate)
+            self.tree.setAutoScroll(auto)
+            eltern = ziel.parent()
+            while eltern is not None and eltern.isExpanded():
+                eltern = eltern.parent()
+            if eltern is None:
+                # Rollt nur, wenn sie aus dem Bild gerutscht ist; zugeklappt bleibt zu
+                self.tree.scrollToItem(ziel)
 
     # ── Ereignisse ───────────────────────────────────────────────────
 

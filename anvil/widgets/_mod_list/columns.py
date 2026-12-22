@@ -1,6 +1,8 @@
 """Mod-Liste: Spaltenbreiten, Sortierung und Spaltenwahl."""
 
-from PySide6.QtWidgets import QMenu, QHeaderView, QStyle, QStyleOptionViewItem
+import time
+
+from PySide6.QtWidgets import QApplication, QMenu, QHeaderView, QStyle, QStyleOptionViewItem
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QAction, QFontMetrics
 
@@ -78,11 +80,41 @@ class _ColumnsMixin:
         finally:
             self._sort_guard = False
 
+    def _on_header_pressed(self, col: int) -> None:
+        self._header_press = col
+
+    def _on_header_clicked(self, col: int) -> None:
+        self._header_click = (col, time.monotonic())
+
+    def _on_header_double_clicked(self, col: int) -> None:
+        # Schnell geklickt: Qt dreht beim Doppelklick nicht -- wie ein Klick behandeln,
+        # wenn der erste Klick an derselben Spalte gezählt hat (nicht am Spaltenrand)
+        spalte, zeit = self._header_click
+        if spalte != col or time.monotonic() - zeit > QApplication.doubleClickInterval() / 1000:
+            return
+        self._header_click = (col, time.monotonic())
+        header = self._tree.header()
+        order = Qt.SortOrder.AscendingOrder
+        if (header.sortIndicatorSection() == col
+                and header.sortIndicatorOrder() == Qt.SortOrder.AscendingOrder):
+            order = Qt.SortOrder.DescendingOrder
+        self._header_press = col
+        header.setSortIndicator(col, order)
+        self._header_press = None
+
     def _on_sort_indicator_changed(self, col: int, order) -> None:
         if self._sort_guard:
             return
+        geklickt = self._header_press == col
+        self._header_press = None
         if col == COL_CHECK or not self._view_features:
             self._set_indicator_quietly(*self._sort_indicator)
+            return
+        if (geklickt and col != COL_PRIORITY and not self._restoring
+                and self._sort_indicator == (col, Qt.SortOrder.DescendingOrder)
+                and order == Qt.SortOrder.AscendingOrder):
+            # Dritter Klick auf dieselbe Spalte: Sortierung aus, echte Reihenfolge
+            self._tree.header().setSortIndicator(COL_PRIORITY, Qt.SortOrder.AscendingOrder)
             return
         vorher = self._tree._collapse_allowed()
         self._proxy_model.sort(col, order)

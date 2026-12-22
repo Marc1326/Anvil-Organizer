@@ -83,6 +83,8 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         # _view_features ist bei BG3 aus.
         self._sort_guard = False
         self._restoring = False
+        self._header_press = None
+        self._header_click = (None, 0.0)
         self._view_features = True
         self._sort_indicator = (COL_PRIORITY, Qt.SortOrder.AscendingOrder)
         self._header_menu: QMenu | None = None
@@ -118,6 +120,10 @@ class ModListView(_SectionsMixin, _ColumnsMixin, _ExtrasMixin, QWidget):
         header.setSortIndicatorShown(True)
         header.setSortIndicator(COL_PRIORITY, Qt.SortOrder.AscendingOrder)
         header.sortIndicatorChanged.connect(self._on_sort_indicator_changed)
+        # Wer klickt, darf mit dem dritten Klick die Sortierung ausschalten
+        header.sectionPressed.connect(self._on_header_pressed)
+        header.sectionClicked.connect(self._on_header_clicked)
+        header.sectionDoubleClicked.connect(self._on_header_double_clicked)
         header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         header.customContextMenuRequested.connect(self._on_header_context_menu)
         self._model = self._proxy_model  # Für Kompatibilität
