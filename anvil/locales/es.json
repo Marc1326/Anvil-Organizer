@@ -2554,6 +2554,8 @@
     "ask_col_body": "Cuerpo",
     "ask_not_clothing": "No es ropa",
     "ask_body_unknown": "Desconocido",
+    "all_bodies": "Cualquier cuerpo",
+    "all_bodies_tip": "Sirve para cualquier cuerpo, como los zapatos: p. ej. brazos, armas o accesorios sin versiones para cada cuerpo.",
     "ask_note": "¿Cuerpo desconocido? Ponlo más tarde con clic derecho. «Cancelar» vuelve a quitar los mods, el archivo se queda.",
     "ask_note_coupled": "¿Cuerpo desconocido? Entonces solo va al perfil elegido o acoplado; si no, se queda en la lista de mods. «Cancelar» vuelve a quitar los mods, el archivo se queda.",
     "ask_cancelled": "Armario: cancelado; no instalados (quitados de nuevo): {names}",

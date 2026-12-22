@@ -2554,6 +2554,8 @@
     "ask_col_body": "Corps",
     "ask_not_clothing": "Pas un vêtement",
     "ask_body_unknown": "Inconnu",
+    "all_bodies": "Tous les corps",
+    "all_bodies_tip": "Va sur tous les corps, comme les chaussures – p. ex. bras, armes ou accessoires sans versions par corps.",
     "ask_note": "Corps inconnu ? Règle-le plus tard par clic droit. « Annuler » retire les mods, l'archive reste.",
     "ask_note_coupled": "Corps inconnu ? Il va alors seulement dans le profil choisi ou couplé, sinon il reste dans la liste des mods. « Annuler » retire les mods, l'archive reste.",
     "ask_cancelled": "Garde-robe : annulé – non installés (retirés) : {names}",

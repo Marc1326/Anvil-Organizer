@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - **“New clothing – where to?” window is shorter:** one line on top, one short hint below. Mod names are bold in the accent color and open their Nexus page when clicked.
+- **Wardrobe: “Every body”** in the body choice switches on every body at once, for clothing without versions per body (arms, weapons, accessories). The list then shows “Every body” instead of all names; an add-on set to every body still stays where its main mod is (like shoes) and never pulls it into other bodies. Data for Appearance Menu Mod and entSpawner inside a clothing mod no longer counts as scripts, so such clothing is sorted in without asking.
 
 ## [2.0.5] — 2026-12-21
 

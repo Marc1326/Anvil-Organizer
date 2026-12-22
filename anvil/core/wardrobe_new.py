@@ -43,11 +43,23 @@ def _clothing_paths(paths) -> list[str]:
     return raus
 
 
+# Daten für andere CET-Mods (AMM-Requisiten und -Aussehen, entSpawner) -- keine Skripte
+_FREMDE_DATEN = re.compile(
+    r"cyber_engine_tweaks/mods/(?:appearancemenumod/(?!init\.lua$)|entspawner/data/)")
+
+
 def _has_scripts(mod_dir: Path) -> bool:
     try:
-        return any(p.suffix.lower() in _SKRIPTE for p in mod_dir.rglob("*") if p.is_file())
+        for p in mod_dir.rglob("*"):
+            if not p.is_file() or p.suffix.lower() not in _SKRIPTE:
+                continue
+            pfad = p.relative_to(mod_dir).as_posix().lower()
+            if p.suffix.lower() == ".lua" and _FREMDE_DATEN.search(pfad):
+                continue
+            return True
     except OSError:
-        return False
+        pass
+    return False
 
 
 def judge(mod_dir: Path, name: str, paths, hashes, tags) -> tuple[str, str, str]:

@@ -94,7 +94,9 @@ class WardrobeIdsDialog(QDialog):
                                    else tr("wardrobe.ask_body_unknown"))
 
     def _choose(self, mod: str) -> None:
-        dlg = BodiesDialog(self, self._namen[mod], self._bodies, self._wahl[mod])
+        # Hier stehen nur die Körper-IDs zur Wahl, nicht jeder Körper
+        dlg = BodiesDialog(self, self._namen[mod], self._bodies, self._wahl[mod],
+                           every_body=False)
         try:
             if dlg.exec() == QDialog.DialogCode.Accepted:
                 self._wahl[mod] = dlg.chosen()

@@ -2554,6 +2554,8 @@
     "ask_col_body": "Body",
     "ask_not_clothing": "Not clothing",
     "ask_body_unknown": "Unknown",
+    "all_bodies": "Every body",
+    "all_bodies_tip": "Fits every body, like shoes – e.g. arms, weapons or accessories without versions for each body.",
     "ask_note": "Body unknown? Set it later with a right-click. “Cancel” removes the mods again, the archive stays.",
     "ask_note_coupled": "Body unknown? Then it only goes into the selected or coupled profile, otherwise it stays in the mod list. “Cancel” removes the mods again, the archive stays.",
     "ask_cancelled": "Wardrobe: cancelled – not installed (removed again): {names}",

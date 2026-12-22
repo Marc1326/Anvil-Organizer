@@ -29,7 +29,8 @@ frei, sortiert wird nach der Art. ``auto``: von Anvil einsortierte Kleidung
 aus dem eine Kleidung kam (Notlösung für den Körper in festen Fächern).
 ``addons``/``addon_none``: Zusätze an ihrer Haupt-Mod (``wardrobe_addons``).
 
-Je Mod in der meta.ini: ``wardrobeBodies`` (Kürzel, Komma), ``wardrobeSource``
+Je Mod in der meta.ini: ``wardrobeBodies`` (Kürzel, Komma; ``*`` = von Hand jeder
+Körper, auch spätere), ``wardrobeSource``
 (archive, name, name_only, own, own_only, pwa, manual), ``wardrobeSig`` (Stand
 der Archive), ``wardrobeKind`` (Art: top, legs … -- ``wardrobe_kind``) und
 ``wardrobeScan`` (Stand der Regeln -- älter: noch einmal prüfen).
@@ -343,11 +344,17 @@ def signature(mod_dir: Path) -> str:
 
 # ── Merken je Mod (meta.ini) ─────────────────────────────────────────
 
+def _tags_from(roh: str) -> set[str]:
+    """„*“ = jeder Körper, auch einer, den es erst später gibt."""
+    if roh.strip() == "*":
+        return set(BODIES)
+    return {t.strip() for t in roh.split(",") if t.strip() in BODIES}
+
+
 def read_cached(mod_dir: Path) -> tuple[set[str], str, str]:
     """(Körper, Quelle, Stand) aus der meta.ini -- leer, wenn noch nie geprüft."""
     meta = read_meta_ini(mod_dir)
-    roh = meta.get("wardrobeBodies", "")
-    tags = {t.strip() for t in roh.split(",") if t.strip() in BODIES}
+    tags = _tags_from(meta.get("wardrobeBodies", ""))
     return tags, meta.get("wardrobeSource", ""), meta.get("wardrobeSig", "")
 
 
@@ -355,7 +362,9 @@ def write_cached(mod_dir: Path, tags: set[str], source: str, sig: str,
                  kind: str | None = None) -> None:
     """*kind*: Art aus der Prüfung (None: bleibt, wie sie ist)."""
     werte = {
-        "wardrobeBodies": ",".join(t for t in BODIES if t in tags),
+        # Von Hand „Jeder Körper“: auch spätere Körper (ein Archiv nennt nur, was drin ist)
+        "wardrobeBodies": ("*" if source == SOURCE_MANUAL and set(BODIES) <= set(tags)
+                           else ",".join(t for t in BODIES if t in tags)),
         "wardrobeSource": source,
         "wardrobeSig": sig,
         "wardrobeScan": SCAN_VERSION,
@@ -369,7 +378,7 @@ def read_cached_kind(mod_dir: Path) -> tuple[set[str], str, str]:
     """(Körper, Quelle, Art) mit EINEM Lesen der meta.ini -- Art "" wenn unbekannt."""
     from anvil.core import wardrobe_kind as K
     meta = read_meta_ini(mod_dir)
-    tags = {t.strip() for t in meta.get("wardrobeBodies", "").split(",") if t.strip() in BODIES}
+    tags = _tags_from(meta.get("wardrobeBodies", ""))
     art = meta.get("wardrobeKind", "")
     return tags, meta.get("wardrobeSource", ""), art if art in K.KINDS else ""
 

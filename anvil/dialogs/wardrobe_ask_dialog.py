@@ -33,7 +33,8 @@ class BodiesDialog(QDialog):
     """Körper einer Kleidung wählen: alle Körper mit Schiebeschaltern,
     beliebig viele an (auch keiner = unbekannt)."""
 
-    def __init__(self, parent, mod: str, bodies: list[tuple[str, str]], chosen: set[str]):
+    def __init__(self, parent, mod: str, bodies: list[tuple[str, str]], chosen: set[str],
+                 every_body: bool = True):
         super().__init__(parent)
         self.setWindowTitle(tr("wardrobe.ask_bodies_title"))
         self.setMinimumWidth(420)
@@ -42,6 +43,16 @@ class BodiesDialog(QDialog):
         kopf = QLabel(tr("wardrobe.ask_bodies_header", name=mod))
         kopf.setWordWrap(True)
         layout.addWidget(kopf)
+
+        # Kleidung ohne Körper-Fassungen (Arme, Waffen, Zubehör): passt auf jeden.
+        # Nur, wenn *bodies* wirklich alle Körper sind (nicht die Körper-IDs)
+        self.all_button = None
+        if every_body:
+            self.all_button = QPushButton(tr("wardrobe.all_bodies"))
+            self.all_button.setAutoDefault(False)
+            self.all_button.setToolTip(tr("wardrobe.all_bodies_tip"))
+            self.all_button.clicked.connect(lambda _checked=False: self._toggle_all())
+            layout.addWidget(self.all_button, 0, Qt.AlignmentFlag.AlignLeft)
 
         self.tree = switch_tree(self)
         # Auch ein Klick auf den Namen schaltet
@@ -65,6 +76,13 @@ class BodiesDialog(QDialog):
         knoepfe.addWidget(ok)
         knoepfe.addWidget(abbrechen)
         layout.addLayout(knoepfe)
+
+    def _toggle_all(self) -> None:
+        """Alle an -- oder alle aus, wenn schon alle an sind."""
+        an = Qt.CheckState.Unchecked if len(self.chosen()) == self.tree.topLevelItemCount() \
+            else Qt.CheckState.Checked
+        for i in range(self.tree.topLevelItemCount()):
+            self.tree.topLevelItem(i).setCheckState(0, an)
 
     @staticmethod
     def _on_clicked(item, column: int) -> None:
@@ -187,8 +205,11 @@ class WardrobeAskDialog(QDialog):
 
     def _show_bodies(self, mod: str) -> None:
         gewaehlt = [anzeige for t, anzeige in self._bodies if t in self._koerper[mod]]
-        self._knoepfe[mod].setText(", ".join(gewaehlt) if gewaehlt
-                                   else tr("wardrobe.ask_body_unknown"))
+        if gewaehlt and len(gewaehlt) == len(self._bodies):
+            text = tr("wardrobe.all_bodies")
+        else:
+            text = ", ".join(gewaehlt) if gewaehlt else tr("wardrobe.ask_body_unknown")
+        self._knoepfe[mod].setText(text)
         self._knoepfe[mod].setToolTip(tr("wardrobe.ask_body_tip"))
 
     def _choose_bodies(self, mod: str) -> None:

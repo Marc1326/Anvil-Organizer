@@ -2554,6 +2554,8 @@
     "ask_col_body": "Körper",
     "ask_not_clothing": "Keine Kleidung",
     "ask_body_unknown": "Unbekannt",
+    "all_bodies": "Jeder Körper",
+    "all_bodies_tip": "Passt auf jeden Körper, wie Schuhe – z. B. Arme, Waffen oder Zubehör ohne eigene Körper-Fassungen.",
     "ask_note": "Körper unbekannt? Später per Rechtsklick setzen. „Abbrechen“ entfernt die Mods wieder, das Archiv bleibt.",
     "ask_note_coupled": "Körper unbekannt? Dann kommt sie nur ins gewählte bzw. gekoppelte Profil, sonst bleibt sie in der Mod-Liste. „Abbrechen“ entfernt die Mods wieder, das Archiv bleibt.",
     "ask_cancelled": "Kleiderschrank: Abgebrochen – nicht installiert (wieder entfernt): {names}",

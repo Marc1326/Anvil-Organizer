@@ -2554,6 +2554,8 @@
     "ask_col_body": "Corpo",
     "ask_not_clothing": "Non è abbigliamento",
     "ask_body_unknown": "Sconosciuto",
+    "all_bodies": "Ogni corpo",
+    "all_bodies_tip": "Va bene per ogni corpo, come le scarpe – ad es. braccia, armi o accessori senza versioni per ogni corpo.",
     "ask_note": "Corpo sconosciuto? Impostalo dopo con il clic destro. «Annulla» rimuove di nuovo le mod, l'archivio resta.",
     "ask_note_coupled": "Corpo sconosciuto? Allora va solo nel profilo scelto o collegato, altrimenti resta nella lista mod. «Annulla» rimuove di nuovo le mod, l'archivio resta.",
     "ask_cancelled": "Guardaroba: annullato, non installate (rimosse): {names}",

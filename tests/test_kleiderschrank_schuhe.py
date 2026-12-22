@@ -118,7 +118,7 @@ def test_haupt_mod_aus_eigenem_fach_bleibt_dort(tmp_path):
 
 
 def test_tooltip_regel_nach_art():
-    from anvil._mainwindow.wardrobe import rule_tip
+    from anvil._mainwindow.wardrobe_text import rule_tip
     from anvil.core.translator import tr
     assert rule_tip(K.FEET, set(W.BODIES), {"vanilla"}) == tr("wardrobe.feet_tip")
     assert rule_tip(K.LEGS, {"vanilla", "ebb"}, {"vanilla"}) == tr(

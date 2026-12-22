@@ -24,21 +24,10 @@ from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _main, _active_instance_paths
 from anvil._mainwindow.wardrobe_sync import _teile
+from anvil._mainwindow.wardrobe_text import bodies_text, rule_tip
 
 GAME = "cyberpunk2077"
 
-
-def rule_tip(art: str, tags: set[str], roh: set[str]) -> str:
-    """Zeile für den Tooltip, wenn eine Kleidung durch ihre Art auf mehr Körper
-    passt, als sie nennt (Oberteile: Brust, Hosen: Po, Schuhe: alle)."""
-    if not tags - roh:
-        return ""
-    if art == K.FEET:
-        return tr("wardrobe.feet_tip")
-    if art not in (K.TOP, K.LEGS):
-        return ""
-    return tr("wardrobe.top_tip" if art == K.TOP else "wardrobe.legs_tip",
-              bodies=" · ".join(W.BODIES[t] for t in W.BODIES if t in tags))
 
 class _WardrobeScan(QThread):
     done = Signal(object, object)          # (Worker, Ergebnisse)
@@ -210,9 +199,11 @@ class _WardrobeMixin:
 
     def _wardrobe_addon_bodies(self, name: str, settings: dict) -> set[str]:
         """Eigene Körper eines Zusatzes -- aus der Mod, nicht aus dem Fachnamen.
-        Schuhe passen auf jeden Körper: ein Schuh-Zusatz folgt seiner Haupt-Mod."""
+        Schuhe passen auf jeden Körper: ein Schuh-Zusatz folgt seiner Haupt-Mod,
+        ebenso ein Zusatz für jeden Körper: er liegt, wo seine Haupt-Mod liegt, und
+        zieht sie nicht in jeden Körper (auch nicht, wenn sie keinen Körper hat)."""
         _roh, tags, quelle, art = self._wardrobe_tags_own(name, settings)
-        if art == K.FEET and quelle != W.SOURCE_MANUAL:
+        if (art == K.FEET and quelle != W.SOURCE_MANUAL) or set(W.BODIES) <= set(tags):
             return set()
         return set() if quelle == W.SOURCE_GROUP else tags
 
@@ -341,7 +332,7 @@ class _WardrobeMixin:
                          if name in owners else [])
                 fit, fit_text = None, ", ".join(liegt) or "–"
                 wo = [(p, name in an_in(p)) for p in liegt]
-            text = " · ".join(W.BODIES[t] for t in W.BODIES if t in roh)
+            text = bodies_text(roh)
             tip = quellen.get(quelle, "")
             regel = rule_tip(art, tags, roh)
             if regel:
