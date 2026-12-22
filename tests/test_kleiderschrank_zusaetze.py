@@ -433,7 +433,7 @@ ergebnis["addons_raus"] = s["addons"]
     assert len(ergebnis["links"]) == 1
     link = ergebnis["links"][0]["MESH - EBB (F)"]
     assert link.startswith('<a href="https://www.nexusmods.com/') and '/mods/777"' in link
-    assert ">MESH - EBB (F)</a>" in link
+    assert ">MESH - EBB (F)</b></a>" in link
     wo_ = ergebnis["wo"]
     # Haupt-Mod: eigene Körper + die ihres EBBN-Zusatzes; nie EVE
     assert wo_["Party Dress - Core"] == ["ebb", "ebbn", "van"]
@@ -771,7 +771,7 @@ def test_frage_fenster_name_als_link_und_kopierbar():
                                {"Mesh <EBBN>": "https://www.nexusmods.com/cyberpunk2077/mods/5"})
         mit, ohne = dlg._namen["Mesh <EBBN>"], dlg._namen["Ohne Seite"]
         # Name bleibt lesbar (kein HTML aus dem Mod-Namen), Link führt zur Seite
-        assert "Mesh &lt;EBBN&gt;</a>" in mit.text()
+        assert "Mesh &lt;EBBN&gt;</b></a>" in mit.text()
         # Echter Mausklick auf den angezeigten Namen öffnet die Seite
         from PySide6.QtCore import QPoint
         from PySide6.QtTest import QTest
@@ -782,7 +782,7 @@ def test_frage_fenster_name_als_link_und_kopierbar():
         QApplication.processEvents()
         assert geoeffnet == ["https://www.nexusmods.com/cyberpunk2077/mods/5"]
         # Ohne Nexus-Seite: reiner Text
-        assert ohne.textFormat() == Qt.TextFormat.PlainText and ohne.text() == "Ohne Seite"
+        assert "<a " not in ohne.text() and "<b>" in ohne.text() and ">Ohne Seite</span>" in ohne.text()
         # Beide Namen lassen sich markieren und kopieren
         for lab in (mit, ohne):
             assert lab.textInteractionFlags() & Qt.TextInteractionFlag.TextSelectableByMouse

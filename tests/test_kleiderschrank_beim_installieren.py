@@ -482,7 +482,7 @@ def test_spiel_startet_waehrend_der_frage(hauptfenster_prozess):
 import anvil.dialogs.wardrobe_ask_dialog as AD
 from PySide6.QtWidgets import QDialog
 class _Frage:
-    def __init__(self, _p, zeilen, *_a):
+    def __init__(self, _p, zeilen, *_a, **_k):
         self._z = zeilen
     def exec(self):
         fenster._game_running = True
@@ -645,10 +645,12 @@ import anvil.dialogs.wardrobe_ask_dialog as AD
 from PySide6.QtWidgets import QDialog
 zeilen = []
 ohne_koerper = []
+seiten = {}
 class _Frage:
-    def __init__(self, _p, z, _g, _b, any_body=()):
+    def __init__(self, _p, z, _g, _b, any_body=(), pages=None, **_k):
         zeilen.extend(z)
         ohne_koerper.extend(sorted(any_body))
+        seiten.update(pages or {})
     def exec(self):
         return QDialog.DialogCode.Rejected
     def wants_removal(self):
@@ -663,6 +665,8 @@ fenster._do_redeploy = lambda *a, **k: None
 neue_mod("Top ohne Koerper", yaml=YAML)
 neue_mod("Lederjacke Jacket EBB")
 neue_mod("Lederstiefel Boots EBB")
+# Mit Nexus-Nummer: der Name im Fenster wird ein Link zur Seite
+(mods / "Lederjacke Jacket EBB" / "meta.ini").write_text("[General]\\nmodid=4711\\n")
 # Nach dem Installieren ausgeblendeter Download
 from anvil._mainwindow.helpers import _active_instance_paths
 dl = _active_instance_paths(fenster).downloads
@@ -683,7 +687,10 @@ from anvil.core.mod_list_io import read_profile_modlist
 ergebnis["liste"] = [n for n in read_profile_modlist(prof / "Default", prof)
                      if n in ("Top ohne Koerper", "Lederjacke Jacket EBB")]
 ergebnis["pistole"] = (mods / "Pistole").exists()
+ergebnis["seiten"] = {n: u.rsplit("/mods/", 1)[-1] for n, u in seiten.items()}
 """)
+    # Nur die Mod mit Nexus-Nummer bekommt einen Link
+    assert ergebnis.pop("seiten") == {"Lederjacke Jacket EBB": "4711"}
     # Abbrechen: nicht installieren -- die neuen Mods sind wieder weg, alte bleiben
     meta = ergebnis.pop("meta")
     # Ein selbst verstecktes, älteres Archiv bleibt versteckt
@@ -704,7 +711,7 @@ import anvil.dialogs.wardrobe_ask_dialog as AD
 from PySide6.QtWidgets import QDialog
 entfernen = []
 class _Frage:
-    def __init__(self, _p, z, *_a):
+    def __init__(self, _p, z, *_a, **_k):
         pass
     def exec(self):
         return QDialog.DialogCode.Rejected
@@ -766,7 +773,7 @@ import anvil.dialogs.wardrobe_ask_dialog as AD
 from PySide6.QtWidgets import QDialog
 zeilen = []
 class _Frage:
-    def __init__(self, _p, z, *_a):
+    def __init__(self, _p, z, *_a, **_k):
         zeilen.extend(z)
     def exec(self):
         return QDialog.DialogCode.Accepted
@@ -856,7 +863,7 @@ def test_abbrechen_waehrend_das_spiel_startet(hauptfenster_prozess):
 import anvil.dialogs.wardrobe_ask_dialog as AD
 from PySide6.QtWidgets import QDialog
 class _Frage:
-    def __init__(self, *_a):
+    def __init__(self, *_a, **_k):
         pass
     def exec(self):
         fenster._game_running = True

@@ -18,9 +18,10 @@ from anvil.core import wardrobe_kind as K
 from anvil.core import wardrobe_new as N
 from anvil.core import wardrobe_scan as S
 from anvil.core.mod_list_io import read_active_mods, write_active_mods
+from anvil.core.mod_metadata import read_meta_ini
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths, _stop_workers
+from anvil._mainwindow.helpers import _active_instance_paths, _main, _stop_workers
 from anvil._mainwindow.wardrobe_sync import _teile
 
 
@@ -195,7 +196,12 @@ class _WardrobeInstallMixin:
         # Schuhe passen auf jeden Körper: dort keine Körperwahl
         schuhe = G.group_of_kind(s, K.FEET)
         ohne_koerper = {g for h, unter in G.tree(s) if h == schuhe for g in [h, *unter]}
-        dlg = WardrobeAskDialog(self, zeilen, faecher, list(W.BODIES.items()), ohne_koerper)
+        seiten = {n: self._wardrobe_nexus_page(mods_dir / n) for n in frage}
+        dlg = WardrobeAskDialog(self, zeilen, faecher, list(W.BODIES.items()), ohne_koerper,
+                                pages={n: u for n, u in seiten.items() if u},
+                                # Ohne Haupt-Profil gilt noch die Kopplung
+                                note="" if _main(self, "_main_on", default=False)
+                                else tr("wardrobe.ask_note_coupled"))
         _center_on_parent(dlg)
         try:
             angenommen = dlg.exec() == QDialog.DialogCode.Accepted
@@ -216,6 +222,14 @@ class _WardrobeInstallMixin:
             self._log_panel.add_log("info", tr("wardrobe.ask_closed", names=", ".join(sorted(frage))))
             return
         self._wardrobe_new_take(wahl, frage)
+
+    def _wardrobe_nexus_page(self, mod_path) -> str:
+        """Nexus-Seite einer Mod aus ihrer meta.ini ("" ohne Nummer)."""
+        try:
+            nummer = int(read_meta_ini(mod_path).get("modid", "0") or 0)
+        except ValueError:
+            return ""
+        return self._nexus_mod_url(nummer)
 
     def _wardrobe_new_cancel(self, names: list[str]) -> None:
         """Abgebrochen: die frisch installierten Mods wieder entfernen (das

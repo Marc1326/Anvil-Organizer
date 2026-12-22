@@ -9,6 +9,7 @@ from __future__ import annotations
 import html
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -29,6 +30,27 @@ from anvil.core.translator import tr
 
 # Auswahl „gehört zu keiner“ (eigene Mod)
 NONE = ""
+
+
+def mod_name_label(parent, name: str, url: str = "") -> QLabel:
+    """Mod-Name hervorgehoben (fett); mit *url* ein Link zur Nexus-Seite."""
+    lab = QLabel(parent)
+    lab.setWordWrap(True)
+    if url:
+        lab.setTextFormat(Qt.TextFormat.RichText)
+        lab.setText(f'<a href="{html.escape(url)}"><b>{html.escape(name)}</b></a>')
+        lab.setToolTip(tr("wardrobe.addon_ask_open_nexus"))
+        lab.linkActivated.connect(lambda adresse: host_open_url(adresse, parent))
+    else:
+        # Fett in der Linkfarbe (Akzent) wie die Namen mit Nexus-Seite; die
+        # Farbe steht im Text, weil das Theme die Schriftfarbe der Labels setzt
+        farbe = lab.palette().color(QPalette.ColorRole.Link).name()
+        lab.setTextFormat(Qt.TextFormat.RichText)
+        lab.setText(f'<b><span style="color:{farbe}">{html.escape(name)}</span></b>')
+    # Markieren + Strg+C, damit man den Namen selbst suchen kann
+    lab.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse
+                                | Qt.TextInteractionFlag.LinksAccessibleByMouse)
+    return lab
 
 
 class AddonAskDialog(QDialog):
@@ -62,20 +84,7 @@ class AddonAskDialog(QDialog):
         self._boxen: dict[str, QComboBox] = {}
         self._namen: dict[str, QLabel] = {}
         for zeile, (zusatz, kerne) in enumerate(rows, start=1):
-            name = QLabel()
-            name.setWordWrap(True)
-            url = (pages or {}).get(zusatz, "")
-            if url:
-                name.setTextFormat(Qt.TextFormat.RichText)
-                name.setText(f'<a href="{html.escape(url)}">{html.escape(zusatz)}</a>')
-                name.setToolTip(tr("wardrobe.addon_ask_open_nexus"))
-                name.linkActivated.connect(lambda adresse: host_open_url(adresse, self))
-            else:
-                name.setTextFormat(Qt.TextFormat.PlainText)
-                name.setText(zusatz)
-            # Markieren + Strg+C, damit man den Namen selbst suchen kann
-            name.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse
-                                         | Qt.TextInteractionFlag.LinksAccessibleByMouse)
+            name = mod_name_label(self, zusatz, (pages or {}).get(zusatz, ""))
             self._namen[zusatz] = name
             raster.addWidget(name, zeile, 0)
             box = QComboBox()

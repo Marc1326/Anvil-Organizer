@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from anvil.core.translator import tr
 from anvil.dialogs.body_choice_dialog import switch_tree
+from anvil.dialogs.wardrobe_addon_dialog import mod_name_label
 
 # Zeile: (Mod, Grund, vorgewähltes Fach oder "", Körper fragen?, vorgewählte Körper)
 Row = tuple[str, str, str, bool, set[str]]
@@ -81,10 +82,13 @@ class WardrobeAskDialog(QDialog):
     """*groups*: Fächer zur Wahl (Anzeige, Fach). *bodies*: (Kürzel, Anzeige).
     „Abbrechen“ (nach Rückfrage) heißt: die Mods nicht installieren. Esc oder
     Schließen lassen sie in der Mod-Liste. *any_body*: Fächer, in denen der
-    Körper egal ist (Schuhe) -- dort keine Körperwahl."""
+    Körper egal ist (Schuhe) -- dort keine Körperwahl. *pages*: {Mod:
+    Nexus-Adresse} -- der Name wird ein Link. *note*: Hinweis unten (sonst der
+    fürs Haupt-Profil)."""
 
     def __init__(self, parent, rows: list[Row], groups: list[tuple[str, str]],
-                 bodies: list[tuple[str, str]], any_body=frozenset()):
+                 bodies: list[tuple[str, str]], any_body=frozenset(),
+                 pages: dict[str, str] | None = None, note: str = ""):
         super().__init__(parent)
         self.setWindowTitle(tr("wardrobe.ask_title"))
         self.setMinimumWidth(720)
@@ -95,9 +99,11 @@ class WardrobeAskDialog(QDialog):
         self._knoepfe: dict[str, QPushButton] = {}
         self._any_body = set(any_body)
         self._entfernen = False
+        self._namen: dict[str, QLabel] = {}
 
         layout = QVBoxLayout(self)
-        kopf = QLabel(tr("wardrobe.ask_header", count=len(rows)))
+        kopf = QLabel(tr("wardrobe.ask_header_one") if len(rows) == 1
+                      else tr("wardrobe.ask_header", count=len(rows)))
         kopf.setWordWrap(True)
         layout.addWidget(kopf)
 
@@ -111,8 +117,8 @@ class WardrobeAskDialog(QDialog):
             titel.setFont(schrift)
             raster.addWidget(titel, 0, spalte)
         for zeile, (mod, grund, fach, koerper_fragen, vorschlag) in enumerate(rows, start=1):
-            name = QLabel(mod)
-            name.setWordWrap(True)
+            name = mod_name_label(self, mod, (pages or {}).get(mod, ""))
+            self._namen[mod] = name
             raster.addWidget(name, zeile, 0)
             warum = QLabel(tr(f"wardrobe.new_reason_{grund}"))
             warum.setWordWrap(True)
@@ -137,18 +143,17 @@ class WardrobeAskDialog(QDialog):
                 box.currentIndexChanged.connect(lambda _i, m=mod: self._body_visible(m))
                 self._body_visible(mod)
         raster.setColumnStretch(0, 3)
-        raster.setColumnStretch(1, 2)
+        raster.setColumnStretch(1, 3)
+        # Zeilen oben halten, wenn das Fenster höher ist
+        raster.setRowStretch(len(rows) + 1, 1)
         rollen = QScrollArea()
         rollen.setWidgetResizable(True)
         rollen.setWidget(flaeche)
         layout.addWidget(rollen, 1)
 
-        hinweis = QLabel(tr("wardrobe.ask_note"))
+        hinweis = QLabel(note or tr("wardrobe.ask_note"))
         hinweis.setWordWrap(True)
         layout.addWidget(hinweis)
-        abbruch = QLabel(tr("wardrobe.ask_cancel_note"))
-        abbruch.setWordWrap(True)
-        layout.addWidget(abbruch)
 
         knoepfe = QHBoxLayout()
         knoepfe.addStretch()

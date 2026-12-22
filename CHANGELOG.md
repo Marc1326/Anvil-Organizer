@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **“New clothing – where to?” window is shorter:** one line on top, one short hint below. Mod names are bold in the accent color and open their Nexus page when clicked.
+
 ## [2.0.5] — 2026-12-21
 
 - **Cyberpunk with separate profiles: new “Main profile”.** It is the list that goes into the game. Every profile has an “In game” switch, several can be on at once. Default always wins, then the switched-on profiles in the order of the profile bar. The main profile card at the top is view-only and can be hidden with ▾ next to PROFILES. In the Dark/Light layout: right-click a profile tab → “In game” or “View main profile”; a dot ● marks the profiles that go into the game. Coupling, “Enable in profiles” and “Also in profile” are gone in this mode: every mod belongs to exactly one profile. Other games are not affected.
