@@ -2708,5 +2708,24 @@
     "hide_card": "Haupt-Profil ausblenden",
     "show_card": "Haupt-Profil einblenden",
     "view": "Haupt-Profil ansehen"
+  },
+  "weave_new": {
+    "tag": "Neu",
+    "button": "Neu in WEAVE ({count})",
+    "button_tip": "Diese Kleidung trägt in WEAVE den Tag „{tag}“ – im Spiel im Tag-Filter von WEAVE wählen.\nEr verschwindet nach {hours} Std. Spielzeit (es zählt nur, was über Anvil gestartet wurde).\nKlick: entfernen oder Dauer ändern.\n\n{list}",
+    "tip_line": "{name} – noch {left} Std.",
+    "tip_more": "… und {count} weitere",
+    "menu_clear": "„{tag}“ jetzt bei allen entfernen",
+    "menu_hours": "„{tag}“ bleibt für …",
+    "hours_option": "{hours} Std. Spielzeit",
+    "marked_log": "WEAVE: {count} neue Mods tragen den Tag „{tag}“ – sichtbar ab dem nächsten Spielstart.",
+    "expired_log": "WEAVE: „{tag}“ bei {count} Mods abgelaufen ({hours} Std. Spielzeit).",
+    "cleared_log": "WEAVE: „{tag}“ bei {count} Mods entfernt – wirkt ab dem nächsten Spielstart.",
+    "mod_log": "WEAVE: „{name}“ – {count} Teile markiert.",
+    "mod_none_log": "WEAVE: „{name}“ – keine eigenen Teile gefunden, im Spiel ohne „{tag}“.",
+    "marked_log_one": "WEAVE: {count} neue Mod trägt den Tag „{tag}“ – sichtbar ab dem nächsten Spielstart.",
+    "mod_log_one": "WEAVE: „{name}“ – {count} Teil markiert.",
+    "expired_log_one": "WEAVE: „{tag}“ bei {count} Mod abgelaufen ({hours} Std. Spielzeit).",
+    "cleared_log_one": "WEAVE: „{tag}“ bei {count} Mod entfernt – wirkt ab dem nächsten Spielstart."
   }
 }

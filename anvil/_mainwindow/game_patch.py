@@ -15,7 +15,7 @@ from datetime import date
 from PySide6.QtCore import QThread, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from anvil._mainwindow.helpers import _stop_workers
+from anvil._mainwindow.helpers import _main, _stop_workers
 from anvil.core import game_patch as gp
 from anvil.core.translator import tr
 
@@ -380,7 +380,11 @@ class _GamePatchMixin:
 
     def _launch_allowed(self) -> bool:
         """Launch-Guard des Spielfelds: Default-Sperre, dann die Patch-Frage."""
-        return not self._default_launch_blocked() and self._game_patch_launch_ok()
+        if self._default_launch_blocked() or not self._game_patch_launch_ok():
+            return False
+        # WEAVE liest „Neu“ nur beim Start
+        _main(self, "_wn_before_launch")
+        return True
 
     def _game_patch_launch_ok(self) -> bool:
         """Steam wuerde das Spiel jetzt aktualisieren: vorher fragen."""

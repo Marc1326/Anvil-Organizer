@@ -164,6 +164,8 @@ class _WardrobeInstallMixin:
         drin = [n for n in names if n in mods]
         for n in drin:
             self._log_panel.add_log("info", tr("wardrobe.new_log", name=n, group=mods[n]))
+        # In WEAVE als „Neu“ markieren
+        _main(self, "_wn_mark", drin)
         if drin:
             Toast(self, tr("wardrobe.new_toast", count=len(drin)))
             self._refresh_profile_counts()

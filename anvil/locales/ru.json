@@ -2708,5 +2708,24 @@
     "hide_card": "Скрыть главный профиль",
     "show_card": "Показать главный профиль",
     "view": "Открыть главный профиль"
+  },
+  "weave_new": {
+    "tag": "Новое",
+    "button": "Новое в WEAVE ({count})",
+    "button_tip": "Эта одежда помечена в WEAVE тегом «{tag}» – выберите его в фильтре тегов WEAVE в игре.\nТег исчезает через {hours} ч игры (считается только игра, запущенная через Anvil).\nЩелчок: убрать или изменить срок.\n\n{list}",
+    "tip_line": "{name} – осталось {left} ч",
+    "tip_more": "… и ещё {count}",
+    "menu_clear": "Убрать «{tag}» у всех сейчас",
+    "menu_hours": "«{tag}» держится …",
+    "hours_option": "{hours} ч игры",
+    "marked_log": "WEAVE: {count} новых модов помечены тегом «{tag}» – видно со следующего запуска игры.",
+    "expired_log": "WEAVE: срок «{tag}» истёк у {count} модов ({hours} ч игры).",
+    "cleared_log": "WEAVE: «{tag}» убран у {count} модов – действует со следующего запуска игры.",
+    "mod_log": "WEAVE: «{name}» – помечено предметов: {count}.",
+    "mod_none_log": "WEAVE: «{name}» – собственных предметов не найдено, в игре без «{tag}».",
+    "marked_log_one": "WEAVE: {count} новый мод помечен тегом «{tag}» – видно со следующего запуска игры.",
+    "mod_log_one": "WEAVE: «{name}» – помечен предмет: {count}.",
+    "expired_log_one": "WEAVE: срок «{tag}» истёк у {count} мода ({hours} ч игры).",
+    "cleared_log_one": "WEAVE: «{tag}» убран у {count} мода – действует со следующего запуска игры."
   }
 }

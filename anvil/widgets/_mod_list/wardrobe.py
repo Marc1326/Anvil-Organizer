@@ -122,6 +122,7 @@ class WardrobePane(QWidget):
     body_choice_requested = Signal()             # Knopf „Körper wählen …“
     unfitting_requested = Signal()               # Knopf „Unpassende aus“
     group_context_requested = Signal(str, list, object)  # Rechtsklick auf ein Fach (Name, Auswahl, Position)
+    weave_new_requested = Signal(object)         # Knopf „Neu in WEAVE“ (globale Position fürs Menü)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -165,13 +166,18 @@ class WardrobePane(QWidget):
         self.filter_btn.setToolTip(tr("wardrobe.filter_tip"))
         self.filter_btn.setCheckable(True)
         self.filter_btn.clicked.connect(lambda _checked=False: self._open_filter())
-        for knopf in (self.unfitting, self.choose_body, self.show_all, self.filter_btn,
-                      self.rescan):
+        # Neue Kleidung trägt in WEAVE den Tag „Neu“ -- Menü: entfernen, Dauer
+        self.weave_new = QPushButton()
+        self.weave_new.clicked.connect(lambda _checked=False: self.weave_new_requested.emit(
+            self.weave_new.mapToGlobal(self.weave_new.rect().bottomLeft())))
+        for knopf in (self.weave_new, self.unfitting, self.choose_body, self.show_all,
+                      self.filter_btn, self.rescan):
             if isinstance(knopf, QPushButton):
                 knopf.setFlat(True)
             knopf.setObjectName("sectionBarTool")
             self.bar.add_tool(knopf)
         self.bar.set_tool_allowed(self.unfitting, False)  # erst bei Unpassenden
+        self.bar.set_tool_allowed(self.weave_new, False)  # erst mit neuer Kleidung
         self.hint = QLabel(self.content)
         self.hint.setWordWrap(True)
         self.hint.setVisible(False)
@@ -543,6 +549,12 @@ class WardrobePane(QWidget):
         self.unfitting.setText(tr("wardrobe.unfitting_button", count=count))
         # Ohne Stummel (Einstellung aus) wie früher auch zugeklappt sichtbar
         self.bar.set_tool_allowed(self.unfitting, count > 0, when_collapsed=True)
+
+    def set_weave_new(self, count: int, tip: str) -> None:
+        """Knopf „Neu in WEAVE (N)“ -- nur, solange Kleidung markiert ist."""
+        self.weave_new.setText(tr("weave_new.button", count=count))
+        self.weave_new.setToolTip(tip)
+        self.bar.set_tool_allowed(self.weave_new, count > 0, when_collapsed=True)
 
     # ── Sortieren ────────────────────────────────────────────────────
 

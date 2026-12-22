@@ -2708,5 +2708,24 @@
     "hide_card": "Masquer le profil principal",
     "show_card": "Afficher le profil principal",
     "view": "Voir le profil principal"
+  },
+  "weave_new": {
+    "tag": "Nouveau",
+    "button": "Nouveau dans WEAVE ({count})",
+    "button_tip": "Ces vêtements portent l'étiquette « {tag} » dans WEAVE – choisissez-la dans le filtre d'étiquettes de WEAVE en jeu.\nElle disparaît après {hours} h de jeu (seul le jeu lancé via Anvil compte).\nClic : la retirer ou changer la durée.\n\n{list}",
+    "tip_line": "{name} – encore {left} h",
+    "tip_more": "… et {count} autres",
+    "menu_clear": "Retirer « {tag} » de tous maintenant",
+    "menu_hours": "« {tag} » reste pendant …",
+    "hours_option": "{hours} h de jeu",
+    "marked_log": "WEAVE : {count} nouveaux mods portent l'étiquette « {tag} » – visible au prochain lancement du jeu.",
+    "expired_log": "WEAVE : « {tag} » expirée pour {count} mods ({hours} h de jeu).",
+    "cleared_log": "WEAVE : « {tag} » retirée de {count} mods – effectif au prochain lancement du jeu.",
+    "mod_log": "WEAVE : « {name} » – {count} pièces marquées.",
+    "mod_none_log": "WEAVE : « {name} » – aucune pièce propre trouvée, pas de « {tag} » en jeu.",
+    "marked_log_one": "WEAVE : {count} nouveau mod porte l'étiquette « {tag} » – visible au prochain lancement du jeu.",
+    "mod_log_one": "WEAVE : « {name} » – {count} pièce marquée.",
+    "expired_log_one": "WEAVE : « {tag} » expirée pour {count} mod ({hours} h de jeu).",
+    "cleared_log_one": "WEAVE : « {tag} » retirée de {count} mod – effectif au prochain lancement du jeu."
   }
 }

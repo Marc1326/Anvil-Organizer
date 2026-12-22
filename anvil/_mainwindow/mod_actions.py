@@ -418,6 +418,7 @@ class _ModActionsMixin:
         if schrank is not None:
             schrank.rename_mod_state(old_name, new_name)
         _main(self, "_wp_renamed", old_name, new_name)
+        _main(self, "_wn_renamed", old_name, new_name)
         self._update_install_meta_name(old_name, new_name)
         # Anzeigename (meta.ini "name") nachziehen, sonst zeigt die Liste den alten Namen
         from anvil.core.mod_metadata import write_meta_ini

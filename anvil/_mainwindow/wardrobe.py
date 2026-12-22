@@ -100,6 +100,7 @@ class _WardrobeMixin:
         pane.body_choice_requested.connect(lambda: self._body_choice_open())
         pane.unfitting_requested.connect(self._wardrobe_unfitting_off)
         pane.group_context_requested.connect(self._wardrobe_group_context)
+        pane.weave_new_requested.connect(lambda pos: _main(self, "_wn_menu", pos))
 
     # ── Aus der Mod-Liste nehmen ─────────────────────────────────────
 
@@ -112,6 +113,7 @@ class _WardrobeMixin:
         if pane is None:
             return visible_entries
         _main(self, "_wp_buttons_refresh")
+        _main(self, "_wn_refresh_button")
         if not _main(self, "_wm_on", default=False):
             _main(self, "_wm_reset", pane)
         if not self._wardrobe_on():

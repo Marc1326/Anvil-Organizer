@@ -204,6 +204,7 @@ class _GameStartMixin:
         self.statusBar().showMessage(msg, 5000)
         self._lock_ui(game_name)
         self._crash_help_game_started()
+        _main(self, "_wn_game_started")
 
     # ── Game Running Lock ─────────────────────────────────────────────
 
@@ -276,6 +277,9 @@ class _GameStartMixin:
             self._crash_help_game_ended()
             self._game_patch_after_game()
         self._release_ui_lock()
+        # Spielzeit für „Neu“ in WEAVE anhalten -- auch wenn unklar ist, ob das
+        # Spiel noch läuft: der Wächter ist fertig, lieber zu wenig zählen
+        _main(self, "_wn_game_stopped")
         # Kleidung, die während des Spiels installiert wurde
         self._wardrobe_new_later()
         # Spint: Körperwechsel während des Spiels nachholen

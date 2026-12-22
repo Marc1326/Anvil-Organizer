@@ -2708,5 +2708,24 @@
     "hide_card": "Ocultar perfil principal",
     "show_card": "Mostrar perfil principal",
     "view": "Ver perfil principal"
+  },
+  "weave_new": {
+    "tag": "Nuevo",
+    "button": "Nuevo en WEAVE ({count})",
+    "button_tip": "Esta ropa lleva la etiqueta «{tag}» en WEAVE – elígela en el filtro de etiquetas de WEAVE dentro del juego.\nDesaparece tras {hours} h de juego (solo cuenta lo iniciado con Anvil).\nClic: quitarla o cambiar la duración.\n\n{list}",
+    "tip_line": "{name} – quedan {left} h",
+    "tip_more": "… y {count} más",
+    "menu_clear": "Quitar «{tag}» de todos ahora",
+    "menu_hours": "«{tag}» se mantiene durante …",
+    "hours_option": "{hours} h de juego",
+    "marked_log": "WEAVE: {count} mods nuevos llevan la etiqueta «{tag}» – visible desde el próximo inicio del juego.",
+    "expired_log": "WEAVE: «{tag}» caducó en {count} mods ({hours} h de juego).",
+    "cleared_log": "WEAVE: «{tag}» quitada de {count} mods – efectivo desde el próximo inicio del juego.",
+    "mod_log": "WEAVE: «{name}» – {count} piezas marcadas.",
+    "mod_none_log": "WEAVE: «{name}» – no se encontraron piezas propias, sin «{tag}» en el juego.",
+    "marked_log_one": "WEAVE: {count} mod nuevo lleva la etiqueta «{tag}» – visible desde el próximo inicio del juego.",
+    "mod_log_one": "WEAVE: «{name}» – {count} pieza marcada.",
+    "expired_log_one": "WEAVE: «{tag}» caducó en {count} mod ({hours} h de juego).",
+    "cleared_log_one": "WEAVE: «{tag}» quitada de {count} mod – efectivo desde el próximo inicio del juego."
   }
 }

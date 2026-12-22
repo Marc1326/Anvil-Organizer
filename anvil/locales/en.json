@@ -2708,5 +2708,24 @@
     "hide_card": "Hide main profile",
     "show_card": "Show main profile",
     "view": "View main profile"
+  },
+  "weave_new": {
+    "tag": "New",
+    "button": "New in WEAVE ({count})",
+    "button_tip": "This clothing carries the tag “{tag}” in WEAVE – pick it in WEAVE's tag filter in the game.\nIt goes away after {hours} h of play (only games started through Anvil count).\nClick: remove it or change how long it stays.\n\n{list}",
+    "tip_line": "{name} – {left} h left",
+    "tip_more": "… and {count} more",
+    "menu_clear": "Remove “{tag}” from all now",
+    "menu_hours": "“{tag}” stays for …",
+    "hours_option": "{hours} h of play",
+    "marked_log": "WEAVE: {count} new mods carry the tag “{tag}” – visible from the next game start.",
+    "expired_log": "WEAVE: “{tag}” expired for {count} mods ({hours} h of play).",
+    "cleared_log": "WEAVE: “{tag}” removed from {count} mods – takes effect at the next game start.",
+    "mod_log": "WEAVE: “{name}” – {count} pieces tagged.",
+    "mod_none_log": "WEAVE: “{name}” – no own pieces found, no “{tag}” in the game.",
+    "marked_log_one": "WEAVE: {count} new mod carries the tag “{tag}” – visible from the next game start.",
+    "mod_log_one": "WEAVE: “{name}” – {count} piece tagged.",
+    "expired_log_one": "WEAVE: “{tag}” expired for {count} mod ({hours} h of play).",
+    "cleared_log_one": "WEAVE: “{tag}” removed from {count} mod – takes effect at the next game start."
   }
 }
