@@ -21,6 +21,21 @@ QGroupBox::title, #settingsTabs QGroupBox::title,
 #sectionBar {
   border-left: 3px solid {{r_frame}}; }
 
+/* Kleiderschrank-Leiste in Knopf-Farbe (bei Rot türkis) */
+#sectionBar[wardrobe="true"] {
+  background: {{wardrobe_bar}};
+  border-top: 1px solid {{r_button}};
+  border-bottom: 1px solid {{r_button}};
+  border-left: 3px solid {{r_button}}; }
+#sectionBar[wardrobe="true"] #sectionBarLabel, #sectionBar[wardrobe="true"] #sectionBarTool {
+  color: {{r_button}}; }
+  #sectionBar[wardrobe="true"] QPushButton#sectionBarTool:disabled {
+    color: {{wardrobe_bar_off}}; }
+  #sectionBar[wardrobe="true"] QPushButton#sectionBarTool:checked {
+    color: {{r_button_text}};
+    background: {{r_button}};
+    border-bottom: 2px solid {{r_button}}; }
+
 QMenu {
   border: 1px solid {{r_frame}}; }
 

@@ -300,6 +300,27 @@ def _red_palette(variant: str | None) -> dict[str, str]:
     return base
 
 
+# Titel und Knöpfe der Kleiderschrank-Leiste gut lesbar (WCAG AA)
+_WARDROBE_BAR_CONTRAST = 4.5
+
+
+def _add_wardrobe_bar(name: str, base: dict[str, str]) -> None:
+    """Kleiderschrank-Leiste in Knopf-Farbe, deckend gemischt -- sie schwebt
+    zugeklappt über der Mod-Liste, durchsichtig schienen die Namen durch.
+    Hell: hellere Fläche, dunklerer Akzent als Schrift (sonst kaum lesbar).
+    Ausgegraut: auf der Tönung wäre txt3 kaum zu sehen, txt2 sähe aus wie an."""
+    hell = name == MODERN_THEME_LIGHT
+    grund = base["panel2"] if name == MODERN_THEME_DARK else base["panel"]
+    base["wardrobe_bar"] = _mix(grund, base.get("r_button", base["accent"]), 0.12 if hell else 0.16)
+    start = base["accent_pressed"] if hell else base["accent"]
+    schrift, t = start, 0.0
+    while _contrast(schrift, base["wardrobe_bar"]) < _WARDROBE_BAR_CONTRAST and t < 1:
+        t = min(1.0, t + 0.05)
+        schrift = _mix(start, base["txt"], t)    # Richtung Schriftfarbe: heller bzw. dunkler
+    base["wardrobe_bar_text"] = schrift
+    base["wardrobe_bar_off"] = _mix(base["txt3"], base["txt2"], 0.5)
+
+
 def modern_palette(name: str, accent: str | None = None,
                    pair: str | None = None,
                    variant: str | None = None) -> dict[str, str]:
@@ -308,10 +329,10 @@ def modern_palette(name: str, accent: str | None = None,
     Cyberpunk nimmt statt *accent* das Farbpaar *pair*, Cyber-Red die
     Variante *variant*.
     """
-    if name == MODERN_THEME_CYBER:
-        return _cyber_palette(pair)
-    if name == MODERN_THEME_RED:
-        return _red_palette(variant)
+    if name in (MODERN_THEME_CYBER, MODERN_THEME_RED):
+        base = _cyber_palette(pair) if name == MODERN_THEME_CYBER else _red_palette(variant)
+        _add_wardrobe_bar(name, base)
+        return base
     base = dict(MODERN_BASE[name])
     acc_map = MODERN_ACCENTS.get(accent or "", MODERN_ACCENTS[MODERN_DEFAULT_ACCENT])
     accent_hex, accent_soft = acc_map[name]
@@ -322,6 +343,7 @@ def modern_palette(name: str, accent: str | None = None,
     base["accent_hover"] = _shade(accent_hex, 0.12 if lighten else -0.12)
     base["accent_pressed"] = _shade(accent_hex, -0.15 if lighten else -0.25)
     _add_soft(base)
+    _add_wardrobe_bar(name, base)
     return base
 
 

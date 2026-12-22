@@ -927,6 +927,22 @@ QMessageBox QPushButton {
     border-bottom: 2px solid {{accent}};
     font-weight: 600; }
 
+/* Kleiderschrank-Leiste in Knopf-Farbe: sonst sieht der offene Kleiderschrank
+   aus wie die Mod-Liste eines Profils */
+#sectionBar[wardrobe="true"] {
+  background: {{wardrobe_bar}};
+  border-top: 1px solid {{accent}};
+  border-bottom: 1px solid {{accent}};
+  border-left: 3px solid {{accent}}; }
+#sectionBar[wardrobe="true"] #sectionBarLabel, #sectionBar[wardrobe="true"] #sectionBarTool {
+  color: {{wardrobe_bar_text}}; }
+  #sectionBar[wardrobe="true"] QPushButton#sectionBarTool:disabled {
+    color: {{wardrobe_bar_off}}; }
+  /* Filter an: gefüllt, die Leiste selbst ist schon getönt */
+  #sectionBar[wardrobe="true"] QPushButton#sectionBarTool:checked {
+    color: {{accent_text}};
+    background: {{accent}}; }
+
 /* Körper-Knöpfe über der Suche */
 QPushButton#bodyBtn {
   background: transparent;

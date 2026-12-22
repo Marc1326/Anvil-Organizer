@@ -135,6 +135,8 @@ class WardrobePane(QWidget):
             container=self, default_collapsed=True,
             bar_height=_SECTION_BAR_HEIGHT, slide_left=True,
         )
+        # eigene Farbe (Knopf-Farbe des Themes): nicht mit der Mod-Liste verwechseln
+        self.bar.setProperty("wardrobe", True)
         self.bar.set_count(0)
         layout.addWidget(self.bar)
         layout.addWidget(self.content, 1)
