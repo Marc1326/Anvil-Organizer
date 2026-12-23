@@ -57,6 +57,8 @@ PAIRED = (
     ("body", key_hash("body", "f_mesh"), key_hash("body", "f_morph")),
     ("head", key_hash("head", "f_mesh"), key_hash("head", "f_morph")),
 )
+# Wer die Arme liefert (Solo-Arme gibt es auch ohne den Solo-Koerper)
+ARMS_MESH = path_hash(_BODY + "player_female_average\\arms_hq\\a0_000_pwa_base_hq__l.mesh")
 EYE_MESH = (key_hash("eyes", "f_mesh"), key_hash("eyes", "m_mesh"))
 
 SRC_BODY = "https://wiki.redmodding.org/cyberpunk-2077-modding/for-mod-creators-theory/references-lists-and-overviews/cheat-sheet-body"
@@ -110,7 +112,8 @@ KNOWN_PAIRS: tuple[KnownPair, ...] = (
 BODY_FAMILIES: dict[str, re.Pattern] = {
     "ebb": re.compile(r"\b(?:ebb\w*|hyst|booba\w*|bigbreasts?)\b", re.I),
     "angel": re.compile(r"\bangel\b", re.I),
-    "solo": re.compile(r"\bsolo\b", re.I),
+    "solo": re.compile(r"\bsolo(?:arms?|body)?\b", re.I),
     "lush": re.compile(r"\blush\b", re.I),
     "vanilla": re.compile(r"\b(?:vanilla|vtk|vbr)\b", re.I),
 }
+FAMILY_NAMES = {"ebb": "EBB / Hyst", "angel": "Angel", "solo": "Solo", "lush": "Lush", "vanilla": "Vanilla"}

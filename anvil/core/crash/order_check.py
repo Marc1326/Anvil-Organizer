@@ -37,6 +37,7 @@ class OrderMod:
     keeps_names: bool = False                   # „Dateinamen nicht ändern“
     nexus_id: int = 0
     category: str = ""                          # fileCategory aus meta.ini (MAIN, OPTIONAL …)
+    translation: bool = False                   # Übersetzungs-Mod -- gehört über ihr Original
 
     @property
     def shown(self) -> str:
@@ -187,6 +188,8 @@ def _is_addon(a: OrderMod, b: OrderMod, board: _Board) -> bool:
         return True
     if R.EYE_DEPTH_FIX.search(a.words):
         return False        # ab 2.5 unnötig (R35), eigener Hinweis
+    if a.translation or b.translation:
+        return a.translation and not b.translation
     return bool(R.PATCH_WORDS.search(a.words)) and not R.PATCH_WORDS.search(b.words)
 
 
@@ -268,12 +271,19 @@ def check(mods: list[OrderMod], game_version: str = "", _probe: bool = False) ->
             same.update((a, b))
         elif _variants(ma, mb, board):
             many.join(a, b)
+    other_body = _other_body(board)
     for group in many.groups():
         ms = sorted((by[n] for n in group), key=lambda m: m.pos)
         kind = ("duplicate" if all(n in named for n in group)
                 else "same_files" if all(n in named or n in same for n in group) else "variants")
         shared = set().union(*(board.shared(x.name, y.name) for x in ms for y in ms if x is not y))
-        found.append(_too_many(kind, ms, board.areas(shared), board))
+        fnd = _too_many(kind, ms, board.areas(shared), board)
+        # nennt nur ein Teil davon einen Körper, der gar nicht an ist, ist klar, was weg kann
+        wrong = [m for m in ms if other_body(m, [o for o in ms if o is not m])]
+        if wrong and len(wrong) < len(ms):
+            fnd.off = [m.name for m in wrong]
+            fnd.fix = Text.of("crash.order.fix_body", mods=_names(wrong))
+        found.append(fnd)
         for x in group:
             in_group.add(x)
             for y in group:
@@ -342,6 +352,15 @@ def check(mods: list[OrderMod], game_version: str = "", _probe: bool = False) ->
             kind = "known_order" if kp else "patch_order" if _is_addon(x, y, board) else ""
             if not kind:
                 continue
+            # Zusatz für einen Körper, der nicht an ist: nach oben schieben würde die Kleidung verderben
+            family = "" if kp else other_body(x, [y])
+            if family:
+                fnd = _too_many("patch_body", [x, y], {"body"}, board, off=[x],
+                                level="high" if board.beats.get((x.name, y.name)) else "low")
+                fnd.why = Text.of("crash.order.patch_body.why", a=x.shown, b=y.shown, body=family)
+                found.append(fnd)
+                note_pair(a, b)
+                break
             lost = board.beats.get((y.name, x.name), set())
             if lost and not board.same_name(x.name, y.name):
                 found.append(_order(kind, x, y, board.areas(lost), kp.source if kp else ""))
@@ -430,6 +449,25 @@ def check(mods: list[OrderMod], game_version: str = "", _probe: bool = False) ->
     return found
 
 
+def _other_body(board: _Board):
+    """Prüfer: nennt der Name einer Mod einen Körper, der nicht an ist? Gibt dessen Namen oder "".
+    Trägt eine andere Mod (*others*) das Wort auch, gehört es zum Mod-Namen („Angel Wings“)."""
+    carriers = board.providers_of(R.BODY_MESH["f"]) + board.providers_of(R.ARMS_MESH)
+    there = {f for m in carriers for f, rx in R.BODY_FAMILIES.items() if rx.search(m.words)}
+    if not there:
+        return lambda _m, _others: ""      # Körper unbekannt oder keine Körper-Mod -- lieber nichts sagen
+    skip = {m.name for m in carriers}
+
+    def check_name(m: OrderMod, others: list[OrderMod]) -> str:
+        fams = {f for f, rx in R.BODY_FAMILIES.items() if rx.search(m.words)}
+        if m.name in skip or not fams or fams & there or "vanilla" in fams:
+            return ""
+        fams = {f for f in fams if not any(R.BODY_FAMILIES[f].search(o.words) for o in others)}
+        return ", ".join(R.FAMILY_NAMES[f] for f in sorted(fams))
+
+    return check_name
+
+
 def _moved(mods: list[OrderMod], m: OrderMod, top: OrderMod) -> list[OrderMod]:
     """Die Liste mit m direkt über top -- die Plätze (mit Lücken) bleiben, die Mods wandern."""
     ordered = sorted(mods, key=lambda x: x.pos)
@@ -501,6 +539,7 @@ def _body_mismatch(board: _Board) -> list[OrderFinding]:
 
 def run(mods: list[OrderMod], mods_dir: Path | None, game_version: str = "") -> list[OrderFinding]:
     """Wie ``check``, liest vorher Nexus-Nummer und Dateiart aus der meta.ini (im Hintergrund)."""
+    from anvil.core.crash.overlap import mod_info
     from anvil.core.mod_metadata import read_meta_ini
     if mods_dir is not None:
         for m in mods:
@@ -508,6 +547,7 @@ def run(mods: list[OrderMod], mods_dir: Path | None, game_version: str = "") -> 
             raw = str(meta.get("modid", "")).strip()
             m.nexus_id = int(raw) if raw.isdigit() else 0
             m.category = str(meta.get("fileCategory", "")).strip()
+            m.translation = mod_info(mods_dir, m.name, m.pos, m.label).is_translation
     return check(mods, game_version)
 
 

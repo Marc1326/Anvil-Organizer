@@ -1845,11 +1845,7 @@
       "order_body": "{count} problemas novos: mods na ordem errada, mods demais ou mods que interferem. Clique aqui para vê-los.",
       "scripts_title": "Nenhum script de mod está rodando",
       "scripts_body": "O redscript falhou. Culpado: {mods}.",
-      "scripts_toast": "Nenhum script de mod está rodando – clique aqui para o Crash-Helper",
-      "overlap_title": "Mod novo pode interferir",
-      "overlap_body": "“{mod}” altera os mesmos pontos ou precisa do mesmo espaço de cyberware que {mods}. Se ativar ambos, um deles pode não funcionar – então teste-os separadamente.",
-      "overlap_on_title": "O mod pode interferir",
-      "overlap_on_body": "“{mod}” agora está ativo e talvez interfira com {mods} (mesmos pontos ou mesmo espaço de cyberware). Clique aqui: Crash-Helper, página “Ordem de carregamento” – lá pode testá-los separadamente."
+      "scripts_toast": "Nenhum script de mod está rodando – clique aqui para o Crash-Helper"
     },
     "bezel": {
       "game": "Jogo",
@@ -2412,7 +2408,13 @@
       "split_test": "Testar separadamente",
       "accept": "É intencional",
       "split_test_shared": "Um dos mods vem do Default – testar separadamente só funciona no perfil Default.",
-      "split_test_confirm": "Testar separadamente\n\nO Anvil desativa “{off}”, “{other}” continua ativo. Antes é feito um backup.\nInicie o jogo e olhe.\n\nSe o problema continuar, responda “Travou” na página “Bisseção” – então é “{other}”. Se sumiu, responda “Não travou” – então era “{off}”.\n\nComeçar?"
+      "split_test_confirm": "Testar separadamente\n\nO Anvil desativa “{off}”, “{other}” continua ativo. Antes é feito um backup.\nInicie o jogo e olhe.\n\nSe o problema continuar, responda “Travou” na página “Bisseção” – então é “{other}”. Se sumiu, responda “Não travou” – então era “{off}”.\n\nComeçar?",
+      "patch_body": {
+        "title": "Complemento para um corpo que não usas",
+        "why": "“{a}” muda a forma de “{b}” para: {body}. Nenhum corpo ou braços desse tipo está ativado.",
+        "fix": "Desativa “{a}”. Movê-lo para cima seria errado: a roupa deixaria de servir no teu corpo."
+      },
+      "fix_body": "Desativa: {mods}. É feito para um corpo que não usas."
     },
     "scripts": {
       "missing": "“{mod}” precisa de “{module}”. Não está instalado.",
@@ -2420,6 +2422,22 @@
       "off_here": "“{mod}” precisa de “{need}”. “{need}” está instalado, mas desativado.",
       "fw_off": "“{mod}” precisa do framework “{need}”. Está instalado, mas desativado.",
       "on": "“{mod}” precisa de “{module}” de “{need}”. “{need}” está ativo, mas o redscript não o encontra. Talvez “{need}” seja antigo demais ou não tenha chegado ao jogo. Reinicie o Anvil e jogue novamente."
+    },
+    "new": {
+      "title": "Este mod pode causar problemas",
+      "head_installed": "{mods} está instalado e ainda desativado. Se o ativares, pode haver um problema:",
+      "head_on": "{mods} está agora ativado. Pode haver um problema:",
+      "do": "O que ajuda: {text}",
+      "fix_move": "Move “{a}” para cima de “{b}” na lista.",
+      "fix_same_spot": "Deixa só um dos dois ativado. Não sabes qual? Experimenta primeiro um, depois o outro.",
+      "fix_same_slot": "Deixa só um dos dois ativado. Ou usa um patch que os torne compatíveis.",
+      "fix_patch_body": "Deixa “{a}” desativado. Não serve no teu corpo.",
+      "move_button": "Mover por mim",
+      "more": "… e mais {count}. O Crash-Helper mostra os mods ativados na página da ordem.",
+      "ignore": "Não voltar a avisar sobre isto",
+      "open_page": "Abrir o Crash-Helper",
+      "fix_move_far": "“{a}” deve ficar acima de “{b}”, mas estão em perfis diferentes. Move primeiro “{a}” para o perfil de “{b}”.",
+      "fix_hidden_far": "Se não precisas de “{a}”, desativa-o. Se queres ver “{a}”, move-o para o perfil de “{b}” e coloca-o lá acima de “{b}”."
     }
   },
   "default_intro": {

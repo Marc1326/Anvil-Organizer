@@ -1845,11 +1845,7 @@
       "order_body": "{count} new problems: mods in the wrong order, too many mods or mods that interfere. Click here to see them.",
       "scripts_title": "No mod script is running",
       "scripts_body": "redscript failed. To blame: {mods}.",
-      "scripts_toast": "No mod script is running – click here for the Crash-Helper",
-      "overlap_title": "New mod might interfere",
-      "overlap_body": "“{mod}” changes the same spots or needs the same cyberware slot as {mods}. If you enable both, one of them may not work – then test them separately.",
-      "overlap_on_title": "Mod might interfere",
-      "overlap_on_body": "“{mod}” is now enabled and might interfere with {mods} (same spots or same cyberware slot). Click here: Crash Helper, page “Load order” – you can test them separately there."
+      "scripts_toast": "No mod script is running – click here for the Crash-Helper"
     },
     "bezel": {
       "game": "Game",
@@ -2412,7 +2408,13 @@
       "split_test": "Test separately",
       "accept": "Intended",
       "split_test_shared": "One of the mods comes from Default – testing separately only works in the Default profile.",
-      "split_test_confirm": "Test separately\n\nAnvil switches “{off}” off, “{other}” stays on. A backup is made first.\nStart the game and check.\n\nIf the problem is still there, answer “Crashed” on the “Bisect” page – then it is “{other}”. If it is gone, answer “No crash” – then it was “{off}”.\n\nStart?"
+      "split_test_confirm": "Test separately\n\nAnvil switches “{off}” off, “{other}” stays on. A backup is made first.\nStart the game and check.\n\nIf the problem is still there, answer “Crashed” on the “Bisect” page – then it is “{other}”. If it is gone, answer “No crash” – then it was “{off}”.\n\nStart?",
+      "patch_body": {
+        "title": "Add-on for a body you are not using",
+        "why": "“{a}” changes the shape of “{b}” for: {body}. No such body or arms are enabled.",
+        "fix": "Disable “{a}”. Moving it up would be wrong: the clothing would no longer fit your body."
+      },
+      "fix_body": "Disable: {mods}. It is made for a body you are not using."
     },
     "scripts": {
       "missing": "“{mod}” needs “{module}”. It is not installed.",
@@ -2420,6 +2422,22 @@
       "off_here": "“{mod}” needs “{need}”. “{need}” is installed, but disabled.",
       "fw_off": "“{mod}” needs the framework “{need}”. It is installed, but disabled.",
       "on": "“{mod}” needs “{module}” from “{need}”. “{need}” is enabled, but redscript cannot find it. Maybe “{need}” is too old or did not reach the game. Restart Anvil and play again."
+    },
+    "new": {
+      "title": "This mod might cause problems",
+      "head_installed": "{mods} is installed and still disabled. Enabling it might cause a problem:",
+      "head_on": "{mods} is now enabled. This might cause a problem:",
+      "do": "What helps: {text}",
+      "fix_move": "Move “{a}” above “{b}” in the list.",
+      "fix_same_spot": "Keep only one of the two enabled. Not sure which? Try one first, then the other.",
+      "fix_same_slot": "Keep only one of the two enabled. Or use a patch that makes them compatible.",
+      "fix_patch_body": "Leave “{a}” disabled. It does not fit your body.",
+      "move_button": "Move it for me",
+      "more": "… and {count} more. The Crash Helper shows enabled mods on the “Load order” page.",
+      "ignore": "Don't warn about this again",
+      "open_page": "Open Crash Helper",
+      "fix_move_far": "“{a}” belongs above “{b}”, but the two are in different profiles. Move “{a}” to the profile of “{b}” first.",
+      "fix_hidden_far": "If you don't need “{a}”, disable it. If you want to see “{a}”, move it to the profile of “{b}” and place it above “{b}” there."
     }
   },
   "default_intro": {

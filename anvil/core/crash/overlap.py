@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from anvil.core.crash.model import OrderFinding, Text
-from anvil.core.crash.overlap_scan import Touch
+from anvil.core.crash.overlap_scan import Touch, effective
 
 ACCEPTED_FILE = "overlap_ok.json"
 # Arten, die ein Paar melden („Ist gewollt“ gilt fürs Paar, „Getrennt testen“ geht)
@@ -185,6 +185,7 @@ def check(mods: list[OverlapMod], touch: dict[str, Touch], requires: dict[str, l
     requires = requires or {}
     accepted = accepted or set()
     live = sorted((m for m in mods if not m.is_translation), key=lambda m: m.pos)
+    touch = effective({m.name: touch[m.name] for m in mods if m.name in touch})
     # „Ist gewollt“ gilt für das Paar, egal unter welcher Art es gemeldet wurde
     ok = _accepted_pairs(accepted)
     found: list[OrderFinding] = []
@@ -389,6 +390,8 @@ def against(new: OverlapMod, t: Touch, others: list[OverlapMod], touch: dict[str
     if new.is_translation or t.empty():
         return []
     out = []
+    touch = effective({**{o.name: touch[o.name] for o in others if o.name in touch}, new.name: t})
+    t = touch[new.name]
     every = {o.name: touch[o.name] for o in others if not o.is_translation and o.name in touch}
     every[new.name] = t
     claimed = {c for x in every.values() for c in x.claims}

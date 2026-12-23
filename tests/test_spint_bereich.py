@@ -59,7 +59,7 @@ class _Fenster(PM._WardrobePaneMainMixin):
     def _wi_clothing(self, s, paths):
         return self.kleidung, self.zusaetze, {}
 
-    def _crash_overlap_after_toggle(self, namen):
+    def _crash_new_after_toggle(self, namen):
         self.ueberlappung += namen
 
     def _refresh_profile_counts(self):
@@ -86,6 +86,7 @@ def test_haken_schaltet_im_spint_und_merkt_es_fuer_den_koerper(tmp_path, monkeyp
     d = I.load(f.pfade.profiles)
     assert d["ids"]["eve"]["on"] == {"Eve Top": True}
     assert f.redeploy == 1
+    assert f.ueberlappung == ["Eve Top"]        # der Crash-Helper prüft sie
     # Fremde Kleidung einzeln an: gehört jetzt von Hand zu Eve
     f._wm_toggle("EBBP Top", True)
     assert "EBBP Top" in I.load(f.pfade.profiles)["ids"]["eve"]["in"]

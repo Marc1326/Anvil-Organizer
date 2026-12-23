@@ -342,34 +342,7 @@ def test_new_texts_in_every_language():
             assert o[k], (lang, k)
         for topic in ("driving", "ripperdoc_stock", "prices", "traffic"):
             assert o["same_topic"][f"why_{topic}"], (lang, topic)
-        assert d["crash"]["notify"]["overlap_title"] and d["crash"]["notify"]["overlap_body"]
-        assert d["crash"]["notify"]["overlap_on_title"] and "{mods}" in d["crash"]["notify"]["overlap_on_body"]
         assert "{slots}" in o["same_slot"]["why"], lang
-
-
-def test_install_rings_bell_when_new_mod_hits_an_enabled_one(app, tmp_path, monkeypatch):
-    import anvil._mainwindow.crash_order as co
-    from anvil.core.crash import archive
-    from tests.test_crash_help_order import _model, _win
-    w = _win(tmp_path, _model(["Shop", "Quiet"]))
-    mods_dir = tmp_path / "inst" / ".mods"
-    for name, body in (("Shop", "Vendors.x:\n  itemStock: []\n"), ("Quiet", "Other.y:\n  a: 1\n"),
-                       ("New", "Vendors.x:\n  itemStock: []\n")):
-        d = mods_dir / name / "r6/tweaks"
-        d.mkdir(parents=True)
-        (d / "t.yaml").write_text(body)
-    monkeypatch.setattr("anvil._mainwindow.helpers._active_instance_paths",
-                        lambda self: SimpleNamespace(mods=mods_dir))
-    w._crash_help_supported = lambda: True
-    w._on_crash_help = lambda *a: None
-    base = archive.base_dir(w._current_instance_path)
-    # ohne Zwischenspeicher keine Meldung
-    w._crash_overlap_after_install(["New"])
-    assert w.notes == []
-    S.touches(mods_dir, ["Shop", "Quiet"], base / S.CACHE_FILE)
-    monkeypatch.setattr(co, "tr", lambda key, **k: f"{key}:{k.get('mods', '')}")
-    w._crash_overlap_after_install(["New"])
-    assert [n[2] for n in w.notes] == ["crash.notify.overlap_body:Shop"]
 
 
 def test_cache_drops_deleted_mods(tmp_path):
@@ -381,25 +354,6 @@ def test_cache_drops_deleted_mods(tmp_path):
     shutil.rmtree(tmp_path / "mods" / "B")
     S.touches(tmp_path / "mods", ["A"], cache)
     assert set(S.load_cache(cache)) == {"A"}
-
-
-def test_install_ignores_part_of_same_nexus_mod(app, tmp_path, monkeypatch):
-    from anvil.core.crash import archive
-    from tests.test_crash_help_order import _model, _win
-    w = _win(tmp_path, _model(["Main"]))
-    mods_dir = tmp_path / "inst" / ".mods"
-    for name in ("Main", "Main Optional"):
-        d = mods_dir / name / "r6/tweaks"
-        d.mkdir(parents=True)
-        (d / "t.yaml").write_text("Vendors.x:\n  itemStock: []\n")
-        (mods_dir / name / "meta.ini").write_text("[General]\nmodid = 77\n")
-    monkeypatch.setattr("anvil._mainwindow.helpers._active_instance_paths",
-                        lambda self: SimpleNamespace(mods=mods_dir))
-    w._crash_help_supported = lambda: True
-    base = archive.base_dir(w._current_instance_path)
-    S.touches(mods_dir, ["Main"], base / S.CACHE_FILE)
-    w._crash_overlap_after_install(["Main Optional"])
-    assert w.notes == []
 
 
 # ── Nachbesserungen aus der Prüfung ───────────────────────────────────

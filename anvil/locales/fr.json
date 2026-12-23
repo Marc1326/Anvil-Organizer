@@ -1845,11 +1845,7 @@
       "order_body": "{count} nouveaux problèmes : mods dans le mauvais ordre, trop de mods ou mods qui interfèrent. Clique ici pour les voir.",
       "scripts_title": "Aucun script de mod ne tourne",
       "scripts_body": "redscript a échoué. En cause : {mods}.",
-      "scripts_toast": "Aucun script de mod ne tourne – cliquez ici pour le Crash-Helper",
-      "overlap_title": "Un nouveau mod pourrait interférer",
-      "overlap_body": "« {mod} » modifie les mêmes points ou a besoin du même emplacement de cyberware que {mods}. Si vous activez les deux, l’un risque de ne pas fonctionner – testez-les alors séparément.",
-      "overlap_on_title": "Le mod pourrait gêner",
-      "overlap_on_body": "« {mod} » est maintenant activé et gêne peut-être {mods} (mêmes points ou même emplacement de cyberware). Cliquez ici : Crash-Helper, page « Ordre de chargement » – vous pouvez les y tester séparément."
+      "scripts_toast": "Aucun script de mod ne tourne – cliquez ici pour le Crash-Helper"
     },
     "bezel": {
       "game": "Jeu",
@@ -2412,7 +2408,13 @@
       "split_test": "Tester séparément",
       "accept": "Voulu",
       "split_test_shared": "Un des mods vient de Default – tester séparément ne marche que dans le profil Default.",
-      "split_test_confirm": "Tester séparément\n\nAnvil désactive « {off} », « {other} » reste activé. Une sauvegarde est faite avant.\nLance le jeu et regarde.\n\nSi le problème est encore là, réponds « Planté » sur la page « Bissection » – c'est alors « {other} ». S'il a disparu, réponds « Pas de plantage » – c'était alors « {off} ».\n\nCommencer ?"
+      "split_test_confirm": "Tester séparément\n\nAnvil désactive « {off} », « {other} » reste activé. Une sauvegarde est faite avant.\nLance le jeu et regarde.\n\nSi le problème est encore là, réponds « Planté » sur la page « Bissection » – c'est alors « {other} ». S'il a disparu, réponds « Pas de plantage » – c'était alors « {off} ».\n\nCommencer ?",
+      "patch_body": {
+        "title": "Complément pour un corps que tu n'utilises pas",
+        "why": "« {a} » change la forme de « {b} » pour : {body}. Aucun corps ou bras de ce type n'est activé.",
+        "fix": "Désactive « {a} ». Le placer plus haut serait une erreur : le vêtement n'irait plus avec ton corps."
+      },
+      "fix_body": "Désactive : {mods}. C'est fait pour un corps que tu n'utilises pas."
     },
     "scripts": {
       "missing": "« {mod} » a besoin de « {module} ». Il n’est pas installé.",
@@ -2420,6 +2422,22 @@
       "off_here": "« {mod} » a besoin de « {need} ». « {need} » est installé, mais désactivé.",
       "fw_off": "« {mod} » a besoin du framework « {need} ». Il est installé, mais désactivé.",
       "on": "« {mod} » a besoin de « {module} » de « {need} ». « {need} » est activé, mais redscript ne le trouve pas. « {need} » est peut-être trop ancien ou n’est pas arrivé dans le jeu. Redémarrez Anvil et rejouez."
+    },
+    "new": {
+      "title": "Ce mod pourrait poser problème",
+      "head_installed": "{mods} est installé et encore désactivé. Si tu l'actives, il y aura peut-être un problème :",
+      "head_on": "{mods} est maintenant activé. Il y a peut-être un problème :",
+      "do": "Ce qui aide : {text}",
+      "fix_move": "Place « {a} » au-dessus de « {b} » dans la liste.",
+      "fix_same_spot": "Garde un seul des deux activé. Tu ne sais pas lequel ? Essaie l'un, puis l'autre.",
+      "fix_same_slot": "Garde un seul des deux activé. Ou utilise un patch qui les rend compatibles.",
+      "fix_patch_body": "Laisse « {a} » désactivé. Il ne va pas avec ton corps.",
+      "move_button": "Déplacer pour moi",
+      "more": "… et {count} de plus. Le Crash-Helper montre les mods activés sur la page de l'ordre.",
+      "ignore": "Ne plus me prévenir pour cela",
+      "open_page": "Ouvrir le Crash-Helper",
+      "fix_move_far": "« {a} » doit être au-dessus de « {b} », mais ils sont dans des profils différents. Déplace d'abord « {a} » dans le profil de « {b} ».",
+      "fix_hidden_far": "Si tu n'as pas besoin de « {a} », désactive-le. Si tu veux voir « {a} », déplace-le dans le profil de « {b} » et place-le au-dessus de « {b} »."
     }
   },
   "default_intro": {

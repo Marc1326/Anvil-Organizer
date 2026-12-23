@@ -1845,11 +1845,7 @@
       "order_body": "{count} problemas nuevos: mods en mal orden, demasiados mods o mods que interfieren. Haz clic aquí para verlos.",
       "scripts_title": "No se ejecuta ningún script de mods",
       "scripts_body": "redscript ha fallado. Culpable: {mods}.",
-      "scripts_toast": "No se ejecuta ningún script de mods: haz clic aquí para el Crash-Helper",
-      "overlap_title": "Un mod nuevo podría interferir",
-      "overlap_body": "«{mod}» cambia los mismos puntos o necesita la misma ranura de ciberware que {mods}. Si activas ambos, puede que uno no funcione; entonces pruébalos por separado.",
-      "overlap_on_title": "El mod podría interferir",
-      "overlap_on_body": "«{mod}» ya está activado y quizá interfiera con {mods} (mismos puntos o misma ranura de ciberware). Haz clic aquí: Crash-Helper, página «Orden de carga»; allí puedes probarlos por separado."
+      "scripts_toast": "No se ejecuta ningún script de mods: haz clic aquí para el Crash-Helper"
     },
     "bezel": {
       "game": "Juego",
@@ -2412,7 +2408,13 @@
       "split_test": "Probar por separado",
       "accept": "Es intencionado",
       "split_test_shared": "Uno de los mods viene de Default: probar por separado solo funciona en el perfil Default.",
-      "split_test_confirm": "Probar por separado\n\nAnvil desactiva «{off}», «{other}» sigue activado. Antes se hace una copia de seguridad.\nInicia el juego y mira.\n\nSi el problema sigue, responde «Se cerró» en la página «Bisección»: entonces es «{other}». Si desapareció, responde «Sin cierre»: entonces era «{off}».\n\n¿Empezar?"
+      "split_test_confirm": "Probar por separado\n\nAnvil desactiva «{off}», «{other}» sigue activado. Antes se hace una copia de seguridad.\nInicia el juego y mira.\n\nSi el problema sigue, responde «Se cerró» en la página «Bisección»: entonces es «{other}». Si desapareció, responde «Sin cierre»: entonces era «{off}».\n\n¿Empezar?",
+      "patch_body": {
+        "title": "Complemento para un cuerpo que no usas",
+        "why": "«{a}» cambia la forma de «{b}» para: {body}. No tienes activado ese cuerpo ni esos brazos.",
+        "fix": "Desactiva «{a}». Subirlo sería un error: la ropa ya no encajaría con tu cuerpo."
+      },
+      "fix_body": "Desactiva: {mods}. Está hecho para un cuerpo que no usas."
     },
     "scripts": {
       "missing": "«{mod}» necesita «{module}». No está instalado.",
@@ -2420,6 +2422,22 @@
       "off_here": "«{mod}» necesita «{need}». «{need}» está instalado, pero desactivado.",
       "fw_off": "«{mod}» necesita el framework «{need}». Está instalado, pero desactivado.",
       "on": "«{mod}» necesita «{module}» de «{need}». «{need}» está activado, pero redscript no lo encuentra. Quizá «{need}» es demasiado antiguo o no llegó al juego. Reinicia Anvil y vuelve a jugar."
+    },
+    "new": {
+      "title": "Este mod podría dar problemas",
+      "head_installed": "{mods} está instalado y aún desactivado. Si lo activas, puede haber un problema:",
+      "head_on": "{mods} está ahora activado. Puede haber un problema:",
+      "do": "Qué ayuda: {text}",
+      "fix_move": "Mueve «{a}» por encima de «{b}» en la lista.",
+      "fix_same_spot": "Deja activado solo uno de los dos. ¿No sabes cuál? Prueba primero uno y luego el otro.",
+      "fix_same_slot": "Deja activado solo uno de los dos. O usa un parche que los haga compatibles.",
+      "fix_patch_body": "Deja «{a}» desactivado. No encaja con tu cuerpo.",
+      "move_button": "Moverlo por mí",
+      "more": "… y {count} más. El Crash-Helper muestra los mods activados en la página de orden.",
+      "ignore": "No volver a avisar de esto",
+      "open_page": "Abrir Crash-Helper",
+      "fix_move_far": "«{a}» debe ir por encima de «{b}», pero están en perfiles distintos. Mueve primero «{a}» al perfil de «{b}».",
+      "fix_hidden_far": "Si no necesitas «{a}», desactívalo. Si quieres ver «{a}», muévelo al perfil de «{b}» y colócalo allí por encima de «{b}»."
     }
   },
   "default_intro": {
