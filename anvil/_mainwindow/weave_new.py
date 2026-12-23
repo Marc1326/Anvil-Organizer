@@ -1,4 +1,5 @@
-"""Kleiderschrank: neue Kleidung bekommt in WEAVE den Tag „Neu“.
+"""Kleiderschrank: neue Kleidung bekommt in WEAVE den Tag „Neu“, jede Kleidung
+einen Tag je Körper („Body EVB“).
 
 Gezählt wird Spielzeit (Start bis Ende über Anvil), nicht Kalenderzeit.  Die
 Datei für WEAVE wird nur geschrieben, solange das Spiel nicht läuft -- vor
@@ -15,8 +16,9 @@ from PySide6.QtWidgets import QMenu
 
 from anvil.core import overlay_mount, shared_mods
 from anvil.core import weave_new as WN
+from anvil.core.mod_list_io import read_active_mods
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _main
 from anvil.widgets._game_panel.helpers import GAME_STOPPED
 
 # Während des Spiels so oft den Zählerstand sichern (ein Absturz kostet höchstens so viel)
@@ -165,7 +167,21 @@ class _WeaveNewMixin:
         ok = WN.write(ziel, daten, weg)
         print(f"[WEAVE-NEW] {len(daten['items'])} items from {len(stand['mods'])} mods "
               f"-> {ziel}", flush=True)
+        koerper = WN.body_data(paths.mods, self._wn_bodies(), self._wn_on())
+        ok = WN.write(ziel, koerper, weg, WN.BODY_FILE) and ok
+        print(f"[WEAVE-BODY] {len(koerper['items'])} items", flush=True)
         return ok
+
+    def _wn_bodies(self) -> dict[str, set[str]]:
+        """{Kleidung im Kleiderschrank: Körper, die sie nennt}."""
+        settings = self._wardrobe_settings()
+        return {name: set(self._wardrobe_tags_both(name, settings)[0]) for name in settings["mods"]}
+
+    def _wn_on(self) -> set[str]:
+        """Mods, die ins Spiel gehen (Haupt-Profil bzw. gekoppeltes Profil)."""
+        profil = self._current_profile_path
+        ziel = _main(self, "_deploy_profile_path", profil, default=profil)
+        return read_active_mods(ziel) if ziel is not None else set()
 
     def _wn_remove_stale(self) -> None:
         """Kleiderschrank aus oder WEAVE weg: eine alte Datei darf nicht ewig „Neu“ zeigen."""
@@ -174,12 +190,14 @@ class _WeaveNewMixin:
         paths = _active_instance_paths(self)
         orte = [paths.overwrite / WN.TAG_DIR, self._current_game_path / WN.TAG_DIR]
         # erst die Datei: die Prozess-Abfrage kostet im Flatpak einen Host-Aufruf
-        if not any((o / WN.TAG_FILE).is_file() for o in orte) or self._wardrobe_game_running():
+        if (not any((o / f).is_file() for o in orte for f in (WN.TAG_FILE, WN.BODY_FILE))
+                or self._wardrobe_game_running()):
             return
         ziel, weg = WN.targets(self._current_game_path, paths.overwrite,
                                self._wn_overlay(), overlay_mount.is_mounted)
         if ziel is not None:
-            WN.write(ziel, {"version": 1, "items": []}, weg)
+            for datei in (WN.TAG_FILE, WN.BODY_FILE):
+                WN.write(ziel, {"version": 1, "items": []}, weg, datei)
 
     def _wn_before_launch(self) -> None:
         """Vor jedem Start über Anvil (auch REDmod): WEAVE liest nur beim Start."""

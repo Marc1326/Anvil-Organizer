@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication
 
 from anvil.core import weave_new as WN
 from anvil.core.instance_paths import resolve_instance_paths
+from anvil.core.mod_list_io import write_active_mods
 from anvil.core.translator import tr
 from anvil._mainwindow import weave_new as mixin_mod
 from anvil._mainwindow.weave_new import _WeaveNewMixin
@@ -225,6 +226,7 @@ class _Fenster(_WeaveNewMixin, QObject):
         self._current_game_path.mkdir()
         (self._current_instance_paths.profiles / "Default").mkdir(parents=True)
         self._current_instance_paths.mods.mkdir()
+        self._current_profile_path = self._current_instance_paths.profiles / "Default"
         if weave:
             (self._current_instance_paths.mods / "WEAVE" / "r6" / "scripts" / "WEAVE").mkdir(
                 parents=True)
@@ -238,6 +240,17 @@ class _Fenster(_WeaveNewMixin, QObject):
 
     def _wardrobe_game_running(self):
         return self.spiel_laeuft
+
+    koerper: dict = {}
+
+    def _wardrobe_settings(self):
+        return {"mods": {n: "Kleidung" for n in self.koerper}}
+
+    def _wardrobe_tags_both(self, name, _settings):
+        return self.koerper[name], set(), "archive", ""
+
+    def koerper_datei(self):
+        return self._current_instance_paths.overwrite / WN.TAG_DIR / WN.BODY_FILE
 
     def kleidung(self, name):
         d = self._current_instance_paths.mods / name / "r6" / "tweaks"
@@ -267,6 +280,61 @@ def test_markieren_schreibt_datei_und_knopf(tmp_path, uhr):
     assert f._mod_list_view.wardrobe.stand[0] == 1
     assert "Kleid" in f._mod_list_view.wardrobe.stand[1]
     assert any(tr("weave_new.tag") in z for z in f._log_panel.zeilen)
+
+
+def test_koerper_daten(tmp_path):
+    for name in ("A", "B", "Alle", "Ohne"):
+        d = tmp_path / name / "r6" / "tweaks"
+        d.mkdir(parents=True)
+        (d / "a.yaml").write_text(BLOCK if name == "B" else FLOW, encoding="utf-8")
+    daten = WN.body_data(tmp_path, {"A": {"evb", "vanilla"}, "B": {"vhd"},
+                                    "Alle": set(WN.BODIES), "Ohne": set()})
+    tags = {i["id"]: i["customTags"] for i in daten["items"]}
+    assert tags["Items.boots"] == ["Body Vanilla", "Body EVB"]
+    assert tags["Items.bra_white_s"] == ["Body VTK Vanilla HD"]
+    assert len(tags) == 5
+    # Zwei Mods mit denselben Teilen: die Körper beider
+    daten = WN.body_data(tmp_path, {"A": {"evb"}, "Ohne": {"eve"}})
+    assert all(i["customTags"] == ["Body EVB", "Body EVE"] for i in daten["items"])
+
+
+def test_nur_die_eingeschaltete_fassung_zaehlt(tmp_path, uhr):
+    f = _Fenster(tmp_path)
+    f.koerper = {"Weste Vanilla": {"vanilla"}, "Weste EBB": {"ebb"}}
+    for name in f.koerper:
+        f.kleidung(name)
+
+    def tags():
+        f._wn_before_launch()
+        return {t for i in json.loads(f.koerper_datei().read_text())["items"] for t in i["customTags"]}
+
+    assert tags() == {"Body Vanilla", "Body EBB"}      # keine an: alle
+    write_active_mods(f._current_profile_path, {"Weste Vanilla"})
+    assert tags() == {"Body Vanilla"}
+    # Haupt-Profil: es zählt, was ins Spiel geht, nicht das offene Profil
+    haupt = tmp_path / "haupt"
+    haupt.mkdir()
+    write_active_mods(haupt, {"Weste EBB"})
+    f._deploy_profile_path = lambda _p: haupt
+    assert tags() == {"Body EBB"}
+
+
+def test_koerper_datei_vor_dem_start_und_wieder_weg(tmp_path, uhr, monkeypatch):
+    f = _Fenster(tmp_path)
+    f.kleidung("Kleid")
+    f.koerper = {"Kleid": {"evb"}, "gelöscht": {"eve"}}
+    f.spiel_laeuft = True
+    f._wn_before_launch()
+    assert not f.koerper_datei().exists()
+    f.spiel_laeuft = False
+    f._wn_before_launch()
+    daten = json.loads(f.koerper_datei().read_text())
+    assert {t for i in daten["items"] for t in i["customTags"]} == {"Body EVB"}
+    assert not f.datei().exists()          # nichts neu
+    # Kleiderschrank aus: auch ohne „Neu“-Datei aufräumen
+    monkeypatch.setattr(f, "_wardrobe_on", lambda: False)
+    f._wn_before_launch()
+    assert not f.koerper_datei().exists()
 
 
 def test_ohne_weave_nichts(tmp_path, uhr):
