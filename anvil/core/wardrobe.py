@@ -55,6 +55,7 @@ BODIES: dict[str, str] = {
     "vanilla": "Vanilla",
     "vhd": "VTK Vanilla HD",
     "evb": "EVB",
+    "vbr": "VBR",
     "ebb": "EBB",
     "ebbp": "EBBP",
     "ebbrb": "EBB RB",
@@ -77,6 +78,7 @@ BODIES: dict[str, str] = {
 # Form des Vanilla-Körpers; Kleidung nur für „RB“ passt auf jeden RB-Körper
 ALSO_FITS: dict[str, frozenset[str]] = {
     "vhd": frozenset({"vanilla"}), "evb": frozenset({"vanilla"}),
+    "vbr": frozenset({"vanilla", "vhd", "evb"}),   # angezogen alle Vanilla-Form (Marc 23.12.)
     "ebbrb": frozenset({"rb"}), "ebbprb": frozenset({"rb"}), "ebbnrb": frozenset({"rb"}),
 }
 
@@ -85,13 +87,13 @@ FAMILIES: dict[str, frozenset[str]] = {
     # Angel ist auch von Hyst: wechselbar, aber eigene Kleidung (Marc 13.12.)
     "hyst": frozenset({"ebb", "ebbp", "ebbn", "ebbrb", "ebbprb", "ebbnrb", "angel"}),
     "solo": frozenset({"solo", "solo_small"}),
-    # EVB und VTK Vanilla HD tragen beide Vanilla-Kleidung (Marc 13.12.)
-    "vanilla": frozenset({"vanilla", "vhd", "evb"}),
+    # EVB, VTK Vanilla HD und VBR tragen Vanilla-Kleidung (Marc 13.12., 23.12.)
+    "vanilla": frozenset({"vanilla", "vhd", "evb", "vbr"}),
     "femv": frozenset({"big", "small"}),
 }
 # Hosen und Röcke: für die Beine zählt nur der Po. EBB & Co. ändern nur die
 # Brust -- ihre Beine sind die von Vanilla; die RB-Körper teilen den Po von RB.
-_LEGS_VANILLA = frozenset({"vanilla", "vhd", "evb", "ebb", "ebbp", "ebbn"})
+_LEGS_VANILLA = frozenset({"vanilla", "vhd", "evb", "vbr", "ebb", "ebbp", "ebbn"})
 _LEGS_RB = frozenset({"rb", "ebbrb", "ebbprb", "ebbnrb"})
 _SIZES = frozenset({"big", "small"})
 # Oberteile: für sie zählt nur die Brust -- ein RB-Körper hat die seines Gegenstücks.
@@ -110,7 +112,7 @@ _GROUP_WORDS: dict[str, frozenset[str]] = {
 MESH_ALIASES: dict[str, str] = {
     "base_body": "vanilla", "basebody": "vanilla", "vanilla": "vanilla", "vnl": "vanilla",
     "vhd": "vhd", "vanillahd": "vhd", "vanilla_hd": "vhd",
-    "evb": "evb", "eve": "eve",
+    "evb": "evb", "vbr": "vbr", "eve": "eve",
     "ebb": "ebb", "ebbp": "ebbp", "ebbrb": "ebbrb", "ebbprb": "ebbprb",
     "ebbn": "ebbn", "ebbnrb": "ebbnrb", "rb": "rb",
     "solo": "solo", "solo_og": "solo", "solo_small": "solo_small", "solosmall": "solo_small",
@@ -128,6 +130,7 @@ _RB = r"(?:rb|big\s*b(?:utt|ooty))"
 _NAME_PATTERNS: tuple[tuple[str, re.Pattern], ...] = tuple(
     (tag, re.compile(rx, re.I)) for tag, rx in (
         ("", r"vanilla\s*(?:butt|booty|cloth(?:es|ing)|outfits?|garments?)"),
+        ("vbr", r"(?<![a-z])vbr(?![a-z])|vanilla\s*body\s*redux"),
         ("ebbprb", r"ebb\s*p\s*" + _RB),
         ("ebbnrb", r"ebb\s*n\s*" + _RB),
         ("ebbrb", r"ebb\s*" + _RB),
@@ -719,10 +722,13 @@ def normalize_order(order: list[str], separator: str, mods) -> list[str]:
 
 
 def body_of_mod(mods_dir: Path, name: str) -> str:
-    """Körper einer Körper-Mod: ihre .xl, sonst ihr Name ("" wenn unbekannt)."""
+    """Körper einer Körper-Mod: ihre .xl, ihr Name, sonst die Namen ihrer
+    Archive ("" wenn unbekannt oder sie verschiedene Körper nennen)."""
     for tag in body_types_of(mods_dir / name):
         return tag
     tags = bodies_from_name(name)
+    if not tags and len(aus := bodies_from_name(*(p.stem for p in archives_of(mods_dir / name)))) == 1:
+        tags = aus
     return next((t for t in BODIES if t in tags), "")
 
 
@@ -747,11 +753,8 @@ def detect_profile_body(mods_dir: Path, active_order: list[str], get_archives) -
         archive = get_archives(name) or {}
         if not any(rumpf in h for h in archive.values()):
             continue
-        for tag in body_types_of(mods_dir / name):
+        if tag := body_of_mod(mods_dir, name):
             return tag
-        tags = bodies_from_name(name)
-        if tags:
-            return next(t for t in BODIES if t in tags)
     return ""
 
 
