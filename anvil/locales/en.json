@@ -2643,6 +2643,7 @@
     "choose_title": "Body lists",
     "choose_count": "{count} mods",
     "choose_text": "For which bodies should this mod be in the list at the top? It is then only in the game with these bodies and wins over Default.",
+    "bodies_off": "These bodies stayed off: {names}. To switch bodies, click the button at the top.",
     "other_body": "“{name}” belongs to: {bodies}. It is not in the game with this body. To change: right-click → In body list …",
     "gone_here": "No longer in the game with {body}, only with other bodies: {names}.",
     "head_fixed": "Not possible: only mods belong in the body area, no separators.",

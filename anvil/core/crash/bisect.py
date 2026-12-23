@@ -39,6 +39,7 @@ class BisectState:
     rounds: list[Round] = field(default_factory=list)
     culprit: str = ""
     initial: list[str] = field(default_factory=list)   # Verdaechtige beim Start
+    body: str = ""              # Körper, dessen Liste beim Start galt
 
     @property
     def finished(self) -> bool:
@@ -139,6 +140,8 @@ def rename_mod(state: BisectState, old: str, new: str) -> None:
         r.off = swap(r.off)
     if state.culprit == old:
         state.culprit = new
+    if state.body == old:
+        state.body = new
 
 
 def remove_mod(state: BisectState, name: str) -> None:
@@ -151,6 +154,8 @@ def remove_mod(state: BisectState, name: str) -> None:
         r.off = [n for n in r.off if n != name]
     if state.culprit == name:
         state.culprit = ""
+    if state.body == name:
+        state.body = ""
 
 
 # ── Speichern ────────────────────────────────────────────────────────
@@ -175,7 +180,8 @@ def load(base: Path) -> BisectState | None:
                          {str(k): bool(v) for k, v in data["snapshot"].items()},
                          [str(x) for x in data.get("pinned", [])],
                          [str(x) for x in data["suspects"]], rounds, str(data.get("culprit", "")),
-                         [str(x) for x in data.get("initial") or data["suspects"]])
+                         [str(x) for x in data.get("initial") or data["suspects"]],
+                         str(data.get("body", "")))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
     return st

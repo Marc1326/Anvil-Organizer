@@ -2643,6 +2643,7 @@
     "choose_title": "Listas de cuerpos",
     "choose_count": "{count} mods",
     "choose_text": "¿Con qué cuerpos debe estar este mod en la lista de arriba? Entonces solo está en el juego con esos cuerpos y gana a Default.",
+    "bodies_off": "Estos cuerpos siguen desactivados: {names}. Para cambiar de cuerpo, haz clic en el botón de arriba.",
     "other_body": "«{name}» pertenece a: {bodies}. Con este cuerpo no está en el juego. Cambiar: clic derecho → En la lista del cuerpo …",
     "gone_here": "Ya no está en el juego con {body}, solo con otros cuerpos: {names}.",
     "head_fixed": "No es posible: en la zona del cuerpo solo van mods, no separadores.",

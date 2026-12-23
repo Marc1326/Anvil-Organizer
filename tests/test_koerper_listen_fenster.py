@@ -372,3 +372,100 @@ ergebnis["einer"] = (L.stored_active(prof), im_spiel()[:2])
     assert e["trenner"] == ["Solo Body", False] and e["auswahl"] == "Solo Body"
     assert e["aus_an"] == ["Solo Body", "Haut B"]
     assert e["einer"] == ["Hyst EBB", ["Hyst EBB", "Haut A"]]
+
+
+def test_halbieren_mit_koerperwechsel(hauptfenster_prozess):
+    e = hauptfenster_prozess(_START + """
+einrichten()
+fenster._crash_help_backup = lambda: ""
+fenster._crash_help_game_up = lambda: False
+def stand():
+    return (L.stored_active(prof), im_spiel(), {b: sorted(L.load_on(prof, b) - {b}) for b in L.load(prof)})   # der Körper selbst geht beim Wechsel immer an
+ergebnis["start"] = stand()
+ergebnis["los"] = fenster._crash_help_bisect_start([]); ruhe()
+fenster._body_button_clicked("solo"); ruhe()
+ergebnis["reapply"] = fenster._crash_help_bisect_reapply(); ruhe()
+ergebnis["passt"] = fenster._crash_help_bisect_mismatches()
+fenster._body_button_clicked("solo"); ruhe()
+ergebnis["stop"] = fenster._crash_help_bisect_stop(False); ruhe()
+ergebnis["ende"] = stand()
+fenster._body_button_clicked("solo"); ruhe()
+ergebnis["solo"] = im_spiel()
+""", design="Anvil Cyberpunk")
+    assert e["los"] == e["reapply"] == e["stop"] == "" and e["passt"] == []
+    assert e["ende"] == e["start"]
+    assert e["solo"] == ["Solo Body", "Haut B", "Tattoo", "Pistole"]
+
+
+def test_hinweis_rueckfrage_und_geloeschter_koerper(hauptfenster_prozess):
+    e = hauptfenster_prozess(_START + """
+import shutil
+import anvil._mainwindow.mod_actions as MA
+from anvil.core.mod_list_io import remove_mod_globally
+einrichten()
+fragen = []
+MA.QMessageBox.question = lambda *a, **k: fragen.append(a[2]) or MA.QMessageBox.StandardButton.Yes
+schalte("Pistole", False)
+toasts.clear()
+fenster._ctx_enable_selected([zeile("Solo Body"), zeile("Pistole")], True); ruhe()
+ergebnis["hinweis"] = (list(toasts), [tr("body_lists.bodies_off", names="Solo Body")], "Pistole" in im_spiel())
+fenster._ctx_enable_all(True); ruhe(); fragen.clear()
+fenster._ctx_enable_all(True); ruhe()
+ergebnis["fragen"] = fragen
+C = Qt.CheckState.Checked
+fenster._bl_apply(["Tattoo"], {"Hyst EBB": C, "Solo Body": C}); ruhe()
+shutil.rmtree(mods / "Hyst EBB"); remove_mod_globally(prof, "Hyst EBB")
+fenster._reload_mod_list(); ruhe()
+ergebnis["weg"] = ("Tattoo" in im_spiel(), "-Tattoo" in zeilen())
+fenster._ctx_enable_all(True); ruhe()
+ergebnis["alle"] = ("Tattoo" in im_spiel(), "-Tattoo" in zeilen())
+fenster._body_button_clicked("solo"); ruhe()
+ergebnis["solo"] = ("Tattoo" in im_spiel(), "Tattoo" in zeilen())
+""", design="Anvil Cyberpunk")
+    assert e["hinweis"][0] == e["hinweis"][1] and e["hinweis"][2]
+    assert e["fragen"] == []
+    assert e["weg"] == e["alle"] == [False, True] and e["solo"] == [True, True]
+
+
+def test_halbieren_ohne_koerper_und_sicherung_scheitert(hauptfenster_prozess):
+    e = hauptfenster_prozess(_START + """
+from anvil.core.crash import archive as A, bisect as BI
+einrichten()
+fenster._crash_help_backup = lambda: ""
+fenster._crash_help_game_up = lambda: False
+schalte("Hyst EBB", False)
+ergebnis["start"] = im_spiel()
+fenster._crash_help_bisect_start([]); ruhe()
+fenster._body_button_clicked("solo"); ruhe()
+solo = im_spiel()
+echt = fenster._wardrobe_backup
+fenster._wr_backup_for = None
+fenster._wardrobe_backup = lambda: "Platte voll"
+ergebnis["fehler"] = fenster._crash_help_bisect_stop(False); ruhe()
+ergebnis["bleibt"] = (im_spiel() == solo, BI.load(A.base_dir(inst)) is not None)
+fenster._wardrobe_backup = lambda: ""
+ergebnis["stop"] = fenster._crash_help_bisect_stop(False); ruhe()
+ergebnis["ende"] = im_spiel()
+ergebnis["liste"] = "Haut B" in L.load_on(prof, "Solo Body")
+""", design="Anvil Cyberpunk")
+    assert "Haut A" in e["start"] and "Hyst EBB" not in e["start"]
+    assert "Platte voll" in e["fehler"] and e["bleibt"] == [True, True]
+    assert e["stop"] == "" and e["ende"] == e["start"] and e["liste"]
+
+
+def test_koerper_kurz_weg_behaelt_an_aus(hauptfenster_prozess):
+    """Ordner des aktiven Körpers fehlt beim Laden und kommt zurück."""
+    e = hauptfenster_prozess(_START + """
+einrichten()
+C = Qt.CheckState.Checked
+fenster._bl_apply(["Tattoo"], {"Hyst EBB": C, "Solo Body": C}); ruhe()
+weg = Path.home() / "weg"
+(mods / "Hyst EBB").rename(weg)
+fenster._reload_mod_list(); ruhe()
+schalte("Pistole", False)
+weg.rename(mods / "Hyst EBB")
+fenster._reload_mod_list(); ruhe()
+fenster._body_button_clicked("ebb"); ruhe()
+ergebnis["da"] = ("Tattoo" in im_spiel(), "Tattoo" in L.load_on(prof, "Hyst EBB"))
+""", design="Anvil Cyberpunk")
+    assert e["da"] == [True, True]

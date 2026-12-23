@@ -2643,6 +2643,7 @@
     "choose_title": "Listes de corps",
     "choose_count": "{count} mods",
     "choose_text": "Avec quels corps ce mod doit-il être dans la liste du haut ? Il n’est alors dans le jeu qu’avec ces corps et l’emporte sur Default.",
+    "bodies_off": "Ces corps sont restés désactivés : {names}. Pour changer de corps, cliquez sur le bouton en haut.",
     "other_body": "« {name} » appartient à : {bodies}. Avec ce corps, il n’est pas dans le jeu. Modifier : clic droit → Dans la liste du corps …",
     "gone_here": "N’est plus dans le jeu avec {body}, seulement avec d’autres corps : {names}.",
     "head_fixed": "Impossible : la zone du corps ne contient que des mods, pas de séparateurs.",

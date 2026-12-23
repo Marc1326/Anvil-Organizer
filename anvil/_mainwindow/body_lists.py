@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QMenu
 from anvil.core import body_lists as L
 from anvil.core import body_memory, mod_owners, shared_mods
 from anvil.core import mod_translations as T
+from anvil.core.crash import archive, bisect
 from anvil.core.mod_entry import ModEntry
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist, write_active_mods
 from anvil.core.translator import tr
@@ -95,7 +96,8 @@ class _BodyListsMixin:
             self._bl_failed(exc)
         lists = L.load(self._bl_dir())
         aktiv = L.active_body(self._bl_dir(), self._bl_on_now(), lists)
-        if not aktiv:
+        if not aktiv:           # aktiver Körper gelöscht: seine Mods sind nicht im Spiel
+            self._bl_force_off(self._current_mod_entries)
             return visible
         an = [b for b in self._bl_bodies() if b in self._bl_on_now()]
         self._bl_catch_up(an[0] if an and aktiv not in an else aktiv)
@@ -190,19 +192,50 @@ class _BodyListsMixin:
         if self._bl_here():
             L.remember(self._bl_dir(), read_active_mods(self._bl_dir() / DEFAULT))
 
-    def _bl_refused(self, names: list[str]) -> list[str]:
-        """Mods, die nur anderen Körpern gehören, gehen hier nicht an."""
+    def _bl_refused(self, names: list[str], quiet: bool = False) -> list[str]:
+        """Mods, die nur anderen Körpern gehören, gehen hier nicht an. Andere
+        Körper auch nicht, wenn mehrere angehen -- nur einer allein ist ein Wechsel."""
         if not self._bl_here():
             return []
         lists = L.load(self._bl_dir())
         aktiv = L.active_body(self._bl_dir(), self._bl_on_now(), lists)
         weg = L.outside(lists, aktiv) - set(lists)
         zu = [n for n in names if n in weg]
+        andere = self._bl_other_bodies() if len(names) > 1 else set()
+        koerper = [n for n in names if n in andere]
+        texte = []
+        if koerper:
+            texte.append(tr("body_lists.bodies_off",
+                            names=", ".join(self._body_label(n) for n in koerper[:3])))
         if zu:
-            Toast(self, tr("body_lists.other_body", name=", ".join(self._body_label(n) for n in zu[:3]),
-                           bodies=", ".join(self._body_label(b) for b, n in lists.items()
-                                            if not set(zu).isdisjoint(n))))
-        return zu
+            texte.append(tr("body_lists.other_body", name=", ".join(self._body_label(n) for n in zu[:3]),
+                            bodies=", ".join(self._body_label(b) for b, n in lists.items()
+                                             if not set(zu).isdisjoint(n))))
+        if texte and not quiet:
+            Toast(self, "\n".join(texte))
+        return koerper + zu
+
+    def _bl_active(self) -> str:
+        return L.stored_active(self._bl_dir()) if self._bl_here() else ""
+
+    def _bl_body_first(self, want: dict[str, bool]) -> str:
+        """Vor dem Umschalten vieler Mods (Halbieren): erst zurück zum Körper, mit
+        dem es begann. Sonst träfe es die Liste des Körpers, der jetzt an ist.
+        Gibt einen Fehlertext oder "" zurück -- mit Fehler darf nichts geschaltet werden."""
+        if len(want) < 2 or not self._bl_here():
+            return ""
+        state = bisect.load(archive.base_dir(self._current_instance_path))
+        bodies = self._bl_bodies()
+        ziel = state.body if state is not None else ""
+        if ziel not in bodies:
+            ziel = next((b for b in bodies if want.get(b)), "")
+        if not ziel or L.stored_active(self._bl_dir()) == ziel:
+            return ""
+        if getattr(self, "_wr_backup_for", None) != self._current_instance_path:
+            if (fehler := self._wardrobe_backup()):
+                return tr("crash.bisect.err_backup", error=fehler)
+            self._wr_backup_for = self._current_instance_path
+        return "" if self._body_apply(DEFAULT, ziel) else tr("body_choice.game_running")
 
     def _bl_other_bodies(self) -> set[str]:
         """Alle Körper außer dem, dessen Liste gerade gilt."""

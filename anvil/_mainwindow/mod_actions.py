@@ -105,8 +105,6 @@ class _ModActionsMixin:
             namen = [model._rows[r].folder_name for r in rows if 0 <= r < len(model._rows)]
             gesperrt += self._translations_need_main(
                 namen, also_on=[n for n in namen if n not in gesperrt])
-            if len(namen) > 1:      # ein einzelner Körper ist ein Wechsel
-                gesperrt += _andere_koerper(self, enabled)
             gesperrt += _main(self, "_bl_refused", namen, default=[])
         for row in rows:
             if 0 <= row < len(model._rows):
@@ -154,8 +152,9 @@ class _ModActionsMixin:
         andere = _andere_koerper(self, enabled)
         all_rows = [i for i, r in enumerate(model._rows) if r.folder_name not in andere]
         # Ein Klick schaltet sonst das ganze Profil an (12.12.: gemeint war ein Trenner)
-        anzahl = sum(1 for r in model._rows if _schaltbar(self, r) and not r.enabled
-                     and r.folder_name not in andere)
+        aus = [r.folder_name for r in model._rows if _schaltbar(self, r) and not r.enabled
+               and r.folder_name not in andere]
+        anzahl = len(aus) - len(_main(self, "_bl_refused", aus, True, default=[]))
         if enabled and anzahl:
             reply = QMessageBox.question(
                 self, tr("dialog.enable_all_title"),

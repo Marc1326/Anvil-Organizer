@@ -2643,6 +2643,7 @@
     "choose_title": "Körper-Listen",
     "choose_count": "{count} Mods",
     "choose_text": "Bei welchen Körpern soll die Mod oben in der Liste stehen? Dann ist sie nur mit diesen Körpern im Spiel und gewinnt gegen Default.",
+    "bodies_off": "Diese Körper blieben aus: {names}. Körper wechseln: oben auf den Knopf klicken.",
     "other_body": "„{name}“ gehört zu: {bodies}. Mit diesem Körper ist sie nicht im Spiel. Ändern: Rechtsklick → In Körper-Liste …",
     "gone_here": "Mit {body} nicht mehr im Spiel, nur noch mit anderen Körpern: {names}.",
     "head_fixed": "Geht nicht: In den Körper-Bereich gehören nur Mods, keine Trenner.",
