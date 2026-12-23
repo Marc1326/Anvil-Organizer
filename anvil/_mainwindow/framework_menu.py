@@ -23,7 +23,7 @@ from anvil.core.case_paths import CaseIndex
 from anvil.core.mod_installer import ModInstaller, SUPPORTED_EXTENSIONS, is_installable_archive
 from anvil.core import framework_state, framework_store
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _main
 
 
 class _FrameworkMenuMixin:
@@ -351,6 +351,9 @@ class _FrameworkMenuMixin:
                 fw_obj = fw
                 break
         if not fw_obj:
+            return
+        # Neben-Instanzen teilen die Framework-Ablage: dort nur ausschalten
+        if not _main(self, "_ci_framework_uninstall_ok", fw_name, default=True):
             return
         reply = QMessageBox.warning(
             self, tr("dialog.uninstall_framework_title"),

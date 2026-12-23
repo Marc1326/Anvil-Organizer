@@ -269,7 +269,6 @@ class CreateInstanceWizard(_PagesMixin, QDialog):
         # Collect wizard values
         is_portable = self._type_portable.isChecked()
         local_inis = self._local_inis_cb.isChecked()
-        local_saves = self._local_saves_cb.isChecked()
 
         # Custom paths (only if advanced is checked)
         mods_path = None
@@ -289,7 +288,6 @@ class CreateInstanceWizard(_PagesMixin, QDialog):
                 name,
                 portable=is_portable,
                 local_inis=local_inis,
-                local_saves=local_saves,
                 mods_path=mods_path,
                 downloads_path=downloads_path,
                 overwrite_path=overwrite_path,

@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QMessageBox
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _main
 
 
 class _ToolsMixin:
@@ -156,6 +156,11 @@ class _ToolsMixin:
             if n in active and n != "_merged_"
         ]
 
+        if _main(self, "_ci_is_child", default=False):
+            # _merged_ läge im gemeinsamen Mod-Ordner und gälte für alle Instanzen
+            QMessageBox.information(self, tr("script_merger.title"),
+                                    tr("child_instance.script_merger_child"))
+            return
         from anvil.widgets.script_merger_dialog import ScriptMergerDialog
         dlg = ScriptMergerDialog(
             parent=self,

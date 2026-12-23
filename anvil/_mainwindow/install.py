@@ -455,7 +455,8 @@ class _InstallMixin:
             alte_meta: dict[str, str] = {}
             nur_eintragen = auch_hier = False  # Mod liegt schon woanders (Fenster)
             still_ersetzt = (alle_ersetzen and dest.exists()   # liegt sie woanders: fragen
-                             and not self._lies_elsewhere(mod_name))
+                             and not self._lies_elsewhere(mod_name)
+                             and not _main(self, "_ci_foreign_folder", mod_name, default=False))
             if update_ordner:
                 # Alte Fassung kommt in die Sicherung, Name und Platz bleiben
                 mod_name = update_ordner
@@ -488,6 +489,8 @@ class _InstallMixin:
                 dest = installer.mods_path / mod_name
                 if not dest.exists():
                     break  # neuer Name, kein Konflikt mehr
+                if _main(self, "_ci_foreign_folder", mod_name, True, default=False):
+                    continue  # Ordner einer anderen Instanz: nie ersetzen, anderer Name
                 wahl = self._ask_other_profile(mod_name, archive)
                 if wahl == "rename":
                     continue

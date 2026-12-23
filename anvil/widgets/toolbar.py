@@ -47,6 +47,8 @@ def create_toolbar(parent=None, classic: bool = True):
             getattr(win, "icon_manager", None),
         )
         dlg.exec()
+        if dlg.family_changed and getattr(win, "_current_instance_path", None) is not None:
+            win._reload_mod_list()      # Neben-Instanz gelöscht, ihre Mods sind übernommen
         if dlg.switched_to and hasattr(win, "switch_instance"):
             win.switch_instance(dlg.switched_to)
 

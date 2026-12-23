@@ -20,7 +20,7 @@ class _BodySleepMixin:
     _body_show_all = False
 
     def _body_sleep_on(self) -> bool:
-        return (self._main_on() and self._wardrobe_on()
+        return (self._main_on() and self._body_on()
                 and self._current_profile_path is not None
                 and self._current_profile_path.name == DEFAULT)
 

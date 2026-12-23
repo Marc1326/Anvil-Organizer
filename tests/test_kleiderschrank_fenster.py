@@ -375,9 +375,9 @@ dlg = SettingsDialog(fenster, fenster.plugin_loader, im)
 cb = dlg._cb_wardrobe
 ergebnis["da"] = cb.parent() is not None
 ergebnis["an"] = cb.isChecked() and cb.isEnabled()
-dlg._cb_separate_profiles.setChecked(False)
+dlg._mode_radios["normal"].setChecked(True)
 ergebnis["ohne_trennung_grau"] = not cb.isEnabled()
-dlg._cb_separate_profiles.setChecked(True)
+dlg._mode_radios[dlg._initial_mode].setChecked(True)
 cb.setChecked(False)
 dlg.accept()
 ergebnis["gespeichert"] = gespeichert.get("use_wardrobe")

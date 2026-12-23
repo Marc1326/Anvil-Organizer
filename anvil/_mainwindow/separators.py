@@ -8,6 +8,7 @@ import sys
 
 from PySide6.QtWidgets import QMessageBox, QFileDialog
 from PySide6.QtCore import Qt, QModelIndex
+from anvil.core import separator_keys
 from anvil.core.ui_helpers import get_text_input
 from anvil.core.mod_entry import ModEntry
 from anvil.core.mod_list_io import (
@@ -252,18 +253,8 @@ class _SeparatorsMixin:
         if not inst:
             return
         data = self.instance_manager.load_instance(inst) or {}
-        geaendert = False
-        # Der Auffang-Trenner folgt nicht: umbenannt ist er ein normaler
-        # Trenner, der nächste Zugang bekommt wieder „Nicht einsortiert“.
-        if str(data.get(self._CATCH_ALL_KEY, "")) == old_name:
-            # Leeren statt entfernen: save_instance() löscht keine Schlüssel
-            data[self._CATCH_ALL_KEY] = ""
-            geaendert = True
-        for schluessel in (self._PRESET_SEP_KEY,):
-            if str(data.get(schluessel, "")) == old_name:
-                data[schluessel] = new_name
-                geaendert = True
-        if geaendert:
+        # Der Auffang-Trenner folgt nicht: der nächste Zugang bekommt wieder „Nicht einsortiert“
+        if separator_keys.follow_rename(data, old_name, new_name):
             self.instance_manager.save_instance(inst, data)
 
     def _add_mod_to_order(self, name: str) -> None:

@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from anvil.core.base_dir import anvil_base_paths
+from anvil.core.child_instance import is_child
 from anvil.core.instance_paths import resolve_instance_paths
 from anvil.core.translator import tr
 
@@ -88,8 +89,14 @@ class _PathsTabMixin:
             readonly=True,
         )
         add_path_row(pf_form, tr("settings.path_base_dir"), _base_dir, False, readonly=True)
-        self._le_downloads = add_path_row(pf_form, tr("settings.path_downloads"), _downloads, False)
-        self._le_mods = add_path_row(pf_form, tr("settings.path_mods"), _mods, False)
+        # Neben-Instanz: diese Ordner kommen aus der Haupt-Instanz
+        kind = is_child(getattr(self, "_idata", None) or {})
+        self._le_downloads = add_path_row(pf_form, tr("settings.path_downloads"), _downloads, False,
+                                          readonly=kind)
+        self._le_mods = add_path_row(pf_form, tr("settings.path_mods"), _mods, False, readonly=kind)
+        if kind:
+            for le in (self._le_downloads, self._le_mods):
+                le.setToolTip(tr("child_instance.path_from_main"))
         add_path_row(pf_form, tr("settings.path_caches"), _caches, False, readonly=True)
         self._le_profiles = add_path_row(pf_form, tr("settings.path_profiles"), _profiles, False)
         self._le_overwrite = add_path_row(pf_form, tr("settings.path_overwrite"), _overwrite, False)

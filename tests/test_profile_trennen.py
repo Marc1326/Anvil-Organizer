@@ -1024,10 +1024,10 @@ im = fenster.instance_manager
 im.current_instance = lambda: "BG3"
 im.load_instance = lambda _n: {"game_short_name": "baldursgate3"}
 dlg = SettingsDialog(fenster, fenster.plugin_loader, im)
-ergebnis["bg3"] = dlg._cb_separate_profiles.parent() is not None
+ergebnis["bg3"] = dlg._mode_radios["normal"].parent() is not None
 im.load_instance = lambda _n: {"game_short_name": "cyberpunk2077"}
 dlg2 = SettingsDialog(fenster, fenster.plugin_loader, im)
-ergebnis["cp"] = dlg2._cb_separate_profiles.parent() is not None
+ergebnis["cp"] = dlg2._mode_radios["normal"].parent() is not None
 """)
     assert not ergebnis["bg3"]
     assert ergebnis["cp"]
@@ -1842,7 +1842,7 @@ im.load_instance = lambda _n: {"game_short_name": "cyberpunk2077"}
 gespeichert = {}
 im.save_instance = lambda _n, d: gespeichert.update(d)
 dlg = SettingsDialog(fenster, fenster.plugin_loader, im)
-ergebnis["haken"] = dlg._cb_separate_profiles.isChecked()
+ergebnis["haken"] = not dlg._mode_radios["normal"].isChecked()
 """)
     assert ergebnis["frisch"] is False
     assert ergebnis["schluessel"] is False

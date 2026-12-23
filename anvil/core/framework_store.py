@@ -86,6 +86,8 @@ def record_install(instance_path: Path, fw_name: str, archive_path: Path | None,
                               active=None if stored else True)
     if stored:
         ensure_listed(instance_path, fw_name)
+        from anvil.core.child_instance import framework_off_elsewhere
+        framework_off_elsewhere(instance_path, fw_name)
     return version
 
 

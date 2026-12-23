@@ -49,8 +49,8 @@ class _WardrobeIdsMixin:
         """Körper anders als beim letzten Mal: Kleidung umschalten. True: geändert.
         *write_first*: erst die offene Liste sichern (nur nach einem Körperwechsel
         bei offenem Spint -- mitten im Neuladen stimmt die Sperrliste noch nicht)."""
-        if not self._wp_on() or self._current_instance_path is None \
-                or self._wardrobe_game_running():
+        if not self._wp_on() or not _main(self, "_body_on", default=True) \
+                or self._current_instance_path is None or self._wardrobe_game_running():
             return False
         paths = _active_instance_paths(self)
         ordner = paths.profiles / WARDROBE
@@ -92,7 +92,8 @@ class _WardrobeIdsMixin:
     def _wi_enforce(self) -> None:
         """Kleidung, die nicht (mehr) zur aktiven ID gehört, aus."""
         self._wi_enforce_planned = False
-        if not self._wp_on() or self._current_instance_path is None:
+        if not self._wp_on() or not _main(self, "_body_on", default=True) \
+                or self._current_instance_path is None:
             return
         paths = _active_instance_paths(self)
         ordner = paths.profiles / WARDROBE
@@ -160,6 +161,10 @@ class _WardrobeIdsMixin:
 
     def _wi_split(self, visible: list) -> list:
         """Im Spint: Farben nach der ID; ohne „Alle zeigen“ nur ihre Kleidung."""
+        if not _main(self, "_body_on", default=True):
+            # Körper-Verwaltung aus: alle Kleidung zeigen, nichts nach Körper ausblenden
+            self._wi_hidden, self._wi_hidden_names = 0, set()
+            return visible
         paths = _active_instance_paths(self)
         daten = I.load(paths.profiles)
         tag = self._wi_tag()
@@ -326,6 +331,8 @@ class _WardrobeIdsMixin:
         return self._wp_here() or bool(_main(self, "_wm_open_now", default=False))
 
     def _wi_ask_later(self) -> None:
+        if not _main(self, "_body_on", default=True):
+            return
         if getattr(self, "_wi_ask_planned", False) or getattr(self, "_wi_ask_open", False) \
                 or not self._wi_spint_seen():
             return

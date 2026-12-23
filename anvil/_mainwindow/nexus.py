@@ -453,6 +453,8 @@ class _NexusMixin:
             return
         if self.instance_manager.current_instance() != name:
             self.switch_instance(name)
+            if self.instance_manager.current_instance() != name:
+                return      # Wechsel abgelehnt (z. B. Spielstände): nie das alte Spiel starten
         # Globaler Schalter: Spiel starten oder nur Anvil öffnen
         if self._settings().value("Interface/shortcut_launch_game", True, type=bool):
             QTimer.singleShot(0, self._game_panel.start_selected)

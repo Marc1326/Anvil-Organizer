@@ -36,6 +36,14 @@ class _BodyChoiceMixin:
 
     # ── Grundlagen ───────────────────────────────────────────────────
 
+    def _body_on(self) -> bool:
+        """Körper-Verwaltung: braucht den Kleiderschrank (beim Körperwechsel
+        schaltet sie die Kleidung mit), in den Einstellungen abschaltbar."""
+        if not self._wardrobe_on():
+            return False
+        idata = self.instance_manager.load_instance(self._current_instance_path.name) or {}
+        return str(idata.get("use_body_management", "true")).strip().lower() in ("true", "1")
+
     def _body_archives(self):
         index = getattr(self, "_mod_index", None)
         return index.get_archives if index is not None else (lambda _n: {})
@@ -145,7 +153,7 @@ class _BodyChoiceMixin:
         Nicht, wenn es die Körper-Knöpfe über der Suche gibt."""
         if self._body_choice_on_profile_off and getattr(self, "_body_buttons_head", None) is not None:
             return
-        if (not self._wardrobe_on() or name == shared_mods.DEFAULT_PROFILE
+        if (not self._body_on() or name == shared_mods.DEFAULT_PROFILE
                 or name == self._coupled_profile()):
             return
         paths = _active_instance_paths(self)
@@ -158,7 +166,7 @@ class _BodyChoiceMixin:
     def _body_choice_open(self, profil: str = "") -> None:
         from anvil.dialogs.body_choice_dialog import BodyChoiceDialog
         profil = profil or self._body_target_profile()
-        if not profil or not self._wardrobe_on():
+        if not profil or not self._body_on():
             Toast(self, tr("body_choice.no_profile"))
             return
         if self._wardrobe_game_running():
@@ -294,7 +302,7 @@ class _BodyChoiceMixin:
         schon ein Körper einer anderen Familie (Default: keine Sperre).
         *only_on*: beim Anschalten zählen nur eingeschaltete -- was schon
         gemischt im Profil liegt, lässt sich so noch abwechselnd nutzen."""
-        if not self._wardrobe_on():
+        if not self._body_on():
             return []
         profil = profil or self._wardrobe_here()
         if not profil or profil == shared_mods.DEFAULT_PROFILE:
@@ -329,7 +337,7 @@ class _BodyChoiceMixin:
     def _body_arrived(self, profil: str, names) -> None:
         """Körper-Mods kamen ins Profil (verschoben, auch dort): ist dort schon
         ein Körper an, bleiben die neuen aus -- an ist immer nur einer."""
-        if not self._wardrobe_on() or not profil or profil == shared_mods.DEFAULT_PROFILE:
+        if not self._body_on() or not profil or profil == shared_mods.DEFAULT_PROFILE:
             return
         neu = set(names)
         koerper = self._body_mod_names(profil, only_on=True)
@@ -349,7 +357,7 @@ class _BodyChoiceMixin:
         """Ist im Profil ein aus Default geteilter Körper an, gewinnt er: eigene
         eingeschaltete Körper gehen aus (sonst wären zwei an). Nach jedem
         Abgleich der geteilten Mods. True: etwas ausgeschaltet."""
-        if not self._wardrobe_on() or not profil or profil == shared_mods.DEFAULT_PROFILE:
+        if not self._body_on() or not profil or profil == shared_mods.DEFAULT_PROFILE:
             return False
         alle = set(self._body_mod_names(profil, only_on=True))
         eigene = set(self._body_mod_names(profil, only_on=True, shared=False))

@@ -298,8 +298,11 @@ def scan_mods_directory(
     mods_path: Path | None = None,
     profiles_path: Path | None = None,
     catch_all: str = "",
+    hidden: set[str] | frozenset[str] = frozenset(),
 ) -> list[ModEntry]:
     """Scan an instance's mods and return a sorted list of ModEntry.
+
+    *hidden*: Ordner, die keine Zugänge sind (gehören einer Neben-Instanz).
 
     Merge logic:
 
@@ -364,7 +367,7 @@ def scan_mods_directory(
     # Mit include_external=False bleiben sie ganz aussen vor.
     new_mods: set[str] = set()
     if include_external:
-        zugaenge = sorted(on_disk - seen)
+        zugaenge = sorted(on_disk - seen - set(hidden))
         if zugaenge:
             new_mods = set(zugaenge)
             pos = catch_all_position(order, catch_all)

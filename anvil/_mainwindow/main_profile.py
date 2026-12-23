@@ -8,6 +8,7 @@ Es gilt bei getrennten Profilen; die Kopplung von Default entfällt dann.
 from __future__ import annotations
 
 from anvil.core import main_profile
+from anvil.core.profile_mode import multi_profiles_supported
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.coupling import COUPLING_KEY
@@ -20,11 +21,7 @@ class _MainProfileMixin:
     def _main_on(self) -> bool:
         """Nur bei getrennten Profilen und nur für Spiele ohne plugins.txt mit
         Körper-Profilen (heute Cyberpunk) – plugins.txt kennt kein Haupt-Profil."""
-        plugin = getattr(self, "_current_plugin", None)
-        if plugin is None or not getattr(plugin, "GameModsInSeveralProfiles", False):
-            return False
-        hat_plugins = getattr(plugin, "has_plugins_txt", None)
-        if callable(hat_plugins) and hat_plugins():
+        if not multi_profiles_supported(getattr(self, "_current_plugin", None)):
             return False
         if not self._separation_on():
             return False

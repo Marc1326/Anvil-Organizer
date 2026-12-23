@@ -15,6 +15,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from anvil._mainwindow.storage import COMPONENT_KEYS
+from anvil.core import child_instance as CI
 from anvil.core.storage_markers import MARKER_NAME
 from anvil.core.translator import tr
 from anvil.core.ui_helpers import _center_on_parent
@@ -237,8 +238,13 @@ class _StorageMissingMixin:
         if _empty_mount_point(Path(neu)):
             QMessageBox.warning(self, titel, tr("storage.missing_create_refused", path=neu))
             return False
-        if _overlaps("downloads", Path(neu), getattr(self, "_current_instance_paths", None)) \
-                or self._other_instance(instance_name, Path(neu)):
+        # Neben-Instanz: der Download-Ordner gehört der Haupt-Instanz -- gegen sie prüfen, dort eintragen
+        besitzer = CI.main_name(self.instance_manager, instance_name) or instance_name
+        pfade = (CI.paths_of(self.instance_manager, besitzer) if besitzer != instance_name
+                 else getattr(self, "_current_instance_paths", None))
+        offen = getattr(self, "_current_instance_paths", None)
+        if (_overlaps("downloads", Path(neu), pfade) or _overlaps("downloads", Path(neu), offen)
+                or self._other_instance(besitzer, Path(neu))):
             QMessageBox.warning(self, titel, tr("storage.missing_same_folder", path=neu))
             return False
         if not _usable(Path(neu)):
@@ -247,8 +253,8 @@ class _StorageMissingMixin:
             return False
         try:
             self.instance_manager.update_instance_paths_atomic(
-                instance_name,
-                {"path_downloads_directory": self._instance_relative(instance_name, neu)})
+                besitzer,
+                {"path_downloads_directory": self._instance_relative(besitzer, neu)})
         except (OSError, ValueError) as exc:
             QMessageBox.warning(self, titel, str(exc))
             return False
@@ -343,6 +349,12 @@ class _StorageMissingMixin:
             self._storage_missing_window(instance_name, status)
 
     def _storage_take(self, instance_name: str, status) -> bool:
+        if (status.component in CI.SHARED_COMPONENTS
+                and CI.is_child(self.instance_manager.load_instance(instance_name))):
+            # Gehört der Haupt-Instanz: dort suchen, hier würde es überschrieben
+            QMessageBox.information(self, tr("storage.missing_storage_title"),
+                                    tr("child_instance.path_from_main"))
+            return False
         neu = QFileDialog.getExistingDirectory(
             self, tr("storage.missing_choose"), str(_nearest_existing(status.path)))
         if not neu or not self._instance_still(instance_name):

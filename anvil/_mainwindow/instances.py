@@ -285,6 +285,8 @@ class _InstancesMixin:
             instance_name: Name of the instance to switch to.
         """
         gleich = self.instance_manager.current_instance() == instance_name
+        if not _main(self, "_ci_switch_saves", instance_name, default=True):
+            return False    # Spielstände der Neben-Instanz ließen sich nicht tauschen
         self._teardown_current_instance(next_instance=instance_name)
         try:
             deploy_ok = self._apply_instance(instance_name)
@@ -595,9 +597,12 @@ class _InstancesMixin:
                              configured=bool(game_path_str))
 
         include_ext = self._settings().value("ModList/show_external_mods", True, type=bool)
+        include_ext, versteckt = _main(self, "_ci_scan_filter", include_ext,
+                                       default=(include_ext, frozenset()))
         self._current_mod_entries = scan_mods_directory(
             instance_path, self._current_profile_path,
             include_external=include_ext,
+            hidden=versteckt,
             mod_index=self._mod_index,
             mods_path=instance_paths.mods,
             profiles_path=instance_paths.profiles,

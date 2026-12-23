@@ -402,6 +402,11 @@ def _add_to_other_profiles(profiles_dir: Path, current: str,
         _store_profile_list(profiles_dir, profil, neu)
 
 
+def add_to_all_profiles(profiles_dir: Path, mod_names: list[str]) -> None:
+    """*mod_names* in jede Profil-Reihenfolge aufnehmen, die sie noch nicht hat."""
+    _add_to_other_profiles(profiles_dir, "", mod_names)
+
+
 def _each_modlist(profiles_dir: Path, aendern) -> None:
     """*aendern*(Liste) -> Liste auf jede Reihenfolge anwenden: jedes
     Profil und ``.profiles/modlist.txt``."""

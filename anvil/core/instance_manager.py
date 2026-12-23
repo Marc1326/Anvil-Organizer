@@ -112,7 +112,6 @@ class InstanceManager:
         *,
         portable: bool = False,
         local_inis: bool = False,
-        local_saves: bool = False,
         mods_path: str | None = None,
         downloads_path: str | None = None,
         overwrite_path: str | None = None,
@@ -161,7 +160,6 @@ class InstanceManager:
             instance_dir,
             portable=portable,
             local_inis=local_inis,
-            local_saves=local_saves,
             mods_path=mods_path,
             downloads_path=downloads_path,
             overwrite_path=overwrite_path,
@@ -356,7 +354,30 @@ class InstanceManager:
 
         data = self._read_ini(ini)
         data["name"] = name
+        self._inherit_parent_paths(data)
         return data
+
+    def _inherit_parent_paths(self, data: dict) -> None:
+        """Neben-Instanz: Mod-, Download- und Framework-Ordner kommen immer aus
+        der Haupt-Instanz -- auch nachdem sie umbenannt oder verschoben wurde."""
+        parent = str(data.get("parent_instance", "") or "").strip()
+        if not parent or not self._base.is_dir():
+            return
+        for child in self._base.iterdir():
+            ini = child / ".anvil.ini"
+            if not ini.is_file():
+                continue
+            pdata = self._read_ini(ini)
+            if str(pdata.get("instance_id", "")).strip() != parent:
+                continue
+            try:
+                p = resolve_instance_paths(child, pdata)
+            except ValueError:
+                return
+            data["path_mods_directory"] = str(p.mods)
+            data["path_downloads_directory"] = str(p.downloads)
+            data["path_frameworks_directory"] = str(p.frameworks)
+            return
 
     def save_instance(self, name: str, data: dict) -> None:
         """Save updated instance config to ``.anvil.ini``.
@@ -378,8 +399,6 @@ class InstanceManager:
             s.setValue("game_path", data["game_path"])
         if "local_inis" in data:
             s.setValue("local_inis", data["local_inis"])
-        if "local_saves" in data:
-            s.setValue("local_saves", data["local_saves"])
         if "preset_separator" in data:
             s.setValue("preset_separator", data["preset_separator"])
         if "catchall_separator" in data:
@@ -394,6 +413,8 @@ class InstanceManager:
             s.setValue("use_wardrobe", data["use_wardrobe"])
         if "use_main_profile" in data:
             s.setValue("use_main_profile", data["use_main_profile"])
+        if "use_body_management" in data:
+            s.setValue("use_body_management", data["use_body_management"])
         if "use_translations" in data:
             s.setValue("use_translations", data["use_translations"])
         if "keep_mods_deployed" in data:
@@ -558,7 +579,6 @@ class InstanceManager:
         *,
         portable: bool = False,
         local_inis: bool = False,
-        local_saves: bool = False,
         mods_path: str | None = None,
         downloads_path: str | None = None,
         overwrite_path: str | None = None,
@@ -577,7 +597,6 @@ class InstanceManager:
         s.setValue("instance_id", str(uuid.uuid4()))
         s.setValue("portable", portable)
         s.setValue("local_inis", local_inis)
-        s.setValue("local_saves", local_saves)
         s.endGroup()
 
         s.beginGroup("Paths")

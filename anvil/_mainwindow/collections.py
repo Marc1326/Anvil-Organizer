@@ -20,7 +20,7 @@ from anvil.core.nexus_collections import (
 )
 from anvil.core.subprocess_env import host_open_url
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _main
 
 # So lange darf Nexus fuer den Download-Link brauchen
 _LINK_WARTEZEIT_MS = 90_000
@@ -212,6 +212,7 @@ class _CollectionsMixin:
                     p.selected = not p.mod.optional
                 else:
                     p.folder = ordner
+        _main(self, "_ci_collection_mark", plan)   # Neben-Instanz: gemeinsamer Ordner
         # Ziel „aktuelles Profil“: was ihm selbst gehoert, wird benutzt
         aktuell = self._current_profile_path.name if self._current_profile_path else ""
         eigene: dict[int, str] = {}
@@ -338,6 +339,7 @@ class _CollectionsMixin:
         """Was schon da ist, im Ziel einschalten (bei getrennten Profilen: teilen)."""
         if not vorhanden or self._current_profile_path is None:
             return
+        _main(self, "_ci_collection_take", [p.folder for p in vorhanden])
         from anvil.core.mod_list_io import read_active_mods, write_active_mods
         ziel = self._current_profile_path.name
         eigene = [p.folder for p in vorhanden]

@@ -181,14 +181,6 @@ class _PagesMixin:
         inis_desc.setWordWrap(True)
         layout.addWidget(inis_desc)
 
-        self._local_saves_cb = QCheckBox(tr("wizard.local_saves"))
-        layout.addWidget(self._local_saves_cb)
-
-        saves_desc = QLabel(tr("wizard.local_saves_desc"))
-        saves_desc.setStyleSheet("color: #808080; margin-left: 24px;")
-        saves_desc.setWordWrap(True)
-        layout.addWidget(saves_desc)
-
         layout.addStretch()
         self._stack.addWidget(page)
 

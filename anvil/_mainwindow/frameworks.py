@@ -316,6 +316,8 @@ class _FrameworksMixin:
                     copied.append(fname)
             if copied and ziel != game_path:
                 framework_store.ensure_listed(self._current_instance_path, companion.name)
+                from anvil.core.child_instance import framework_off_elsewhere
+                framework_off_elsewhere(self._current_instance_path, companion.name)
             if copied:
                 frameworks_installed.append(companion.name)
                 print(

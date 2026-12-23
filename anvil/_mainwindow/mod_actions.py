@@ -419,6 +419,7 @@ class _ModActionsMixin:
             schrank.rename_mod_state(old_name, new_name)
         _main(self, "_wp_renamed", old_name, new_name)
         _main(self, "_wn_renamed", old_name, new_name)
+        _main(self, "_ci_renamed", old_name, new_name)
         self._update_install_meta_name(old_name, new_name)
         # Anzeigename (meta.ini "name") nachziehen, sonst zeigt die Liste den alten Namen
         from anvil.core.mod_metadata import write_meta_ini
@@ -555,7 +556,9 @@ class _ModActionsMixin:
         zeige = separator_label
 
         teile = []
-        if len(loeschen) == 1:
+        if loeschen and _main(self, "_ci_is_child", default=False):
+            teile.append(self._ci_remove_text(loeschen))
+        elif len(loeschen) == 1:
             teile.append(tr("dialog.remove_mod_single", name=zeige(loeschen[0])))
         elif loeschen:
             names_list = "\n".join(f"  • {zeige(n)}" for n in loeschen)
@@ -590,6 +593,10 @@ class _ModActionsMixin:
 
         Ohne Rueckfrage -- die stellt der Aufrufer.
         """
+        # Neben-Instanz: nur austragen; Haupt-Instanz: Neben-Instanzen fragen
+        names = _main(self, "_ci_before_delete", names, default=names)
+        if not names:
+            return
         profiles_dir = _active_instance_paths(self).profiles
         # Einmal vor der Schleife: die Zuordnung liest die Dateilisten aller
         # Mods, und nach dem ersten rmtree stimmt sie ohnehin nicht mehr.
@@ -708,12 +715,15 @@ class _ModActionsMixin:
             self._mod_index.rebuild()
 
         include_ext = self._settings().value("ModList/show_external_mods", True, type=bool)
+        include_ext, versteckt = _main(self, "_ci_scan_filter", include_ext,
+                                       default=(include_ext, frozenset()))
         # Von Hand in den Spielordner kopierte Mods stehen in keiner Liste --
         # sie bleiben, sonst fehlten sie z. B. nach jedem Profilwechsel
         fremde = [e for e in self._current_mod_entries if e.is_foreign]
         self._current_mod_entries = scan_mods_directory(
             self._current_instance_path, self._current_profile_path,
             include_external=include_ext,
+            hidden=versteckt,
             mod_index=self._mod_index,
             mods_path=_active_instance_paths(self).mods,
             profiles_path=_active_instance_paths(self).profiles,

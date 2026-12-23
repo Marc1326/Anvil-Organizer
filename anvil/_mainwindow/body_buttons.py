@@ -162,7 +162,7 @@ class _BodyButtonsMixin:
         des eingeschalteten Körpers. Liegt ein Körper in mehreren Profilen,
         zählt zuerst das gekoppelte, dann das offene; im Profil zuerst die
         Mod, die schon an ist."""
-        if self._current_profile_path is None or not self._wardrobe_on():
+        if self._current_profile_path is None or not self._body_on():
             return {}, {}
         paths = _active_instance_paths(self)
         s = self._wardrobe_settings()
@@ -227,7 +227,7 @@ class _BodyButtonsMixin:
         if getattr(self, "_body_buttons_head", None) is None:
             return
         try:
-            an = self._current_profile_path is not None and self._wardrobe_on()
+            an = self._current_profile_path is not None and self._body_on()
             gefunden, grund = self._body_buttons_find() if an else ({}, {})
             aktiv, geteilt = self._body_buttons_active() if an else ("", False)
         except Exception as exc:     # Anzeige darf das Fenster nie stören

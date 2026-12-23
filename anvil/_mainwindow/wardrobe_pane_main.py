@@ -19,7 +19,7 @@ from anvil.core.mod_list_io import read_active_mods, write_active_mods
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
 from anvil.widgets.mod_list import FOLDER_ROLE
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _main
 
 
 
@@ -96,7 +96,7 @@ class _WardrobePaneMainMixin:
         pane._wm_mode = False
         self._wm_list_min(False)
         pane.on_drag_closed = None
-        pane.bar.set_tool_allowed(pane.choose_body, True)
+        pane.bar.set_tool_allowed(pane.choose_body, _main(self, "_body_on", default=True))
         pane.bar.set_slide_left(True)
         pane.__dict__.pop("open_share", None)
         pane.save_height = None

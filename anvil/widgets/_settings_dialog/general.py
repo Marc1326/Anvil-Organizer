@@ -13,9 +13,14 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QFrame,
     QLabel,
+    QRadioButton,
+    QButtonGroup,
 )
 
 from anvil.core.translator import Translator, tr
+from anvil.core.profile_mode import (
+    MODE_MULTI, MODE_NORMAL, MODE_SEPARATE, MODES, multi_profiles_supported, profile_mode,
+)
 from anvil.styles.layout_mode import boxes_active
 
 
@@ -78,32 +83,35 @@ class _GeneralTabMixin:
         self._cb_local_inis.setChecked(
             str(self._idata.get("local_inis", "true")).lower() in ("true", "1"))
         prof_layout.addWidget(self._setting_row(self._cb_local_inis))
-        self._cb_local_saves = QCheckBox(tr("settings.local_saves"))
-        self._cb_local_saves.setChecked(
-            str(self._idata.get("local_saves", "false")).lower() in ("true", "1"))
-        prof_layout.addWidget(self._setting_row(self._cb_local_saves))
-        self._cb_separate_profiles = QCheckBox(tr("settings.separate_profiles"))
-        self._cb_separate_profiles.setToolTip(tr("settings.separate_profiles_desc"))
-        self._cb_separate_profiles.setChecked(
-            str(self._idata.get("separate_profiles", "false")).lower()
-            in ("true", "1"))
-        sep_hint = QLabel(tr("settings.separate_profiles_desc"))
-        sep_hint.setWordWrap(True)
-        # BG3 fuehrt seine Mods anders -- dort gibt es das nicht
+        # Profil-Modus (nicht bei BG3 -- dort führt das Spiel seine Mods selbst)
+        self._mode_group = QButtonGroup(self)
+        self._mode_radios: dict[str, QRadioButton] = {}
+        self._initial_mode = profile_mode(self._idata)
+        multi_ok = self._multi_profiles_possible()
+        if multi_ok is None:
+            multi_ok = self._initial_mode == MODE_MULTI
+        if not multi_ok and self._initial_mode == MODE_MULTI:
+            # Steht noch vom Standard da, das Spiel kann es aber nicht
+            self._initial_mode = MODE_SEPARATE
+        for mode in MODES:
+            rb = QRadioButton(tr(f"settings.profile_mode_{mode}"))
+            rb.setToolTip(tr(f"settings.profile_mode_{mode}_desc"))
+            self._mode_group.addButton(rb)
+            self._mode_radios[mode] = rb
+        self._mode_radios[self._initial_mode].setChecked(True)
+        if not multi_ok:
+            self._mode_radios[MODE_MULTI].setEnabled(False)
+            self._mode_radios[MODE_MULTI].setToolTip(
+                tr("settings.profile_mode_multi_unavailable"))
         if str(self._idata.get("game_short_name", "")) != "baldursgate3":
-            prof_layout.addWidget(self._setting_row(self._cb_separate_profiles))
-            prof_layout.addWidget(sep_hint)
-        # Kleiderschrank (nur Cyberpunk, braucht getrennte Profile)
-        self._cb_wardrobe = QCheckBox(tr("settings.use_wardrobe"))
-        self._cb_wardrobe.setChecked(
-            str(self._idata.get("use_wardrobe", "true")).lower() in ("true", "1"))
-        if str(self._idata.get("game_short_name", "")) == "cyberpunk2077":
-            wr_hint = QLabel(tr("settings.use_wardrobe_desc"))
-            wr_hint.setWordWrap(True)
-            prof_layout.addWidget(self._setting_row(self._cb_wardrobe))
-            prof_layout.addWidget(wr_hint)
-            self._cb_wardrobe.setEnabled(self._cb_separate_profiles.isChecked())
-            self._cb_separate_profiles.toggled.connect(self._cb_wardrobe.setEnabled)
+            prof_layout.addWidget(QLabel(tr("settings.profile_mode")))
+            for mode in MODES:
+                prof_layout.addWidget(self._setting_row(self._mode_radios[mode]))
+                hint = QLabel(tr(f"settings.profile_mode_{mode}_desc")
+                              if mode != MODE_MULTI or multi_ok
+                              else tr("settings.profile_mode_multi_unavailable"))
+                hint.setWordWrap(True)
+                prof_layout.addWidget(hint)
 
         # Übersetzungs-Mods an ihre Mod hängen (nicht bei BG3)
         self._cb_translations = QCheckBox(tr("settings.use_translations"))
@@ -114,6 +122,31 @@ class _GeneralTabMixin:
             prof_layout.addWidget(self._setting_row(self._cb_translations))
 
         scroll_layout.addWidget(prof_grp)
+
+        # Gruppe Cyberpunk: Kleiderschrank und Körper-Verwaltung
+        self._cb_wardrobe = QCheckBox(tr("settings.use_wardrobe"))
+        self._cb_wardrobe.setChecked(
+            str(self._idata.get("use_wardrobe", "true")).lower() in ("true", "1"))
+        self._cb_body = QCheckBox(tr("settings.use_body_management"))
+        self._cb_body.setChecked(
+            str(self._idata.get("use_body_management", "true")).lower() in ("true", "1"))
+        if str(self._idata.get("game_short_name", "")) == "cyberpunk2077":
+            cp_grp = QGroupBox(tr("settings.cyberpunk_group"))
+            cp_layout = QVBoxLayout(cp_grp)
+            cp_layout.addWidget(self._setting_row(self._cb_wardrobe))
+            wr_hint = QLabel(tr("settings.use_wardrobe_desc"))
+            wr_hint.setWordWrap(True)
+            cp_layout.addWidget(wr_hint)
+            cp_layout.addWidget(self._setting_row(self._cb_body))
+            body_hint = QLabel(tr("settings.use_body_management_desc"))
+            body_hint.setWordWrap(True)
+            cp_layout.addWidget(body_hint)
+            scroll_layout.addWidget(cp_grp)
+            self._mode_group.buttonToggled.connect(
+                lambda _b, _on: self._update_cyberpunk_switches())
+            self._cb_wardrobe.toggled.connect(
+                lambda _on: self._update_cyberpunk_switches())
+            self._update_cyberpunk_switches()
 
         # Gruppe Mods im Spielordner
         self._keep_deployed_group = QGroupBox(tr("settings.deploy_group"))
@@ -170,3 +203,25 @@ class _GeneralTabMixin:
         QMessageBox.information(
             self, tr("dialog.settings_title"),
             tr("settings.dialog_reset_done"))
+
+    def _selected_mode(self) -> str:
+        for mode, rb in self._mode_radios.items():
+            if rb.isChecked():
+                return mode
+        return self._initial_mode
+
+    def _update_cyberpunk_switches(self) -> None:
+        """Kleiderschrank braucht eigene Mods je Profil, die Körper-Verwaltung
+        den Kleiderschrank (sie schaltet beim Körperwechsel die Kleidung mit)."""
+        wardrobe_ok = self._selected_mode() != MODE_NORMAL
+        self._cb_wardrobe.setEnabled(wardrobe_ok)
+        self._cb_body.setEnabled(wardrobe_ok and self._cb_wardrobe.isChecked())
+
+    def _multi_profiles_possible(self) -> bool | None:
+        """Kann das Spiel mehrere Profile zugleich spielen? None = Plugin unbekannt."""
+        loader = getattr(self, "_plugin_loader", None)
+        short = str(self._idata.get("game_short_name", ""))
+        plugin = loader.get_game(short) if loader is not None and short else None
+        if plugin is None:
+            return None
+        return multi_profiles_supported(plugin)

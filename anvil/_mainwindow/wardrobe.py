@@ -126,6 +126,7 @@ class _WardrobeMixin:
             pane.setVisible(False)
             return _main(self, "_wp_split", visible_entries, default=visible_entries)
         self._wardrobe_connect()
+        pane.bar.set_tool_allowed(pane.choose_body, _main(self, "_body_on", default=True))
         pane.setVisible(True)
         s = self._wardrobe_settings()
         weg = set(s["mods"]) | ({s["separator"]} if s["separator"] else set())
