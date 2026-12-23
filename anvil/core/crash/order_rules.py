@@ -112,5 +112,5 @@ BODY_FAMILIES: dict[str, re.Pattern] = {
     "angel": re.compile(r"\bangel\b", re.I),
     "solo": re.compile(r"\bsolo\b", re.I),
     "lush": re.compile(r"\blush\b", re.I),
-    "vanilla": re.compile(r"\b(?:vanilla|vtk)\b", re.I),
+    "vanilla": re.compile(r"\b(?:vanilla|vtk|vbr)\b", re.I),
 }

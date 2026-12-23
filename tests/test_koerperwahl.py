@@ -66,6 +66,8 @@ def test_familien():
     assert W.family_of("solo_small") == "solo"
     assert W.family_of("vhd") == "vanilla"
     assert W.family_of("evb") == "vanilla"
+    assert W.family_of("vbr") == "vanilla"
+    assert W.family_conflict({"vbr"}, "ebb") == "vanilla"
     assert W.family_of("rb") == "rb"
     assert W.family_of("") == ""
     assert W.family_conflict({"ebb", "ebbrb"}, "ebbp") == ""
@@ -97,6 +99,25 @@ def test_koerper_mods_eines_profils(tmp_path):
     reihe = ["Haut", "Hyst EBB", "Hyst EBB RB", "EVE BODY", "fehlt"]
     assert W.body_mods(tmp_path, reihe, lambda n: archive.get(n, {})) == [
         ("Hyst EBB", "ebb"), ("Hyst EBB RB", "ebbrb"), ("EVE BODY", "eve")]
+
+
+def test_vbr_ist_ein_eigener_koerper(tmp_path):
+    lang = "VBR 2.0 - Vanilla Body Redux Mod"
+    for name in (lang, "VBR 2.0", "Vanilla Body Redux", "Mein Körper"):
+        (tmp_path / name / "archive").mkdir(parents=True)
+        (tmp_path / name / "archive" / "VBR 2.0.archive").write_bytes(b"")
+        assert W.body_of_mod(tmp_path, name) == "vbr"
+        assert W.detect_profile_body(tmp_path, [name], lambda n: {"a": {RUMPF}}) == "vbr"
+    # Beiwerk nennt einen anderen Körper: lieber unbekannt als falsch
+    (tmp_path / "Mein Körper" / "archive" / "EVB_nipples.archive").write_bytes(b"")
+    assert W.body_of_mod(tmp_path, "Mein Körper") == ""
+    assert W.bodies_from_name(lang) == {"vbr"}
+    # „Vanilla Body“ ohne Redux bleibt Vanilla-Kleidung
+    assert W.bodies_from_name("Boho Dress - Vanilla Body (F)") == {"vanilla"}
+    assert W.bodies_from_meshes(["a\\rock_w_vbr.mesh"]) == {"vbr"}
+    assert all(W.fits("vbr", {t}) for t in ("vanilla", "vhd", "evb"))
+    assert W.fits("vbr", {"ebb"}) is False and W.fits("vbr", {"eve"}) is False
+    assert W.fits("vanilla", {"vbr"}) is False
 
 
 # ── Gemerkte Schalter ────────────────────────────────────────────────

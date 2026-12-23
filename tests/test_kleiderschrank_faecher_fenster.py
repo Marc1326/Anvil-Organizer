@@ -86,7 +86,7 @@ ergebnis["log2"] = [z for z in log if "→" in z or "heißt jetzt" in z]
     assert ergebnis["rock"] == ["ebb"]
     # Spalte: was die Mod nennt; Tooltip: wohin sie als Hose noch passt
     assert ergebnis["markierung"][0] == "Vanilla"
-    assert "Passt zu: Vanilla · VTK Vanilla HD · EVB · EBB" in ergebnis["markierung"][1]
+    assert "Passt zu: Vanilla · VTK Vanilla HD · EVB · VBR · EBB" in ergebnis["markierung"][1]
     assert ergebnis["origin"] == {"Kleid A": "Kleidung", "Jacke B": "Kleidung", "Rock C": "Kleidung"}
     assert ergebnis["auto"] == ["Jacke B", "Kleid A", "Rock C"]
     assert ergebnis["farbe"] is True
