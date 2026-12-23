@@ -118,10 +118,13 @@ def accept(base: Path, key: str) -> None:
 
 
 def _shared(ta: Touch, tb: Touch) -> tuple[set[str], set[str]]:
-    """(gemeinsam ersetzte Werte, gemeinsam ersetzte Funktionen)."""
+    """(gemeinsam ersetzte Werte, gemeinsam ersetzte Funktionen). Schreiben beide sicher denselben
+    Wert, ist es egal, wer gewinnt -- das zählt nicht."""
     a_vals = set(ta.tweaks) | set(ta.lua) | set(ta.ini)
     b_vals = set(tb.tweaks) | set(tb.lua) | set(tb.ini)
-    vals = a_vals & b_vals
+    lua = set(ta.lua) | set(tb.lua)        # Lua schreibt später, mit unbekanntem Wert
+    vals = {k for k in a_vals & b_vals
+            if k in lua or not ta.values.get(k) or ta.values.get(k) != tb.values.get(k)}
     return vals, set(ta.methods) & set(tb.methods)
 
 

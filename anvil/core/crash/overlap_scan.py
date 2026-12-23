@@ -28,7 +28,7 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 CACHE_FILE = "overlap_cache.json"
-_VERSION = 9
+_VERSION = 10
 _MAX_FILE = 4 * 1024 * 1024        # größere Dateien sind Daten, keine Regeln
 
 # Tweak-Markierungen, die nichts ersetzen
@@ -82,6 +82,7 @@ class Touch:
     lua_files: list[str] = field(default_factory=list)   # alle CET-Lua-Dateien (gleicher Pfad ersetzt die Datei)
     guarded: list[str] = field(default_factory=list)     # "Klasse.funktion|Bedingung" -- gilt nur unter @if
     modules: list[str] = field(default_factory=list)     # Skript-Module, die die Mod mitbringt
+    values: dict[str, str] = field(default_factory=dict)  # geschriebener Wert je Tweak, nur wenn er sicher lesbar ist
 
     def empty(self) -> bool:
         return not (self.tweaks or self.methods or self.guarded or self.lua or self.ini or self.claims or self.uses)
@@ -130,10 +131,46 @@ def _appending_anchors(lines: list[str]) -> set[str]:
     return out
 
 
+def _plain(value: str) -> str:
+    """Einfacher Wert in einheitlicher Schreibweise; "" wenn er nicht sicher vergleichbar ist
+    (Anker, Platzhalter, mehrzeilig, Untereinträge)."""
+    v = " ".join(value.split())
+    if not v or v[0] in "&*!|>{" or "$" in v or v.count("[") != v.count("]"):
+        return ""
+    if v[0] == "[":
+        if v[-1] != "]" or v.count("[") != 1:
+            return ""
+        items = [_plain(x) for x in v[1:-1].split(",") if x.strip()]
+        return "[" + ",".join(items) + "]" if all(items) else ""
+    if v[0] in "'\"":
+        # Text in Anführungszeichen: nur ganz und ohne Zeichen, die sonst eine Bedeutung haben
+        inner = v[1:-1]
+        return inner if len(v) > 2 and v[-1] == v[0] and not any(c in "'\"[],#\\" for c in inner) else ""
+    return v
+
+
+def _plain_list(below: list[str]) -> str:
+    """Wie ``_plain`` für eine Liste aus Zeilen „- Wert“."""
+    rows = [b.split(" #")[0].strip() for b in below if not b.startswith("#")]
+    items = [_plain(r[1:]) if r.startswith("-") else "" for r in rows]
+    if not items or any(not x or ":" in x or x[0] == "[" for x in items):
+        return ""
+    return "[" + ",".join(items) + "]"
+
+
 def parse_tweak(text: str) -> set[str]:
     """Ersetzte Werte einer TweakXL-YAML als ``Record.eigenschaft``."""
+    return set(parse_tweak_values(text))
+
+
+def parse_tweak_values(text: str) -> dict[str, str]:
+    """Wie ``parse_tweak``, dazu der geschriebene Wert ("" = nicht sicher lesbar)."""
     lines = [ln.rstrip() for ln in text.splitlines()]
-    out: set[str] = set()
+    out: dict[str, str] = {}
+
+    def put(key: str, value: str = "") -> None:
+        out[key] = value if out.get(key, value) == value else ""     # zweimal verschieden: offen
+
     appending = _appending_anchors(lines)
     anchors: dict[str, list[dict[str, str]]] = {}
     i, n = 0, len(lines)
@@ -150,7 +187,7 @@ def parse_tweak(text: str) -> set[str]:
         if (not rest or anchor_only) and nxt.startswith("-") and lines[i:] and "." in name and not name.startswith("$"):
             # flache Liste „Record.eigenschaft:“ mit „- …“ darunter ersetzt die ganze Liste
             if not _is_marker(nxt[1:]):
-                out.add(name)
+                put(name)
             while i < n and (lines[i].strip() == "" or lines[i][:1].isspace() or lines[i].lstrip().startswith("-")):
                 i += 1
             continue
@@ -164,14 +201,16 @@ def parse_tweak(text: str) -> set[str]:
         elif rest.startswith("*") and name.count(".") >= 2:
             # „Record.eigenschaft: *anker“ ersetzt den Wert -- außer der Anker hängt nur an (!append …)
             if rest[1:].strip() not in appending:
-                out.add(name)
+                put(name)
             continue
         if rest and not rest.startswith(("&", "*")):
             # flache Zuweisung „Record.eigenschaft: Wert“
             if not _is_marker(rest) and "." in name and not name.startswith("$"):
-                out.add(name)
+                more = i < n and lines[i][:1].isspace() and not lines[i].lstrip().startswith("#")
+                put(name, "" if more else _plain(rest))
             continue
-        props: list[str] = []
+        props: list[tuple[str, str]] = []
+        base = ""
         instances: list[dict[str, str]] = []
         indent = None
         while i < n:
@@ -217,6 +256,8 @@ def parse_tweak(text: str) -> set[str]:
                     anchors[anchor] = list(instances)
                 continue
             if prop.startswith("$"):
+                if prop == "$base":
+                    base = _plain(value) or "?"
                 continue
             if value.startswith("*") and value[1:].strip() in appending:
                 continue
@@ -224,10 +265,11 @@ def parse_tweak(text: str) -> set[str]:
                 value = value.split(None, 1)[1] if len(value.split(None, 1)) == 2 else ""   # Anker weg
             if _is_marker(value) or (not value and below and _is_marker(below[0].lstrip("- ").strip())):
                 continue
-            props.append(prop)
+            props.append((prop, _plain_list(below) if below and not value else "" if below else _plain(value)))
         for rec in _expand(name, instances):
-            for p in props:
-                out.add(f"{rec}.{p}")
+            for p, value in props:
+                # Vorlage mit vergleichen: gleicher Wert auf anderer Vorlage ist nicht dasselbe
+                put(f"{rec}.{p}", "" if base == "?" or not value else f"{base}|{value}" if base else value)
     return out
 
 
@@ -508,7 +550,7 @@ def signature(files: list[tuple[Path, str, str]]) -> str:
 
 
 def scan_files(files: list[tuple[Path, str, str]]) -> Touch:
-    tweaks: set[str] = set()
+    tweaks: dict[str, str] = {}
     methods: set[str] = set()
     lua: set[str] = set()
     ini: set[str] = set()
@@ -528,7 +570,8 @@ def scan_files(files: list[tuple[Path, str, str]]) -> Touch:
         except OSError:
             continue
         if kind == "tweak":
-            tweaks |= parse_tweak(text)
+            for key, value in parse_tweak_values(text).items():
+                tweaks[key] = value if tweaks.get(key, value) == value else ""
             c, u = parse_slots_tweak(text)
             claims |= c
             slot_records |= u
@@ -554,7 +597,8 @@ def scan_files(files: list[tuple[Path, str, str]]) -> Touch:
     slot_lua = {x for x in slot_lua if x.split("|", 1)[0] not in claims}
     uses = {x.split("|", 1)[0] for x in slot_records | slot_lua}
     return Touch(sorted(tweaks), sorted(methods), sorted(lua), sorted(ini), sorted(claims), sorted(uses),
-                 sorted(slot_records), sorted(slot_lua), sorted(lua_files), sorted(guarded), sorted(modules))
+                 sorted(slot_records), sorted(slot_lua), sorted(lua_files), sorted(guarded), sorted(modules),
+                 {k: v for k, v in sorted(tweaks.items()) if v})
 
 
 def scan_mod(mod_dir: Path) -> Touch:
