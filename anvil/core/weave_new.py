@@ -12,6 +12,9 @@ Der Stand liegt in ``<profiles>/Default/weave_new.json``::
 
 ``played`` zählt die Spielsekunden (nur mit Anvil gestartet), je Mod steht
 der Zählerstand beim Installieren.
+
+Eine zweite Datei gibt jeder Kleidung je Körper, für den sie gemacht ist,
+einen Tag („Body EVB“) -- so lässt sie sich in WEAVE nach Körper filtern.
 """
 
 from __future__ import annotations
@@ -23,9 +26,11 @@ import sys
 from pathlib import Path
 
 from anvil.core import shared_mods
+from anvil.core.wardrobe import BODIES
 
 STATE_FILE = "weave_new.json"
 TAG_FILE = "custom_tags_anvil_neu.json"
+BODY_FILE = "custom_tags_anvil_koerper.json"
 TAG_DIR = Path("r6") / "storages" / "WEAVETags"
 HOURS_DEFAULT = 5
 HOURS_CHOICES = (1, 2, 3, 5, 10, 20, 50)
@@ -233,6 +238,31 @@ def tag_data(mods_dir: Path, names, tag: str) -> dict:
     return {"version": 1, "items": items}
 
 
+def body_tag(body: str) -> str:
+    """Tag im Spiel, in jeder Sprache gleich (nur „EVB“ oder „Small“ könnte
+    schon ein Tag des Spiels oder einer Mod sein)."""
+    return f"Body {BODIES[body]}"
+
+
+def body_data(mods_dir: Path, clothing: dict[str, set[str]],
+              on: set[str] = frozenset()) -> dict:
+    """*clothing*: {Mod: Körper, die sie nennt}. Ohne Körper oder für jeden
+    Körper: kein Tag. Bringen mehrere Mods dasselbe Teil (Vanilla- und
+    EBB-Fassung), zählen die eingeschalteten (*on*), ohne eine davon alle."""
+    teile: dict[str, dict[str, set[str]]] = {}
+    for name in sorted(clothing):
+        for item_id in mod_item_ids(mods_dir / name):
+            teile.setdefault(item_id, {})[name] = clothing[name]
+    items = []
+    for item_id, mods in teile.items():
+        zaehlt = [t for n, t in mods.items() if n in on] or list(mods.values())
+        koerper = set().union(*(t for t in zaehlt if not set(BODIES) <= t))
+        if koerper:
+            items.append({"id": item_id, "name": item_id.split(".", 1)[1],
+                          "customTags": [body_tag(b) for b in BODIES if b in koerper]})
+    return {"version": 1, "items": items}
+
+
 def targets(game_path: Path | None, overwrite: Path, overlay: bool,
             mounted) -> tuple[Path | None, list[Path]]:
     """(Ordner, in den geschrieben wird; Ordner, aus denen die Datei weg muss).
@@ -268,17 +298,18 @@ def _linked(root: Path, rel: Path) -> bool:
     return False
 
 
-def write(target: Path, data: dict, also_remove: list[Path] = ()) -> bool:
+def write(target: Path, data: dict, also_remove: list[Path] = (),
+          file: str = TAG_FILE) -> bool:
     """Datei schreiben (ohne Teile: entfernen); alte Kopien woanders weg."""
     ok = True
     for ordner in also_remove:
-        alt = ordner / TAG_FILE
+        alt = ordner / file
         try:
             if alt.is_file() and not alt.is_symlink():
                 alt.unlink()
         except OSError as exc:
             print(f"weave_new: failed to remove {alt}: {exc}", file=sys.stderr)
-    datei = target / TAG_FILE
+    datei = target / file
     try:
         if not data["items"]:
             if datei.is_file() and not datei.is_symlink():

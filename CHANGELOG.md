@@ -7,6 +7,7 @@
 - **Wardrobe bar in the button color of the theme** (teal in Cyber-Red “Red”), so the open wardrobe is no longer mistaken for the mod list of a profile. The other bars keep their look.
 - **New body “VBR”** (Vanilla Body Redux, Cyberpunk): recognized as its own body in the vanilla family, so vanilla, EVB and VTK Vanilla HD clothing fits. Renamed body mods are now also recognized by the names of their archives.
 - **New clothing is tagged “New” in WEAVE** (Equipment-EX Extension, Cyberpunk). Everything that lands in the wardrobe at install gets the tag, so WEAVE's tag filter in the game shows all new pieces at once. The tag goes away after hours of play, not days (default 5, only games started through Anvil count). The button “New in WEAVE (N)” in the wardrobe bar removes it or changes how long it stays. WEAVE reads it at game start.
+- **Filter clothing by body in WEAVE** (Cyberpunk): every piece in the wardrobe gets a tag for each body it is made for (“Body EVB”, “Body VTK Vanilla HD”, “Body EBB” …). Choose it in WEAVE's tag filter in the game. Written before each game start.
 
 ## [2.0.5] — 2026-12-21
 
