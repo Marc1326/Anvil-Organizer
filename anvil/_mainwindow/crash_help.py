@@ -294,6 +294,7 @@ class _CrashHelpMixin:
         for act in getattr(self, "_crash_help_actions", []):
             act.setVisible(on)
             act.setEnabled(on)
+        _main(self, "_crash_new_close_others")
         win = getattr(self, "_crash_help_window", None)
         waiting, self._crash_waiting = getattr(self, "_crash_waiting", False), False
         if win is not None and (not on or win.instance_path != self._current_instance_path):

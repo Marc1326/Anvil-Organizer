@@ -103,6 +103,7 @@ from anvil._mainwindow.fw_updates import _FwUpdatesMixin
 from anvil._mainwindow.game_patch import _GamePatchMixin
 from anvil._mainwindow.game_patch_logs import _GamePatchLogsMixin
 from anvil._mainwindow.crash_help import _CrashHelpMixin
+from anvil._mainwindow.crash_new_mod import _CrashNewModMixin
 from anvil._mainwindow.crash_order import _CrashOrderMixin
 from anvil._mainwindow.crash_scripts import _CrashScriptsMixin
 from anvil._mainwindow.collections import _CollectionsMixin
@@ -166,6 +167,7 @@ class MainWindow(
     _GamePatchMixin,
     _GamePatchLogsMixin,
     _CrashHelpMixin,
+    _CrashNewModMixin,
     _CrashOrderMixin,
     _CrashScriptsMixin,
     _CollectionsMixin,

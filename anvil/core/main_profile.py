@@ -214,9 +214,9 @@ def _block(order: list[str], on: set[str], seen: set[str],
 
 
 def compute(profiles_dir: Path, active: list[str] | None = None,
-            skip: set[str] | None = None) -> list[Block]:
+            skip: set[str] | None = None, extra: set[str] | None = None) -> list[Block]:
     """Blöcke des Haupt-Profils. *skip*: Namen, die nie hineinkommen
-    (z. B. Frameworks, die eigene Wege gehen)."""
+    (z. B. Frameworks, die eigene Wege gehen). *extra*: so tun, als wären sie an."""
     from anvil.core import mod_owners
     seen: set[str] = set(skip or ())
     owners = mod_owners.load_owners(profiles_dir)
@@ -228,7 +228,7 @@ def compute(profiles_dir: Path, active: list[str] | None = None,
         order = read_profile_modlist(pfad, profiles_dir)
         # Nur, was dem Profil gehört (Profile sind getrennt) -- oder was
         # Default ihm ausdrücklich teilt
-        on = {n for n in read_active_mods(pfad)
+        on = {n for n in read_active_mods(pfad) | (extra or set())
               if mod_owners.owner_of(n, owners) == profil or profil in geteilt.get(n, ())}
         fremd = set() if profil == DEFAULT_PROFILE else {
             n for n in order if (_is_separator(n) or n.endswith("_subseparator"))

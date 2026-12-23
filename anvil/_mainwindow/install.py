@@ -742,7 +742,7 @@ class _InstallMixin:
             # Kleidung kommt gleich in den Kleiderschrank
             self._wardrobe_after_install(neu_installiert)
             # stört sich eine neue Mod mit einer eingeschalteten?
-            self._crash_overlap_after_install(neu_installiert)
+            self._crash_new_after_install(neu_installiert)
 
     def _write_install_meta(self, archive: Path, mod_name: str) -> None:
         """Write installed=true and installationFile=mod_name to the archive's .meta file."""

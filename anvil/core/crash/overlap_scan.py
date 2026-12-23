@@ -2,7 +2,8 @@
 
 Gezählt wird nur, was einen Wert *ersetzt*, nicht was etwas anhängt:
 - Tweaks (``r6/tweaks/**.yaml``): ``Record.eigenschaft`` ohne ``!append`` & Co.
-- Skripte (``.reds``): Funktionen mit ``@replaceMethod`` / ``@replaceGlobal``.
+- Skripte (``.reds``): Funktionen mit ``@replaceMethod`` / ``@replaceGlobal``. Steht ``@if(ModuleExists(…))``
+  davor, gilt die Funktion nur unter dieser Bedingung (``effective``).
 - CET-Lua: ``TweakDB:SetFlat("Record.eigenschaft", …)``; mit Variable in der Mitte
   (``"Vendors." .. name .. ".itemStock"``) mit den Namen, die in derselben Datei stehen.
   ``CreateRecord``/``CloneRecord`` legen Neues an und ``Update`` schreibt nichts Eigenes -- zählen nicht.
@@ -23,11 +24,11 @@ import json
 import os
 import re
 import threading
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 CACHE_FILE = "overlap_cache.json"
-_VERSION = 8
+_VERSION = 9
 _MAX_FILE = 4 * 1024 * 1024        # größere Dateien sind Daten, keine Regeln
 
 # Tweak-Markierungen, die nichts ersetzen
@@ -35,11 +36,16 @@ _NON_REPLACE = ("!append", "!append-once", "!prepend", "!prepend-once", "!remove
 _TOP = re.compile(r"^([A-Za-z_$][^\s:#]*)\s*:(.*)$")
 _CHILD = re.compile(r"^(\s+)([A-Za-z_$][\w$.]*)\s*:(.*)$")
 _FLOW_MAP = re.compile(r"\{([^}]*)\}")
+# „@if(…)“ mit bis zu zwei Klammern darin, vor oder nach @replaceMethod
+_IF = r"(?:@if\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)\s*)?"
 _REPLACE_METHOD = re.compile(
-    r"@replaceMethod\(\s*(\w+)\s*\)\s*(?:(?:public|private|protected|final|static|cb|native|quest|exec|const|unsafe)\s+)*"
-    r"func\s+(\w+)")
+    _IF + r"@replaceMethod\(\s*(\w+)\s*\)\s*" + _IF +
+    r"(?:(?:public|private|protected|final|static|cb|native|quest|exec|const|unsafe)\s+)*func\s+(\w+)")
 _REPLACE_GLOBAL = re.compile(
-    r"@replaceGlobal\(\s*\)\s*(?:(?:public|private|protected|final|static|native|exec|const|unsafe)\s+)*func\s+(\w+)")
+    _IF + r"@replaceGlobal\(\s*\)\s*" + _IF +
+    r"(?:(?:public|private|protected|final|static|native|exec|const|unsafe)\s+)*func\s+(\w+)")
+_MODULE = re.compile(r"^\s*module\s+([\w.]+)", re.M)
+_COND_TOKEN = re.compile(r"""\s*(ModuleExists\(\s*"([^"]*)"\s*\)|&&|\|\||!|\(|\)|true\b|false\b)""")
 _SET_FLAT = re.compile(r"TweakDB\s*:\s*SetFlat(?:NoUpdate)?\s*\(")
 _LUA_STR = re.compile(r"""^\s*(?:"([^"]*)"|'([^']*)')\s*$""")
 _LUA_IDENT = re.compile(r"^\s*[A-Za-z_][\w.\[\]]*\s*$")
@@ -74,9 +80,11 @@ class Touch:
     slot_records: list[str] = field(default_factory=list)  # "Platz|Record" -- woher ein belegter Platz kommt
     slot_lua: list[str] = field(default_factory=list)    # "Platz|Datei" (CET-Lua, Pfad in der Mod)
     lua_files: list[str] = field(default_factory=list)   # alle CET-Lua-Dateien (gleicher Pfad ersetzt die Datei)
+    guarded: list[str] = field(default_factory=list)     # "Klasse.funktion|Bedingung" -- gilt nur unter @if
+    modules: list[str] = field(default_factory=list)     # Skript-Module, die die Mod mitbringt
 
     def empty(self) -> bool:
-        return not (self.tweaks or self.methods or self.lua or self.ini or self.claims or self.uses)
+        return not (self.tweaks or self.methods or self.guarded or self.lua or self.ini or self.claims or self.uses)
 
 
 # ── Tweaks ────────────────────────────────────────────────────────────
@@ -244,10 +252,101 @@ def _strip_line_comments(text: str, marker: str) -> str:
     return "\n".join(out)
 
 
-def parse_reds(text: str) -> set[str]:
+def parse_reds_full(text: str) -> tuple[set[str], set[str], set[str]]:
+    """(immer ersetzte Funktionen, „Funktion|Bedingung“, Module der Datei)."""
     text = _strip_line_comments(_C_BLOCK_COMMENT.sub("", text), "//")
-    out = {f"{c}.{f}" for c, f in _REPLACE_METHOD.findall(text)}
-    out |= {f"global.{f}" for f in _REPLACE_GLOBAL.findall(text)}
+    always: set[str] = set()
+    guarded: set[str] = set()
+    hits = [(f"{c}.{f}", i, j) for i, c, j, f in _REPLACE_METHOD.findall(text)]
+    hits += [(f"global.{f}", i, j) for i, j, f in _REPLACE_GLOBAL.findall(text)]
+    for spot, before, after in hits:
+        cond = " && ".join(f"({' '.join(c.split())})" for c in (before, after) if c.strip())
+        if cond:
+            guarded.add(f"{spot}|{cond}")
+        else:
+            always.add(spot)
+    return always, guarded, set(_MODULE.findall(text))
+
+
+def parse_reds(text: str) -> set[str]:
+    return parse_reds_full(text)[0]
+
+
+def condition_off(cond: str, modules: set[str]) -> bool:
+    """Ist die ``@if``-Bedingung sicher falsch? *modules*: Module der eingeschalteten Mods.
+    Ein unbekanntes Modul kann aus einem Framework kommen -- dann bleibt es offen (nicht sicher falsch)."""
+    tokens: list[tuple[str, str]] = []
+    i = 0
+    cond = cond.strip()
+    while i < len(cond):
+        m = _COND_TOKEN.match(cond, i)
+        if m is None:
+            return False        # unbekannte Schreibweise: lieber melden
+        tokens.append((m.group(1), m.group(2) or ""))
+        i = m.end()
+    pos = 0
+
+    def peek() -> str:
+        return tokens[pos][0] if pos < len(tokens) else ""
+
+    def atom():
+        nonlocal pos
+        if pos >= len(tokens):
+            raise ValueError(cond)
+        tok, name = tokens[pos]
+        pos += 1
+        if tok == "!":
+            v = atom()
+            return None if v is None else not v
+        if tok == "(":
+            v = either()
+            if peek() != ")":
+                raise ValueError(cond)
+            pos += 1
+            return v
+        if tok in ("true", "false"):
+            return tok == "true"
+        if tok.startswith("ModuleExists"):
+            return True if name in modules else None
+        raise ValueError(cond)
+
+    def both():
+        nonlocal pos
+        v = atom()
+        while peek() == "&&":
+            pos += 1
+            w = atom()
+            v = False if v is False or w is False else None if v is None or w is None else True
+        return v
+
+    def either():
+        nonlocal pos
+        v = both()
+        while peek() == "||":
+            pos += 1
+            w = both()
+            v = True if v is True or w is True else None if v is None or w is None else False
+        return v
+
+    try:
+        result = either()
+    except ValueError:
+        return False
+    return pos == len(tokens) and result is False
+
+
+def effective(touch: dict[str, Touch]) -> dict[str, Touch]:
+    """Bedingte Funktionen auflösen: Eine Mod, die mit ``@if(!ModuleExists("X"))`` Platz macht,
+    ersetzt die Stelle nicht, wenn X mit an ist. *touch*: alle eingeschalteten Mods."""
+    if not any(t.guarded for t in touch.values()):
+        return touch
+    modules = {m for t in touch.values() for m in t.modules}
+    out = {}
+    for name, t in touch.items():
+        if t.guarded:
+            live = {g.split("|", 1)[0] for g in t.guarded if not condition_off(g.split("|", 1)[1], modules)}
+            t = replace(t, methods=sorted(set(t.methods) | live), guarded=[])
+        out[name] = t
     return out
 
 
@@ -418,6 +517,8 @@ def scan_files(files: list[tuple[Path, str, str]]) -> Touch:
     slot_records: set[str] = set()
     slot_lua: set[str] = set()
     lua_files: set[str] = set()
+    guarded: set[str] = set()
+    modules: set[str] = set()
     by_variable = False
     for p, rel, kind in files:
         try:
@@ -432,7 +533,10 @@ def scan_files(files: list[tuple[Path, str, str]]) -> Touch:
             claims |= c
             slot_records |= u
         elif kind == "reds":
-            methods |= parse_reds(text)
+            always, cond, mods = parse_reds_full(text)
+            methods |= always
+            guarded |= cond
+            modules |= mods
         elif kind == "lua":
             e, tk, bv = parse_lua(text)
             lua |= e
@@ -450,7 +554,7 @@ def scan_files(files: list[tuple[Path, str, str]]) -> Touch:
     slot_lua = {x for x in slot_lua if x.split("|", 1)[0] not in claims}
     uses = {x.split("|", 1)[0] for x in slot_records | slot_lua}
     return Touch(sorted(tweaks), sorted(methods), sorted(lua), sorted(ini), sorted(claims), sorted(uses),
-                 sorted(slot_records), sorted(slot_lua), sorted(lua_files))
+                 sorted(slot_records), sorted(slot_lua), sorted(lua_files), sorted(guarded), sorted(modules))
 
 
 def scan_mod(mod_dir: Path) -> Touch:

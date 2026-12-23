@@ -104,67 +104,14 @@ def test_split_test_offered_for_same_slot():
 
 # ── Meldung beim Einschalten ──────────────────────────────────────────
 
-def _toggle_win(app, tmp_path, monkeypatch, extra=()):
-    import anvil._mainwindow.crash_order as co
-    from anvil.core.crash import archive
-    from tests.test_crash_help_order import _model, _win
-    w = _win(tmp_path, _model(["Shop", "Quiet", "New", *extra]))
-    mods_dir = tmp_path / "inst" / ".mods"
-    for name, body in (("Shop", "Vendors.x:\n  itemStock: []\n"), ("Quiet", "Other.y:\n  a: 1\n"),
-                       ("New", "Vendors.x:\n  itemStock: []\n")):
-        d = mods_dir / name / "r6/tweaks"
-        d.mkdir(parents=True)
-        (d / "t.yaml").write_text(body)
-    monkeypatch.setattr("anvil._mainwindow.helpers._active_instance_paths",
-                        lambda self: SimpleNamespace(mods=mods_dir))
-    monkeypatch.setattr(co, "tr", lambda key, **k: f"{key}:{k.get('mods', '')}")
-    w._crash_help_supported = lambda: True
-    S.touches(mods_dir, ["Shop", "Quiet"], archive.base_dir(w._current_instance_path) / S.CACHE_FILE)
-    return w
-
-
-def test_switching_on_rings_bell_once_with_click_to_order_page(app, tmp_path, monkeypatch):
-    w = _toggle_win(app, tmp_path, monkeypatch)
-    opened = []
-    w._crash_help_open_order = lambda *a: opened.append(True)
-    w._notification_center = SimpleNamespace(add=lambda *a, **k: w.notes.append(a + (k.get("action"),)))
-    w._crash_overlap_after_toggle(["New"])
-    assert [n[1:3] for n in w.notes] == [("crash.notify.overlap_on_title:", "crash.notify.overlap_on_body:Shop")]
-    w.notes[0][3]()
-    assert opened == [True]
-    # aus und wieder an: keine zweite Meldung für dasselbe Paar
-    w._crash_overlap_after_toggle(["New"])
-    assert len(w.notes) == 1
-
-
-def test_switching_on_many_at_once_stays_quiet(app, tmp_path, monkeypatch):
-    w = _toggle_win(app, tmp_path, monkeypatch)
-    w._crash_overlap_after_toggle(["New"] + [f"X{i}" for i in range(11)])
-    assert w.notes == []
-
-
 def test_after_own_toggle_checks_only_when_switched_on():
     from anvil._mainwindow.shared import _SharedModsMixin
     calls = []
-    w = SimpleNamespace(_crash_overlap_after_toggle=calls.append, _shared_available=lambda: False,
+    w = SimpleNamespace(_crash_new_after_toggle=calls.append, _shared_available=lambda: False,
                         _current_profile_path=None)
     _SharedModsMixin._after_own_toggle(w, ["A"], True)
     _SharedModsMixin._after_own_toggle(w, ["B"], False)
     assert calls == [["A"]]
-
-
-def test_switching_on_reads_an_updated_mod_fresh(app, tmp_path, monkeypatch):
-    from anvil.core.crash import archive
-    w = _toggle_win(app, tmp_path, monkeypatch)
-    base = archive.base_dir(w._current_instance_path)
-    mods_dir = tmp_path / "inst" / ".mods"
-    # alter Stand von „New“ im Speicher: berührt nichts Gemeinsames
-    (mods_dir / "New/r6/tweaks/t.yaml").write_text("Mine.z:\n  a: 1\n")
-    S.touches(mods_dir, ["Shop", "Quiet", "New"], base / S.CACHE_FILE)
-    # Update unter gleichem Namen: jetzt dieselbe Stelle wie „Shop“
-    (mods_dir / "New/r6/tweaks/t.yaml").write_text("Vendors.x:\n  itemStock: []\n# neu\n")
-    w._crash_overlap_after_toggle(["New"])
-    assert [n[2] for n in w.notes] == ["crash.notify.overlap_on_body:Shop"]
 
 
 # ── Patch gibt den Platz frei (EE-Gemini3-Patch) ──────────────────────
@@ -207,55 +154,6 @@ def test_patch_without_the_lua_file_leaves_the_slot_taken(tmp_path):
 
 
 
-def test_switching_on_two_that_clash_together_rings_once(app, tmp_path, monkeypatch):
-    w = _toggle_win(app, tmp_path, monkeypatch, extra=["Twin"])
-    d = tmp_path / "inst/.mods/Twin/r6/tweaks"
-    d.mkdir(parents=True)
-    (d / "t.yaml").write_text("Mine.q:\n  a: 1\n")
-    (tmp_path / "inst/.mods/New/r6/tweaks/t.yaml").write_text("Mine.q:\n  a: 2\n")
-    w._crash_overlap_after_toggle(["New", "Twin"])
-    # das Paar New ↔ Twin einmal, nicht noch einmal aus Sicht von Twin
-    assert [n[2] for n in w.notes] == ["crash.notify.overlap_on_body:Twin"]
-
-
-def test_switch_on_bell_marks_the_finding_as_seen(app, tmp_path, monkeypatch):
-    import json
-    import anvil._mainwindow.crash_order as co
-    from anvil.core.crash import archive
-    w = _toggle_win(app, tmp_path, monkeypatch)
-    w._crash_overlap_after_toggle(["New"])
-    seen = json.loads((archive.base_dir(w._current_instance_path) / co._SEEN_FILE).read_text())
-    assert "same_spot:New|Shop" in seen
-
-
-def test_missing_cache_fills_in_the_background_then_checks(app, tmp_path, monkeypatch):
-    from PySide6.QtTest import QTest
-    import anvil._mainwindow.crash_order as co
-    from anvil.core.crash import archive
-    w = _toggle_win(app, tmp_path, monkeypatch)
-    cache = archive.base_dir(w._current_instance_path) / S.CACHE_FILE
-    cache.unlink()
-    runs = []
-
-    class FakeThread:
-        def __init__(self, target, args, kwargs, daemon):
-            self.go = lambda: runs.append(target(*args, **kwargs))
-
-        def start(self):
-            self.go()
-
-        def is_alive(self):
-            return False
-
-    monkeypatch.setattr(co.threading, "Thread", FakeThread)
-    w._crash_overlap_after_toggle(["New"])
-    assert w.notes == [] and len(runs) == 1          # erst füllen …
-    QTest.qWait(500)
-    # … dann von selbst prüfen, ohne zweites Einschalten
-    assert [n[2] for n in w.notes] == ["crash.notify.overlap_on_body:Shop"]
-    assert w._crash_overlap_filling == {}
-
-
 def test_bell_respects_lua_patch_position(tmp_path):
     from tests.test_crash_help_overlap_slot import _patched
     touch = _patched(tmp_path)
@@ -280,32 +178,3 @@ def test_lua_local_variable_is_no_slot_use():
     assert S.parse_slots_tweak("Items.Q:\n  'equipArea': EquipmentArea.EyesCW\n")[1] == {"EyesCW|Items.Q"}
 
 
-def test_checks_while_filling_are_caught_up_and_switched_off_mods_skipped(app, tmp_path, monkeypatch):
-    from PySide6.QtTest import QTest
-    import anvil._mainwindow.crash_order as co
-    from anvil.core.crash import archive
-    w = _toggle_win(app, tmp_path, monkeypatch)
-    (archive.base_dir(w._current_instance_path) / S.CACHE_FILE).unlink()
-    alive = [True]
-    jobs = []
-
-    class SlowThread:
-        def __init__(self, target, args, kwargs, daemon):
-            self.run = lambda: target(*args, **kwargs)
-
-        def start(self):
-            jobs.append(self.run)       # läuft erst später
-
-        def is_alive(self):
-            return alive[0]
-
-    monkeypatch.setattr(co.threading, "Thread", SlowThread)
-    w._crash_overlap_after_toggle(["New"])
-    w._crash_overlap_after_toggle(["Gone"])     # nicht (mehr) in der Liste: wird übergangen
-    w._crash_overlap_after_toggle(["New"])      # während des Füllens: wartet mit
-    assert len(w._crash_overlap_filling[next(iter(w._crash_overlap_filling))][2]) == 2
-    assert w.notes == []
-    jobs.pop()()
-    alive[0] = False
-    QTest.qWait(500)
-    assert [n[2] for n in w.notes] == ["crash.notify.overlap_on_body:Shop"]

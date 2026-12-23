@@ -1860,11 +1860,7 @@
       "order_body": "{count} nuovi problemi: mod nell'ordine sbagliato, troppe mod o mod che interferiscono. Clicca qui per vederli.",
       "scripts_title": "Nessuno script delle mod è attivo",
       "scripts_body": "redscript non è riuscito. Colpevole: {mods}.",
-      "scripts_toast": "Nessuno script delle mod è attivo: clicca qui per il Crash-Helper",
-      "overlap_title": "Una nuova mod potrebbe interferire",
-      "overlap_body": "«{mod}» modifica gli stessi punti o richiede lo stesso slot di cyberware di {mods}. Se le attivi entrambe, una potrebbe non funzionare: allora provale separatamente.",
-      "overlap_on_title": "La mod potrebbe interferire",
-      "overlap_on_body": "«{mod}» ora è attiva e forse interferisce con {mods} (stessi punti o stesso slot di cyberware). Clicca qui: Crash-Helper, pagina «Ordine di caricamento» – lì puoi provarle separatamente."
+      "scripts_toast": "Nessuno script delle mod è attivo: clicca qui per il Crash-Helper"
     },
     "bezel": {
       "game": "Gioco",
@@ -2427,7 +2423,13 @@
       "split_test": "Prova separata",
       "accept": "Voluto",
       "split_test_shared": "Una delle mod viene da Default – la prova separata funziona solo nel profilo Default.",
-      "split_test_confirm": "Prova separata\n\nAnvil disattiva «{off}», «{other}» resta attiva. Prima viene fatto un backup.\nAvvia il gioco e guarda.\n\nSe il problema c'è ancora, rispondi «Crash» nella pagina «Bisezione»: allora è «{other}». Se è sparito, rispondi «Nessun crash»: allora era «{off}».\n\nIniziare?"
+      "split_test_confirm": "Prova separata\n\nAnvil disattiva «{off}», «{other}» resta attiva. Prima viene fatto un backup.\nAvvia il gioco e guarda.\n\nSe il problema c'è ancora, rispondi «Crash» nella pagina «Bisezione»: allora è «{other}». Se è sparito, rispondi «Nessun crash»: allora era «{off}».\n\nIniziare?",
+      "patch_body": {
+        "title": "Aggiunta per un corpo che non usi",
+        "why": "«{a}» cambia la forma di «{b}» per: {body}. Nessun corpo o braccia di questo tipo è attivo.",
+        "fix": "Disattiva «{a}». Spostarla in alto sarebbe sbagliato: il vestito non si adatterebbe più al tuo corpo."
+      },
+      "fix_body": "Disattiva: {mods}. È fatto per un corpo che non usi."
     },
     "scripts": {
       "missing": "«{mod}» ha bisogno di «{module}». Non è installato.",
@@ -2435,6 +2437,22 @@
       "off_here": "«{mod}» ha bisogno di «{need}». «{need}» è installato, ma disattivato.",
       "fw_off": "«{mod}» ha bisogno del framework «{need}». È installato, ma disattivato.",
       "on": "«{mod}» ha bisogno di «{module}» da «{need}». «{need}» è attivo, ma redscript non lo trova. Forse «{need}» è troppo vecchio o non è arrivato nel gioco. Riavvia Anvil e gioca di nuovo."
+    },
+    "new": {
+      "title": "Questa mod potrebbe dare problemi",
+      "head_installed": "{mods} è installata e ancora disattivata. Se la attivi, potrebbe esserci un problema:",
+      "head_on": "{mods} ora è attiva. Potrebbe esserci un problema:",
+      "do": "Cosa aiuta: {text}",
+      "fix_move": "Sposta «{a}» sopra «{b}» nella lista.",
+      "fix_same_spot": "Tieni attiva solo una delle due. Non sai quale? Prova prima una, poi l'altra.",
+      "fix_same_slot": "Tieni attiva solo una delle due. Oppure usa una patch che le renda compatibili.",
+      "fix_patch_body": "Lascia «{a}» disattivata. Non va bene per il tuo corpo.",
+      "move_button": "Spostala per me",
+      "more": "… e altre {count}. Il Crash-Helper mostra le mod attive nella pagina dell'ordine.",
+      "ignore": "Non avvisarmi più per questo",
+      "open_page": "Apri il Crash-Helper",
+      "fix_move_far": "«{a}» va sopra «{b}», ma sono in profili diversi. Sposta prima «{a}» nel profilo di «{b}».",
+      "fix_hidden_far": "Se «{a}» non ti serve, disattivala. Se vuoi vedere «{a}», spostala nel profilo di «{b}» e mettila lì sopra «{b}»."
     }
   },
   "default_intro": {

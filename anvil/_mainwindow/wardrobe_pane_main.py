@@ -326,6 +326,8 @@ class _WardrobePaneMainMixin:
         I.save(paths.profiles, daten)
         self._refresh_profile_counts()
         self._schedule_redeploy()
+        if neu_an:
+            _main(self, "_crash_new_after_toggle", list(neu_an))     # stört sie sich mit etwas?
         if getattr(self, "_main_view", False):
             # Ansicht „Haupt-Profil“ zeigt die Kleidung mit
             QTimer.singleShot(0, self._refresh_shared_view)
