@@ -699,6 +699,7 @@
     "keep_lifted_text": "Le mod di {game} sono state rimosse dalla cartella del gioco.\n\n\"Mantenere le mod nella cartella del gioco\" vale sempre per un solo gioco e va scelto di nuovo dopo un cambio di gioco.",
     "default_blocked_title": "Default è la tua raccolta di mod",
     "default_blocked_text": "I profili sono separati. Default è la tua raccolta di mod e non serve per giocare.\n\nScegli un altro profilo in alto (o creane uno) e avvia di nuovo.",
+    "experiment_no_steam": "Questo è l’Anvil sperimentale. Non avvia giochi tramite Steam, perché disconnetterebbe il tuo vero Steam.\n\nPer giocare usa il tuo Anvil normale.",
     "steam_not_running_title": "Steam necessario",
     "steam_start_failed": "Impossibile avviare Steam:\n{error}",
     "shim_steam_hint": "Steam non può impostare WINEDLLOVERRIDES da solo. In Steam, apri Proprietà → Opzioni di avvio e inserisci:\n\nWINEDLLOVERRIDES=\"{overrides}\" %command%",

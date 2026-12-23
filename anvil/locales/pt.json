@@ -699,6 +699,7 @@
     "keep_lifted_text": "Os mods de {game} foram removidos da pasta do jogo.\n\n\"Manter os mods permanentemente na pasta do jogo\" aplica-se sempre a um único jogo e tem de ser escolhido de novo depois de trocar de jogo.",
     "default_blocked_title": "Default é a tua coleção de mods",
     "default_blocked_text": "Os perfis estão separados. Default é a tua coleção de mods e não serve para jogar.\n\nEscolhe outro perfil em cima (ou cria um) e inicia de novo.",
+    "experiment_no_steam": "Este é o Anvil experimental. Ele não inicia jogos pelo Steam, porque isso desconectaria o seu Steam verdadeiro.\n\nPara jogar, use o seu Anvil normal.",
     "steam_not_running_title": "Steam necessário",
     "steam_start_failed": "Não foi possível iniciar o Steam:\n{error}",
     "shim_steam_hint": "O Steam não consegue definir WINEDLLOVERRIDES sozinho. No Steam, abra Propriedades → Opções de inicialização e insira:\n\nWINEDLLOVERRIDES=\"{overrides}\" %command%",

@@ -699,6 +699,7 @@
     "keep_lifted_text": "The mods for {game} have been removed from the game directory.\n\n\"Keep mods in the game directory permanently\" only ever applies to one game and has to be chosen again after switching games.",
     "default_blocked_title": "Default is your mod collection",
     "default_blocked_text": "Profiles are separated. Default is your mod collection and is not meant for playing.\n\nPick another profile at the top (or create one) and start again.",
+    "experiment_no_steam": "This is the experiment Anvil. It does not start games through Steam, because that would log out your real Steam.\n\nUse your normal Anvil to play.",
     "steam_not_running_title": "Steam required",
     "steam_start_failed": "Steam could not be started:\n{error}",
     "shim_steam_hint": "Steam cannot set WINEDLLOVERRIDES by itself. In Steam, open Properties → Launch Options and enter:\n\nWINEDLLOVERRIDES=\"{overrides}\" %command%",

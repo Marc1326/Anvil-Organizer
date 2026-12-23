@@ -699,6 +699,7 @@
     "keep_lifted_text": "Die Mods für {game} wurden aus dem Spielordner entfernt.\n\n\"Mods dauerhaft im Spielordner lassen\" gilt immer nur für ein Spiel und muss nach einem Spielwechsel neu gewählt werden.",
     "default_blocked_title": "Default ist deine Mod-Sammlung",
     "default_blocked_text": "Die Profile sind getrennt. Default ist deine Mod-Sammlung und nicht zum Spielen gedacht.\n\nWähle oben ein anderes Profil (oder lege eines an) und starte dann noch einmal.",
+    "experiment_no_steam": "Das ist das Experiment-Anvil. Es startet kein Spiel über Steam, weil das dein echtes Steam abmelden würde.\n\nZum Spielen nimm dein normales Anvil.",
     "steam_not_running_title": "Steam wird benötigt",
     "steam_start_failed": "Steam konnte nicht gestartet werden:\n{error}",
     "shim_steam_hint": "Steam kann WINEDLLOVERRIDES nicht selbst setzen. Trage in Steam unter Eigenschaften → Startoptionen ein:\n\nWINEDLLOVERRIDES=\"{overrides}\" %command%",

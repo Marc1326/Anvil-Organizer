@@ -149,6 +149,11 @@ class _LaunchMixin:
             and plugin.detectedStore() == "steam"
         )
 
+        # Experiment (Sandbox): ein eigenes Steam mit demselben Konto meldete das
+        # echte Steam ab. Vor allen Deploy-Zweigen.
+        if is_steam and self._steam_blocked_in_experiment(plugin, binary):
+            return
+
         # GRB must rebuild its Forge archives before every launch path.  Unlike
         # normal games, the Steam path does not pass through MainWindow's
         # generic pre-launch deploy hook.
@@ -185,6 +190,17 @@ class _LaunchMixin:
                 return
 
         self._do_launch(plugin, binary, is_steam)
+
+    def _steam_blocked_in_experiment(self, plugin, binary: str) -> bool:
+        """Mit ANVIL_EXPERIMENT nie über Steam starten, nur Bescheid sagen."""
+        if (not os.environ.get("ANVIL_EXPERIMENT")
+                or binary != getattr(plugin, "GameBinary", None)
+                or getattr(plugin, "GameLaunchViaProton", False)):
+            return False
+        print("[START] experiment: not launching through Steam", flush=True)
+        QMessageBox.information(self, tr("label.experiment"),
+                                tr("game_panel.experiment_no_steam"))
+        return True
 
     def _do_launch(self, plugin, binary: str, is_steam: bool) -> None:
         """Actually launch the game binary (Steam, Proton, or direct)."""

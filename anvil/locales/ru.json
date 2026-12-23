@@ -699,6 +699,7 @@
     "keep_lifted_text": "Моды для {game} удалены из папки игры.\n\n«Всегда держать моды в папке игры» действует только для одной игры и после смены игры выбирается заново.",
     "default_blocked_title": "Default — это ваша коллекция модов",
     "default_blocked_text": "Профили разделены. Default — это ваша коллекция модов, она не предназначена для игры.\n\nВыберите вверху другой профиль (или создайте его) и запустите снова.",
+    "experiment_no_steam": "Это экспериментальный Anvil. Он не запускает игры через Steam, потому что это отключило бы ваш настоящий Steam.\n\nДля игры используйте обычный Anvil.",
     "steam_not_running_title": "Требуется Steam",
     "steam_start_failed": "Не удалось запустить Steam:\n{error}",
     "shim_steam_hint": "Steam не может сам задать WINEDLLOVERRIDES. В Steam откройте Свойства → Параметры запуска и введите:\n\nWINEDLLOVERRIDES=\"{overrides}\" %command%",
