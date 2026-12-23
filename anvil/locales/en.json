@@ -396,6 +396,7 @@
   },
   "label": {
     "active": "Active:",
+    "experiment": "EXPERIMENT",
     "header_description": "Description",
     "header_plugin": "Plugin",
     "header_version": "Version",

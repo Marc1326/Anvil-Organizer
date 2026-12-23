@@ -396,6 +396,7 @@
   },
   "label": {
     "active": "Активные:",
+    "experiment": "ЭКСПЕРИМЕНТ",
     "header_description": "Описание",
     "header_plugin": "Плагин",
     "header_version": "Версия",

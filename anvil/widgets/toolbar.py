@@ -6,6 +6,8 @@ Aufbau mit Kästen: ☰, Instanz-Auswahl, Hell/Dunkel, Glocke und ? setzt das
 Hauptfenster dazu, der Mod-Zähler steht im Kopf der Mod-Liste.
 """
 
+import os
+
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QToolBar, QToolButton, QWidget, QSizePolicy, QMenu
 from PySide6.QtCore import Qt
@@ -218,6 +220,22 @@ def create_toolbar(parent=None, classic: bool = True):
     spacer.setObjectName("toolbarSpacer")
     spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
     bar.addWidget(spacer)
+
+    # Gestartet als Experiment (z. B. Sandbox): gut sichtbares Schild in der Mitte
+    if os.environ.get("ANVIL_EXPERIMENT"):
+        from PySide6.QtGui import QFont
+        from PySide6.QtWidgets import QLabel
+        mark = QLabel(tr("label.experiment"), bar)
+        mark.setObjectName("experimentMark")
+        font = QFont(mark.font())
+        font.setBold(True)
+        font.setPointSizeF(font.pointSizeF() * 1.4)
+        mark.setFont(font)
+        bar.addWidget(mark)
+        spacer2 = QWidget()
+        spacer2.setObjectName("toolbarSpacer")
+        spacer2.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        bar.addWidget(spacer2)
 
     if classic:
         # „＋ Mod installieren" — prominenter Akzent-Button (immer Text)

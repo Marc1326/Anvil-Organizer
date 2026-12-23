@@ -308,6 +308,15 @@ QToolBar {
     background: {{accent}};
     color: {{accent_text}}; }
 
+/* Schild „Experiment“ in der oberen Leiste (nur bei ANVIL_EXPERIMENT) */
+#experimentMark {
+  background: {{accent}};
+  color: {{accent_text}};
+  font-weight: 700;
+  padding: 4px 16px;
+  border-radius: 7px;
+  margin: 2px 8px; }
+
 /* ── Eingabefelder ─────────────────────────────────────────── */
 
 QLineEdit {
