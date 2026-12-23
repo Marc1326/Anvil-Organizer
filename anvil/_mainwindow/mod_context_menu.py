@@ -7,7 +7,8 @@ from PySide6.QtCore import Qt
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.dialogs import ModDetailDialog
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _main
+from anvil._mainwindow.body_lists import is_head
 from anvil._mainwindow.marker_menu import add_marker_menu
 from anvil._mainwindow.move_menu import _menu_text, add_move_entries
 
@@ -27,7 +28,7 @@ class _ModContextMenuMixin:
         else:
             mod_name = (view.get_current_folder_name() if by_folder
                         else view.get_current_mod_name())
-        if not mod_name:
+        if not mod_name or is_head(mod_name):
             return
 
         # Sichtbare Mod-Reihenfolge aus dem Proxy-Model (ohne Separatoren)
@@ -104,6 +105,9 @@ class _ModContextMenuMixin:
             return      # Haupt-Profil: nur ansehen
 
         selected_rows = self._mod_list_view.get_selected_source_rows()
+        if _main(self, "_bl_head_clicked", selected_rows, global_pos, default=False):
+            return
+        selected_rows = _main(self, "_bl_without_heads", selected_rows, default=selected_rows)
         has_selection = len(selected_rows) > 0
         single = len(selected_rows) == 1
 
@@ -521,6 +525,7 @@ class _ModContextMenuMixin:
                     act_reset_deploy_path = menu.addAction(tr("context.reset_deploy_path"))
         # Kleiderschrank: hineinlegen (eigene Aktionen, wirken direkt)
         self._wardrobe_list_menu(menu, selected_rows)
+        _main(self, "_bl_menu", menu, selected_rows)
 
         # ── Execute ───────────────────────────────────────────────
         chosen = menu.exec(global_pos)
@@ -542,7 +547,7 @@ class _ModContextMenuMixin:
             return
 
         # Handle "Primäre Kategorie" actions
-        if chosen and single and selected_rows[0] < len(self._current_mod_entries):
+        if chosen and single and selected_rows[0] < len(self._mod_list_view.source_model()._rows):
             row = selected_rows[0]
             # Prüfe ob Action aus "Primäre Kategorie" (via .data())
             if chosen.data() is not None and chosen.parent() == primaere_kat_menu:

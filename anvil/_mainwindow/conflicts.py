@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from anvil.core.conflict_scanner import ConflictScanner
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, _main
 
 
 class _ConflictsMixin:
@@ -17,7 +17,9 @@ class _ConflictsMixin:
         mods_root = _active_instance_paths(self).mods
         all_mods = [
             {"name": e.name, "path": str(mods_root / e.name)}
-            for e in self._current_mod_entries if e.enabled and not e.is_foreign
+            for e in _main(self, "_bl_effective", self._current_mod_entries,
+                           default=self._current_mod_entries)
+            if e.enabled and not e.is_foreign
         ]
         if self._bg3_installer is None:
             all_mods.reverse()

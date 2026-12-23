@@ -621,7 +621,9 @@ class _CrashHelpMixin:
             return tr("crash.bisect.err_backup", error=str(exc))
         return ""
 
-    def _crash_help_apply(self, want: dict[str, bool]) -> None:
+    def _crash_help_apply(self, want: dict[str, bool]) -> str:
+        if (err := _main(self, "_bl_body_first", want, default="")):
+            return err
         rows = self._crash_help_rows_by_name()
         model = self._mod_list_view.source_model()
         on = [rows[n] for n, v in want.items() if v and n in rows and not model._rows[rows[n]].enabled]
@@ -630,6 +632,7 @@ class _CrashHelpMixin:
             self._ctx_enable_selected(off, False)
         if on:
             self._ctx_enable_selected(on, True)
+        return ""
 
     def _crash_help_switch(self, name: str, on: bool) -> str:
         if self._current_profile_path is None or self._current_instance_path is None:
@@ -651,8 +654,7 @@ class _CrashHelpMixin:
             return ""   # steht schon so -- keine Sicherung noetig
         if (err := self._crash_help_backup()):
             return err
-        self._crash_help_apply({name: on})
-        return ""
+        return self._crash_help_apply({name: on})
 
     def _crash_help_played_profile(self) -> Path | None:
         if _main(self, '_main_on', default=False):   # Haupt-Profil: hier schalten
@@ -689,10 +691,10 @@ class _CrashHelpMixin:
             return tr("crash.bisect.err_few")
         if (err := self._crash_help_backup()):
             return err
+        state.body = _main(self, "_bl_active", default="")
         bisect.next_round(state)
         bisect.save(base, state)
-        self._crash_help_apply(bisect.target_enabled(state))
-        return ""
+        return self._crash_help_apply(bisect.target_enabled(state))
 
     def _crash_help_bisect_state(self, stopping: bool = False) -> tuple[bisect.BisectState | None, str]:
         if self._current_instance_path is None:
@@ -712,17 +714,15 @@ class _CrashHelpMixin:
         if not state.finished:
             bisect.next_round(state)
         bisect.save(archive.base_dir(self._current_instance_path), state)
-        self._crash_help_apply(bisect.target_enabled(state) if not state.finished
-                               else dict(state.snapshot))
-        return ""
+        return self._crash_help_apply(bisect.target_enabled(state) if not state.finished
+                                      else dict(state.snapshot))
 
     def _crash_help_bisect_reapply(self) -> str:
         """Von Hand umgeschaltete Mods wieder so stellen, wie die Runde sie braucht."""
         state, err = self._crash_help_bisect_state()
         if state is None or err:
             return err
-        self._crash_help_apply(bisect.target_enabled(state))
-        return ""
+        return self._crash_help_apply(bisect.target_enabled(state))
 
     def _crash_help_bisect_undo(self) -> str:
         state, err = self._crash_help_bisect_state()
@@ -730,8 +730,7 @@ class _CrashHelpMixin:
             return err
         bisect.undo_last(state)
         bisect.save(archive.base_dir(self._current_instance_path), state)
-        self._crash_help_apply(bisect.target_enabled(state))
-        return ""
+        return self._crash_help_apply(bisect.target_enabled(state))
 
     def _crash_help_bisect_stop(self, keep_culprit_off: bool) -> str:
         """Beenden: alles wie vorher -- auf Wunsch bleibt die gefundene Mod aus."""
@@ -741,7 +740,8 @@ class _CrashHelpMixin:
         want = dict(state.snapshot)
         if keep_culprit_off and state.culprit:
             want[state.culprit] = False
-        self._crash_help_apply(want)
+        if (err := self._crash_help_apply(want)):
+            return err          # Stand behalten: „Beenden“ geht dann noch einmal
         bisect.save(archive.base_dir(self._current_instance_path), None)
         return ""
 

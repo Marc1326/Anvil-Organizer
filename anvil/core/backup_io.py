@@ -6,6 +6,7 @@ FOMOD-Auswahl."""
 from __future__ import annotations
 
 import json
+import shutil
 import os
 import tempfile
 import zipfile
@@ -14,7 +15,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from anvil.core import framework_store
+from anvil.core import body_lists, framework_store
 from anvil.core.mod_list_io import (
     MODLIST_FILE, profile_modlists_active, read_active_mods,
     read_global_modlist, read_profile_modlist, write_active_mods,
@@ -107,6 +108,18 @@ def _profiles(instance_path: Path, profiles_dir: Path) -> dict[str, Path]:
     return ergebnis
 
 
+def _body_files(profile: Path) -> list[Path]:
+    """Körper-Listen (``body_lists``) des Profils Default."""
+    root = profile / body_lists.DIR
+    if profile.name != body_lists.DEFAULT_PROFILE or root.is_symlink() or not root.is_dir():
+        return []
+    dateien = [root / body_lists.STATE]
+    for ordner in sorted(root.iterdir()):
+        if ordner.is_dir() and not ordner.is_symlink():
+            dateien += [ordner / MODLIST_FILE, ordner / _ACTIVE]
+    return [d for d in dateien if d.is_file() and not d.is_symlink()]
+
+
 def create_backup_zip(zip_path: Path, instance_path: Path,
                       profiles_dir: Path, mods_dir: Path) -> int:
     """Schreibt die Sicherung und gibt die Zahl der Mods zurueck."""
@@ -134,6 +147,8 @@ def create_backup_zip(zip_path: Path, instance_path: Path,
                     zf.write(profile / datei, f"profiles/{name}/{datei}")
             if eigene_listen and (profile / MODLIST_FILE).is_file():
                 zf.write(profile / MODLIST_FILE, f"profiles/{name}/{MODLIST_FILE}")
+            for datei in _body_files(profile):
+                zf.write(datei, f"profiles/{name}/{datei.relative_to(profile).as_posix()}")
             store = profile / SETTINGS_DIR
             if store.is_dir():
                 for ini in sorted(store.iterdir()):
@@ -206,6 +221,20 @@ def restore_backup_zip(zip_path: Path, instance_path: Path,
     return RestoreResult(plan["neues_format"], einstellungen, plan["getrennt"])
 
 
+def _body_target(default: Path, mods_dir: Path, rest: list[str]) -> Path | None:
+    """Ziel einer gesicherten Körper-Listen-Datei; None: gehört nicht hierher
+    oder die Körper-Mod gibt es nicht mehr."""
+    root = default / body_lists.DIR
+    if root.is_symlink() or not all(map(_echter_name, rest)):
+        return None
+    if rest == [body_lists.STATE]:
+        return root / rest[0]
+    if (len(rest) == 2 and rest[1] in (MODLIST_FILE, _ACTIVE) and (mods_dir / rest[0]).is_dir()
+            and not (root / rest[0]).is_symlink()):
+        return root / rest[0] / rest[1]
+    return None
+
+
 def _json_pruefen(name: str, daten: bytes):
     """Kaputt oder falscher Typ -> ValueError, bevor etwas geschrieben ist."""
     wert = json.loads(daten.decode("utf-8"))
@@ -239,9 +268,16 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
         fwl_bytes = zf.read(fwl_name) if fwl_name in namen else None
         aktiv_neu: dict[str, set[str]] = {}
         dateien: dict[Path, bytes] = {}
+        koerper: dict[Path, bytes] = {}
         einstellungen: dict[Path, dict[str, bytes]] = {}
         for name in namen:
             teile = name.split("/")
+            if teile[:3] == ["profiles", body_lists.DEFAULT_PROFILE, body_lists.DIR] \
+                    and body_lists.DEFAULT_PROFILE in profile:
+                ziel = _body_target(profile[body_lists.DEFAULT_PROFILE], mods_dir, teile[3:])
+                if ziel is not None:
+                    koerper[ziel] = zf.read(name)
+                continue
             if len(teile) not in (3, 4) or not all(map(_echter_name, teile[1:])):
                 continue
             if len(teile) == 4:
@@ -266,6 +302,23 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
                 dateien[instance_path / datei] = zf.read(datei)
         if f"profiles/{_PROFILE_ORDER}" in namen and profiles_dir.is_dir():
             dateien[profiles_dir / _PROFILE_ORDER] = zf.read(f"profiles/{_PROFILE_ORDER}")
+    for pfad, daten in koerper.items():
+        if pfad.name == body_lists.STATE and not isinstance(json.loads(daten.decode("utf-8")), dict):
+            raise ValueError(f"{pfad.name}: unerwarteter Inhalt")
+        if pfad.name == _ACTIVE:
+            _json_pruefen(_ACTIVE, daten)
+        if pfad.name == MODLIST_FILE:
+            daten.decode("utf-8")
+    dateien.update(koerper)
+    listen_ruhen, listen_weg = None, []
+    if body_lists.DEFAULT_PROFILE in aktiv_neu:
+        stand = profile[body_lists.DEFAULT_PROFILE] / body_lists.DIR / body_lists.STATE
+        if stand not in koerper and stand.is_file() and not stand.parent.is_symlink():
+            listen_ruhen = stand
+        if stand in koerper and stand.parent.is_dir():
+            # Listen, die es damals noch nicht gab, gälten sonst weiter
+            listen_weg = [d for d in stand.parent.iterdir() if d.is_dir() and not d.is_symlink()
+                          and not any(p.parent == d for p in koerper)]
     # Gemerkte Übersetzungen: was die Sicherung nicht kennt, ist nicht gemerkt
     # (sonst ginge es mit an)
     for name in aktiv_neu:
@@ -362,7 +415,8 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
                                 | (bisher & neu_dazu[name]))
     return {"neues_format": neues_format, "getrennt": getrennt,
             "reihenfolge": reihenfolge, "reihenfolgen": reihenfolgen,
-            "aktiv": aktiv, "dateien": dateien, "einstellungen": einstellungen,
+            "aktiv": aktiv, "dateien": dateien, "listen_ruhen": listen_ruhen,
+            "listen_weg": listen_weg, "einstellungen": einstellungen,
             "frameworks": fw_zustand, "fw_liste": fw_liste}
 
 
@@ -504,7 +558,14 @@ def _write_backup(plan: dict, profiles_dir: Path, instance_path: Path,
             if namen:
                 einstellungen[profile] = namen
     for pfad, daten in plan["dateien"].items():
+        if pfad.parent.parent.name == body_lists.DIR or pfad.parent.name == body_lists.DIR:
+            pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_bytes(daten)
+    for ordner in plan["listen_weg"]:
+        shutil.rmtree(ordner, ignore_errors=True)
+    if plan["listen_ruhen"] is not None:
+        # Sicherung von vor den Körper-Listen: sie gelten danach nicht mehr
+        plan["listen_ruhen"].unlink(missing_ok=True)
     if plan["fw_liste"] is not None:
         (profiles_dir / _FW_LISTE).write_text(plan["fw_liste"], encoding="utf-8")
     if plan["frameworks"] is not None:

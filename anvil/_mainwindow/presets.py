@@ -313,6 +313,8 @@ class _PresetsMixin:
             return 0
         quelle = self._mod_list_view._proxy_model.mapToSource(gewaehlte[0])
         zeilen = self._mod_list_view.source_model()._rows
+        if quelle.row() < _main(self, "_bl_first_row", default=0):
+            return 0        # im Körper-Bereich: oben in Default
         for nr in range(min(quelle.row(), len(zeilen) - 1), -1, -1):
             name = zeilen[nr].folder_name
             if name in global_list:

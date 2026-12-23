@@ -118,9 +118,10 @@ class _MainProfileMixin:
         dirs = self._main_profiles_dir()
         out = []
         for block in main_profile.compute(dirs):
-            kopf = ModEntry(name=f"{block.profile}{main_profile.HEAD_SUFFIX}",
+            kopf = ModEntry(name=f"{block.body or block.profile}{main_profile.HEAD_SUFFIX}",
                             enabled=True, is_separator=True,
-                            display_name=self._main_profile_label(block.profile))
+                            display_name=tr("body_lists.head", body=self._body_label(block.body))
+                            if block.body else self._main_profile_label(block.profile))
             out.append(kopf)
             for name in block.names:
                 e = nach_name.get(name)

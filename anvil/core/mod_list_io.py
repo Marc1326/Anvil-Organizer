@@ -150,6 +150,11 @@ def write_plain_modlist(folder: Path, mod_names: list[str]) -> bool:
     return _write_list(Path(folder) / MODLIST_FILE, mod_names)
 
 
+def read_plain_modlist(folder: Path) -> list[str]:
+    """Gegenstück zu ``write_plain_modlist``; fehlt die Liste, ist sie leer."""
+    return _read_list(Path(folder) / MODLIST_FILE)
+
+
 def read_global_modlist(profiles_dir: Path) -> list[str]:
     """Read ``.profiles/modlist.txt`` (order of Default, for older versions).
 
@@ -577,6 +582,8 @@ def rename_mod_globally(
     wardrobe.rename_mod(profiles_dir, old_name, new_name)
     from anvil.core import body_memory
     body_memory.rename_mod(profiles_dir, old_name, new_name)
+    from anvil.core import body_lists
+    body_lists.rename_mod(profiles_dir, old_name, new_name)
     from anvil.core import wardrobe_places
     wardrobe_places.rename_mod(profiles_dir, old_name, new_name)
     from anvil.core import wardrobe_ids
@@ -613,6 +620,8 @@ def remove_mod_globally(profiles_dir: Path, mod_name: str) -> None:
     wardrobe.remove_mod(profiles_dir, mod_name)
     from anvil.core import body_memory
     body_memory.remove_mod(profiles_dir, mod_name)
+    from anvil.core import body_lists
+    body_lists.remove_mod(profiles_dir, mod_name)
     from anvil.core import wardrobe_ids
     wardrobe_ids.remove_mod(profiles_dir, mod_name)
 

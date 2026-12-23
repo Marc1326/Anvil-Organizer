@@ -323,6 +323,7 @@ class _SharedModsMixin:
         geteilt = getattr(self, "_shared_namen", set())
         for zeile in rows:
             zeile.is_shared = zeile.folder_name in geteilt
+        rows = _main(self, "_bl_number_rows", rows, default=rows)
         # Mods in mehreren Profilen: Spalte „Auch in“
         return self._mark_also_rows(rows)
 
@@ -346,6 +347,7 @@ class _SharedModsMixin:
         visible = self._split_presets(self._current_plugin, visible)
         visible = self._split_wardrobe(visible)
         visible = self._split_translations(visible)
+        visible = _main(self, "_bl_arrange", visible, default=visible)
         conflict_data = self._compute_conflict_data()
         rows = self._mark_shared_rows(
             [mod_entry_to_row(e, conflict_data, self._group_manager)

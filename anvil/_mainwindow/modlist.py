@@ -160,10 +160,13 @@ class _ModlistMixin:
                 e.enabled = True
             elif e.name in verboten:
                 e.enabled = False
+        _main(self, "_bl_force_off", eigene)
         active_mods = {e.name for e in eigene if e.enabled}
         write_active_mods(self._current_profile_path, active_mods)
         # Übersetzungen folgen ihrer Haupt-Mod
         self._translations_follow_here()
+        # Die Liste des Körpers merkt sich ihr An/Aus
+        _main(self, "_bl_remember")
         # Profil „Kleiderschrank“: unter einen anderen Trenner gezogen = anderes Fach
         _main(self, "_wp_after_write")
 
@@ -218,8 +221,9 @@ class _ModlistMixin:
             model.dataChanged.emit(model.index(row, 0), model.index(row, model.columnCount() - 1))
             self._body_family_toast([row_data.folder_name], only_on=True)
             return
-        # Sichtbare Übersetzung ohne ihre Haupt-Mod: nicht an
-        if enabled and self._translation_needs_main(row_data.folder_name):
+        # Sichtbare Übersetzung ohne ihre Haupt-Mod oder Mod eines anderen Körpers: nicht an
+        if enabled and (self._translation_needs_main(row_data.folder_name)
+                        or _main(self, "_bl_refused", [row_data.folder_name], default=[])):
             row_data.enabled = False
             model.dataChanged.emit(model.index(row, 0), model.index(row, model.columnCount() - 1))
             return
@@ -292,11 +296,12 @@ class _ModlistMixin:
         # Clear stale conflict highlights (row indices changed)
         model.set_conflict_highlight(set(), set())
         # Rebuild visible entries from the model's new order
+        koepfe = list(getattr(self, "_bl_heads", None) or [])
         new_entries = []
         for i in range(model.rowCount()):
             row_data = model._rows[i]
             # Find matching entry by unique folder name
-            for entry in self._current_mod_entries:
+            for entry in koepfe + self._current_mod_entries if koepfe else self._current_mod_entries:
                 if entry.name == row_data.folder_name and entry not in new_entries:
                     entry.priority = i
                     new_entries.append(entry)
@@ -315,8 +320,20 @@ class _ModlistMixin:
         gezogen = getattr(model, "_last_moved", None)
         model._last_moved = None
         vorher = [e.name for e in self._current_mod_entries]
+        bewegt = self._bl_whole_groups(gezogen or []) if koepfe else None
+        if koepfe:
+            # Körper-Bereich oben: eigene Reihenfolge, Platz in Default bleibt
+            if not self._bl_reordered(model._rows, gezogen or []):
+                self._refresh_shared_view()
+                return
+            weg = {e.name for e in koepfe} | set(self._bl_zone)
+            new_entries = [e for e in new_entries if e.name not in weg]
+            versteckt |= set(self._bl_zone)
+            gezogen = [n for n in gezogen or [] if n not in weg]
         neu_sichtbar = [e.name for e in new_entries]
-        if self._separation_on():
+        if koepfe and not gezogen:
+            reihenfolge = vorher        # nur im Körper-Bereich umsortiert
+        elif self._separation_on():
             # Getrennte Profile: hier fehlen die Mods der anderen Profile
             # mitten in der Liste. Bewegt wird nur, was gezogen wurde --
             # haengten sie an einem Nachbarn, zoegen sie mit ihm um.
@@ -357,7 +374,7 @@ class _ModlistMixin:
             model.index(model.rowCount() - 1, model.columnCount() - 1),
         )
         # Check group consistency after DnD
-        self._check_group_consistency_after_reorder(model)
+        self._check_group_consistency_after_reorder(model, bewegt)
         self._mod_list_view._tree._apply_separator_filter()
         # Gekoppelte Profile haben dieselbe Reihenfolge -- egal, wo geschoben
         # wurde. Vor dem Abgleich, sonst zoege der den Zug hier zurueck.
@@ -373,16 +390,18 @@ class _ModlistMixin:
             self._refresh_shared_view()
         self._schedule_redeploy()
 
-    def _check_group_consistency_after_reorder(self, model) -> None:
+    def _check_group_consistency_after_reorder(self, model, moved: set[str] | None = None) -> None:
         """After DnD, check if any group members were moved out of their group.
 
         If a single member is no longer contiguous with its group, remove it.
         If a member crossed a separator boundary, remove it from the group.
+        *moved*: nur Gruppen prüfen, aus denen etwas gezogen wurde (mit
+        Körper-Listen kann eine Gruppe auf zwei Bereiche verteilt sein).
         """
         changed = False
         for gname in list(self._group_manager.all_groups().keys()):
             members = self._group_manager.get_members(gname)
-            if not members:
+            if not members or (moved is not None and moved.isdisjoint(members)):
                 continue
 
             # Find rows for each member

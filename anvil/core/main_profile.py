@@ -1,8 +1,8 @@
 """Haupt-Profil: die Liste, die ins Spiel geht.
 
 Jedes Profil lässt sich fürs Spiel aktivieren, auch mehrere zugleich. Das
-Haupt-Profil fasst sie zusammen: Default zuerst (gewinnt immer), dann die
-aktivierten Profile in der Reihenfolge der Profil-Leiste – das obere gewinnt.
+Haupt-Profil fasst sie zusammen: die Liste des aktiven Körpers zuerst (gewinnt
+immer, siehe ``body_lists``), dann Default, dann die aktivierten Profile in der Reihenfolge der Profil-Leiste – das obere gewinnt.
 Je Profil kommen nur die eingeschalteten Mods, mit den Trennern, unter denen
 etwas an ist. Eine Mod, die schon ein höheres Profil bringt, kommt nicht noch
 einmal.
@@ -182,6 +182,7 @@ def ranked(profiles_dir: Path, active: list[str] | None = None) -> list[str]:
 class Block:
     profile: str
     names: list[str] = field(default_factory=list)   # Trenner + Mods, oben zuerst
+    body: str = ""                                   # Körper-Liste: die Körper-Mod
 
 
 def _block(order: list[str], on: set[str], seen: set[str],
@@ -223,7 +224,20 @@ def compute(profiles_dir: Path, active: list[str] | None = None,
     from anvil.core import shared_mods
     geteilt = shared_mods.load_shared(profiles_dir).mods
     blocks = []
-    for profil in ranked(profiles_dir, active):
+    reihe = ranked(profiles_dir, active)
+    from anvil.core import body_lists
+    listen = body_lists.load(profiles_dir)
+    if listen and DEFAULT_PROFILE in reihe:
+        an = read_active_mods(profiles_dir / DEFAULT_PROFILE)
+        koerper = body_lists.active_body(profiles_dir, an, listen)
+        an |= extra or set()
+        if koerper:
+            namen = [n for n in listen[koerper] if n in an and n not in seen]
+            blocks.append(Block(DEFAULT_PROFILE, namen, koerper))
+        # Mods anderer Körper gehen auch aus Default nicht ins Spiel
+        seen |= body_lists.members(listen) - (extra or set())
+        seen.update(blocks[0].names if blocks else ())
+    for profil in reihe:
         pfad = profiles_dir / profil
         order = read_profile_modlist(pfad, profiles_dir)
         # Nur, was dem Profil gehört (Profile sind getrennt) -- oder was
