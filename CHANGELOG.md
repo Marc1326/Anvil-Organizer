@@ -9,7 +9,7 @@
 - **New clothing is tagged “New” in WEAVE** (Equipment-EX Extension, Cyberpunk). Everything that lands in the wardrobe at install gets the tag, so WEAVE's tag filter in the game shows all new pieces at once. The tag goes away after hours of play, not days (default 5, only games started through Anvil count). The button “New in WEAVE (N)” in the wardrobe bar removes it or changes how long it stays. WEAVE reads it at game start.
 - **Filter clothing by body in WEAVE** (Cyberpunk): every piece in the wardrobe gets a tag for each body it is made for (“Body EVB”, “Body VTK Vanilla HD”, “Body EBB” …). Choose it in WEAVE's tag filter in the game. Written before each game start.
 - **A window instead of the bell when a mod might cause problems** (Cyberpunk). After installing or enabling a mod, Anvil says which mod it clashes with, why, and what to do: keep one of them, move it above the other (one click), or leave it disabled. It now also covers wrong order, duplicates and bodies, and looks at everything that goes into the game, not only the open profile. “Don't warn about this again” silences it.
-- **Crash-Helper: fewer false alarms.** Script mods that step aside for another mod by themselves (`@if(!ModuleExists(…))`, e.g. Chipware Expansion with Cyberware-EX) are no longer reported. Clothing add-ons for a body you do not use are suggested to be disabled instead of moved up.
+- **Crash-Helper: fewer false alarms.** Script mods that step aside for another mod by themselves (`@if(!ModuleExists(…))`, e.g. Chipware Expansion with Cyberware-EX) are no longer reported, and neither are two mods that set the same value to the same thing. Clothing add-ons for a body you do not use are suggested to be disabled instead of moved up.
 
 ## [2.0.5] — 2026-12-21
 

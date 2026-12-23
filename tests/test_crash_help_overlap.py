@@ -590,3 +590,69 @@ def test_recommended_list_after_however_is_not_incompatible():
 def test_html_entities_do_not_split_the_sentence():
     text = (L.format(12607) + " &amp; " + L.format(10569) + " &amp; " + L.format(28954) + " – incompatible")
     assert superseded.parse(text, 1, "cyberpunk2077") == ([], [12607, 10569, 28954])
+
+
+# ── gleicher Wert an derselben Stelle ─────────────────────────────────
+
+STAT = "BaseStats.BiomonEquipped:\n  $type: Stat\n  enumName: BiomonEquipped\n  flags: [ ]\n  max: 1\n  min: 0\n"
+
+
+def _spots(a: str, b: str, lua: str = "") -> list[str]:
+    def touch(text):
+        v = S.parse_tweak_values(text)
+        return S.Touch(tweaks=sorted(v), values={k: x for k, x in v.items() if x})
+    ta, tb = touch(a), touch(b)
+    if lua:
+        tb.lua = [lua]
+    found = check([OverlapMod("Eins", 0), OverlapMod("Zwei", 1)], {"Eins": ta, "Zwei": tb})
+    return [f.kind for f in found]
+
+
+def test_same_value_in_both_mods_is_no_finding():
+    assert _spots(STAT, STAT) == []
+    assert _spots(STAT, STAT.replace("[ ]", "[]").replace("max: 1", "max: 1  # höchstens")) == []
+    assert _spots("Items.A.price: 5\n", "Items.A:\n  price: 5\n") == []
+    assert _spots("Items.A:\n  tags:\n    - x\n    - y\n", "Items.A:\n  tags: [ x, y ]\n") == []
+
+
+def test_different_value_is_still_a_finding():
+    assert _spots(STAT, STAT.replace("max: 1", "max: 2")) == ["same_spot"]
+    assert _spots("Items.A.price: 5\n", "Items.A.price: 6\n") == ["same_spot"]
+
+
+def test_unreadable_values_stay_a_finding():
+    nested = "Items.A:\n  stats:\n    - $type: X\n      value: 1\n"
+    assert _spots(nested, nested) == ["same_spot"]
+    multi = "Items.A.list: [\n  a ]\n"
+    assert _spots(multi, multi) == ["same_spot"]
+    alias = "Items.A.price: *p\n"
+    assert _spots(alias, alias) == ["same_spot"]
+    assert _spots("Items.A.price: 5\nItems.A.price: 6\n", "Items.A.price: 5\n") == ["same_spot"]
+    assert _spots("Items.A:\n  $base: Items.X\n  price: 5\n", "Items.A:\n  $base: Items.Y\n  price: 5\n") == ["same_spot"]
+    assert _spots("Items.A.price: 5\n", "Items.A.price: 5\n", lua="Items.A.price") == ["same_spot"]
+
+
+@pytest.mark.parametrize("a, b", [
+    ('Items.A.name: "Level #1"\n', 'Items.A.name: "Level #2"\n'),
+    ("Items.A.text: Hallo\n  Welt\n", "Items.A.text: Hallo\n  Mond\n"),
+    ("Items.$(n):\n  $instances:\n    - { n: A, v: X }\n  $base: Items.$(v)\n  price: 5\n",
+     "Items.$(n):\n  $instances:\n    - { n: A, v: Y }\n  $base: Items.$(v)\n  price: 5\n"),
+    ("Items.A.list: [[a, b]]\n", "Items.A.list: [a, b]\n"),
+    ('Items.A.list: ["a, b"]\n', "Items.A.list: [a, b]\n"),
+    ('Items.A.list: "[a]"\n', "Items.A.list: [a]\n"),
+])
+def test_values_that_only_look_equal_stay_a_finding(a, b):
+    assert _spots(a, b) == ["same_spot"]
+
+
+def test_quotes_do_not_matter_for_simple_values():
+    assert _spots('Items.A.name: "Kleid"\n', "Items.A.name: Kleid\n") == []
+
+
+def test_values_survive_the_cache(tmp_path):
+    d = tmp_path / "Mod" / "r6" / "tweaks"
+    d.mkdir(parents=True)
+    (d / "a.yaml").write_text(STAT)
+    first = S.touches(tmp_path, ["Mod"], tmp_path / "c.json")
+    assert first["Mod"].values["BaseStats.BiomonEquipped.max"] == "1"
+    assert S.touches(tmp_path, ["Mod"], tmp_path / "c.json") == first

@@ -135,7 +135,7 @@ def test_same_files_names_the_one_for_the_other_body():
 def _tweak(mods_dir, name, body, meta=""):
     d = mods_dir / name / "r6/tweaks"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "t.yaml").write_text(body)
+    (d / "t.yaml").write_text(body.replace("[]", f"[ Items.{name} ]"))      # jede Mod setzt etwas anderes
     if meta:
         (mods_dir / name / "meta.ini").write_text("[General]\n" + meta)
 
