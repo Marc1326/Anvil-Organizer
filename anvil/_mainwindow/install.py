@@ -100,6 +100,8 @@ class _InstallMixin:
             return None
         view = getattr(self, "_mod_list_view", None)
         rows = view.source_model()._rows if view is not None else []
+        # Im Körper-Bereich: oben in Default (der Bereich hat eine eigene Liste)
+        row = max(row, _main(self, "_bl_first_row", default=0))
         if 0 <= row < len(rows) and not getattr(rows[row], "is_foreign", False):
             return rows[row].folder_name, False
         # Ende der Liste oder eine fremde Zeile (stehen unten, nicht in der

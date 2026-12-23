@@ -510,8 +510,6 @@ class _SeparatorsMixin:
 
     def _ctx_set_deploy_path(self, source_row: int) -> None:
         """Open QFileDialog for separator and save chosen deploy path."""
-        if source_row >= len(self._current_mod_entries):
-            return
         entry = self._entry_for_row(source_row)
         if entry is None or not entry.is_separator:
             return
@@ -548,11 +546,12 @@ class _SeparatorsMixin:
             "info",
             tr("dialog.deploy_path_set", name=sep_name, path=chosen_path),
         )
+        ziel_neu = getattr(self, "_bl_target_changed", None)    # Körper-Listen
+        if ziel_neu is not None:
+            ziel_neu()
 
     def _ctx_reset_deploy_path(self, source_row: int) -> None:
         """Remove custom deploy path from separator."""
-        if source_row >= len(self._current_mod_entries):
-            return
         entry = self._entry_for_row(source_row)
         if entry is None or not entry.is_separator:
             return

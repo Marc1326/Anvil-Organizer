@@ -630,6 +630,7 @@ class _InstancesMixin:
         visible_entries = self._split_presets(plugin, visible_entries)
         visible_entries = self._split_wardrobe(visible_entries)
         visible_entries = self._split_translations(visible_entries)
+        visible_entries = _main(self, "_bl_arrange", visible_entries, default=visible_entries)
         # Erst jetzt: der Abgleich mit Default kann Mods eingeschaltet haben
         conflict_data = self._compute_conflict_data()
         mod_rows = self._mark_shared_rows(
@@ -734,6 +735,7 @@ class _InstancesMixin:
         QTimer.singleShot(3000, self._updates_daily)
         QTimer.singleShot(6000, self._fw_updates_daily)
         QTimer.singleShot(9000, self._game_patch_daily)
+        _main(self, "_bl_offer_later")
         return True
 
     def _switch_to_profile_orders(self, instance_path: Path, paths) -> None:

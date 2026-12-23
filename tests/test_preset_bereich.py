@@ -304,7 +304,7 @@ class _Fenster:
     def _compute_conflict_data(self):
         return {}
 
-    def _check_group_consistency_after_reorder(self, model):
+    def _check_group_consistency_after_reorder(self, model, moved=None):
         pass
 
     def _schedule_redeploy(self):

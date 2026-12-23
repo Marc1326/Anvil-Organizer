@@ -214,7 +214,7 @@ class _BodyChoiceMixin:
         gemerkt_vorher = self._wardrobe_settings()["choices"].get(profil, {})
         probe = self._body_switch(d, chosen,
                                   gemerkt_vorher.get(chosen) if alt != chosen else None)
-        if probe == d.on:
+        if probe == d.on and not _main(self, "_bl_switch_needed", profil, chosen, default=False):
             # Nichts zu tun (z. B. „Aktiviere alle“ mit dem Körper, der schon an ist)
             self._refresh_shared_view()
             return True

@@ -31,6 +31,12 @@ def _schaltbar(fenster, r) -> bool:
     return not (r.is_separator or r.is_subseparator or _geteilt(fenster, r))
 
 
+def _andere_koerper(fenster, enabled: bool) -> set[str]:
+    """Bleiben aus, wenn viele auf einmal angehen: Mit Körper-Listen stehen die
+    anderen Körper mit da; mitgeschaltet würde der Körper wechseln."""
+    return _main(fenster, "_bl_other_bodies", default=set()) if enabled else set()
+
+
 def _geteilt(fenster, r) -> bool:
     return r.folder_name in getattr(fenster, "_shared_forced", set())
 
@@ -99,6 +105,9 @@ class _ModActionsMixin:
             namen = [model._rows[r].folder_name for r in rows if 0 <= r < len(model._rows)]
             gesperrt += self._translations_need_main(
                 namen, also_on=[n for n in namen if n not in gesperrt])
+            if len(namen) > 1:      # ein einzelner Körper ist ein Wechsel
+                gesperrt += _andere_koerper(self, enabled)
+            gesperrt += _main(self, "_bl_refused", namen, default=[])
         for row in rows:
             if 0 <= row < len(model._rows):
                 r = model._rows[row]
@@ -142,9 +151,11 @@ class _ModActionsMixin:
     def _ctx_enable_all(self, enabled: bool) -> None:
         """Enable or disable ALL mods."""
         model = self._mod_list_view.source_model()
-        all_rows = list(range(model.rowCount()))
+        andere = _andere_koerper(self, enabled)
+        all_rows = [i for i, r in enumerate(model._rows) if r.folder_name not in andere]
         # Ein Klick schaltet sonst das ganze Profil an (12.12.: gemeint war ein Trenner)
-        anzahl = sum(1 for r in model._rows if _schaltbar(self, r) and not r.enabled)
+        anzahl = sum(1 for r in model._rows if _schaltbar(self, r) and not r.enabled
+                     and r.folder_name not in andere)
         if enabled and anzahl:
             reply = QMessageBox.question(
                 self, tr("dialog.enable_all_title"),
@@ -181,6 +192,7 @@ class _ModActionsMixin:
         # Was ein Trenner mitnimmt, entscheidet die Reihenfolge von Default --
         # im Profil kann eine geteilte Mod unter einem anderen Trenner stehen
         order = self._shared_order() if not enabled else []
+        andere = _andere_koerper(self, enabled)
         for row in koepfe:
             # Ein geteilter Unter-Trenner ginge sonst als leere Überschrift nicht mehr weg
             if not enabled and zeilen[row].is_subseparator and _geteilt(self, zeilen[row]):
@@ -196,7 +208,8 @@ class _ModActionsMixin:
                 if _geteilt(self, z):
                     if not enabled:
                         geteilt[z.folder_name] = separator_of(z.folder_name, order) in trenner_raus
-                elif k not in eigene and _schaltbar(self, z) and z.enabled != enabled:
+                elif (k not in eigene and _schaltbar(self, z) and z.enabled != enabled
+                      and z.folder_name not in andere):
                     eigene.append(k)
         # Die Zahl in der Rückfrage = was unter diesen Trennern danach aus ist
         # (auch eigene Mods darunter, nicht die unter mitmarkierten eigenen Trennern)
@@ -269,8 +282,11 @@ class _ModActionsMixin:
         # Unten: vor den fremden Zeilen, die stehen nicht in der modlist
         ende = next((i for i, r in enumerate(model._rows) if getattr(r, "is_foreign", False)),
                     len(model._rows))
+        ziel = _main(self, "_bl_edge_row", rows, top, default=None)
+        if ziel is None:
+            ziel = 0 if top else ende
         mime = model.mimeData([model.index(r, 0) for r in rows])
-        model.dropMimeData(mime, Qt.DropAction.MoveAction, 0 if top else ende, 0, QModelIndex())
+        model.dropMimeData(mime, Qt.DropAction.MoveAction, ziel, 0, QModelIndex())
 
     def _move_sub_to_separator(self, name: str, target: str) -> None:
         model = self._mod_list_view.source_model()
@@ -750,6 +766,7 @@ class _ModActionsMixin:
         visible_entries = self._split_presets(self._current_plugin, visible_entries)
         visible_entries = self._split_wardrobe(visible_entries)
         visible_entries = self._split_translations(visible_entries)
+        visible_entries = _main(self, "_bl_arrange", visible_entries, default=visible_entries)
         # Erst jetzt: der Abgleich mit Default kann Mods eingeschaltet haben
         conflict_data = self._compute_conflict_data()
         mod_rows = self._mark_shared_rows(

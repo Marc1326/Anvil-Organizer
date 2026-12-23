@@ -13,6 +13,7 @@ from anvil.core.crash import archive, bisect, overlap
 from anvil.core.crash.order_check import OrderMod
 from anvil.core.mod_list_io import separator_label
 from anvil.core.translator import tr
+from anvil._mainwindow.helpers import _main
 
 _SEEN_FILE = "order_seen.json"
 
@@ -29,7 +30,8 @@ class _CrashOrderMixin:
         # Platz wie beim Ausrollen: jeder eingeschaltete Eintrag der Liste zählt, auch Trenner
         # und Presets (die stehen nicht in der Anzeige, aber in der modlist.txt)
         slots: dict[str, int] = {}
-        for e in getattr(self, "_current_mod_entries", None) or []:
+        entries = getattr(self, "_current_mod_entries", None) or []
+        for e in _main(self, "_bl_effective", entries, default=entries):     # Körper-Liste zuerst
             if e.is_foreign or e.is_direct_install or not (e.enabled or e.name in shared):
                 continue
             slots.setdefault(e.name, len(slots))
@@ -96,12 +98,16 @@ class _CrashOrderMixin:
             if (err := self._crash_help_backup()):
                 return err
             # Ketten (A über B, B über C) brauchen mehrere Durchgänge
-            for _round in range(len(todo) + 1):
-                late = [(m, a) for m, a in todo if self._crash_help_below(model, m, a)]
-                if not late:
-                    break
-                for mod, above in late:
-                    self._crash_help_move_one(model, mod, above)
+            self._bl_for_all = True     # Körper-Liste: hier soll keine Mod bei anderen Körpern fehlen
+            try:
+                for _round in range(len(todo) + 1):
+                    late = [(m, a) for m, a in todo if self._crash_help_below(model, m, a)]
+                    if not late:
+                        break
+                    for mod, above in late:
+                        self._crash_help_move_one(model, mod, above)
+            finally:
+                self._bl_for_all = False
         return "\n".join(skipped)
 
     @staticmethod

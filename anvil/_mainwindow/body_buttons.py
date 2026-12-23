@@ -13,7 +13,7 @@ import os
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QPushButton
 
-from anvil.core import shared_mods
+from anvil.core import body_lists, shared_mods
 from anvil.core import wardrobe as W
 from anvil.core.mod_list_io import read_active_mods
 from anvil.core.translator import tr
@@ -150,6 +150,9 @@ class _BodyButtonsMixin:
             knopf.setCursor(Qt.CursorShape.PointingHandCursor)
             knopf.clicked.connect(lambda _checked=False, t=tag: self._body_button_clicked(t))
             knopf.installEventFilter(self._body_buttons_sorter)
+            knopf.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            knopf.customContextMenuRequested.connect(
+                lambda pos, t=tag, k=knopf: _main(self, "_bl_button_menu", t, k.mapToGlobal(pos)))
             self._body_buttons_head.insertWidget(2 + i, knopf)
             self._body_buttons[tag] = knopf
 
@@ -239,7 +242,8 @@ class _BodyButtonsMixin:
         self._body_buttons_spacer.changeSize(80 if self._body_buttons else 0, 0)
         zeigen = getattr(self, "_body_show_all_btn", None)
         if zeigen is not None:
-            zeigen.setVisible(bool(self._body_buttons) and _main(self, '_body_sleep_on', default=False))
+            zeigen.setVisible(bool(self._body_buttons) and _main(self, '_body_sleep_on', default=False)
+                               and not _main(self, "_bl_here", default=False))
             # immer ganz hinten in der Reihe
             self._body_buttons_head.removeWidget(zeigen)
             self._body_buttons_head.insertWidget(2 + len(self._body_buttons), zeigen)
@@ -314,7 +318,9 @@ class _BodyButtonsMixin:
         Kleiderschrank (Default) und die Kopplung."""
         profiles = _active_instance_paths(self).profiles
         dateien = {}
-        for ordner in [profiles, *sorted(d for d in profiles.iterdir() if d.is_dir())]:
+        listen = body_lists.root(profiles)      # Körper-Listen: je Körper ein Ordner
+        koerper = [listen, *sorted(d for d in listen.iterdir() if d.is_dir())] if listen.is_dir() else []
+        for ordner in [profiles, *sorted(d for d in profiles.iterdir() if d.is_dir()), *koerper]:
             for datei in [*ordner.glob("*.json"), *ordner.glob("*.txt")]:
                 try:
                     dateien[datei] = datei.read_bytes()
