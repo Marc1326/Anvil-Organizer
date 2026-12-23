@@ -940,6 +940,7 @@
     "profile_mode_multi_desc": "Wie „Getrennte Profile“, aber mehrere Profile gehen zugleich ins Spiel: Default und jedes Profil mit dem Schalter „Im Spiel“.",
     "profile_mode_multi_unavailable": "„Mehrere Profile im Spiel“ geht bei diesem Spiel noch nicht.",
     "cyberpunk_group": "Cyberpunk",
+    "cyberpunk_wardrobe_group": "Kleiderschrank und Körper",
     "use_body_management": "Körper-Verwaltung",
     "use_body_management_desc": "Körper wählen, Körper-Knöpfe, immer nur ein Körper an, beim Körperwechsel schaltet die Kleidung mit. Braucht den Kleiderschrank.",
     "mode_change_title": "Profil-Modus ändern",

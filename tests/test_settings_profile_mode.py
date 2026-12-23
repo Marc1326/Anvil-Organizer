@@ -124,3 +124,26 @@ def test_gleicher_modus_fragt_nicht(make, monkeypatch):
 def test_lokale_spielstaende_sind_weg(make):
     dlg, _ = make({}, CP)
     assert not hasattr(dlg, "_cb_local_saves")
+
+
+def _reiter(dlg) -> list[str]:
+    return [dlg._tabs.tabText(i) for i in range(dlg._tabs.count())]
+
+
+def test_cyberpunk_hat_eigenen_reiter(make):
+    from anvil.core.translator import tr
+    dlg, _ = make({"separate_profiles": "true"}, CP)
+    namen = _reiter(dlg)
+    assert namen[-1] == tr("settings.cyberpunk_group")
+    cp_seite = dlg._tabs.widget(len(namen) - 1)
+    allgemein = dlg._tabs.widget(0)
+    assert cp_seite.isAncestorOf(dlg._cb_wardrobe)
+    assert cp_seite.isAncestorOf(dlg._cb_body)
+    assert not allgemein.isAncestorOf(dlg._cb_wardrobe)
+
+
+def test_anderes_spiel_ohne_cyberpunk_reiter(make):
+    from anvil.core.translator import tr
+    dlg, _ = make({"separate_profiles": "true", "game_short_name": "skyrimse"}, SKY)
+    assert tr("settings.cyberpunk_group") not in _reiter(dlg)
+    assert dlg._cb_wardrobe.parent() is None

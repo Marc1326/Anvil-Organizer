@@ -39,6 +39,7 @@ from anvil.widgets._settings_dialog.diagnostics import _DiagnosticsTabMixin
 from anvil.widgets._settings_dialog.script_merger import _ScriptMergerTabMixin
 from anvil.widgets._settings_dialog.load_order import _LoadOrderTabMixin
 from anvil.widgets._settings_dialog.expert import _ExpertTabMixin
+from anvil.widgets._settings_dialog.cyberpunk import _CyberpunkTabMixin
 
 
 def restart_after_language_change(main_win) -> None:
@@ -64,6 +65,7 @@ class SettingsDialog(
     _ScriptMergerTabMixin,
     _LoadOrderTabMixin,
     _ExpertTabMixin,
+    _CyberpunkTabMixin,
     QDialog,
 ):
     def __init__(self, parent=None, plugin_loader: PluginLoader | None = None,
@@ -149,6 +151,9 @@ class SettingsDialog(
         self._build_load_order_tab(settings)
 
         self._build_expert_tab(use_overlay)
+
+        # Spiel-Reiter ganz hinten: die Nummern der anderen Reiter bleiben gleich
+        self._build_cyberpunk_tab()
 
         self._check_overlay_requirements()
 

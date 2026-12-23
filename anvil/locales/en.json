@@ -940,6 +940,7 @@
     "profile_mode_multi_desc": "Like “Separate profiles”, but several profiles go into the game at once: Default and every profile with the “In game” switch.",
     "profile_mode_multi_unavailable": "“Several profiles in game” is not available for this game yet.",
     "cyberpunk_group": "Cyberpunk",
+    "cyberpunk_wardrobe_group": "Wardrobe and body",
     "use_body_management": "Body management",
     "use_body_management_desc": "Choose a body, body buttons, only one body on at a time, clothing follows when the body changes. Needs the wardrobe.",
     "mode_change_title": "Change profile mode",

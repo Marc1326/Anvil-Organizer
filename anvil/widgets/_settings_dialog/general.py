@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 
 from anvil.core.translator import Translator, tr
 from anvil.core.profile_mode import (
-    MODE_MULTI, MODE_NORMAL, MODE_SEPARATE, MODES, multi_profiles_supported, profile_mode,
+    MODE_MULTI, MODE_SEPARATE, MODES, multi_profiles_supported, profile_mode,
 )
 from anvil.styles.layout_mode import boxes_active
 
@@ -123,31 +123,6 @@ class _GeneralTabMixin:
 
         scroll_layout.addWidget(prof_grp)
 
-        # Gruppe Cyberpunk: Kleiderschrank und Körper-Verwaltung
-        self._cb_wardrobe = QCheckBox(tr("settings.use_wardrobe"))
-        self._cb_wardrobe.setChecked(
-            str(self._idata.get("use_wardrobe", "true")).lower() in ("true", "1"))
-        self._cb_body = QCheckBox(tr("settings.use_body_management"))
-        self._cb_body.setChecked(
-            str(self._idata.get("use_body_management", "true")).lower() in ("true", "1"))
-        if str(self._idata.get("game_short_name", "")) == "cyberpunk2077":
-            cp_grp = QGroupBox(tr("settings.cyberpunk_group"))
-            cp_layout = QVBoxLayout(cp_grp)
-            cp_layout.addWidget(self._setting_row(self._cb_wardrobe))
-            wr_hint = QLabel(tr("settings.use_wardrobe_desc"))
-            wr_hint.setWordWrap(True)
-            cp_layout.addWidget(wr_hint)
-            cp_layout.addWidget(self._setting_row(self._cb_body))
-            body_hint = QLabel(tr("settings.use_body_management_desc"))
-            body_hint.setWordWrap(True)
-            cp_layout.addWidget(body_hint)
-            scroll_layout.addWidget(cp_grp)
-            self._mode_group.buttonToggled.connect(
-                lambda _b, _on: self._update_cyberpunk_switches())
-            self._cb_wardrobe.toggled.connect(
-                lambda _on: self._update_cyberpunk_switches())
-            self._update_cyberpunk_switches()
-
         # Gruppe Mods im Spielordner
         self._keep_deployed_group = QGroupBox(tr("settings.deploy_group"))
         keep_layout = QVBoxLayout(self._keep_deployed_group)
@@ -209,13 +184,6 @@ class _GeneralTabMixin:
             if rb.isChecked():
                 return mode
         return self._initial_mode
-
-    def _update_cyberpunk_switches(self) -> None:
-        """Kleiderschrank braucht eigene Mods je Profil, die Körper-Verwaltung
-        den Kleiderschrank (sie schaltet beim Körperwechsel die Kleidung mit)."""
-        wardrobe_ok = self._selected_mode() != MODE_NORMAL
-        self._cb_wardrobe.setEnabled(wardrobe_ok)
-        self._cb_body.setEnabled(wardrobe_ok and self._cb_wardrobe.isChecked())
 
     def _multi_profiles_possible(self) -> bool | None:
         """Kann das Spiel mehrere Profile zugleich spielen? None = Plugin unbekannt."""

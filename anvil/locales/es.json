@@ -940,6 +940,7 @@
     "profile_mode_multi_desc": "Como «Perfiles separados», pero varios perfiles entran a la vez en el juego: Default y cada perfil con el interruptor «En el juego».",
     "profile_mode_multi_unavailable": "«Varios perfiles en el juego» aún no está disponible para este juego.",
     "cyberpunk_group": "Cyberpunk",
+    "cyberpunk_wardrobe_group": "Armario y cuerpo",
     "use_body_management": "Gestión de cuerpos",
     "use_body_management_desc": "Elegir cuerpo, botones de cuerpo, solo un cuerpo activo, la ropa cambia con el cuerpo. Necesita el armario.",
     "mode_change_title": "Cambiar modo de perfiles",
