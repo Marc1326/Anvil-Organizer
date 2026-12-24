@@ -231,9 +231,9 @@ QMenu {
   /* Kleiderschrank-Filter: Modder-Kasten im Menü, so groß geschrieben wie das Menü */
   #wardrobeAuthorBox QLineEdit, QListWidget#wardrobeAuthorList {
     font-size: 14px; }
-  /* Gruppen-Strich kräftiger als der Strich unter jedem Eintrag */
+  /* Ein kräftiger Strich zwischen den Gruppen, keiner unter den Einträgen */
   QMenu::separator {
-    height: 2px;
+    height: 3px;
     background: {{line}};
     margin: 4px 4px; }
   QMenu::icon {
@@ -243,7 +243,6 @@ QMenu {
     color: {{txt}};
     padding: 6px 24px;
     border-radius: 6px;
-    border-bottom: 1px solid {{line}};
     margin: 1px 4px; }
     QMenu::item:disabled {
       color: {{txt3}}; }
@@ -942,6 +941,14 @@ QMessageBox QPushButton {
   #sectionBar[wardrobe="true"] QPushButton#sectionBarTool:checked {
     color: {{accent_text}};
     background: {{accent}}; }
+
+/* Fenster „In Körper-Liste“ */
+#bodyChooseTitle {
+  font-size: 18px;
+  font-weight: 600;
+  color: {{accent}}; }
+#bodyChooseHint {
+  color: {{txt3}}; }
 
 /* Körper-Knöpfe über der Suche */
 QPushButton#bodyBtn {

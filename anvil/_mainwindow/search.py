@@ -94,6 +94,7 @@ class _SearchMixin:
         from anvil.widgets.search_popup import SearchPopup
 
         self._search_src = None
+        self._search_bodies: dict = {}      # Mods in Körper-Listen, siehe _bl_places
         self._search_hits: list = []
         self._search_in_list = False
         self._search_popup = SearchPopup(self)
@@ -455,6 +456,7 @@ class _SearchMixin:
             self._search_popup.hide()
             return
         self._search_hits = []
+        self._search_bodies = _main(self, "_bl_places", default={})
         zeilen = []
         weitere = 0
         treffer = ms.search(src, text, scope)
@@ -475,7 +477,7 @@ class _SearchMixin:
         # Knopf „in die Liste“ je Zeile: nur wo es ein Profil gibt (Kleidung steht im
         # Schrank); die Mods eines Trenner-Treffers zeigt die gefilterte Liste mit
         mit_knopf = scope in (ms.SCOPE_ALL, ms.SCOPE_SHARED)
-        knopf = [tr("search.to_list_in", profile=self._search_profile_label(h.profile))
+        knopf = [tr("search.to_list_in", profile=self._search_where(h))
                  if mit_knopf and h.profile else ""
                  for h in self._search_hits]
         self._search_popup.list_btn.setToolTip(tr("search.to_list_tip"))
@@ -486,6 +488,16 @@ class _SearchMixin:
 
     def _search_profile_label(self, name: str) -> str:
         return _main(self, "_main_profile_label", name, default=name)
+
+    def _search_body(self, hit: ms.Hit) -> tuple[list[str], bool | None] | None:
+        """(Körper, an/aus), wenn die Mod in Körper-Listen statt in Default steht."""
+        if hit.kind != ms.KIND_MOD or hit.group or hit.profile != mod_owners.DEFAULT_PROFILE:
+            return None
+        return self._search_bodies.get(hit.folder)
+
+    def _search_where(self, hit: ms.Hit) -> str:
+        koerper = self._search_body(hit)
+        return ", ".join(koerper[0]) if koerper else self._search_profile_label(hit.profile)
 
     def _search_place(self, hit: ms.Hit, scope: str, child: bool = False) -> str:
         """Grauer Fundort hinter dem Namen."""
@@ -501,18 +513,20 @@ class _SearchMixin:
             if scope != ms.SCOPE_WARDROBE_PLACE:
                 teile.append(ziel)
             return " · ".join(teile)
-        if not child:
-            teile.append(self._search_profile_label(hit.profile))
+        koerper = self._search_body(hit)
+        if not child or koerper:
+            teile.append(self._search_where(hit))
         if hit.kind == ms.KIND_SEPARATOR:
             if hit.separator and hit.separator != hit.folder:
                 teile.append(ms.separator_label(hit.separator))   # Unter-Trenner: sein Trenner
             teile.append(self._search_count("search.separator_count", len(hit.children)))
         elif hit.kind == ms.KIND_PRESET:
             teile.append(tr("search.presets"))
-        elif hit.separator and not child:
+        elif hit.separator and not child and not koerper:
             teile.append(ms.separator_label(hit.separator))
-        if hit.enabled is not None:
-            teile.append(tr("search.on") if hit.enabled else tr("search.off"))
+        an = koerper[1] if koerper else hit.enabled
+        if an is not None:
+            teile.append(tr("search.on") if an else tr("search.off"))
         if hit.targets or scope == ms.SCOPE_SHARED:
             teile.append(ziel)
         return " · ".join(teile)

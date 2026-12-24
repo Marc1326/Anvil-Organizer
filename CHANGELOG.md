@@ -11,7 +11,10 @@
 - **A window instead of the bell when a mod might cause problems** (Cyberpunk). After installing or enabling a mod, Anvil says which mod it clashes with, why, and what to do: keep one of them, move it above the other (one click), or leave it disabled. It now also covers wrong order, duplicates and bodies, and looks at everything that goes into the game, not only the open profile. “Don't warn about this again” silences it.
 - **Crash-Helper: fewer false alarms.** Script mods that step aside for another mod by themselves (`@if(!ModuleExists(…))`, e.g. Chipware Expansion with Cyberware-EX) are no longer reported, and neither are two mods that set the same value to the same thing. Clothing add-ons for a body you do not use are suggested to be disabled instead of moved up.
 - **Every body has its own mod list** (Cyberpunk, main profile). A click on a body button turns the body on and shows only its list, in the order you drag the mods; no profile is selected then. A click on a profile goes back. The mods of the body lists are no longer shown in Default. In the game, the list of the active body wins over Default. Drag mods from Default onto a body button to put them in its list, or right-click → “In body list …” (a mod can be in several lists; without any tick it is back in Default). Anvil suggests the lists once from what it already remembers per body and only sets them up after you confirm (with a backup); later: right-click a body button, also to copy the list of another body. In Dark and Light, which have no body buttons, the active list sits at the top of Default. The Crash-Helper checks the order that really goes into the game.
-- **Body buttons:** long names are no longer cut off when the button is active.
+- **Body buttons:** long names are no longer cut off when the button is active. The right-click menu opens centered below the button.
+- **“In body list …” window redesigned:** short body names like on the buttons, “3 of 12” when only some of the chosen mods are in a list, buttons for all, none and only the open body, no scrolling.
+- **Search** names the body instead of Default for mods that are in a body list.
+- **Menus:** no more line under every entry, one stronger line between groups.
 
 ## [2.0.5] — 2026-12-21
 

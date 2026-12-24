@@ -13,9 +13,11 @@ from contextlib import contextmanager
 from anvil.core import body_lists as L
 from anvil.core import shared_mods
 from anvil.core.mod_entry import ModEntry
+from anvil.core.mod_list_io import read_active_mods
 from anvil.core.translator import tr
 from anvil.models.mod_list_model import mod_entry_to_row
 from anvil.widgets.toast import Toast
+from anvil._mainwindow.body_buttons import body_button_label
 from anvil._mainwindow.body_lists import BODY_HEAD, REST_HEAD
 
 DEFAULT = shared_mods.DEFAULT_PROFILE
@@ -71,8 +73,8 @@ class _BodyViewMixin:
             self._bl_heads = self._bl_heads_for(aktiv)
             if ganz:
                 return self._bl_stacked(visible, aktiv, lists)
-            del self._bl_heads[1]
-            return [self._bl_heads[0], *self._bl_top(visible, lists[aktiv])]
+            del self._bl_heads[1]       # der andere sagt nur, welche Liste offen ist
+            return self._bl_top(visible, lists[aktiv])
         weg = set() if ganz else self._bl_away(lists)
         return [e for e in visible if e.is_foreign or e.name not in weg]
 
@@ -146,8 +148,6 @@ class _BodyViewMixin:
         if not self._bl_open_default():
             return False
         self._bl_view = True
-        # Zugeklappt wäre die Liste leer
-        self._mod_list_view._tree._collapsed_separators.discard(mod + BODY_HEAD)
         if spielt:
             self._refresh_shared_view()     # nur ansehen
         return not spielt
@@ -183,6 +183,31 @@ class _BodyViewMixin:
         """Neues liegt in Default: dort zeigen."""
         if self._bl_view and self._bl_names() - vorher:
             self._bl_leave_view()
+
+    def _bl_short_names(self) -> dict[str, str]:
+        """Körper-Mod -> Name auf dem Knopf, in der Reihenfolge der Knöpfe."""
+        gefunden = self._body_buttons_find()[0]
+        return {gefunden[t][1]: body_button_label(t) for t in self._body_buttons_order(list(gefunden))}
+
+    def _bl_places(self) -> dict[str, tuple[list[str], bool | None]]:
+        """Für die Suche: Mod -> (Körper, bei denen sie steht, an/aus). None: bei
+        einem an, beim anderen aus. Leer, wo Default alles selbst zeigt."""
+        if not self._bl_lists_on() or self._bl_stack():
+            return {}
+        lists = L.load(self._bl_dir())
+        jetzt = read_active_mods(self._bl_dir() / DEFAULT)
+        aktiv = L.active_body(self._bl_dir(), jetzt, lists)
+        kurz = self._bl_short_names()
+        stand = {b: jetzt if b == aktiv else L.load_on(self._bl_dir(), b) for b in kurz}
+        out = {}
+        for name in self._bl_away(lists):
+            if name in kurz:        # der Körper selbst: an ist nur einer
+                out[name] = ([kurz[name]], name in jetzt)
+                continue
+            wo = [b for b in kurz if name in lists.get(b, ())]
+            an = {name in stand[b] for b in wo}
+            out[name] = ([kurz[b] for b in wo], an.pop() if len(an) == 1 else None)
+        return out
 
     # ── Zahlen ───────────────────────────────────────────────────────
 

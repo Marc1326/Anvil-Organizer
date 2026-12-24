@@ -8,7 +8,7 @@ mit zwei Köpfen, die es allein in der Anzeige gibt.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QDialog, QMenu
 
 from anvil.core import body_lists as L
@@ -320,7 +320,7 @@ class _BodyListsMixin:
         zeilen = self._mod_list_view.source_model()._rows
         ende = next((i for i, r in enumerate(zeilen) if r.folder_name == REST_HEAD), None)
         if ende is None:
-            return 1 if top else None       # nur die Körper-Liste
+            return 0 if top else None       # nur die Körper-Liste, ohne Kopf
         if all(r < ende for r in rows):
             return 1 if top else ende
         return ende + 1 if top else None
@@ -379,18 +379,16 @@ class _BodyListsMixin:
                 lambda _c=False: self._bl_choose(namen))
 
     def _bl_choose(self, names: list[str]) -> None:
-        from anvil.dialogs.share_profiles_dialog import ShareProfilesDialog
+        from anvil.dialogs.body_choose_dialog import BodyChooseDialog
         lists = L.load(self._bl_dir())
-        stand = {}
-        for body, drin in lists.items():
-            zahl = sum(1 for n in names if n in drin)
-            stand[body] = (Qt.CheckState.Checked if zahl == len(names) else
-                           Qt.CheckState.PartiallyChecked if zahl else Qt.CheckState.Unchecked)
-        titel = (self._body_label(names[0]) if len(names) == 1
-                 else tr("body_lists.choose_count", count=len(names)))
-        dlg = ShareProfilesDialog(self, titel, list(lists), stand,
-                                  window_title=tr("body_lists.choose_title"),
-                                  explanation=tr("body_lists.choose_text"))
+        kurz = self._bl_short_names()
+        # Reihenfolge wie die Knöpfe, Körper ohne Knopf dahinter
+        koerper = [b for b in kurz if b in lists] + [b for b in lists if b not in kurz]
+        dlg = BodyChooseDialog(
+            self, [self._body_label(n) for n in names],
+            [(b, kurz.get(b) or self._body_label(b), self._body_label(b)) for b in koerper],
+            {b: sum(1 for n in names if n in lists[b]) for b in koerper},
+            L.active_body(self._bl_dir(), self._bl_on_now(), lists))
         _center_on_parent(dlg)
         if dlg.exec() == QDialog.DialogCode.Accepted:
             self._bl_apply(names, dlg.auswahl())
@@ -462,12 +460,13 @@ class _BodyListsMixin:
         zeilen = self._mod_list_view.source_model()._rows
         return [r for r in rows if not (0 <= r < len(zeilen) and is_head(zeilen[r].folder_name))]
 
-    def _bl_button_menu(self, tag: str, global_pos) -> None:
+    def _bl_button_menu(self, tag: str, button) -> None:
         ort = self._body_buttons_find()[0].get(tag)
         if ort is not None and self._bl_supported():
-            self._bl_body_menu(ort[1], global_pos)
+            self._bl_body_menu(ort[1], None, button)
 
-    def _bl_body_menu(self, body: str, global_pos) -> None:
+    def _bl_body_menu(self, body: str, global_pos, button=None) -> None:
+        """An der Stelle *global_pos* oder mittig unter *button*."""
         menu = QMenu(self)
         if not L.ready(self._bl_dir()):
             menu.addAction(tr("body_lists.setup_menu")).triggered.connect(
@@ -481,6 +480,10 @@ class _BodyListsMixin:
                     unter.addAction(self._body_label(quelle).replace("&", "&&")).triggered.connect(
                         lambda _c=False, q=quelle: self._bl_copy(q, body))
             unter.setEnabled(bool(unter.actions()))
+        if button is not None:
+            menu.ensurePolished()
+            global_pos = button.mapToGlobal(QPoint(
+                (button.width() - menu.sizeHint().width()) // 2, button.height()))
         menu.exec(global_pos)
 
     def _bl_backup(self) -> bool:
