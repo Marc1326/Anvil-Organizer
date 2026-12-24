@@ -225,9 +225,11 @@ def _main(window, name: str, *args, default=None):
 
 def in_whole_list(fn):
     """Mit Körper-Listen: für die Dauer von *fn* steht alles von Default in der
-    Anzeige (``_bl_whole``), nicht nur die offene Ansicht."""
+    Anzeige (``_bl_whole``), nicht nur die offene Ansicht. Die Ansicht
+    „Haupt-Profil“ geht vorher zu: Ausgeschaltetes hat dort keine Zeile."""
     @wraps(fn)
     def aufruf(self, *args, **kwargs):
+        _main(self, "_main_close_view")
         ganz = getattr(self, "_bl_whole", None)
         if ganz is None:
             return fn(self, *args, **kwargs)

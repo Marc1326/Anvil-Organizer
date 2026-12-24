@@ -355,6 +355,8 @@ class _SearchMixin:
         text = self._search_list_text()
         proxy = view._proxy_model
         teile = [tr("search.list_updates")] if proxy.only_updates() else []
+        if teile and (weitere := _main(self, "_bl_hidden_updates", default=0)):
+            teile.append(tr("body_lists.hidden_updates", count=weitere))
         if not text:
             view.filter_hint.set_text(" · ".join(teile))
             return

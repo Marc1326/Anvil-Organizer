@@ -159,6 +159,52 @@ ergebnis["sicht"] = sicht()
     assert {"-Solo Body", "-Haut B", "Tattoo", "Pistole"} == set(e["sicht"])
 
 
+def test_halbieren_und_schalten_aus_dem_haupt_profil(hauptfenster_prozess):
+    """Dort hat Ausgeschaltetes keine Zeile: es darf trotzdem wieder angehen."""
+    e = hauptfenster_prozess(_ANSICHT + """
+fenster._crash_help_backup = lambda: ""
+fenster._crash_help_game_up = lambda: False
+spiel = im_spiel()
+fenster._on_main_view_requested(); ruhe()
+ergebnis["los"] = fenster._crash_help_bisect_start([]); ruhe()
+ergebnis["weniger"] = len(im_spiel()) < len(spiel)
+fenster._on_main_view_requested(); ruhe()
+ergebnis["stop"] = fenster._crash_help_bisect_stop(False); ruhe()
+ergebnis["gleich"] = im_spiel() == spiel
+ergebnis["zurueck"] = (sicht(), markiert(), fenster._main_view)
+fenster._on_main_view_requested(); ruhe()
+ergebnis["schalten"] = (fenster._crash_help_switch("Haut A", False), "Haut A" in im_spiel(),
+                        fenster._crash_help_switch("Haut A", True), "Haut A" in im_spiel())
+""", design="Anvil Cyberpunk")
+    assert e["los"] == e["stop"] == "" and e["weniger"] and e["gleich"]
+    assert e["zurueck"] == [["Tattoo", "Pistole"], ["Default"], False]
+    assert e["schalten"] == ["", False, "", True]
+
+
+def test_haupt_profil_trenner_umzug_und_einklappen(hauptfenster_prozess):
+    e = hauptfenster_prozess(_ANSICHT + """
+t = fenster._mod_list_view._tree
+fenster._collapse_all_separators()
+fenster._body_button_clicked("ebb"); ruhe()
+fenster._collapse_all_separators(); fenster._expand_all_separators()
+ergebnis["zu"] = "Waffen_separator" in t._collapsed_separators
+fenster._profile_bar._on_tab_clicked("Default"); ruhe()
+fenster._expand_all_separators()
+# Unsichtbares zieht nicht still mit seinem Trenner um
+listen = L.load(prof)
+fenster._ctx_move_to_profile([zeile("Koerper_separator")], "lx"); ruhe()
+ergebnis["listen"] = L.load(prof) == listen
+ergebnis["tattoo"] = "Tattoo" in sicht()
+main_profile.set_profile_active(prof, "lx", True)
+gehe("lx"); schalte("Tattoo", True); gehe("Default")
+fenster._on_main_view_requested(); ruhe()
+ergebnis["fremde"] = ("Tattoo" in {r["name"] for r in fenster._crash_help_mod_rows()},
+                      "Tattoo" in {m.name for m in fenster._crash_help_order_mods()})
+""", design="Anvil Cyberpunk")
+    assert e["zu"] and e["listen"] and not e["tattoo"]
+    assert e["fremde"] == [True, True]
+
+
 def test_fetter_knopf_schneidet_nichts_ab():
     """Gemalt wird so viel Schrift wie in einem viel zu breiten Knopf."""
     import pytest

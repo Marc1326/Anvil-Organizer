@@ -179,6 +179,8 @@ class _GroupsMixin:
                 separator_folders.add(row_data.folder_name)
 
         # Add all to collapsed set
+        if getattr(self, "_bl_view", False):        # Körper offen: Default behält seine
+            separator_folders |= tree._collapsed_separators
         tree._collapsed_separators = separator_folders
         tree._apply_separator_filter()
         self.statusBar().showMessage(tr("status.separators_collapsed", count=len(separator_folders)), 3000)
@@ -186,6 +188,9 @@ class _GroupsMixin:
     def _expand_all_separators(self) -> None:
         """Expand all separators in the mod list."""
         tree = self._mod_list_view._tree
-        tree._collapsed_separators.clear()
+        if getattr(self, "_bl_view", False):
+            tree._collapsed_separators -= {r.folder_name for r in self._mod_list_view.source_model()._rows}
+        else:
+            tree._collapsed_separators.clear()
         tree._apply_separator_filter()
         self.statusBar().showMessage(tr("status.separators_expanded"), 3000)

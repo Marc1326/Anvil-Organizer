@@ -2646,6 +2646,7 @@
     "tip": "Click: turn {body} on and show only its mod list. Drag mods from the list here: they then belong to {body}.",
     "in_list": "“{name}” is in the list of: {bodies}. To see it, click the body button at the top.",
     "added": "Now also with {body}: {names}.",
+    "hidden_updates": "{count} more in the body lists (buttons at the top)",
     "bodies_off": "These bodies stayed off: {names}. To switch bodies, click the button at the top.",
     "other_body": "“{name}” belongs to: {bodies}. It is not in the game with this body. To change: right-click → In body list …",
     "gone_here": "No longer in the game with {body}, only with other bodies: {names}.",

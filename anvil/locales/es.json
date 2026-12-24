@@ -2646,6 +2646,7 @@
     "tip": "Clic: activar {body} y mostrar solo su lista de mods. Arrastra mods de la lista hasta aquí: pertenecerán a {body}.",
     "in_list": "«{name}» está en la lista de: {bodies}. Para verlo, haz clic arriba en el botón del cuerpo.",
     "added": "Ahora también con {body}: {names}.",
+    "hidden_updates": "{count} más en las listas de cuerpos (botones de arriba)",
     "bodies_off": "Estos cuerpos siguen desactivados: {names}. Para cambiar de cuerpo, haz clic en el botón de arriba.",
     "other_body": "«{name}» pertenece a: {bodies}. Con este cuerpo no está en el juego. Cambiar: clic derecho → En la lista del cuerpo …",
     "gone_here": "Ya no está en el juego con {body}, solo con otros cuerpos: {names}.",

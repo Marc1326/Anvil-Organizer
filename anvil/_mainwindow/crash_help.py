@@ -677,6 +677,7 @@ class _CrashHelpMixin:
             return tr("crash.bisect.err_profile", profile=state.profile)
         return ""
 
+    @in_whole_list
     def _crash_help_bisect_start(self, pinned: list[str], only: list[str] | None = None) -> str:
         if (err := self._crash_help_bisect_guard(None)):
             return err

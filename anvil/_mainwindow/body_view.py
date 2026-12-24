@@ -87,7 +87,8 @@ class _BodyViewMixin:
     def _bl_all_rows(self) -> list | None:
         """Zeilen für alles, was in Default liegt -- auch, was gerade nicht zu
         sehen ist. None: die Anzeige ist vollständig."""
-        if not self._bl_here() or self._bl_stack() or self._bl_all is None:
+        if (not self._bl_here() or self._bl_stack() or self._bl_all is None
+                or getattr(self, "_main_view", False)):
             return None
         lists = L.load(self._bl_dir())
         aktiv = L.active_body(self._bl_dir(), self._bl_on_now(), lists)
@@ -158,7 +159,7 @@ class _BodyViewMixin:
 
     def _bl_reveal(self, name: str) -> bool:
         """Ansicht öffnen, in der die Mod steht. True: geht nicht, Hinweis kam schon."""
-        if not self._bl_here() or self._bl_stack():
+        if not self._bl_here() or self._bl_stack() or getattr(self, "_main_view", False):
             return False
         lists = L.load(self._bl_dir())
         aktiv = L.active_body(self._bl_dir(), self._bl_on_now(), lists)
@@ -190,6 +191,14 @@ class _BodyViewMixin:
         if profil != DEFAULT or not self._bl_lists_on() or self._bl_stack():
             return set()
         return self._bl_away()
+
+    def _bl_hidden_updates(self) -> int:
+        """Mods mit Update, die gerade nur in einer anderen Ansicht stehen."""
+        if not self._bl_here() or self._bl_all is None or getattr(self, "_main_view", False):
+            return 0
+        da = {r.folder_name for r in self._mod_list_view.source_model()._rows}
+        return sum(1 for e in self._bl_all if e.name not in da and not e.is_separator
+                   and mod_entry_to_row(e).update_info)
 
     # ── Auf einen Körper-Knopf ziehen ────────────────────────────────
 

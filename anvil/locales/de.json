@@ -2646,6 +2646,7 @@
     "tip": "Klick: {body} anschalten und nur seine Mod-Liste zeigen. Mods aus der Liste hierher ziehen: Sie gehören dann zu {body}.",
     "in_list": "„{name}“ steht in der Liste von: {bodies}. Zum Ansehen oben auf den Körper-Knopf klicken.",
     "added": "Liegt jetzt auch bei {body}: {names}.",
+    "hidden_updates": "{count} weitere in den Körper-Listen (Knöpfe oben)",
     "bodies_off": "Diese Körper blieben aus: {names}. Körper wechseln: oben auf den Knopf klicken.",
     "other_body": "„{name}“ gehört zu: {bodies}. Mit diesem Körper ist sie nicht im Spiel. Ändern: Rechtsklick → In Körper-Liste …",
     "gone_here": "Mit {body} nicht mehr im Spiel, nur noch mit anderen Körpern: {names}.",

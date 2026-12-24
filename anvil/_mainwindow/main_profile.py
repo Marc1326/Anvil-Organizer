@@ -113,6 +113,14 @@ class _MainProfileMixin:
     def _main_leave_view(self) -> None:
         self._main_view = self._bl_view = False
 
+    def _main_close_view(self) -> None:
+        """Vor dem Schalten: vom Haupt-Profil zurück zur Liste des offenen Profils."""
+        if self._main_view:
+            self._main_leave_view()
+            self._main_set_read_only(False)
+            self._refresh_shared_view()
+            _main(self, "_wp_buttons_refresh")
+
     def _main_view_entries(self) -> list:
         """Einträge fürs Haupt-Profil: je Profil ein Trenner mit seinem Namen."""
         from anvil.core.mod_entry import ModEntry
