@@ -620,6 +620,8 @@ class _SearchMixin:
             return
         if not self._search_open_profile(hit.profile):
             return
+        if hit.kind == ms.KIND_MOD and _main(self, "_bl_reveal", hit.folder, default=False):
+            return      # steht bei einem anderen Körper: der Hinweis sagt, wo
         self._search_in_list = True
         self._on_filter_changed()
         if hit.kind in (ms.KIND_MOD, ms.KIND_SEPARATOR) and not self._search_reveal(hit):
