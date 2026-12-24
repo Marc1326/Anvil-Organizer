@@ -192,15 +192,20 @@ ergebnis["konflikt"] = fenster._conflict_mod_list()[-1]["name"]
 menues = []
 class _Menue(BL.QMenu):
     def exec(self, *a):
-        menues.append([a_.text() for m in [self, *self.findChildren(_echt)] for a_ in m.actions()])
+        menues.append([(a_.text(), a_.toolTip(), a_.isEnabled()) for a_ in self.actions()
+                       if a_.text() and not a_.isSeparator()])
 _echt, BL.QMenu = BL.QMenu, _Menue
+vorher_ = L.load(prof)
+soll = [(f"{k}\\t" + (tr("body_lists.copy_new", count=n) if n else tr("body_lists.copy_nothing")), lang, bool(n))
+        for b, k, lang in [("Solo Body", "Solo", "Solo Body"), ("Hyst EBB RB", "EBB RB", "Hyst EBB RB")]
+        for n in [len([m_ for m_ in vorher_[b] if m_ not in vorher_ and m_ not in vorher_["Hyst EBB"]])]]
 fenster._bl_button_menu("ebb", None)
 kopf_zeile = fenster._bl_head_clicked([0], None)
 BL.QMenu = _echt
 m = _echt(fenster)
 fenster._bl_menu(m, [zeile("Pistole")])
 fenster._bl_menu(m, [zeile("Hyst EBB")])
-ergebnis["menues"] = (menues[0] == menues[1], menues[0], kopf_zeile, [a_.text() for a_ in m.actions()] == [tr("body_lists.menu")])
+ergebnis["menues"] = (menues[0] == menues[1], [list(x) for x in menues[0]] == [list(x) for x in soll], kopf_zeile, [a_.text() for a_ in m.actions()] == [tr("body_lists.menu")])
 # Haupt-Profil ansehen
 fenster._on_main_view_requested(); ruhe()
 ergebnis["ansicht"] = [r.name for r in fenster._mod_list_view.source_model()._rows if r.is_separator][:2]
@@ -220,7 +225,7 @@ ergebnis["ansicht"] = [r.name for r in fenster._mod_list_view.source_model()._ro
     assert e["wieder"][:2] == ["Hyst EBB", "Haut B"]
     assert e["konflikt"] == "Hyst EBB"
     gleich, eintraege, erledigt, mod_menue = e["menues"]
-    assert gleich and erledigt and mod_menue and eintraege[1:] == ["Hyst EBB RB", "Solo Body"]
+    assert gleich and erledigt and mod_menue and eintraege
     assert e["ansicht"][0].endswith("Hyst EBB") and e["ansicht"][1] == "Default"
 
 

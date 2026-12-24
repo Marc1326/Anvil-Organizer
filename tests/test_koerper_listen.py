@@ -188,3 +188,12 @@ def test_vorschlag_haelt_bisherige_gewinner():
         {"A", "Haut", "Textur", "Oben", "Kleid"}, order, {"Kleid"},
         lambda n: frozenset(dateien.get(n, ())))
     assert neu == {"A": ["Textur", "A", "Haut"], "B": ["Textur", "B"]}
+
+
+def test_neue_mods_zaehlen_wie_kopieren(profiles):
+    _create(profiles, {"EVE": ["Haar", "EVE", "Refit"], "VBR": ["Arme", "VBR", "Haar"]})
+    listen = L.load(profiles)
+    assert (L.news(listen, "EVE", "VBR"), L.news(listen, "VBR", "EVE")) == (1, 1)
+    assert L.copy(profiles, "EVE", "VBR") == 1
+    listen = L.load(profiles)
+    assert (L.news(listen, "EVE", "VBR"), L.news(listen, "VBR", "EVE")) == (0, 1)

@@ -9,7 +9,7 @@ mit zwei Köpfen, die es allein in der Anzeige gibt.
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, Qt, QTimer
-from PySide6.QtWidgets import QApplication, QDialog, QMenu
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMenu, QWidgetAction
 
 from anvil.core import body_lists as L
 from anvil.core import body_memory, mod_owners, shared_mods
@@ -473,13 +473,30 @@ class _BodyListsMixin:
                 lambda _c=False: self._bl_setup())
         else:
             lists = L.load(self._bl_dir())
-            unter = menu.addMenu(tr("body_lists.copy_menu"))
-            for quelle in lists:
-                # Eine Liste nur mit dem Körper selbst hat nichts zu geben
-                if quelle != body and len(lists[quelle]) > 1:
-                    unter.addAction(self._body_label(quelle).replace("&", "&&")).triggered.connect(
-                        lambda _c=False, q=quelle: self._bl_copy(q, body))
-            unter.setEnabled(bool(unter.actions()))
+            kurz = self._bl_short_names()
+            menu.setObjectName("bodyCopyMenu")
+            menu.setToolTipsVisible(True)
+            titel = QLabel(tr("body_lists.copy_menu", body=kurz.get(body) or self._body_label(body)))
+            titel.setObjectName("bodyCopyTitle")
+            titel.setTextFormat(Qt.TextFormat.PlainText)
+            titel.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            kopf = QWidgetAction(menu)
+            kopf.setDefaultWidget(titel)
+            kopf.setEnabled(False)
+            menu.addAction(kopf)
+            menu.addSeparator()
+            for quelle in [b for b in kurz if b in lists] + [b for b in lists if b not in kurz]:
+                if quelle == body:
+                    continue
+                zahl = L.news(lists, quelle, body)
+                rechts = (tr("body_lists.copy_new", count=zahl) if zahl
+                          else tr("body_lists.copy_nothing"))
+                # Was hinter dem Tab steht, bildet rechts eine eigene Spalte
+                name = (kurz.get(quelle) or self._body_label(quelle)).replace("&", "&&")
+                akt = menu.addAction(f"{name}\t{rechts}")
+                akt.setToolTip(self._body_label(quelle))
+                akt.setEnabled(bool(zahl))
+                akt.triggered.connect(lambda _c=False, q=quelle: self._bl_copy(q, body))
         if button is not None:
             menu.ensurePolished()
             global_pos = button.mapToGlobal(QPoint(
