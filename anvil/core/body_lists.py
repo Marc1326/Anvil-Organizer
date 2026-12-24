@@ -216,6 +216,11 @@ def insert_like(names: list[str], name: str, order: list[str]) -> list[str]:
     return [*names, name]
 
 
+def news(lists: dict[str, list[str]], source: str, target: str) -> int:
+    """Wie viele Mods *target* von *source* neu bekäme (siehe ``copy``)."""
+    return len(set(lists.get(source, ())) - set(lists) - set(lists.get(target, ())))
+
+
 def copy(profiles_dir: Path, source: str, target: str) -> int:
     """Mods von *source* in der Reihenfolge dort nach *target* übernehmen. Was
     *target* sonst noch hatte, bleibt dahinter. Gibt die Zahl der neuen zurück."""

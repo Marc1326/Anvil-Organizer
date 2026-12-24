@@ -959,6 +959,14 @@ QMessageBox QPushButton {
 #bodyChooseHint {
   color: {{txt3}}; }
 
+/* Rechtsklick auf einen Körper-Knopf */
+#bodyCopyTitle {
+  background: transparent;
+  color: {{accent}};
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 24px 6px 24px; }
+
 /* Körper-Knöpfe über der Suche */
 QPushButton#bodyBtn {
   background: transparent;
