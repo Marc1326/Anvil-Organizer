@@ -206,9 +206,8 @@ class _ModOwnersMixin:
         mit = {e.name for e in eintraege}
         kinder_aller = mod_owners._children(self._owner_order())
         from anvil.core.subseparators import children_map
-        for trenner, kinder in children_map(self._owner_order()).items():
-            kinder_aller.setdefault(trenner, [])
-            kinder_aller[trenner] = list(kinder_aller[trenner]) + list(kinder)
+        for unter, kinder in children_map(self._owner_order()).items():
+            kinder_aller[unter] = [*kinder_aller.get(unter, ()), *kinder]
         for e in eintraege:
             if e.is_separator or getattr(e, "is_subseparator", False):
                 mit.update(kinder_aller.get(e.name, ()))

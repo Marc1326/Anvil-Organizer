@@ -169,6 +169,7 @@ fenster._on_main_view_requested(); ruhe()
 ergebnis["los"] = fenster._crash_help_bisect_start([]); ruhe()
 ergebnis["weniger"] = len(im_spiel()) < len(spiel)
 fenster._on_main_view_requested(); ruhe()
+ergebnis["passt"] = fenster._crash_help_bisect_mismatches()
 ergebnis["stop"] = fenster._crash_help_bisect_stop(False); ruhe()
 ergebnis["gleich"] = im_spiel() == spiel
 ergebnis["zurueck"] = (sicht(), markiert(), fenster._main_view)
@@ -176,6 +177,7 @@ fenster._on_main_view_requested(); ruhe()
 ergebnis["schalten"] = (fenster._crash_help_switch("Haut A", False), "Haut A" in im_spiel(),
                         fenster._crash_help_switch("Haut A", True), "Haut A" in im_spiel())
 """, design="Anvil Cyberpunk")
+    assert e["passt"] == []
     assert e["los"] == e["stop"] == "" and e["weniger"] and e["gleich"]
     assert e["zurueck"] == [["Tattoo", "Pistole"], ["Default"], False]
     assert e["schalten"] == ["", False, "", True]
@@ -203,6 +205,21 @@ ergebnis["fremde"] = ("Tattoo" in {r["name"] for r in fenster._crash_help_mod_ro
 """, design="Anvil Cyberpunk")
     assert e["zu"] and e["listen"] and not e["tattoo"]
     assert e["fremde"] == [True, True]
+
+
+def test_verschieben_in_gewaehlten_trenner_trotz_unter_trenner(hauptfenster_prozess):
+    e = hauptfenster_prozess(_ANSICHT + """
+from anvil.core import mod_owners
+for n in ("Ziel_separator", "Unter_subseparator"): (mods / n).mkdir()
+fenster._reload_mod_list(); ruhe()
+mod_owners.move(prof, ["Ziel_separator"], "lx", fenster._owner_order(), set(), from_profile="Default",
+                shared_order=fenster._default_order())
+gehe("lx"); gehe("Default")
+fenster._ctx_move_to_profile([zeile("Pistole")], "lx", trenner="Ziel_separator"); ruhe()
+ergebnis["lx"] = read_profile_modlist(prof / "lx", prof)
+""", design="Anvil Cyberpunk")
+    lx = e["lx"]
+    assert lx[lx.index("Ziel_separator") + 1] == "Pistole"
 
 
 def test_fetter_knopf_schneidet_nichts_ab():

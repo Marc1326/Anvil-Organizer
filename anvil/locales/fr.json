@@ -2646,7 +2646,7 @@
     "tip": "Clic : activer {body} et n’afficher que sa liste de mods. Glissez des mods de la liste ici : ils appartiennent alors à {body}.",
     "in_list": "« {name} » est dans la liste de : {bodies}. Pour le voir, cliquez sur le bouton du corps en haut.",
     "added": "Maintenant aussi avec {body} : {names}.",
-    "hidden_updates": "{count} de plus dans les listes de corps (boutons en haut)",
+    "hidden_updates": "{count} de plus ne sont pas dans cette liste (Default ou boutons de corps)",
     "bodies_off": "Ces corps sont restés désactivés : {names}. Pour changer de corps, cliquez sur le bouton en haut.",
     "other_body": "« {name} » appartient à : {bodies}. Avec ce corps, il n’est pas dans le jeu. Modifier : clic droit → Dans la liste du corps …",
     "gone_here": "N’est plus dans le jeu avec {body}, seulement avec d’autres corps : {names}.",

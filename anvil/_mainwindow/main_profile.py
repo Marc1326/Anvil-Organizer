@@ -121,6 +121,16 @@ class _MainProfileMixin:
             self._refresh_shared_view()
             _main(self, "_wp_buttons_refresh")
 
+    def _main_open_rows(self) -> list[dict] | None:
+        """In der Ansicht „Haupt-Profil“: alle Mods des offenen Profils mit An/Aus.
+        Die Zeilen zeigen dort nur Eingeschaltetes. None: Ansicht nicht offen."""
+        if not self._main_view:
+            return None
+        fremd = getattr(self, "_owner_hidden", set())
+        return [{"name": e.name, "enabled": bool(e.enabled), "shared": False}
+                for e in self._current_mod_entries
+                if not e.name.endswith("separator") and e.name not in fremd]
+
     def _main_view_entries(self) -> list:
         """Einträge fürs Haupt-Profil: je Profil ein Trenner mit seinem Namen."""
         from anvil.core.mod_entry import ModEntry

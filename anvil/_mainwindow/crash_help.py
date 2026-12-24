@@ -791,7 +791,7 @@ class _CrashHelpMixin:
             return []
         # Aus Default geteilte Mods sind fest an: stoeren nur, wenn die Runde sie aus braucht
         want = bisect.target_enabled(state)
-        rows = self._crash_help_mod_rows()
+        rows = _main(self, "_main_open_rows") or self._crash_help_mod_rows()
         actual = {r["name"]: r["enabled"] for r in rows
                   if not (r["shared"] and want.get(r["name"], True))}
         # Aus dem Profil genommen (verschoben, „Auch in“ abgewählt): die Runde wäre nicht mehr gültig
