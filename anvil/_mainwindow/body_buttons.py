@@ -17,6 +17,7 @@ from anvil.core import body_lists, shared_mods
 from anvil.core import wardrobe as W
 from anvil.core.mod_list_io import read_active_mods
 from anvil.core.translator import tr
+from anvil.widgets.body_button import BodyButton
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _main, _active_instance_paths
 
@@ -89,8 +90,7 @@ class _BodyButtonsMixin:
         self._body_buttons_timer.timeout.connect(self._body_buttons_refresh)
         self._body_buttons_sorter = _DragSorter(self)
         # Haupt-Profil: schlafende Körper und Mods in Default zeigen
-        self._body_show_all_btn = QPushButton(tr("body_buttons.show_all"))
-        self._body_show_all_btn.setObjectName("bodyBtn")
+        self._body_show_all_btn = BodyButton(tr("body_buttons.show_all"))
         self._body_show_all_btn.setFlat(True)
         self._body_show_all_btn.setCheckable(True)
         self._body_show_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -143,8 +143,11 @@ class _BodyButtonsMixin:
             knopf.deleteLater()
         self._body_buttons = {}
         for i, tag in enumerate(tags):
-            knopf = QPushButton(body_button_label(tag))
-            knopf.setObjectName("bodyBtn")
+            knopf = BodyButton(body_button_label(tag))
+            knopf.take_mods(lambda: _main(self, "_bl_here", default=False))
+            # Erst nach dem Ziehen: die Liste baut sich dabei neu auf
+            knopf.mods_dropped.connect(lambda rows, t=tag: QTimer.singleShot(
+                0, lambda: _main(self, "_bl_dropped", t, rows)))
             knopf.setFlat(True)
             knopf.setCheckable(True)
             knopf.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -249,6 +252,7 @@ class _BodyButtonsMixin:
             self._body_buttons_head.insertWidget(2 + len(self._body_buttons), zeigen)
         _main(self, "_wp_spint_refresh")
         self._body_buttons_head.invalidate()
+        listen = _main(self, "_bl_lists_on", default=False)
         for tag, knopf in self._body_buttons.items():
             name = body_button_label(tag)
             if tag == aktiv and geteilt:
@@ -258,7 +262,8 @@ class _BodyButtonsMixin:
                 knopf.setToolTip(tr("body_buttons.shared_active", body=name))
             elif tag in gefunden:
                 knopf.setEnabled(True)
-                knopf.setToolTip(tr("body_buttons.tip", body=name, profile=gefunden[tag][0]))
+                knopf.setToolTip(tr("body_lists.tip", body=name) if listen else
+                                 tr("body_buttons.tip", body=name, profile=gefunden[tag][0]))
             else:
                 knopf.setEnabled(False)
                 knopf.setToolTip(tr(grund.get(tag, "body_buttons.missing"), body=name))
@@ -275,11 +280,16 @@ class _BodyButtonsMixin:
                 Toast(self, tr("body_buttons.missing", body=name))
                 return
             profil, mod = ort
+            listen = _main(self, "_bl_lists_on", default=False)
+            offen = getattr(self, "_bl_view", False)
+            if not _main(self, "_bl_before_click", mod, default=True):
+                return
             stand = self._body_snapshot()
             # Haupt-Profil: die Kleidung schaltet im Spint um, nicht in Default
             zaehl = _main(self, '_wi_count_profile', profil, default=profil)
             vorher = read_active_mods(_active_instance_paths(self).profiles / zaehl)
             if not self._body_apply(profil, mod):
+                _main(self, "_bl_click_failed", offen)
                 return
             if not _main(self, '_main_on', default=False) and not self._set_coupling(profil):
                 # Körper ist umgeschaltet, Default aber nicht verbunden
@@ -296,7 +306,8 @@ class _BodyButtonsMixin:
                                  if stand["files"].get(d) != danach["files"].get(d)}}
             if not rueck["changes"] and rueck["coupling"] == rueck["coupling_after"]:
                 # War schon so: nichts zum Zurücknehmen
-                Toast(self, tr("body_buttons.already", body=name))
+                if not listen:      # sonst hat der Klick nur die Liste geöffnet
+                    Toast(self, tr("body_buttons.already", body=name))
                 return
             kleidung = set(self._wardrobe_settings()["mods"])
             nachher = read_active_mods(_active_instance_paths(self).profiles / zaehl)

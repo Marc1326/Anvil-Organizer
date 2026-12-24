@@ -96,8 +96,8 @@ class _InstallMixin:
         ans Ende (z. B. einen Preset-Trenner), bleibt die Mod davor.
         Zeilennummern gelten nur bis zum naechsten Neuladen der Liste.
         """
-        if row is None:
-            return None
+        if row is None or _main(self, "_bl_view_on", default=False):
+            return None     # Körper-Liste offen: Neues kommt nach Default
         view = getattr(self, "_mod_list_view", None)
         rows = view.source_model()._rows if view is not None else []
         # Im Körper-Bereich: oben in Default (der Bereich hat eine eigene Liste)
@@ -179,6 +179,9 @@ class _InstallMixin:
             insert_at = None
             self._reload_mod_list()
         # Update-Pruefungen warten, bis die Liste wieder stimmt
+        if _main(self, "_bl_view_on", default=False):
+            insert_at = None
+        vorher = _main(self, "_bl_names")
         if not getattr(self, "_install_depth", 0):
             self._install_temp_before = temp_entries()
         self._install_depth = getattr(self, "_install_depth", 0) + 1
@@ -191,6 +194,7 @@ class _InstallMixin:
                 # bleibt ihr Entpackordner sonst liegen
                 remove_entries(temp_entries() - self._install_temp_before)
                 self._updates_resume()
+                _main(self, "_bl_after_install", vorher)
 
     def _install_archives_now(self, archives: list[Path], insert_at: int | None = None,
                               reinstall_mod_path: Path | None = None) -> None:

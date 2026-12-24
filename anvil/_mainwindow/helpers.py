@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import wraps
 from pathlib import Path
 
 from PySide6.QtWidgets import QLineEdit
@@ -220,3 +221,16 @@ def _main(window, name: str, *args, default=None):
     ohne die Mixins bekommen *default*)."""
     fn = getattr(window, name, None)
     return fn(*args) if callable(fn) else default
+
+
+def in_whole_list(fn):
+    """Mit Körper-Listen: für die Dauer von *fn* steht alles von Default in der
+    Anzeige (``_bl_whole``), nicht nur die offene Ansicht."""
+    @wraps(fn)
+    def aufruf(self, *args, **kwargs):
+        ganz = getattr(self, "_bl_whole", None)
+        if ganz is None:
+            return fn(self, *args, **kwargs)
+        with ganz():
+            return fn(self, *args, **kwargs)
+    return aufruf

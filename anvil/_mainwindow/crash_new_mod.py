@@ -185,7 +185,8 @@ class _CrashNewModMixin:
 
     def _crash_new_can_move(self, move: tuple[str, str]) -> bool:
         """Beide Mods stehen in der offenen Liste -- nur dort lässt sich verschieben."""
-        rows = {r.folder_name for r in self._mod_list_view.source_model()._rows if not r.is_separator}
+        zeilen = _main(self, "_bl_all_rows") or self._mod_list_view.source_model()._rows
+        rows = {r.folder_name for r in zeilen if not r.is_separator}
         return (set(move) <= rows and not getattr(self, "_main_view", False)     # nur ansehen
                 and self._mod_list_view.is_priority_order() and not self._crash_help_game_up())
 

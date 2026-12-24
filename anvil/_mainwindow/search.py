@@ -625,6 +625,8 @@ class _SearchMixin:
 
     def _search_reveal(self, hit: ms.Hit) -> bool:
         view = self._mod_list_view
+        if _main(self, "_bl_reveal", hit.folder, default=False):
+            return True
         if view.reveal_mod(hit.folder):
             return True
         # Verknüpfte Übersetzung: steht in der Zeile ihres Originals

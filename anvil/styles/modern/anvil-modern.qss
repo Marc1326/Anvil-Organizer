@@ -958,6 +958,10 @@ QPushButton#bodyBtn {
     color: {{accent}};
     border-bottom: 2px solid {{accent}};
     font-weight: 600; }
+  /* Mods aus der Liste darüber gezogen */
+  QPushButton#bodyBtn[dropTarget="true"] {
+    color: {{accent_text}};
+    background: {{accent}}; }
   QPushButton#bodyBtn:disabled {
     color: {{txt3}};
     border: none;

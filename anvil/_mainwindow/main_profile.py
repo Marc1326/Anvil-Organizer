@@ -101,7 +101,7 @@ class _MainProfileMixin:
             return
         if not getattr(self, "_main_view", False):
             self._write_current_modlist()
-        self._main_view = True
+        self._main_view, self._bl_view = True, False
         self._main_rebuild()
         self._reload_mod_list()
 
@@ -111,7 +111,7 @@ class _MainProfileMixin:
         return tr("wardrobe.title") if name == main_profile.WARDROBE_PROFILE else name
 
     def _main_leave_view(self) -> None:
-        self._main_view = False
+        self._main_view = self._bl_view = False
 
     def _main_view_entries(self) -> list:
         """Einträge fürs Haupt-Profil: je Profil ein Trenner mit seinem Namen."""
@@ -147,6 +147,7 @@ class _MainProfileMixin:
         rows = [mod_entry_to_row(e, None, self._group_manager) for e in eintraege]
         self._mod_list_view.source_model().set_mods(rows)
         self._mod_list_view._proxy_model.set_mod_entries(eintraege)
+        _main(self, "_bl_mark_view", False)
         self._main_set_read_only(True)
         _main(self, "_wp_buttons_refresh")
         self._search_reset()

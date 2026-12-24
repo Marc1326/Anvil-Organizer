@@ -1,9 +1,9 @@
 """Hauptfenster: Körper-Listen (``core/body_lists``) in Default.
 
-Oben in Default steht der Bereich „Körper: …“ mit der Liste des aktiven
-Körpers, darunter der Rest. Beide Köpfe gibt es nur in der Anzeige. Hinein- und
-Herausziehen ändert die Liste; an welchen Platz eine Mod in Default gehört,
-bleibt in dessen ``modlist.txt`` stehen.
+Ein Körper-Knopf zeigt die Liste seines Körpers (``body_view``), Default nur
+den Rest. An welchen Platz eine Mod in Default gehört, bleibt in dessen
+``modlist.txt`` stehen. Nur der Crash-Helper legt beides kurz untereinander,
+mit zwei Köpfen, die es allein in der Anzeige gibt.
 """
 
 from __future__ import annotations
@@ -85,11 +85,15 @@ class _BodyListsMixin:
     # ── Anzeige ──────────────────────────────────────────────────────
 
     def _bl_arrange(self, visible: list) -> list:
-        """Liste des Körpers nach oben, mit zwei Köpfen. Letzter Schritt vor der Anzeige."""
+        """Körper-Liste oder Default ohne die Körper-Listen. Letzter Schritt vor der Anzeige."""
         self._bl_heads: list = []
         self._bl_zone: list[str] = []
-        if not self._bl_here():
-            return visible
+        self._bl_all = None
+        out = self._bl_arranged(visible) if self._bl_here() else visible
+        self._bl_mark_view(self._bl_view_on())
+        return out
+
+    def _bl_arranged(self, visible: list) -> list:
         try:
             self._bl_follow_translations()
         except OSError as exc:
@@ -98,19 +102,10 @@ class _BodyListsMixin:
         aktiv = L.active_body(self._bl_dir(), self._bl_on_now(), lists)
         if not aktiv:           # aktiver Körper gelöscht: seine Mods sind nicht im Spiel
             self._bl_force_off(self._current_mod_entries)
-            return visible
+            return self._bl_show(visible, "", lists)
         an = [b for b in self._bl_bodies() if b in self._bl_on_now()]
         self._bl_catch_up(an[0] if an and aktiv not in an else aktiv)
-        rang = {n: i for i, n in enumerate(lists[aktiv])}
-        oben = sorted((e for e in visible if e.name in rang and not e.is_foreign), key=lambda e: rang[e.name])
-        gewaehlt = {id(e) for e in oben}
-        self._bl_zone = [e.name for e in oben]
-        self._bl_heads = [
-            ModEntry(name=aktiv + BODY_HEAD, is_separator=True,
-                     display_name=tr("body_lists.head", body=self._body_label(aktiv))),
-            ModEntry(name=REST_HEAD, is_separator=True, display_name=DEFAULT)]
-        return [self._bl_heads[0], *oben, self._bl_heads[1],
-                *(e for e in visible if id(e) not in gewaehlt)]
+        return self._bl_show(visible, aktiv, lists)
 
     def _bl_catch_up(self, active: str) -> None:
         """Körper ohne Knopf gewechselt (z. B. solange das Haupt-Profil aus war):
@@ -323,7 +318,9 @@ class _BodyListsMixin:
         if not getattr(self, "_bl_heads", None):
             return None
         zeilen = self._mod_list_view.source_model()._rows
-        ende = next(i for i, r in enumerate(zeilen) if r.folder_name == REST_HEAD)
+        ende = next((i for i, r in enumerate(zeilen) if r.folder_name == REST_HEAD), None)
+        if ende is None:
+            return 1 if top else None       # nur die Körper-Liste
         if all(r < ende for r in rows):
             return 1 if top else ende
         return ende + 1 if top else None
@@ -397,6 +394,23 @@ class _BodyListsMixin:
         _center_on_parent(dlg)
         if dlg.exec() == QDialog.DialogCode.Accepted:
             self._bl_apply(names, dlg.auswahl())
+
+    def _bl_add(self, names: list[str], body: str) -> bool:
+        """Mods zusätzlich in die Liste von *body*. False: ging nicht."""
+        order, on = self._bl_default_order(), self._bl_on_now()
+        ok = True
+        try:
+            if body not in L.load(self._bl_dir()):
+                L.save(self._bl_dir(), body, [body])
+                L.save_on(self._bl_dir(), body, {body})
+            for n in names:
+                stehen = {b for b, drin in L.load(self._bl_dir()).items() if n in drin}
+                self._bl_set(n, stehen | {body}, order, on)
+        except OSError as exc:
+            self._bl_failed(exc)
+            ok = False
+        self._bl_store_default()
+        return ok
 
     def _bl_apply(self, names: list[str], choice: dict) -> None:
         lists = L.load(self._bl_dir())

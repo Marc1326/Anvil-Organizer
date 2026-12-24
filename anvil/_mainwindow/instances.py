@@ -240,7 +240,7 @@ class _InstancesMixin:
         self._shared_forced = set()
         self._owner_hidden = set()
         self._sleep_hidden = set()
-        self._main_view = False
+        self._main_view = self._bl_view = False
         _main(self, '_main_set_read_only', False)
         self._owner_block = set()
         self._owner_forbidden = set()
