@@ -155,7 +155,7 @@ class _BodyButtonsMixin:
             knopf.installEventFilter(self._body_buttons_sorter)
             knopf.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             knopf.customContextMenuRequested.connect(
-                lambda pos, t=tag, k=knopf: _main(self, "_bl_button_menu", t, k.mapToGlobal(pos)))
+                lambda _pos, t=tag, k=knopf: _main(self, "_bl_button_menu", t, k))
             self._body_buttons_head.insertWidget(2 + i, knopf)
             self._body_buttons[tag] = knopf
 

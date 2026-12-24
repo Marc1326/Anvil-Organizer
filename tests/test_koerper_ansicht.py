@@ -92,9 +92,9 @@ ergebnis["default"] = sicht()
 ziehe(["Pistole"], 0)
 ergebnis["sortiert"] = (sicht(), sorted(reihenfolge()) == sorted(ergebnis["vorher"][2]), L.load(prof)["Hyst EBB"])
 fenster._body_button_clicked("ebb"); ruhe()
-ziehe(["Haut A"], 1)
+ziehe(["Haut A"], 0)
 ergebnis["liste"] = (sicht(), L.load(prof)["Hyst EBB"], im_spiel()[:2])
-ziehe(["Haut A"], 3)
+ziehe(["Haut A"], 2)
 ergebnis["liste2"] = L.load(prof)["Hyst EBB"]
 """, design="Anvil Cyberpunk")
     assert e["nimmt"]
@@ -220,6 +220,95 @@ ergebnis["lx"] = read_profile_modlist(prof / "lx", prof)
 """, design="Anvil Cyberpunk")
     lx = e["lx"]
     assert lx[lx.index("Ziel_separator") + 1] == "Pistole"
+
+
+def test_liste_ohne_kopf_menue_unter_dem_knopf_und_suche(hauptfenster_prozess):
+    e = hauptfenster_prozess(_ANSICHT + """
+from anvil.core import mod_search as ms
+from PySide6.QtCore import QPoint
+fenster.resize(1500, 800); fenster.show(); ruhe()
+C, U = Qt.CheckState.Checked, Qt.CheckState.Unchecked
+fenster._body_button_clicked("ebb"); ruhe()
+m = fenster._mod_list_view.source_model()
+ergebnis["frei"] = (zeilen(), m._find_parent_separator(zeile("Haut A")))
+fenster._ctx_move_to_edge([zeile("Haut A")], True); ruhe()
+ergebnis["oben"] = L.load(prof)["Hyst EBB"]
+fenster._ctx_move_to_edge([zeile("Haut A")], False); ruhe()
+ergebnis["unten"] = L.load(prof)["Hyst EBB"]
+# Menü mittig unter dem Knopf
+orte = []
+class _Menue(BL.QMenu):
+    def exec(self, pos): orte.append((pos, self.sizeHint().width()))
+_echt, BL.QMenu = BL.QMenu, _Menue
+knopf = fenster._body_buttons["ebb"]
+knopf.customContextMenuRequested.emit(QPoint(1, 1))
+BL.QMenu = _echt
+pos, breite = orte[0]
+unten = knopf.mapToGlobal(QPoint(knopf.width() // 2, knopf.height()))
+ergebnis["menue"] = (abs(pos.x() + breite // 2 - unten.x()) <= 1, pos.y() == unten.y())
+# Suche nennt den Körper statt Default
+fenster._bl_apply(["Tattoo"], {"Hyst EBB": C, "Solo Body": C}); ruhe()
+schalte("Tattoo", False)
+def ort(name):
+    src = fenster._search_source(); fenster._search_bodies = fenster._bl_places()
+    hit = next(h for h in ms.search(src, name, ms.SCOPE_ALL) if h.folder == name)
+    return fenster._search_place(hit, ms.SCOPE_ALL)
+an_, aus_ = tr("search.on"), tr("search.off")
+ergebnis["orte"] = [ort("Haut A") == f"EBB · {an_}", ort("Haut B") == f"Solo · {an_}",
+                    ort("Hyst EBB") == f"EBB · {an_}", ort("Solo Body") == f"Solo · {aus_}",
+                    ort("Tattoo") == "EBB, Solo", ort("Pistole").startswith("Default")]
+# „In die Liste“ bei einer Mod eines anderen Körpers: nur der Hinweis, kein leerer Filter
+fenster._search_set_scope(ms.SCOPE_ALL); fenster._mod_search.setText("Haut B"); fenster._search_run()
+nr = next(i for i, h in enumerate(fenster._search_hits) if h.folder == "Haut B")
+fenster._search_popup.list_row = lambda: nr
+toasts.clear(); fenster._search_to_list(); ruhe()
+ergebnis["liste"] = (fenster._search_in_list, toasts == [tr("body_lists.in_list", name="Haut B", bodies="Solo Body")])
+fenster._mod_search.clear(); ruhe()
+gehe("lx")
+ergebnis["aus_lx"] = ort("Haut A") == f"EBB · {an_}"
+""", design="Anvil Cyberpunk")
+    assert e["frei"] == [["Hyst EBB", "Haut A"], None]
+    assert e["oben"] == ["Haut A", "Hyst EBB"] and e["unten"] == ["Hyst EBB", "Haut A"]
+    assert e["menue"] == [True, True]
+    assert e["liste"] == [False, True]
+    assert e["orte"] == [True] * 6 and e["aus_lx"]
+
+
+def test_fenster_in_koerper_liste():
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QMouseEvent
+    from PySide6.QtWidgets import QApplication
+    from anvil.dialogs.body_choose_dialog import BodyChooseDialog
+    app = QApplication.instance() or QApplication([])
+    an, aus, teil = Qt.CheckState.Checked, Qt.CheckState.Unchecked, Qt.CheckState.PartiallyChecked
+    koerper = [("K1", "EBB", "Hyst EBB"), ("K2", "Solo", "Solo Body"), ("K3", "VBR", "VBR 2.0")]
+
+    def neu():
+        dlg = BodyChooseDialog(None, ["A", "B", "C"], koerper, {"K1": 3, "K2": 1}, "K3")
+        dlg.show()
+        app.processEvents()
+        return dlg
+
+    dlg = neu()
+    assert dlg.auswahl() == {"K1": an, "K2": teil, "K3": aus}
+    assert "1" in dlg.table.topLevelItem(1).text(3) and "3" in dlg.table.topLevelItem(1).text(3)
+    assert not dlg.table.verticalScrollBar().isVisible()
+    assert all(k.height() >= k.sizeHint().height() for k in dlg.quick.values())
+    # Klick auf „teilweise“ schaltet an, der nächste aus
+    ort = QPointF(dlg.table.visualItemRect(dlg.table.topLevelItem(1)).topLeft()) + QPointF(20, 10)
+    for soll in (an, aus):
+        for art in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease):
+            app.sendEvent(dlg.table.viewport(), QMouseEvent(
+                art, ort, dlg.table.viewport().mapToGlobal(ort), Qt.MouseButton.LeftButton,
+                Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
+        assert dlg.auswahl()["K2"] == soll
+    dlg.quick["only"].click()
+    assert dlg.auswahl() == {"K1": aus, "K2": aus, "K3": an}
+    dlg.quick["all"].click()
+    assert set(dlg.auswahl().values()) == {an}
+    dlg.quick["none"].click()
+    assert set(dlg.auswahl().values()) == {aus}
+    dlg.close()
 
 
 def test_fetter_knopf_schneidet_nichts_ab():
