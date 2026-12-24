@@ -196,8 +196,9 @@ class _LayoutMixin:
             return None
         if not isinstance(namen, list):
             return None
+        listen = _main(self, "_bl_not_counted", name, default=set())
         return sum(1 for n in namen
-                   if isinstance(n, str) and not n.endswith(("_separator", "_subseparator")))
+                   if isinstance(n, str) and n not in listen and not n.endswith(("_separator", "_subseparator")))
 
     # ── Filter-Leiste ────────────────────────────────────────────────
 

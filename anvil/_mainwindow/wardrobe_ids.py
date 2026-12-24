@@ -238,10 +238,9 @@ class _WardrobeIdsMixin:
         knopf = getattr(self, "_wi_btn", None)
         kopf = getattr(self, "_mods_tool_row_layout", None)
         if knopf is None and kopf is not None:
-            from PySide6.QtWidgets import QPushButton
             from anvil.core.translator import tr
-            knopf = QPushButton(tr("wardrobe.show_all"))
-            knopf.setObjectName("bodyBtn")
+            from anvil.widgets.body_button import BodyButton
+            knopf = BodyButton(tr("wardrobe.show_all"))
             knopf.setCheckable(True)
             knopf.setToolTip(tr("wardrobe.ids_show_all_tip"))
             knopf.toggled.connect(self._wi_show_all_toggled)

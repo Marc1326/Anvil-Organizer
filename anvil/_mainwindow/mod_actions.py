@@ -77,6 +77,7 @@ class _ModActionsMixin:
             )
             return
 
+        _main(self, "_bl_leave_view")
         self._add_mod_to_order(name)
         self._reload_mod_list()
         self.statusBar().showMessage(tr("status.empty_mod_created", name=name), 5000)

@@ -50,10 +50,20 @@ body_memory.save(prof / "Default", {
     "Solo Body": {"Haut A": False, "Haut B": True, "Tattoo": True, "Pistole": True}})
 fenster._reload_mod_list(); ruhe()
 ergebnis["vorher"] = (im_spiel(), oben(), reihenfolge())
-def einrichten():
+def voll():
+    # Körper-Liste und Default untereinander, wie es der Crash-Helper kurz braucht
+    fenster._bl_full = True; fenster._refresh_shared_view(); ruhe()
+def einrichten(ganz=True):
     fenster._bl_setup()
     d = fenster._bl_dialog
     d.accept(); ruhe()
+    if ganz: voll()
+_zeile = zeile
+def zeile(name):
+    # Steht die Mod in der anderen Ansicht, dorthin wechseln
+    if name not in [r.folder_name for r in fenster._mod_list_view.source_model()._rows]:
+        fenster._bl_view = not fenster._bl_view; fenster._refresh_shared_view(); ruhe()
+    return _zeile(name)
 """
 
 
@@ -270,11 +280,13 @@ fenster._group_manager.create_group("G", ["Haut A", "Tattoo"]); fenster._reload_
 ziehe(["Rock RB"], zeile("Pistole"))
 ergebnis["gruppe"] = sorted(fenster._group_manager.get_members("G"))
 fenster._group_manager.delete_group("G") if hasattr(fenster._group_manager, "delete_group") else None
-# Trenner bei Auswahl im Bereich: oben in Default
+# Trenner bei Auswahl in der Körper-Liste: kommt nach Default
 SEP.get_text_input = lambda *a, **k: ("Neu", True)
+fenster._bl_full = False
 fenster._mod_list_view.select_mod_by_folder_name("Haut A"); ruhe()
 fenster._ctx_create_separator(); ruhe()
-ergebnis["trenner"] = zeilen()[len(oben()) + 1]
+ergebnis["trenner"] = (fenster._bl_view, "Neu_separator" in zeilen(), "Haut A" in zeilen())
+voll()
 # Aktiviere Ausgewählte
 fenster._ctx_enable_selected([zeile("Haut B")], True); ruhe()
 ergebnis["alle"] = "-Haut B" in zeilen()
@@ -297,7 +309,7 @@ ergebnis["wieder_da"] = "Tattoo" in im_spiel()
     assert e["sortiert"][0][1:3] == ["Tattoo", "Hyst EBB"]
     assert e["sortiert"][1] == {"Hyst EBB": True, "Hyst EBB RB": True, "Solo Body": True}
     assert e["gruppe"] == ["Haut A", "Tattoo"]
-    assert e["trenner"] == "Neu_separator" and e["alle"]
+    assert e["trenner"] == [False, True, False] and e["alle"]
     assert e["ziel"] == ["Haut A"]
     assert e["vorher_weg"] is False and e["wieder_da"] is True
 
@@ -376,7 +388,7 @@ ergebnis["einer"] = (L.stored_active(prof), im_spiel()[:2])
 
 def test_halbieren_mit_koerperwechsel(hauptfenster_prozess):
     e = hauptfenster_prozess(_START + """
-einrichten()
+einrichten(False)
 fenster._crash_help_backup = lambda: ""
 fenster._crash_help_game_up = lambda: False
 def stand():
@@ -430,7 +442,7 @@ ergebnis["solo"] = ("Tattoo" in im_spiel(), "Tattoo" in zeilen())
 def test_halbieren_ohne_koerper_und_sicherung_scheitert(hauptfenster_prozess):
     e = hauptfenster_prozess(_START + """
 from anvil.core.crash import archive as A, bisect as BI
-einrichten()
+einrichten(False)
 fenster._crash_help_backup = lambda: ""
 fenster._crash_help_game_up = lambda: False
 schalte("Hyst EBB", False)

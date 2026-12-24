@@ -355,6 +355,8 @@ class _SearchMixin:
         text = self._search_list_text()
         proxy = view._proxy_model
         teile = [tr("search.list_updates")] if proxy.only_updates() else []
+        if teile and (weitere := _main(self, "_bl_hidden_updates", default=0)):
+            teile.append(tr("body_lists.hidden_updates", count=weitere))
         if not text:
             view.filter_hint.set_text(" · ".join(teile))
             return
@@ -625,6 +627,8 @@ class _SearchMixin:
 
     def _search_reveal(self, hit: ms.Hit) -> bool:
         view = self._mod_list_view
+        if _main(self, "_bl_reveal", hit.folder, default=False):
+            return True
         if view.reveal_mod(hit.folder):
             return True
         # Verknüpfte Übersetzung: steht in der Zeile ihres Originals

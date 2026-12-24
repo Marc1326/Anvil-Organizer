@@ -20,7 +20,7 @@ from anvil.core.mod_list_io import (
 from anvil.models.mod_list_model import mod_entry_to_row, COL_COUNT
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import (
-    _active_instance_paths, _read_order, _write_order,
+    _active_instance_paths, _main, _read_order, _write_order,
 )
 
 
@@ -343,6 +343,7 @@ class _SeparatorsMixin:
             )
             return
 
+        _main(self, "_bl_leave_view")       # in Körper-Listen stehen keine Trenner
         # Reihenfolge des Profils; in den anderen kommt er ans Ende
         order = _read_order(self)
         # Position: vor der aktuellen Auswahl, oder ganz oben. Ueber den
@@ -385,6 +386,7 @@ class _SeparatorsMixin:
         except OSError as exc:
             QMessageBox.warning(self, tr("dialog.create_subseparator_title"), str(exc))
             return
+        _main(self, "_bl_leave_view")
         order = _read_order(self)
         from anvil.core.subseparators import new_position
         if self._mod_list_view._tree.selectionModel().selectedRows():

@@ -54,6 +54,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         self._live_count: int | None = None
         self._main_available = False
         self._main_selected = False
+        self._body_selected = False     # eine Körper-Liste ist offen
         self._game_profiles: set[str] = set()
         self._hidden: set[str] = set()   # Karten, die anderswo geöffnet werden
         self._suppress_click = False
@@ -157,6 +158,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
 
     def set_profiles(self, profiles: list[str], active: str = ""):
         """Set available profiles and optionally select one."""
+        koerper = self._body_selected
         # Ein offenes Feld ohne Platz im Layout legte früher „Neu“ lahm
         for field in (self._inline_input, self._rename_input):
             if field is not None:
@@ -193,6 +195,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         else:
             self._active_profile = ""
             self._update_action_buttons()
+        self.set_body_selected(koerper)
         self._live_count = None
         self._refresh_counts()
 
@@ -240,7 +243,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
             # Das Loslassen nach dem Ziehen ist kein Klick
             self._suppress_click = False
             return
-        if profile_name != self._active_profile or self._main_selected:
+        if profile_name != self._active_profile or self._main_selected or self._body_selected:
             # Verzögert — ein Doppelklick soll umbenennen, nicht wechseln
             self._pending_click_profile = profile_name
             self._click_timer.start()
@@ -256,6 +259,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
 
     def _select_profile(self, profile_name: str, animate: bool = False):
         self._active_profile = profile_name
+        self._body_selected = False
         self.set_main_selected(False)
         for card in self._tabs:
             card.set_active(card.text() == profile_name)
@@ -409,7 +413,17 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         self._main_selected = an
         self._main_card.set_active(an)
         for card in self._tabs:
-            card.set_active(not an and card.text() == self._active_profile)
+            card.set_active(not an and not self._body_selected
+                            and card.text() == self._active_profile)
+
+    def set_body_selected(self, an: bool) -> None:
+        """Eine Körper-Liste ist offen: keine Karte ist gewählt."""
+        if an == self._body_selected:
+            return
+        self._body_selected = an
+        for card in self._tabs:
+            card.set_active(not an and not self._main_selected
+                            and card.text() == self._active_profile)
 
     def main_selected(self) -> bool:
         return self._main_selected

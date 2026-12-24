@@ -13,7 +13,7 @@ from anvil.core.crash import archive, bisect, overlap
 from anvil.core.crash.order_check import OrderMod
 from anvil.core.mod_list_io import separator_label
 from anvil.core.translator import tr
-from anvil._mainwindow.helpers import _main
+from anvil._mainwindow.helpers import _main, in_whole_list
 
 _SEEN_FILE = "order_seen.json"
 
@@ -25,7 +25,7 @@ class _CrashOrderMixin:
         """Eingeschaltete Mods in Listenreihenfolge (oben = gewinnt), mit Archiv-Inhalt.
         *extra*: noch ausgeschaltete Mods, die mitzählen sollen, als wären sie an. Nexus-Nummer und Dateiart liest die Auswertung im Hintergrund nach."""
         index = getattr(self, "_mod_index", None)
-        model = self._mod_list_view.source_model()
+        zeilen = _main(self, "_bl_all_rows") or self._mod_list_view.source_model()._rows
         shared = getattr(self, "_shared_forced", set()) | extra
         # Platz wie beim Ausrollen: jeder eingeschaltete Eintrag der Liste zählt, auch Trenner
         # und Presets (die stehen nicht in der Anzeige, aber in der modlist.txt)
@@ -38,7 +38,7 @@ class _CrashOrderMixin:
         out: list[OrderMod] = []
         own_target = False
         slot = 0
-        for r in model._rows:
+        for r in zeilen:
             sub = getattr(r, "is_subseparator", False)
             on = bool(r.enabled or r.folder_name in shared) and not r.is_framework and bool(r.folder_name)
             if r.is_separator or sub:
@@ -61,6 +61,7 @@ class _CrashOrderMixin:
 
     # ── Richtig sortieren ─────────────────────────────────────────────
 
+    @in_whole_list
     def _crash_help_move(self, moves: list[tuple[str, str]]) -> str:
         """Jede Mod direkt über die, gegen die sie gewinnen muss. Vorher eine Sicherung.
         Gibt einen Fehlertext oder "" zurück."""
@@ -135,6 +136,11 @@ class _CrashOrderMixin:
         """Anzeigename des Trenners, unter dem eine Mod steht ("" = keiner).
         *folder*: der Ordnername -- zum Vergleichen, Namen können doppelt sein."""
         model = self._mod_list_view.source_model()
+        zeilen = _main(self, "_bl_all_rows")
+        if zeilen:
+            nr = next((i for i, r in enumerate(zeilen) if r.folder_name == name), -1)
+            sep = next((r for r in reversed(zeilen[:max(nr, 0)]) if r.is_separator), None)
+            return "" if sep is None else sep.folder_name if folder else sep.name or separator_label(sep.folder_name)
         for i, r in enumerate(model._rows):
             if r.folder_name == name and not r.is_separator:
                 sep = model._find_parent_separator(i)

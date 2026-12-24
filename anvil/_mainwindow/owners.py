@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from anvil.core import mod_owners
+from anvil.core import body_lists, mod_owners
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _main, _active_instance_paths
@@ -206,9 +206,8 @@ class _ModOwnersMixin:
         mit = {e.name for e in eintraege}
         kinder_aller = mod_owners._children(self._owner_order())
         from anvil.core.subseparators import children_map
-        for trenner, kinder in children_map(self._owner_order()).items():
-            kinder_aller.setdefault(trenner, [])
-            kinder_aller[trenner] = list(kinder_aller[trenner]) + list(kinder)
+        for unter, kinder in children_map(self._owner_order()).items():
+            kinder_aller[unter] = [*kinder_aller.get(unter, ()), *kinder]
         for e in eintraege:
             if e.is_separator or getattr(e, "is_subseparator", False):
                 mit.update(kinder_aller.get(e.name, ()))
@@ -217,6 +216,10 @@ class _ModOwnersMixin:
         if ziel != mod_owners.DEFAULT_PROFILE and _main(self, "_body_sleep_on", default=False):
             # Haupt-Profil: Körper wohnen in Default und bleiben dort
             bleibt = set(gesperrt) | self._body_names_in(mit)
+            # Mods aus Körper-Listen sind in Default nicht zu sehen: nur einzeln
+            # gewählt ziehen sie um, nie still mit ihrem Trenner
+            listen = body_lists.members(body_lists.load(_active_instance_paths(self).profiles))
+            bleibt |= (listen & mit) - {e.name for e in eintraege}
             eintraege = [e for e in eintraege if e.name not in bleibt]
             if not eintraege:
                 return

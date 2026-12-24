@@ -386,7 +386,8 @@ class _ModContextMenuMixin:
 
         # ── Mod-Aktionen ──────────────────────────────────────────
         move_to_sep_menu = menu.addMenu(tr("context.move_to_separator"))
-        separators = self._mod_list_view.source_model().get_all_separators()
+        separators = [s for s in self._mod_list_view.source_model().get_all_separators()
+                      if not is_head(s[1])]
         sort_locked = not self._mod_list_view.is_priority_order()
         if separators and has_selection and not sort_locked:
             from anvil.core.subseparators import number_duplicates

@@ -523,7 +523,8 @@ class _WardrobeProfileMixin:
             weg = QPushButton()
             weg.setToolTip(tr("wardrobe.unfitting_tip"))
             weg.clicked.connect(lambda _c=False: self._wp_here() and self._wardrobe_unfitting_off())
-            filt = QPushButton(tr("wardrobe.filter"))
+            from anvil.widgets.body_button import BodyButton
+            filt = BodyButton(tr("wardrobe.filter"))
             filt.setToolTip(tr("wardrobe.filter_tip"))
             filt.setCheckable(True)
             filt.clicked.connect(lambda _c=False: self._wp_open_filter())

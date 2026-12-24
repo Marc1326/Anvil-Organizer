@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QThread, QTimer, Signal
 
-from anvil._mainwindow.helpers import _main, _active_instance_paths, _stop_workers
+from anvil._mainwindow.helpers import _main, _active_instance_paths, _stop_workers, in_whole_list
 from anvil.core.crash import analysis, archive, bisect, inventory, order_check, overlap, reports, sessions
 from anvil.core.crash.locate import ModLocator
 from anvil.core.crash.logs import ACR_PROGRAM
@@ -133,7 +133,7 @@ class _CrashScanWorker(QThread):
         files += [f for fl in fw_files.values() for f in fl]
         if any(f.lower().endswith("advancedcrashreporter.asi") for f in files):
             return True
-        # von Hand installiert: die Programmdatei liegt im Spielordner (Logs in .overwrite zaehlen nicht)
+        # von Hand installiert: Programmdatei im Spielordner (Logs in .overwrite zaehlen nicht)
         return any((root / ACR_PROGRAM).is_file() for root in d.roots)
 
     def run(self) -> None:
@@ -355,10 +355,9 @@ class _CrashHelpMixin:
 
     def _crash_help_mod_rows(self) -> list[dict]:
         """Mods der aktuellen Liste und die Frameworks: Name, Version, an/aus, Installationszeit."""
-        model = self._mod_list_view.source_model()
-        shared = getattr(self, "_shared_forced", set())
-        out = []
-        for r in model._rows:
+        zeilen = _main(self, "_bl_all_rows") or self._mod_list_view.source_model()._rows
+        shared, out = getattr(self, "_shared_forced", set()), []
+        for r in zeilen:
             if r.is_separator or getattr(r, "is_subseparator", False) or not r.folder_name:
                 continue
             out.append({
@@ -594,6 +593,7 @@ class _CrashHelpMixin:
     # ── Mod in der Liste zeigen ───────────────────────────────────────
 
     def _crash_help_select_mod(self, name: str) -> None:
+        _main(self, "_bl_reveal", name)
         self._mod_list_view.select_mod_by_folder_name(name)
         self.raise_()
         self.activateWindow()
@@ -601,13 +601,11 @@ class _CrashHelpMixin:
     # ── Halbieren ─────────────────────────────────────────────────────
 
     def _crash_help_rows_by_name(self) -> dict[str, int]:
-        model = self._mod_list_view.source_model()
-        return {r.folder_name: i for i, r in enumerate(model._rows)
-                if not r.is_separator and r.folder_name}
+        rows = self._mod_list_view.source_model()._rows
+        return {r.folder_name: i for i, r in enumerate(rows) if not r.is_separator and r.folder_name}
 
     def _crash_help_backup(self) -> str:
-        """Normale Anvil-Sicherung (alle Profile, Frameworks, geteilter Stand), zurueck ueber
-        „Sicherung wiederherstellen“. Gibt einen Fehlertext oder "" zurueck."""
+        """Normale Anvil-Sicherung (alle Profile, Frameworks, geteilter Stand). Fehlertext oder ""."""
         try:
             from anvil.core.backup_io import create_backup_zip
             paths = _active_instance_paths(self)
@@ -621,6 +619,7 @@ class _CrashHelpMixin:
             return tr("crash.bisect.err_backup", error=str(exc))
         return ""
 
+    @in_whole_list
     def _crash_help_apply(self, want: dict[str, bool]) -> str:
         if (err := _main(self, "_bl_body_first", want, default="")):
             return err
@@ -634,6 +633,7 @@ class _CrashHelpMixin:
             self._ctx_enable_selected(on, True)
         return ""
 
+    @in_whole_list
     def _crash_help_switch(self, name: str, on: bool) -> str:
         if self._current_profile_path is None or self._current_instance_path is None:
             return tr("crash.bisect.err_no_profile")
@@ -677,6 +677,7 @@ class _CrashHelpMixin:
             return tr("crash.bisect.err_profile", profile=state.profile)
         return ""
 
+    @in_whole_list
     def _crash_help_bisect_start(self, pinned: list[str], only: list[str] | None = None) -> str:
         if (err := self._crash_help_bisect_guard(None)):
             return err
@@ -790,7 +791,7 @@ class _CrashHelpMixin:
             return []
         # Aus Default geteilte Mods sind fest an: stoeren nur, wenn die Runde sie aus braucht
         want = bisect.target_enabled(state)
-        rows = self._crash_help_mod_rows()
+        rows = _main(self, "_main_open_rows") or self._crash_help_mod_rows()
         actual = {r["name"]: r["enabled"] for r in rows
                   if not (r["shared"] and want.get(r["name"], True))}
         # Aus dem Profil genommen (verschoben, „Auch in“ abgewählt): die Runde wäre nicht mehr gültig
