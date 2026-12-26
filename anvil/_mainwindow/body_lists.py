@@ -19,12 +19,11 @@ from anvil.core.mod_entry import ModEntry
 from anvil.core.mod_list_io import read_active_mods, read_profile_modlist, write_active_mods
 from anvil.core.translator import tr
 from anvil.core.ui_helpers import _center_on_parent
+from anvil.models._mod_list_model.constants import BODY_HEAD, REST_HEAD
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _active_instance_paths, _main
 
 DEFAULT = shared_mods.DEFAULT_PROFILE
-BODY_HEAD = "__koerper_kopf_separator"
-REST_HEAD = "__default_kopf_separator"
 OFFER_KEY = "body_lists/offered"
 
 

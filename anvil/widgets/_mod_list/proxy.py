@@ -320,9 +320,9 @@ class ModListProxyModel(QSortFilterProxyModel):
                 and sichtbar[0] <= oben + 1 <= sichtbar[-1] + 1:
             return -1
         ziel = 0 if oben < 0 else self.mapToSource(self.index(oben, 0)).row() + 1
-        if len(gezogen) == 1 and self._is_sep(gezogen[0]):
+        if gezogen and all(self._is_sep(r) for r in gezogen):
             haupt = getattr(self._mod_entries[gezogen[0]], "is_separator", False)
-            while ziel < anzahl and not self._source_visible(ziel) and ziel != gezogen[0]:
+            while ziel < anzahl and not self._source_visible(ziel) and ziel not in gezogen:
                 e = self._mod_entries[ziel] if ziel < len(self._mod_entries) else None
                 if e is not None and (getattr(e, "is_separator", False)
                                       or (not haupt and self._is_sep(ziel))):
