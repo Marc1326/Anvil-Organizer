@@ -18,6 +18,7 @@ from anvil.core.mod_list_io import (
 )
 from anvil.models.mod_list_model import mod_entry_to_row, COL_COUNT
 from anvil.core.translator import tr
+from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import (
     _active_instance_paths, _main, _read_order, _write_order,
 )
@@ -352,15 +353,11 @@ class _SeparatorsMixin:
             )
             return
 
+        _main(self, "_main_close_view")     # zeigt nicht die Liste des Profils
         _main(self, "_bl_leave_view")       # in Körper-Listen stehen keine Trenner
         # Reihenfolge des Profils; in den anderen kommt er ans Ende
         order = _read_order(self)
-        # Position: vor der aktuellen Auswahl, oder ganz oben. Ueber den
-        # Ordnernamen, nicht ueber die Zeilennummer -- die Liste blendet
-        # gesperrte Frameworks und Presets aus, dadurch zeigen beide
-        # Zaehlungen auf verschiedene Stellen.
-        order.insert(self._separator_insert_pos(order), folder_name)
-        order = self._keep_group_after_new_separator(order, folder_name)
+        order.insert(self._new_separator_pos(order), folder_name)
         _write_order(self, order)
 
         # Separator als aktiv markieren
@@ -369,7 +366,24 @@ class _SeparatorsMixin:
         write_active_mods(self._current_profile_path, active)
 
         self._reload_mod_list()
+        if not self._mod_list_view.reveal_mod(folder_name):
+            # Die Suche blendet leere Trenner aus
+            _main(self, "_search_list_off")
+            if not self._mod_list_view.reveal_mod(folder_name):
+                Toast(self, tr("search.not_visible", name=name))
         self.statusBar().showMessage(tr("status.separator_created", name=name), 5000)
+
+    def _new_separator_pos(self, order: list[str]) -> int:
+        """Ein neuer Trenner ist leer: vor den naechsten sichtbaren Trenner ab
+        der Auswahl, sonst ans Ende. Mitten im Block naehme er alles darunter auf."""
+        from anvil.core.subseparators import SEP_SUFFIX, end_of_visible
+        zeilen = self._mod_list_view.source_model()._rows
+        erste = _main(self, "_bl_first_row", default=0)
+        sichtbar = {r.folder_name for r in zeilen[erste:]}
+        for i in range(self._separator_insert_pos(order), len(order)):
+            if order[i].endswith(SEP_SUFFIX) and order[i] in sichtbar:
+                return i
+        return end_of_visible(order, sichtbar)
 
     def _ctx_create_subseparator(self) -> None:
         """Unter-Trenner anlegen: unter einem gewaehlten Trenner, sonst vor der Auswahl."""

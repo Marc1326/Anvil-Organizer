@@ -1051,17 +1051,6 @@ def test_trenner_mitten_in_gruppe_laesst_unsichtbares_dort():
              2, 3, {"H"}) == ["T_separator", "v2", "H", "N_separator", "v3", "U_separator"]
 
 
-def test_neuer_trenner_im_echten_fenster(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_AUFBAU + """
-fenster._on_profile_changed("Default")
-order = ["Allgemein_separator", "Gemeinsam", "Neu_separator", "Nirgends", "V1"]
-fenster._owner_hidden = {"V1"}
-ergebnis["neu"] = fenster._keep_group_after_new_separator(order, "Neu_separator")
-""")
-    assert ergebnis["neu"] == ["Allgemein_separator", "Gemeinsam", "V1",
-                               "Neu_separator", "Nirgends"]
-
-
 def test_default_teilt_keine_fremden_trenner(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_AUFBAU + """
 fenster._ctx_move_to_profile([zeilen().index("V1")], "Default")
@@ -1123,29 +1112,105 @@ def test_loeschen_raeumt_automatisches_teilen_auf(profiles):
     assert mo._load_auto_shared(profiles) == {}
 
 
-def test_trenner_anlegen_im_echten_fenster(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_AUFBAU + """
+_NEUER_TRENNER = """
 from PySide6.QtCore import QItemSelectionModel
 import anvil._mainwindow.separators as sp
-write_profile_modlist(profiles / "Default", [
-    "Allgemein_separator", "Gemeinsam", "Nirgends", "V1",
-    "Vanilla_separator", "V2", "Solo_separator", "S1",
-    "Vanilla2_separator", "V3"])
-fenster._on_profile_changed("Default")
-fenster._reload_mod_list()
 view = fenster._mod_list_view
-idx = view._proxy_model.mapFromSource(model.index(zeilen().index("Nirgends"), 0))
-view._tree.selectionModel().select(
-    idx, QItemSelectionModel.SelectionFlag.ClearAndSelect
-    | QItemSelectionModel.SelectionFlag.Rows)
+
+def anlegen(profil, reihe, auswahl, name="Neu"):
+    write_profile_modlist(profiles / profil, reihe)
+    fenster._on_profile_changed(profil)
+    fenster._reload_mod_list()
+    view._tree.selectionModel().clearSelection()
+    if auswahl:
+        view.select_mod_by_folder_name(auswahl)
+    sp.get_text_input = lambda *a, **k: (name, True)
+    fenster._ctx_create_separator()
+    return read_profile_modlist(profiles / profil), view.get_current_folder_name()
+"""
+
+
+def test_neuer_trenner_ist_leer(hauptfenster_prozess):
+    """Mitten im Block angelegt: vor den naechsten Trenner, nimmt nichts auf."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + _NEUER_TRENNER + """
+reihe = ["Allgemein_separator", "Gemeinsam", "Nirgends", "V1",
+         "Vanilla_separator", "V2", "Solo_separator", "S1",
+         "Vanilla2_separator", "V3"]
+ergebnis["neu"], ergebnis["gewaehlt"] = anlegen("Default", reihe, "Gemeinsam")
+""")
+    neu = ergebnis["neu"]
+    for mod in ("Gemeinsam", "Nirgends", "V1"):
+        assert sm.separator_of(mod, neu) == "Allgemein_separator"
+    assert neu[neu.index("Neu_separator") + 1] == "Vanilla_separator"
+    assert ergebnis["gewaehlt"] == "Neu_separator"
+
+
+def test_neuer_trenner_ist_leer_trotz_unsichtbarer_trenner(hauptfenster_prozess):
+    """Der Trenner von Solo ist in Vanilla nicht zu sehen -- er zaehlt nicht
+    als Ende des Blocks, sonst laege Gemeinsam im neuen Trenner."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + _NEUER_TRENNER + """
+reihe = ["Allgemein_separator", "Nirgends", "Vanilla_separator", "V1", "V2",
+         "Solo_separator", "S1", "Gemeinsam", "Vanilla2_separator", "V3"]
+ergebnis["neu"], ergebnis["gewaehlt"] = anlegen("Vanilla", reihe, "V1")
+ergebnis["zeilen"] = zeilen()
+""")
+    z = ergebnis["zeilen"]
+    assert z[z.index("Neu_separator") + 1] == "Vanilla2_separator"
+    assert "Solo_separator" not in z
+    assert z.index("Gemeinsam") < z.index("Neu_separator")
+    assert ergebnis["gewaehlt"] == "Neu_separator"
+
+
+@pytest.mark.parametrize("auswahl, danach", [
+    ("V3", None),                               # letzter Block: ans Ende
+    ("Vanilla2_separator", "Vanilla2_separator"),   # Trenner gewaehlt: direkt davor
+    ("", "Vanilla_separator"),                  # ohne Auswahl: freie Mods oben bleiben frei
+])
+def test_neuer_trenner_ist_leer_am_rand(hauptfenster_prozess, auswahl, danach):
+    ergebnis = hauptfenster_prozess(_AUFBAU + _NEUER_TRENNER + f"""
+reihe = ["Gemeinsam", "Vanilla_separator", "V1", "V2", "Vanilla2_separator", "V3"]
+ergebnis["neu"], ergebnis["gewaehlt"] = anlegen("Vanilla", reihe, {auswahl!r})
+ergebnis["zeilen"] = zeilen()
+""")
+    rest = ergebnis["zeilen"][ergebnis["zeilen"].index("Neu_separator") + 1:]
+    assert (rest[0] if rest else None) == danach
+    assert ergebnis["gewaehlt"] == "Neu_separator"
+
+
+def test_neuer_trenner_ist_leer_aus_dem_haupt_profil(hauptfenster_prozess):
+    """Das Haupt-Profil zeigt nicht die Liste des Profils -- erst zurueck."""
+    ergebnis = hauptfenster_prozess(_AUFBAU + _NEUER_TRENNER + """
+fenster._main_on = lambda: True
+reihe = ["Vanilla_separator", "V1", "V2", "Vanilla2_separator", "V3", "Gemeinsam"]
+write_profile_modlist(profiles / "Vanilla", reihe)
+fenster._on_profile_changed("Vanilla")
+fenster._on_main_view_requested()
+ergebnis["offen"] = fenster._main_view
 sp.get_text_input = lambda *a, **k: ("Neu", True)
 fenster._ctx_create_separator()
-neu = read_profile_modlist(profiles / "Default")
-ergebnis["v1"] = sm.separator_of("V1", neu)
-ergebnis["nirgends"] = sm.separator_of("Nirgends", neu)
+ergebnis["danach"] = fenster._main_view
+ergebnis["zeilen"] = zeilen()
 """)
-    assert ergebnis["nirgends"] == "Neu_separator"
-    assert ergebnis["v1"] == "Allgemein_separator"
+    assert ergebnis["offen"] and not ergebnis["danach"]
+    z = ergebnis["zeilen"]
+    assert z[z.index("Neu_separator") + 1:][:1] in ([], ["Vanilla_separator"])
+
+
+def test_neuer_trenner_trotz_suche_zu_sehen(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_AUFBAU + _NEUER_TRENNER + """
+reihe = ["Vanilla_separator", "V1", "V2", "Vanilla2_separator", "V3"]
+write_profile_modlist(profiles / "Vanilla", reihe)
+fenster._on_profile_changed("Vanilla")
+fenster._mod_search.setText("V1")
+ergebnis["filter"] = view._proxy_model.has_text_filter()
+sp.get_text_input = lambda *a, **k: ("Neu", True)
+view.select_mod_by_folder_name("V1")
+fenster._ctx_create_separator()
+ergebnis["suche"] = fenster._mod_search.text()
+ergebnis["gewaehlt"] = view.get_current_folder_name()
+""")
+    assert ergebnis["filter"] and ergebnis["suche"] == ""
+    assert ergebnis["gewaehlt"] == "Neu_separator"
 
 
 # ── Nach der vierten Pruefrunde ──────────────────────────────────────
@@ -1398,15 +1463,6 @@ assert zeilen() == ["Vanilla_separator", "V1", "V2", "Gemeinsam",
                     "Vanilla2_separator", "V3"]
 assert model._move_separator_block(4, 2)
 neu = read_profile_modlist(profiles / "Vanilla")
-ergebnis["v2_vor_gemeinsam"] = neu.index("V2") < neu.index("Gemeinsam")
-""")
-    assert ergebnis["v2_vor_gemeinsam"]
-
-
-def test_neuer_trenner_dreht_geteiltes_im_aktuellen_profil_nicht(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_GETEILT_HINTER_V2 + """
-order = ["Vanilla_separator", "V1", "Neu_separator", "V2", "Gemeinsam"]
-neu = fenster._keep_group_after_new_separator(order, "Neu_separator")
 ergebnis["v2_vor_gemeinsam"] = neu.index("V2") < neu.index("Gemeinsam")
 """)
     assert ergebnis["v2_vor_gemeinsam"]

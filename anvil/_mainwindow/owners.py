@@ -148,16 +148,6 @@ class _ModOwnersMixin:
         # Gleichnamige Trenner unterscheidbar: „HUD (2)“
         return list(zip(namen, number_duplicates([separator_label(n) for n in namen])))
 
-    def _keep_group_after_new_separator(self, order: list[str], name: str) -> list[str]:
-        """Neuer Trenner mitten in einer Gruppe: Unsichtbares bleibt in ihr."""
-        if not self._separation_on() or name not in order:
-            return order
-        from anvil.core.mod_list_io import keep_hidden_in_group
-        pos = order.index(name)
-        return keep_hidden_in_group(order, pos, pos + 1,
-                                    getattr(self, "_owner_hidden", set()),
-                                    self._together_fn())
-
     def _move_entries(self, rows: list[int]) -> list:
         # Aus Default Geteiltes gehoert Default -- verschieben geht nur dort
         zeilen = self._mod_list_view.source_model()._rows
