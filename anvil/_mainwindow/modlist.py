@@ -10,6 +10,7 @@ from anvil.core.mod_list_io import (
 )
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import _main, _active_instance_paths, _write_order
+from anvil.widgets._mod_list import scroll_anchor
 
 
 class _ModlistMixin:
@@ -556,6 +557,9 @@ class _ModlistMixin:
         text = self._search_list_text()
         # BG3 nutzt jetzt das normale ModListView — kein Sonderpfad nötig
         proxy = self._mod_list_view._proxy_model
+        tree = self._mod_list_view._tree
+        zeilen = proxy.rowCount()
+        self._filter_anchor = scroll_anchor.pick(tree, getattr(self, "_filter_anchor", None))
         proxy.set_translations(self._search_translation_names())
         proxy.set_known_names(self._search_known_names())
         self._search_apply_updates()
@@ -566,3 +570,5 @@ class _ModlistMixin:
             self._filter_panel.active_nexus_category_ids(),
         )
         self._search_update_hint()
+        if proxy.rowCount() > zeilen:
+            scroll_anchor.restore(tree, self._filter_anchor)
