@@ -104,3 +104,65 @@ tippen("gibtsnicht"); tippen("")
 ergebnis["y"] = (alt, y("Mod 05-10"))
 """)
     assert e["y"][0] == e["y"][1]
+
+
+_VIELE = """
+reihe = ["Immer dabei", "Immersives Wetter"] + order[:150] + ["Immersive Sicht_separator", "Kamera"] + order[150:]
+for n in reihe:
+    (inst / ".mods" / n).mkdir(parents=True, exist_ok=True)
+write_global_modlist(profiles, reihe)
+write_active_mods(profiles / "Default", set(reihe))
+(profiles / "Default" / "modlist.txt").unlink(missing_ok=True)
+fenster._reload_mod_list(); QApplication.processEvents()
+def tasten(wort):
+    for i in range(1, len(wort) + 1): tippen(wort[:i])
+def loeschen(wort):
+    for i in range(len(wort) - 1, -1, -1): tippen(wort[:i])
+"""
+
+
+@pytest.mark.parametrize("wort", ["immer", "immersive", "immersive sicht"])
+@pytest.mark.parametrize("einzeln", [True, False])
+def test_mehrere_treffer_der_trenner_geht_vor(hauptfenster_prozess, wort, einzeln):
+    e = _lauf(hauptfenster_prozess, _VIELE + f"""
+tasten({wort!r}); alt = y("Immersive Sicht_separator")
+loeschen({wort!r}) if {einzeln} else tippen("")
+ergebnis["y"] = (alt, y("Immersive Sicht_separator")); ergebnis["alle"] = proxy.rowCount()
+""")
+    assert e["alle"] > 200
+    assert e["y"][0] is not None and e["y"][0] == e["y"][1]
+
+
+def test_angeklickte_mod_geht_vor_dem_trenner(hauptfenster_prozess):
+    e = _lauf(hauptfenster_prozess, _VIELE + """
+tasten("immer"); view.select_mod_by_folder_name("Immersives Wetter"); loeschen("immer")
+ergebnis["da"] = zu_sehen("Immersives Wetter")
+""")
+    assert e["da"]
+
+
+@pytest.mark.parametrize("vorher", [
+    'tasten("ziel"); loeschen("ziel")',                          # zweite Suche
+    'tree.verticalScrollBar().setValue(3000)',                   # von Hand gerollt
+    'view.select_mod_by_folder_name("Mod 03-15")',               # Mod im selben Trenner gewählt
+    'tippen("kamera")',                                          # Text überschrieben
+])
+@pytest.mark.parametrize("einzeln", [True, False])
+def test_gesuchter_trenner_steht_beim_tippen_im_bild(hauptfenster_prozess, vorher, einzeln):
+    e = _lauf(hauptfenster_prozess, _VIELE + f"""
+{vorher}; QApplication.processEvents()
+tasten("trenner 03") if {einzeln} else tippen("trenner 03")
+ergebnis["da"] = zu_sehen("Trenner 03_separator"); alt = y("Trenner 03_separator")
+loeschen("trenner 03") if {einzeln} else tippen("")
+ergebnis["y"] = (alt, y("Trenner 03_separator"))
+""")
+    assert e["da"] and e["y"][0] == e["y"][1]
+
+
+def test_vorher_gewaehlte_mod_haelt_die_suche_nicht_fest(hauptfenster_prozess):
+    e = _lauf(hauptfenster_prozess, _VIELE + """
+view.select_mod_by_folder_name("Immer dabei"); QApplication.processEvents()
+tasten("immer"); alt = y("Immersive Sicht_separator"); loeschen("immer")
+ergebnis["y"] = (alt, y("Immersive Sicht_separator"))
+""")
+    assert e["y"][0] == e["y"][1]
