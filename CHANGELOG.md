@@ -16,6 +16,7 @@
 - **Search** names the body instead of Default for mods that are in a body list.
 - **A new separator is always empty.** It goes in front of the next separator instead of above the selected mod, so it no longer takes in every mod below. Anvil jumps to it and selects it.
 - **Moving a separator moves only that separator and its mods.** Dragged or sent to the top/bottom, it always lands between two blocks and never takes in other mods; mods without a separator stay above it. Several selected separators move together.
+- **Deleting the search letter by letter keeps your place too.** The separator or mod you searched for stays where it is, and a new search always shows the best match.
 - **Clearing the search keeps your place.** The mod list stays at the mod or separator you searched for (or the row you selected) instead of jumping to the top.
 - **Menus:** no more line under every entry, one stronger line between groups.
 

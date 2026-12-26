@@ -559,16 +559,30 @@ class _ModlistMixin:
         proxy = self._mod_list_view._proxy_model
         tree = self._mod_list_view._tree
         zeilen = proxy.rowCount()
-        self._filter_anchor = scroll_anchor.pick(tree, getattr(self, "_filter_anchor", None))
+        weiter = getattr(self, "_filter_loosened", False)     # schon beim Löschen
+        alt, neu = proxy._filter_text, text.lower()
+        neue_suche = scroll_anchor.is_new_search(alt, neu)
+        if neue_suche and (not alt or alt not in neu):
+            self._filter_preselected = scroll_anchor.selected_name(tree)
+        self._filter_anchor = scroll_anchor.pick(
+            tree, getattr(self, "_filter_anchor", None), weiter,
+            getattr(self, "_filter_preselected", "") if alt else "")
         proxy.set_translations(self._search_translation_names())
         proxy.set_known_names(self._search_known_names())
         self._search_apply_updates()
         proxy.set_filter_state(
-            text.lower(),
+            neu,
             self._filter_panel.active_property_ids(),
             self._filter_panel.active_category_ids(),
             self._filter_panel.active_nexus_category_ids(),
         )
         self._search_update_hint()
+        if neue_suche:
+            self._filter_loosened = False
+            scroll_anchor.show_best(tree)
+            return
+        # Gleich viele Zeilen: ein Buchstabe weniger ändert nicht immer etwas
+        self._filter_loosened = proxy.rowCount() > zeilen or (
+            weiter and proxy.rowCount() == zeilen)
         if proxy.rowCount() > zeilen:
             scroll_anchor.restore(tree, self._filter_anchor)
