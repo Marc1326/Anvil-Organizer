@@ -15,6 +15,7 @@
 - **“In body list …” window redesigned:** short body names like on the buttons, “3 of 12” when only some of the chosen mods are in a list, buttons for all, none and only the open body, no scrolling.
 - **Search** names the body instead of Default for mods that are in a body list.
 - **A new separator is always empty.** It goes in front of the next separator instead of above the selected mod, so it no longer takes in every mod below. Anvil jumps to it and selects it.
+- **Clearing the search keeps your place.** The mod list stays at the mod or separator you searched for (or the row you selected) instead of jumping to the top.
 - **Menus:** no more line under every entry, one stronger line between groups.
 
 ## [2.0.5] — 2026-12-21
