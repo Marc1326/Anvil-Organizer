@@ -48,7 +48,8 @@ ergebnis["gespeichert"] = read_profile_modlist(profiles / "Vanilla", profiles)
     assert e["zaehler"][0] == e["zaehler"][1]
     assert e["unten"][-1] == "A1"
     t = e["trenner"]
-    assert t[:2] == ["Allgemein_separator", "Gemeinsam"]
+    # … und bleibt unter den freien Mods, sonst naehme er sie auf
+    assert t[:4] == ["A2", "B1", "Allgemein_separator", "Gemeinsam"]
     assert e["gespeichert"].index("A2") < e["gespeichert"].index("A_separator")
 
 

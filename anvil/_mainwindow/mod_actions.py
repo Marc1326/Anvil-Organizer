@@ -286,7 +286,11 @@ class _ModActionsMixin:
         if ziel is None:
             ziel = 0 if top else ende
         mime = model.mimeData([model.index(r, 0) for r in rows])
+        nur_trenner = model.moves_separators(rows)
+        name = model._rows[rows[0]].folder_name
         model.dropMimeData(mime, Qt.DropAction.MoveAction, ziel, 0, QModelIndex())
+        if nur_trenner:                   # steht unter den freien Mods, nicht ganz oben
+            self._mod_list_view.reveal_mod(name)
 
     def _move_sub_to_separator(self, name: str, target: str) -> None:
         model = self._mod_list_view.source_model()

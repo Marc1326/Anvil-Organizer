@@ -125,6 +125,9 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
         super().__init__(parent)
         self._rows: list[ModRow] = []
         self._drop_in_progress = False
+        # Trenner fallen nur zwischen Bloecke, nie mitten in fremde Mods
+        # (BG3 speichert seine Bloecke anders, dort aus)
+        self.whole_blocks = True
         self._category_manager = None  # Set by MainWindow
         self._load_order_plugin = None  # Set by MainWindow
 
@@ -268,7 +271,8 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
         if head.is_subseparator:
             # Unter-Trenner: bis zum naechsten Trenner oder Unter-Trenner
             for i in range(sep_row + 1, len(self._rows)):
-                if self._rows[i].is_separator or self._rows[i].is_subseparator:
+                if (self._rows[i].is_separator or self._rows[i].is_subseparator
+                        or self._rows[i].is_foreign):
                     break
                 children.append(i)
             return children
@@ -346,7 +350,7 @@ class ModListModel(_DragDropMixin, QAbstractItemModel):
         if last_sep_idx is not None:
             count = 0
             for j in range(last_sep_idx + 1, len(self._rows)):
-                if not self._rows[j].is_separator:
+                if not self._rows[j].is_separator and not self._rows[j].is_foreign:
                     count += 1
                 else:
                     break

@@ -228,6 +228,7 @@ class _ColumnsMixin:
 
         Aus: Liste in Prioritätsordnung, Standardspalten, nichts wird gespeichert.
         """
+        self._source_model.whole_blocks = enabled
         self.view_features_changed.emit(enabled)
         header = self._tree.header()
         if enabled:

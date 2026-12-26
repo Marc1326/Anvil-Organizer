@@ -107,7 +107,17 @@ def _mark(view, pos, angenommen: bool) -> None:
         row = _proxy_row(view, pos)
         nur_trenner = all(proxy._is_sep(r) for r in gezogen)
         ziel, trenner = target_rows(proxy, row, gezogen)
-        if ziel >= 0 and not _rejected(proxy, gezogen, ziel):
+        source = proxy.sourceModel()
+        ganz = getattr(source, "whole_blocks", False) and source.moves_separators(gezogen)
+        if ganz and ziel >= 0:
+            # Die Linie zeigt, wohin der Trenner wirklich kommt
+            ziel = source.separator_target(gezogen, ziel)
+            if ziel >= 0:
+                sichtbar = (proxy.mapFromSource(source.index(r, 0)) for r in
+                            range(ziel, source.rowCount()))
+                row = next((i.row() for i in sichtbar if i.isValid()), proxy.rowCount())
+                view._drop_mark = (row, -1)
+        elif ziel >= 0 and not _rejected(proxy, gezogen, ziel):
             view._drop_mark = (row, -1 if nur_trenner else _visible_separator(proxy, trenner))
     view.viewport().update()
 

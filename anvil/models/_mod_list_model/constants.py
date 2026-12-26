@@ -29,3 +29,7 @@ ROLE_SUB_PARENT = Qt.ItemDataRole.UserRole + 12   # Ordner des Unter-Trenners ue
 
 _CONFLICT_RANK = {"win": 0, "both": 1, "lose": 2}
 _SIZE_COLUMNS = (COL_SIZE, COL_ARCHIVE_SIZE)
+
+# Köpfe der Körper-Ansicht: Zeilen wie Trenner, die Bereiche begrenzen
+BODY_HEAD = "__koerper_kopf_separator"
+REST_HEAD = "__default_kopf_separator"

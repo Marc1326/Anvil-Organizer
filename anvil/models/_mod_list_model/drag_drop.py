@@ -9,7 +9,9 @@ from PySide6.QtCore import (
     QIODevice,
 )
 
-from anvil.models._mod_list_model.constants import COL_PRIORITY, MIME_MOD_ROWS
+from anvil.models._mod_list_model.constants import (
+    BODY_HEAD, COL_PRIORITY, MIME_MOD_ROWS, REST_HEAD,
+)
 
 
 class _DragDropMixin:
@@ -77,6 +79,13 @@ class _DragDropMixin:
         # Baut der Empfaenger von mods_reordered die Liste neu auf, stimmen
         # deren Kinderzahlen schon -- dann nicht noch einmal anpassen.
         zeilen_vorher = self._rows
+        if self.whole_blocks and self.moves_separators(source_rows):
+            self._recalculate_child_counts()
+            target = self.separator_target(source_rows, target)
+            if target < 0:
+                return False
+            if len(source_rows) > 1:
+                return self._move_separator_blocks(source_rows, target)
         if len(source_rows) == 1:
             source_row = source_rows[0]
             if self._rows[source_row].is_separator:
@@ -203,6 +212,61 @@ class _DragDropMixin:
 
         self.layoutChanged.emit()
         self._last_moved = [r.folder_name for r in extracted]
+        self._update_priorities()
+        return True
+
+    def moves_separators(self, rows: list[int]) -> bool:
+        """Zug aus einem (Unter-)Trenner oder nur aus Trennern?"""
+        if len(rows) == 1:
+            return self._rows[rows[0]].is_separator or self._rows[rows[0]].is_subseparator
+        return bool(rows) and all(self._rows[r].is_separator for r in rows)
+
+    def separator_target(self, rows: list[int], target: int) -> int:
+        """Zeile, vor die gezogene Trenner wirklich kommen: an den Rand des
+        Blocks, in dem *target* liegt -- mittendrin naehmen sie fremde Mods auf.
+        Nach oben vor den Block, nach unten dahinter; freie Mods ganz oben
+        bleiben darueber. -1: es aendert sich nichts."""
+        zeilen = self._rows
+
+        def wand(i):
+            return zeilen[i].is_foreign or zeilen[i].folder_name.endswith((BODY_HEAD, REST_HEAD))
+
+        erste = min(rows)
+        if any(wand(r) for r in rows):
+            return target                 # Koepfe der Koerper-Ansicht: wie bisher
+        unter = zeilen[erste].is_subseparator
+
+        def kopf(i):
+            return zeilen[i].is_separator or (unter and zeilen[i].is_subseparator)
+
+        oben = next((i + 1 for i in range(erste, -1, -1) if wand(i)), 0)
+        unten = next((i for i in range(erste, len(zeilen)) if wand(i)), len(zeilen))
+        ziel = max(oben, min(target, unten))
+        eigene = {k for r in rows for k in (r, *self._get_separator_children(r))}
+        if ziel < unten and not kopf(ziel) and ziel not in eigene:
+            davor = next((i for i in range(ziel - 1, oben - 1, -1) if kopf(i)), -1)
+            if ziel < erste and davor >= 0 and not (unter and zeilen[davor].is_separator):
+                ziel = davor
+            else:
+                ziel = next((i for i in range(ziel, unten) if kopf(i)), unten)
+        rest = [i for i in range(len(zeilen)) if i not in eigene]
+        schnitt = sum(1 for i in rest if i < ziel)
+        neu = rest[:schnitt] + sorted(eigene) + rest[schnitt:]
+        return -1 if neu == list(range(len(zeilen))) else ziel
+
+    def _move_separator_blocks(self, source_rows: list[int], target: int) -> bool:
+        """Mehrere Trenner, jeder mit seinen Mods, in ihrer Reihenfolge."""
+        rows = sorted(source_rows)
+        eigene = [k for r in rows for k in (r, *self._get_separator_children(r))]
+        weg = set(eigene)
+        self.layoutAboutToBeChanged.emit()
+        block = [self._rows[i] for i in eigene]
+        namen = [self._rows[r].folder_name for r in rows]
+        vor = [z for i, z in enumerate(self._rows) if i < target and i not in weg]
+        nach = [z for i, z in enumerate(self._rows) if i >= target and i not in weg]
+        self._rows[:] = vor + block + nach
+        self.layoutChanged.emit()
+        self._last_moved = namen
         self._update_priorities()
         return True
 
