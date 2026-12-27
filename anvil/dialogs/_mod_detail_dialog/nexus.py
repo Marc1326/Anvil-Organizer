@@ -55,8 +55,10 @@ def _build_nexus_tab(mod_path: str):
         val = QLabel(value_text)
         val.setObjectName("nexusLinkLabel" if is_link else "nexusValueLabel")
         val.setWordWrap(True)
+        val.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         if is_link and value_text:
             val.setOpenExternalLinks(True)
+            val.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
             val.setTextFormat(Qt.TextFormat.RichText)
             val.setText(f'<a href="{value_text}">{value_text}</a>')
         row.addWidget(val, 1)
