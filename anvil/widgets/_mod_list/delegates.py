@@ -166,11 +166,7 @@ class CheckboxDelegate(QStyledItemDelegate):
                     # Only toggle if no drag occurred
                     if view.state() != QAbstractItemView.State.DraggingState:
                         folder = index.data(ROLE_FOLDER_NAME) or ""
-                        if folder in view._collapsed_separators:
-                            view._collapsed_separators.discard(folder)
-                        else:
-                            view._collapsed_separators.add(folder)
-                        view._apply_separator_filter()
+                        view.toggle_separator(folder)
                 return True
             if event.type() == event.Type.MouseButtonDblClick:
                 return True

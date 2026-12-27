@@ -166,3 +166,102 @@ tasten("immer"); alt = y("Immersive Sicht_separator"); loeschen("immer")
 ergebnis["y"] = (alt, y("Immersive Sicht_separator"))
 """)
     assert e["y"][0] == e["y"][1]
+
+
+_KLICK = """
+from PySide6.QtTest import QTest
+def klick(name, spalte=1):
+    for r in range(proxy.rowCount()):
+        q = proxy.mapToSource(proxy.index(r, 0)).row()
+        if view.source_model()._rows[q].folder_name == name:
+            tree.scrollTo(proxy.index(r, 0))
+            QTest.mouseClick(tree.viewport(), Qt.MouseButton.LeftButton,
+                             pos=tree.visualRect(proxy.index(r, spalte)).center())
+            QApplication.processEvents()
+"""
+
+
+@pytest.mark.parametrize("klicks", [1, 2])
+@pytest.mark.parametrize("spalte", [0, 1])          # Dreieck, Name
+def test_angeklickter_trenner_bleibt_stehen(hauptfenster_prozess, klicks, spalte):
+    """Der Klick klappt ihn um; dabei ging verloren, welcher es war."""
+    e = _lauf(hauptfenster_prozess, _KLICK + f"""
+neu = [n.replace("Trenner 09", "Weit immersive") for n in order]
+stelle = neu.index("Trenner 02_separator"); neu[stelle:stelle] = ["Immersive Sicht_separator", "Kamera"]
+for n in neu: (inst / ".mods" / n).mkdir(exist_ok=True)
+write_global_modlist(profiles, neu); (profiles / "Default" / "modlist.txt").unlink(missing_ok=True)
+fenster._reload_mod_list(); QApplication.processEvents()
+for i in range(1, 10): tippen("immersive"[:i])
+offen = "Weit immersive_separator" in tree._collapsed_separators
+for _ in range({klicks}): klick("Weit immersive_separator", {spalte})
+ergebnis["um"] = offen != ("Weit immersive_separator" in tree._collapsed_separators)
+ergebnis["beide"] = zu_sehen("Immersive Sicht_separator")
+alt = y("Weit immersive_separator")
+for i in range(8, -1, -1): tippen("immersive"[:i])
+ergebnis["y"] = (alt, y("Weit immersive_separator"))
+""")
+    assert e["beide"] and e["um"] == (klicks == 1)
+    assert e["y"][0] is not None and e["y"][0] == e["y"][1]
+
+
+@pytest.mark.parametrize("dann", [
+    "tree.verticalScrollBar().setValue(100)",
+    'view.reveal_mod("Mod 01-02")',
+])
+def test_nach_dem_leeren_gilt_was_zu_sehen_ist(hauptfenster_prozess, dann):
+    e = _lauf(hauptfenster_prozess, f"""
+tippen("ziel"); tippen(""); {dann}; QApplication.processEvents()
+alt = tree.verticalScrollBar().value(); fenster._on_filter_changed(); QApplication.processEvents()
+ergebnis["stelle"] = (alt, tree.verticalScrollBar().value())
+""")
+    assert e["stelle"][0] == e["stelle"][1]
+
+
+def test_andere_hoehe_beim_loeschen_verschiebt_den_treffer_nicht(hauptfenster_prozess):
+    e = _lauf(hauptfenster_prozess, _VIELE + """
+tasten("trenner 09"); alt = y("Trenner 09_separator")
+for i in range(9, -1, -1):
+    tippen("trenner 09"[:i]); tree.set_extra_bottom(150 if i % 2 else 0); QApplication.processEvents()
+ergebnis["y"] = (alt, y("Trenner 09_separator"))
+""")
+    assert e["y"][0] == e["y"][1]
+
+
+def test_von_hand_gerollt_gilt_beim_weiterloeschen(hauptfenster_prozess):
+    e = _lauf(hauptfenster_prozess, _VIELE + """
+from PySide6.QtWidgets import QAbstractSlider
+tasten("trenner"); tippen("trenn"); tippen("tren")
+for _ in range(3):
+    tree.verticalScrollBar().triggerAction(QAbstractSlider.SliderAction.SliderPageStepAdd)
+QApplication.processEvents()
+q = proxy.mapToSource(tree.indexAt(tree.viewport().rect().center())).row()
+name = view.source_model()._rows[q].folder_name
+loeschen("tren")
+ergebnis["da"] = zu_sehen(name)
+""")
+    assert e["da"]
+
+
+def test_zugeklappte_trenner_verstecken_beim_leeren_wieder_mods(hauptfenster_prozess):
+    """Beim letzten Buchstaben werden es dadurch weniger Zeilen statt mehr."""
+    e = _lauf(hauptfenster_prozess, _VIELE + """
+for t in range(9): tree._collapsed_separators.add(f"Trenner {t:02}_separator")
+tree._apply_separator_filter(); QApplication.processEvents()
+tasten("trenner 10"); alt = y("Trenner 10_separator"); tippen("t"); viele = proxy.rowCount()
+tippen("")
+ergebnis["y"] = (alt, y("Trenner 10_separator")); ergebnis["weniger"] = proxy.rowCount() < viele
+""")
+    assert e["weniger"] and e["y"][0] == e["y"][1]
+
+
+def test_mausrad_zaehlt_als_von_hand_gerollt(hauptfenster_prozess):
+    e = _lauf(hauptfenster_prozess, """
+from PySide6.QtCore import QPoint, QPointF
+from PySide6.QtGui import QWheelEvent
+tree.rolled = False
+vp = tree.viewport(); m = QPointF(vp.rect().center())
+QApplication.sendEvent(vp, QWheelEvent(m, vp.mapToGlobal(m), QPoint(), QPoint(0, -240),
+    Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False))
+ergebnis["rad"] = tree.rolled
+""")
+    assert e["rad"]
