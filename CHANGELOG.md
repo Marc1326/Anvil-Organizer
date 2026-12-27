@@ -16,6 +16,7 @@
 - **Search** names the body instead of Default for mods that are in a body list.
 - **A new separator is always empty.** It goes in front of the next separator instead of above the selected mod, so it no longer takes in every mod below. Anvil jumps to it and selects it.
 - **Moving a separator moves only that separator and its mods.** Dragged or sent to the top/bottom, it always lands between two blocks and never takes in other mods; mods without a separator stay above it. Several selected separators move together.
+- **Copy text from the mod details.** Name, version, Nexus ID and the values in the Overview tab can be selected with the mouse and copied.
 - **The Requirements tab knows your frameworks.** Installed frameworks such as ArchiveXL or Cyber Engine Tweaks no longer show as missing.
 - **The list no longer jumps when you clear a search** after clicking a separator, or when collapsed separators hide their mods again.
 - **Deleting the search letter by letter keeps your place too.** The separator or mod you searched for stays where it is, and a new search always shows the best match.
