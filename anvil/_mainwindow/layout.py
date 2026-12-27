@@ -374,11 +374,12 @@ class _LayoutMixin:
 
     def _details_args(self, name: str) -> dict | None:
         """Daten nur für Mods, die es in der geladenen Liste noch gibt."""
-        if not any(e.name == name or e.display_name == name
+        return self._mod_detail_args(name) if self._details_known(name) else None
+
+    def _details_known(self, name: str) -> bool:
+        return any(e.name == name or e.display_name == name
                    for e in self._current_mod_entries
-                   if not e.is_separator and not getattr(e, "is_subseparator", False)):
-            return None
-        return self._mod_detail_args(name)
+                   if not e.is_separator and not getattr(e, "is_subseparator", False))
 
     def _update_mod_details(self) -> None:
         """Wie der Doppelklick: Ordnername, bei BG3 der Anzeigename."""
@@ -392,7 +393,7 @@ class _LayoutMixin:
         if (not current.isValid() and keep is not None
                 and keep[1] == self._current_instance_path):
             name = keep[0]
-        if not self._current_instance_path or (name and self._details_args(name) is None):
+        if not self._current_instance_path or (name and not self._details_known(name)):
             name = None
         # Kleid im Kleiderschrank-Bereich gewählt (zuletzt angeklickt): es gilt
         name = _main(self, "_wm_details_name", default=None) or name

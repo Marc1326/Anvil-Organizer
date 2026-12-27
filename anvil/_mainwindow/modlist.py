@@ -563,6 +563,7 @@ class _ModlistMixin:
         alt, neu = proxy._filter_text, text.lower()
         neue_suche = scroll_anchor.is_new_search(alt, neu)
         if neue_suche and (not alt or alt not in neu):
+            tree.toggled_separator = ""
             self._filter_preselected = scroll_anchor.selected_name(tree)
         self._filter_anchor = scroll_anchor.pick(
             tree, getattr(self, "_filter_anchor", None), weiter,
@@ -581,8 +582,11 @@ class _ModlistMixin:
             self._filter_loosened = False
             scroll_anchor.show_best(tree)
             return
-        # Gleich viele Zeilen: ein Buchstabe weniger ändert nicht immer etwas
-        self._filter_loosened = proxy.rowCount() > zeilen or (
+        # Text gekürzt zählt immer: es können dabei auch weniger Zeilen werden, weil
+        # zugeklappte Trenner ihre Mods ohne Suche wieder verstecken
+        self._filter_loosened = neu != alt or proxy.rowCount() > zeilen or (
             weiter and proxy.rowCount() == zeilen)
-        if proxy.rowCount() > zeilen:
+        if self._filter_loosened:
             scroll_anchor.restore(tree, self._filter_anchor)
+        if not neu:
+            self._filter_loosened = False      # Suche zu Ende: ab jetzt gilt, was zu sehen ist

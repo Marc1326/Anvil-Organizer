@@ -76,6 +76,11 @@ class _ModContextMenuMixin:
             for e in self._current_mod_entries
             if getattr(e, "nexus_id", 0) > 0
         }
+        # Frameworks stehen nicht in der Mod-Liste, sondern in ihrer eigenen Ablage
+        if self._current_plugin is not None:
+            for fw, da in self._current_plugin.get_installed_frameworks():
+                if da and fw.nexus_id > 0:
+                    nexus_ids.setdefault(fw.nexus_id, fw.name)
         cache = (
             self._current_instance_path / "nexus_requirements.json"
             if self._current_instance_path else None

@@ -9,8 +9,14 @@ from anvil.widgets._mod_list.drop_target import _visible_separator
 @dataclass
 class Anchor:
     name: str
-    y: int              # wo die Zeile stehen soll
-    now: int            # wo sie zuletzt wirklich stand (kurze Listen rollen nicht weit genug)
+    y: int              # wo die Zeile stehen soll (kurze Listen rollen nicht weit genug)
+
+
+def watch(view) -> None:
+    """Merkt sich für die Suche: zuletzt umgeklappter Trenner, von Hand gerollt?"""
+    view.toggled_separator = ""
+    view.rolled = False
+    view.verticalScrollBar().actionTriggered.connect(lambda _a: setattr(view, "rolled", True))
 
 
 def _top(view, zeile: int) -> int | None:
@@ -39,15 +45,17 @@ def is_new_search(alt: str, neu: str) -> bool:
 
 
 def selected_name(view) -> str:
+    """Gewählte Zeile, sonst der eben auf- oder zugeklappte Trenner."""
     wahl = view.currentIndex()
     if not wahl.isValid() or not view.selectionModel().isRowSelected(wahl.row(), wahl.parent()):
-        return ""
+        return view.toggled_separator
     proxy = view.model()
     return proxy.sourceModel()._rows[proxy.mapToSource(wahl).row()].folder_name
 
 
 def show_best(view) -> None:
     """Neuer Suchtext: Treffer von oben zeigen, den besten auf jeden Fall."""
+    view.rolled = False
     view.scrollToTop()
     proxy = view.model()
     if not proxy.rowCount():
@@ -66,18 +74,24 @@ def pick(view, alt: Anchor | None, keep: bool, vor_suche: str = "") -> Anchor | 
     proxy = view.model()
     zeilen = proxy.sourceModel()._rows
 
-    def anker(zeile, y):
-        name = zeilen[proxy.mapToSource(proxy.index(zeile, 0)).row()].folder_name
-        # Seit dem letzten Mal nicht gerollt: die gewünschte Stelle gilt weiter
-        if keep and alt and alt.name == name and alt.now == y:
-            return alt
-        return Anchor(name, y, y)
+    gerollt, view.rolled = view.rolled, False
 
-    wahl = view.currentIndex()
-    if selected_name(view) not in ("", vor_suche):
-        y = _top(view, wahl.row())
-        if y is not None:
-            return anker(wahl.row(), y)
+    def anker(zeile, y):
+        return Anchor(zeilen[proxy.mapToSource(proxy.index(zeile, 0)).row()].folder_name, y)
+
+    gewaehlt = selected_name(view)
+    if gewaehlt == vor_suche:
+        gewaehlt = ""
+    # Beim Löschen weder gerollt noch etwas anderes gewählt: die Stelle gilt weiter
+    if keep and alt and not gerollt and gewaehlt in ("", alt.name):
+        return alt
+    if gewaehlt:
+        for zeile in range(proxy.rowCount()):
+            if zeilen[proxy.mapToSource(proxy.index(zeile, 0)).row()].folder_name == gewaehlt:
+                y = _top(view, zeile)
+                if y is not None:
+                    return anker(zeile, y)
+                break
     oben = view.indexAt(view.viewport().rect().topLeft())
     beste = None
     for zeile in range(oben.row() if oben.isValid() else 0, proxy.rowCount()):
@@ -111,4 +125,3 @@ def restore(view, anker: Anchor | None) -> None:
     view.scrollTo(idx)
     sb = view.verticalScrollBar()
     sb.setValue(sb.value() + view.visualRect(idx).top() - anker.y)
-    anker.now = view.visualRect(idx).top()

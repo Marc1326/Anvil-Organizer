@@ -203,7 +203,7 @@ class _WardrobePaneMainMixin:
         """Kleid gewählt: Seitenleiste zeigt es wie eine Mod der Liste."""
         name = self._wm_details_name()
         if name and (klick or name != self._details_panel.current_folder()) \
-                and self._details_args(name) is not None:
+                and self._details_known(name):
             self._details_panel.show_mod(name)
             self._update_details_picture()
 

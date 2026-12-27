@@ -21,7 +21,7 @@ from anvil.models.mod_list_model import (
 )
 from anvil.widgets._mod_list.scrollbar import SeparatorMarkingScrollBar
 from anvil.widgets._mod_list.proxy import ModListProxyModel
-from anvil.widgets._mod_list import drop_target
+from anvil.widgets._mod_list import drop_target, scroll_anchor
 
 
 def auto_scroll_speed(y: int, height: int) -> int:
@@ -140,6 +140,7 @@ class _DropTreeView(QTreeView):
         self._sep_scrollbar = SeparatorMarkingScrollBar(self)
         self._sep_scrollbar.set_tree_view(self)
         self.setVerticalScrollBar(self._sep_scrollbar)
+        scroll_anchor.watch(self)
 
         # ── Setting 4: Auto-Expand bei Drag & Drop ──
         self._auto_expand_on_drag: bool = False
@@ -175,6 +176,11 @@ class _DropTreeView(QTreeView):
         if proxy.sortColumn() == COL_PRIORITY:
             return self._collapsible_dsc
         return self._collapsible_asc
+
+    def toggle_separator(self, folder: str) -> None:
+        self._collapsed_separators ^= {folder}
+        self._apply_separator_filter()
+        self.toggled_separator = folder     # das Neubauen der Liste verwirft die Auswahl
 
     def _apply_separator_filter(self):
         """Recalculate which rows to hide based on collapsed separators and groups."""
@@ -346,11 +352,7 @@ class _DropTreeView(QTreeView):
             folder = self._pending_separator_toggle
             self._pending_separator_toggle = None
             if self.state() != QAbstractItemView.State.DraggingState:
-                if folder in self._collapsed_separators:
-                    self._collapsed_separators.discard(folder)
-                else:
-                    self._collapsed_separators.add(folder)
-                self._apply_separator_filter()
+                self.toggle_separator(folder)
         if self._pending_group_toggle is not None:
             group_name = self._pending_group_toggle
             self._pending_group_toggle = None
