@@ -38,9 +38,10 @@ _FW_LISTE = framework_store.LIST_NAME
 _PLUGINS = "plugins.txt"
 _OWNERS = "mod_owners.json"
 _RESTING = RESTING_FILE
+_DEFAULT_PLACE = "default_profile.json"
 _PROFILE_FILES = (_PLUGINS, "groups.json", "shared_mods.json", _OWNERS, "wardrobe.json", _RESTING,
                   "body_memory.json", "main_profile.json", "main_profile.json.off",
-                  "wardrobe_ids.json",
+                  _DEFAULT_PLACE, "wardrobe_ids.json",
                   "wardrobe_places.json")
 # Reihenfolge der Profil-Leiste: bestimmt mit Haupt-Profil, welches Profil gewinnt
 _PROFILE_ORDER = "profiles_order.json"
@@ -52,7 +53,7 @@ _JSON_TYPEN = {
     "shared_mods.json": dict, "mod_owners.json": dict, "wardrobe.json": dict, _RESTING: list,
     "body_memory.json": dict, "main_profile.json": dict, "main_profile.json.off": dict,
     "wardrobe_ids.json": dict,
-    "wardrobe_places.json": dict, _PROFILE_ORDER: list,
+    "wardrobe_places.json": dict, _DEFAULT_PLACE: dict, _PROFILE_ORDER: list,
     "categories.json": list, "properties.json": list, _FRAMEWORKS: dict,
 }
 # Bei diesen Dateien wird ein Symlink nicht beschrieben
@@ -60,7 +61,7 @@ _NICHT_DURCH_LINKS = {_PLUGINS, "groups.json", "fomod_choices.json",
                       "properties.json", "shared_mods.json", "mod_owners.json",
                       "wardrobe.json", _RESTING, "body_memory.json", "main_profile.json",
                       "main_profile.json.off", "wardrobe_ids.json", "wardrobe_places.json",
-                      _PROFILE_ORDER}
+                      _DEFAULT_PLACE, _PROFILE_ORDER}
 
 
 @dataclass
@@ -323,6 +324,11 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
     # (sonst ginge es mit an)
     for name in aktiv_neu:
         dateien.setdefault(profile[name] / _RESTING, b"[]\n")
+    if body_lists.DEFAULT_PROFILE in aktiv_neu:
+        # Von früher: Default war noch da und gewann immer
+        platz = profile[body_lists.DEFAULT_PROFILE] / _DEFAULT_PLACE
+        if platz.is_file():
+            dateien.setdefault(platz, b"{}\n")
     # Auch eine Sicherung ohne Zuordnung (von vor dem Trennen) bringt das
     # An/Aus zurueck -- die jetzige Liste bekannter Mods passt dann nicht mehr
     getrennt = False

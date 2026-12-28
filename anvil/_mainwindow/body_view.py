@@ -19,6 +19,7 @@ from anvil.models.mod_list_model import mod_entry_to_row
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.body_buttons import body_button_label
 from anvil._mainwindow.body_lists import BODY_HEAD, REST_HEAD
+from anvil._mainwindow.helpers import _main
 
 DEFAULT = shared_mods.DEFAULT_PROFILE
 
@@ -127,6 +128,7 @@ class _BodyViewMixin:
         self._bl_view = False
         if war:
             self._refresh_shared_view()
+            _main(self, "_default_leave")
         return war
 
     def _bl_open_default(self) -> bool:
@@ -218,6 +220,7 @@ class _BodyViewMixin:
                                    ("not_here", [n for n in neu if n not in drin])) if teil]
         if texte:
             Toast(self, "\n".join(texte))
+        _main(self, "_default_heal")
 
     def _bl_short_names(self) -> dict[str, str]:
         """Körper-Mod -> Name auf dem Knopf, in der Reihenfolge der Knöpfe."""

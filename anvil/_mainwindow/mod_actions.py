@@ -799,5 +799,7 @@ class _ModActionsMixin:
                 for fw, installed in self._current_plugin.get_installed_frameworks()
             ]
             self._mod_list_view.load_frameworks(fw_list)
+        if not getattr(self, "_bl_view", False):    # sonst erst, wenn Neues seinen Platz hat
+            _main(self, "_default_heal")
         # Liste neu geladen (z. B. Körper installiert, gelöscht, verschoben): Knöpfe nachziehen
         self._body_buttons_schedule()

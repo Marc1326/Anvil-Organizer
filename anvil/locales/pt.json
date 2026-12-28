@@ -2840,5 +2840,12 @@
     "saves_broken": "Não foi possível repor os jogos guardados na pasta. Nada se perdeu: estão em\n{path}\nCopia-os de volta antes de jogar.\n\nErro: {error}",
     "storage_skipped": "«{name}» ignorada: instância secundária, as pastas de mods, transferências e frameworks mudam com a principal.",
     "path_from_main": "Esta pasta vem da instância principal. Muda-a ou procura-a lá."
+  },
+  "default_profile": {
+    "shares": "Default ainda partilha mods com outros perfis. Anula primeiro essas partilhas (clique direito no mod → Ativar em perfis).",
+    "needs_lists": "Default ainda contém corpos. Configura primeiro as listas de corpos.",
+    "failed": "Não funcionou: {error}",
+    "where": "Para que perfil devem ir os {count} mods de Default?",
+    "deleted": "Default eliminado. {count} mods estão agora em “{profile}”."
   }
 }

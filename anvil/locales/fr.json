@@ -2840,5 +2840,12 @@
     "saves_broken": "Les sauvegardes n’ont pas pu être remises dans leur dossier. Rien n’est perdu : elles sont dans\n{path}\nRecopiez-les avant de jouer.\n\nErreur : {error}",
     "storage_skipped": "« {name} » ignorée : instance secondaire, ses dossiers de mods, téléchargements et frameworks suivent l’instance principale.",
     "path_from_main": "Ce dossier vient de l’instance principale. Modifiez-le ou recherchez-le là-bas."
+  },
+  "default_profile": {
+    "shares": "Default partage encore des mods avec d’autres profils. Annulez d’abord ces partages (clic droit sur le mod → Activer dans les profils).",
+    "needs_lists": "Default contient encore des corps. Configurez d’abord les listes de corps.",
+    "failed": "Échec : {error}",
+    "where": "Dans quel profil placer les {count} mods de Default ?",
+    "deleted": "Default supprimé. {count} mods sont maintenant dans « {profile} »."
   }
 }

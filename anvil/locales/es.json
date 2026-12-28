@@ -2840,5 +2840,12 @@
     "saves_broken": "No se pudieron devolver las partidas a su carpeta. No se ha perdido nada: están en\n{path}\nCópialas de vuelta antes de jugar.\n\nError: {error}",
     "storage_skipped": "«{name}» omitida: instancia secundaria, sus carpetas de mods, descargas y frameworks se mueven con la principal.",
     "path_from_main": "Esta carpeta viene de la instancia principal. Cámbiala o búscala allí."
+  },
+  "default_profile": {
+    "shares": "Default todavía comparte mods con otros perfiles. Quita primero esas opciones (clic derecho en el mod → Activar en perfiles).",
+    "needs_lists": "En Default todavía hay cuerpos. Configura primero las listas de cuerpos.",
+    "failed": "No ha funcionado: {error}",
+    "where": "¿A qué perfil deben ir los {count} mods de Default?",
+    "deleted": "Default eliminado. {count} mods están ahora en «{profile}»."
   }
 }

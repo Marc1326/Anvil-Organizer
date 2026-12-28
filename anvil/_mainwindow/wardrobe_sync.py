@@ -28,7 +28,7 @@ from anvil.core.subseparators import is_subseparator
 from anvil.core.translator import tr
 from anvil.core.ui_helpers import get_text_input
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _main, _active_instance_paths
+from anvil._mainwindow.helpers import _main, _active_instance_paths, all_profiles
 
 _NAMEN_JE_ZEILE = 10
 
@@ -108,7 +108,7 @@ class _WardrobeSyncMixin:
             # Übersetzungen bleiben direkt über ihrer Mod, auch im Block --
             # sonst holte jeder Abgleich sie heraus und das Laden zurück
             paare_in = self._translation_pairs_in()
-            for p in self._get_profile_list():
+            for p in all_profiles(self):
                 order = read_profile_modlist(paths.profiles / p, paths.profiles)
                 neu = W.normalize_order(order, s["separator"], reihe)
                 paare = paare_in(p)
@@ -522,7 +522,7 @@ class _WardrobeSyncMixin:
         profiles_dir = _active_instance_paths(self).profiles
         owners = mod_owners.load_owners(profiles_dir)
         also = mod_owners.load_also(profiles_dir, owners)
-        for p in self._get_profile_list():
+        for p in all_profiles(self):
             order = read_profile_modlist(profiles_dir / p, profiles_dir)
             if name not in order:
                 continue

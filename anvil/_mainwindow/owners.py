@@ -124,6 +124,8 @@ class _ModOwnersMixin:
                   if p not in (aktuell, mod_owners.DEFAULT_PROFILE)]
         if aktuell == mod_owners.DEFAULT_PROFILE:
             return andere
+        if _main(self, "_default_hidden", default=False):
+            return andere
         return [mod_owners.DEFAULT_PROFILE] + andere
 
     def _move_separator_targets(self, ziel: str) -> list[tuple[str, str]]:

@@ -108,7 +108,7 @@ class _InlineEditMixin:
 
     def _start_inline_rename(self, tab: QPushButton):
         """Show inline input for renaming a profile."""
-        if tab.text() == "Default":
+        if tab.text() == "Default" and not self._default_normal:
             return  # Default-Profil nicht umbenennen
         if self._rename_input is not None:
             return  # Already renaming

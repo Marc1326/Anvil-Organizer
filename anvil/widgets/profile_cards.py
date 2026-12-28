@@ -53,6 +53,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         self._coupling_choices: list[str] | None = None   # None = kein Koppeln
         self._live_count: int | None = None
         self._main_available = False
+        self._default_normal = False    # Default wie jedes andere Profil behandeln
         self._main_selected = False
         self._body_selected = False     # eine Körper-Liste ist offen
         self._game_profiles: set[str] = set()
@@ -188,7 +189,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         self._relayout_cards()
         self._show_coupling()
 
-        if active and active in profiles:
+        if active and (active in profiles or active == "Default"):   # Default kann versteckt sein
             self._select_profile(active)
         elif profiles:
             self._select_profile(profiles[0])
@@ -298,12 +299,14 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         return next((c for c in self._tabs if c.text() == self._active_profile), None)
 
     def _can_delete(self, name: str) -> bool:
-        return name != "Default" and len(self._tabs) > 1
+        return ((name != "Default" or self._default_normal)
+                and sum(c.text() not in self._hidden for c in self._tabs) > 1)
 
     def _update_action_buttons(self) -> None:
         name = self._active_profile
-        self._rename_btn.setEnabled(bool(name) and name != "Default")
-        self._delete_btn.setEnabled(bool(name) and self._can_delete(name))
+        self._rename_btn.setEnabled(
+            self._active_card() is not None and (name != "Default" or self._default_normal))
+        self._delete_btn.setEnabled(self._active_card() is not None and self._can_delete(name))
 
     # ── Umbenennen / Löschen ──────────────────────────────────────
 
@@ -323,7 +326,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
             self.profile_delete_requested.emit(name)
 
     def _show_tab_context_menu(self, tab: ProfileCard, pos):
-        if tab.text() == "Default":
+        if tab.text() == "Default" and not self._default_normal:
             if self._coupling_choices is None:
                 return
             menu = QMenu(self)
@@ -342,6 +345,11 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         menu.deleteLater()
         if action == delete_action:
             self.profile_delete_requested.emit(tab.text())
+
+    def set_default_normal(self, on: bool) -> None:
+        """Default lässt sich ziehen, umbenennen und löschen."""
+        self._default_normal = on
+        self._update_action_buttons()
 
     def set_default_coupling(self, target: str, choices: list[str] | None) -> None:
         """Kopplung von Default zeigen; *choices* None = Koppeln nicht möglich."""

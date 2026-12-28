@@ -8,7 +8,7 @@ from anvil.core import translation_follow as TF
 from anvil.core.mod_list_io import read_active_mods, write_active_mods
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, all_profiles
 
 
 class _TranslationFollowMixin:
@@ -104,7 +104,7 @@ class _TranslationFollowMixin:
         """Diese Namen sind keine gemerkten Übersetzungen mehr (gelöscht, gelöst)."""
         weg = set(names)
         profiles = _active_instance_paths(self).profiles
-        for p in self._get_profile_list():
+        for p in all_profiles(self):
             ruht = TF.read_resting(profiles / p)
             if ruht & weg:
                 TF.write_resting(profiles / p, ruht - weg)
@@ -157,12 +157,12 @@ class _TranslationFollowMixin:
         if not paare:
             # Keine Verknüpfung (mehr) oder abgeschaltet: was gemerkt war, gilt
             # nicht mehr
-            for p in self._get_profile_list():
+            for p in all_profiles(self):
                 TF.write_resting(profiles / p, set())
             return {}
         verboten = self._translations_forbidden(set(paare))
         geaendert = {}
-        for p in self._get_profile_list():
+        for p in all_profiles(self):
             alt = (vorher or {}).get(p)
             namen = self._translations_follow_in(profiles / p, paare, verboten(p),
                                                  alt[0] if alt else None)

@@ -17,6 +17,7 @@ from anvil.core.ui_helpers import _center_on_parent
 from anvil.models.mod_list_model import mod_entry_to_row
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import (
+    all_profiles,
     _main,
     _active_instance_paths, _read_order, _write_order,
 )
@@ -150,7 +151,7 @@ class _SharedModsMixin:
         """{Profil: (An, Reihenfolge)} -- zum Vergleich vor/nach dem Abgleich."""
         return {p: (frozenset(read_active_mods(profiles_dir / p)),
                     tuple(read_profile_modlist(profiles_dir / p, profiles_dir)))
-                for p in (names if names is not None else self._get_profile_list())}
+                for p in (names if names is not None else all_profiles(self))}
 
     def _align_coupled(self, backup: bool = False) -> str:
         """Das gekoppelte Profil bekommt fuer alles Geteilte die Reihenfolge
@@ -204,7 +205,7 @@ class _SharedModsMixin:
         order = self._shared_order()
         # Auch das gekoppelte Profil: dort richtet der Abgleich danach den
         # Rest aus
-        for p in self._get_profile_list():
+        for p in all_profiles(self):
             if p in (shared_mods.DEFAULT_PROFILE, profil):
                 continue
             shared_mods.follow_moved(profiles_dir, shared_mods.DEFAULT_PROFILE,

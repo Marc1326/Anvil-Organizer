@@ -2840,5 +2840,12 @@
     "saves_broken": "Die Spielstände ließen sich nicht in den Spielstand-Ordner zurücklegen. Nichts ist verloren: sie liegen in\n{path}\nKopiere sie von dort zurück, bevor du spielst.\n\nFehler: {error}",
     "storage_skipped": "„{name}“ übersprungen: Neben-Instanz, ihre Mod-, Download- und Framework-Ordner ziehen mit der Haupt-Instanz um.",
     "path_from_main": "Dieser Ordner kommt aus der Haupt-Instanz. Ändern oder suchen geht dort."
+  },
+  "default_profile": {
+    "shares": "Default gibt noch Mods an andere Profile weiter. Nimm diese Freigaben zuerst zurück (Rechtsklick auf die Mod → In Profilen aktivieren).",
+    "needs_lists": "In Default liegen noch Körper. Richte zuerst die Körper-Listen ein.",
+    "failed": "Das hat nicht geklappt: {error}",
+    "where": "In welches Profil sollen die {count} Mods von Default?",
+    "deleted": "Default gelöscht. {count} Mods sind jetzt in „{profile}“."
   }
 }

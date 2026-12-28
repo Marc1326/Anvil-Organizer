@@ -32,6 +32,7 @@ DEFAULT_PROFILE = "Default"
 MAIN_DIR = ".haupt"
 STATE_FILE = "main_profile.json"
 ORDER_FILE = "profiles_order.json"
+PLACE_FILE = "default_profile.json"     # Default als normales Profil (default_profile.py)
 
 
 def _state(profiles_dir: Path) -> Path:
@@ -77,7 +78,7 @@ def main_profile_name(profiles_dir: Path) -> str:
     return "../" + _dir_name(profiles_dir)
 
 
-def _is_separator(name: str) -> bool:
+def is_separator(name: str) -> bool:
     return name.endswith("_separator") and not name.endswith("_subseparator")
 
 
@@ -147,6 +148,16 @@ def set_profile_active(profiles_dir: Path, profile: str, on: bool) -> list[str]:
 WARDROBE_PROFILE = "Kleiderschrank"
 
 
+def default_state(profiles_dir: Path) -> dict:
+    """{"placed": sein Platz in der Leiste zählt, "hidden": umbenannt oder gelöscht}"""
+    try:
+        data = json.loads((Path(profiles_dir) / DEFAULT_PROFILE / PLACE_FILE)
+                          .read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def wardrobe_last(names: list[str]) -> list[str]:
     """Das Profil „Kleiderschrank“ steht immer ganz unten (niedrigste Priorität)."""
     return [n for n in names if n != WARDROBE_PROFILE] + (
@@ -163,17 +174,18 @@ def profile_order(profiles_dir: Path) -> list[str]:
     if not isinstance(gespeichert, list):
         gespeichert = []
     order = [p for p in gespeichert if isinstance(p, str) and p in vorhanden]
-    return wardrobe_last(order + [p for p in vorhanden if p not in order])
+    order += [p for p in vorhanden if p not in order]
+    if DEFAULT_PROFILE in order and not default_state(profiles_dir).get("placed"):
+        order = [DEFAULT_PROFILE] + [p for p in order if p != DEFAULT_PROFILE]
+    return wardrobe_last(order)
 
 
 def ranked(profiles_dir: Path, active: list[str] | None = None) -> list[str]:
-    """Aktivierte Profile nach Priorität: Default immer zuerst."""
+    """Aktivierte Profile nach ihrem Platz in der Leiste."""
     if active is None:
         active = load_active(profiles_dir) or []
     aktiv = set(active)
-    rest = [p for p in profile_order(profiles_dir)
-            if p in aktiv and p != DEFAULT_PROFILE]
-    return ([DEFAULT_PROFILE] if DEFAULT_PROFILE in aktiv else []) + rest
+    return [p for p in profile_order(profiles_dir) if p in aktiv]
 
 
 # ── Die Liste ────────────────────────────────────────────────────────
@@ -194,7 +206,7 @@ def _block(order: list[str], on: set[str], seen: set[str],
     trenner: str | None = None
     unter: list[str] = []          # Unter-Trenner seit dem letzten Trenner, noch ohne Mod
     for name in order:
-        if _is_separator(name):
+        if is_separator(name):
             trenner, unter = (None if name in fremd else name), []
             continue
         if name.endswith("_subseparator"):
@@ -227,7 +239,7 @@ def compute(profiles_dir: Path, active: list[str] | None = None,
     reihe = ranked(profiles_dir, active)
     from anvil.core import body_lists
     listen = body_lists.load(profiles_dir)
-    if listen and DEFAULT_PROFILE in reihe:
+    if listen:      # der Körper gewinnt immer und ist immer dabei
         an = read_active_mods(profiles_dir / DEFAULT_PROFILE)
         koerper = body_lists.active_body(profiles_dir, an, listen)
         an |= extra or set()
@@ -245,7 +257,7 @@ def compute(profiles_dir: Path, active: list[str] | None = None,
         on = {n for n in read_active_mods(pfad) | (extra or set())
               if mod_owners.owner_of(n, owners) == profil or profil in geteilt.get(n, ())}
         fremd = set() if profil == DEFAULT_PROFILE else {
-            n for n in order if (_is_separator(n) or n.endswith("_subseparator"))
+            n for n in order if (is_separator(n) or n.endswith("_subseparator"))
             and mod_owners.owner_of(n, owners) != profil}
         blocks.append(Block(profil, _block(order, on, seen, fremd)))
     return blocks

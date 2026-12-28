@@ -73,6 +73,7 @@ from anvil._mainwindow.body_choice import _BodyChoiceMixin
 from anvil._mainwindow.body_buttons import _BodyButtonsMixin
 from anvil._mainwindow.shared import _SharedModsMixin
 from anvil._mainwindow.owners import _ModOwnersMixin
+from anvil._mainwindow.default_normal import _DefaultNormalMixin
 from anvil._mainwindow.multi_profile import _MultiProfileMixin
 from anvil._mainwindow.coupling import _CouplingMixin
 from anvil._mainwindow.main_profile import _MainProfileMixin
@@ -145,6 +146,7 @@ class MainWindow(
     _BodySleepMixin, _BodyListsMixin, _BodyViewMixin, _WardrobeProfileMixin, _WardrobeIdsMixin,
     _WardrobePaneMainMixin,
     _ModOwnersMixin,
+    _DefaultNormalMixin,
     _MultiProfileMixin,
     _SeparatorsMixin,
     _GroupsMixin,

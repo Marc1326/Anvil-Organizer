@@ -249,6 +249,8 @@ class _CouplingMixin:
             bar.set_default_coupling(
                 ziel, self._coupling_choices()
                 if self._separation_on() and not _main(self, '_main_on', default=False) else None)
+        if bar is not None and hasattr(bar, "set_default_normal"):
+            bar.set_default_normal(bool(_main(self, "_default_normal", default=False)))
         _main(self, '_main_refresh_ui')
         in_default = (self._current_profile_path is not None
                       and self._current_profile_path.name == DEFAULT_PROFILE)

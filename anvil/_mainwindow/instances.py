@@ -552,29 +552,18 @@ class _InstancesMixin:
         ensure_global_modlist(profiles_dir, instance_paths.mods)
         self._switch_to_profile_orders(instance_path, instance_paths)
 
-        profile_folders = sorted([d.name for d in profiles_dir.iterdir() if d.is_dir() and not d.is_symlink()])
-        if not profile_folders:
+        if not any(d.is_dir() and not d.is_symlink() for d in profiles_dir.iterdir()):
             (profiles_dir / "Default").mkdir(exist_ok=True)
-            profile_folders = ["Default"]
-
-        # Apply saved order if available
-        order_file = profiles_dir / "profiles_order.json"
-        if order_file.exists():
-            try:
-                saved_order = json.loads(order_file.read_text())
-                # Sortiere nach gespeicherter Reihenfolge, neue Profile ans Ende
-                ordered = [p for p in saved_order if p in profile_folders]
-                ordered += [p for p in profile_folders if p not in saved_order]
-                profile_folders = ordered
-            except (json.JSONDecodeError, TypeError):
-                pass  # Bei Fehler: Standard-Sortierung beibehalten
+        # Welche Profile zu sehen sind, hängt am Modus -- dafür muss eins offen sein
+        self._current_profile_path = profiles_dir / "Default"
+        _main(self, "_default_place")
+        _main(self, "_default_show_again")
+        profile_folders = self._get_profile_list()
 
         profile_name = data.get("selected_profile", "Default")
         if profile_name not in profile_folders:
             profile_name = profile_folders[0]
 
-        profile_folders = _main(self, "_main_wardrobe_last", profile_folders,
-                                default=profile_folders)
         self._profile_bar.set_profiles(profile_folders, active=profile_name)
         self._current_profile_path = profiles_dir / profile_name
 

@@ -98,6 +98,7 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
         self._rename_tab: QPushButton | None = None
         self._rename_confirmed = False
         self._hidden: set[str] = set()
+        self._default_normal = False    # Default wie jedes andere Profil behandeln
         self._main_available = False
         self._main_selected = False
         self._game_profiles: set[str] = set()
@@ -362,7 +363,7 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
 
         # Select active profile AFTER layout is computed
         def _delayed_select():
-            if active and active in profiles:
+            if active and (active in profiles or active == "Default"):   # Default kann versteckt sein
                 self._select_profile(active, animate=False, keep_main=True)
             elif profiles:
                 self._select_profile(profiles[0], animate=False, keep_main=True)
@@ -391,7 +392,7 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
         if self._main_available:
             self._show_main_menu(tab, pos)
             return
-        if tab.text() == "Default":
+        if tab.text() == "Default" and not self._default_normal:
             # Nicht löschbar -- aber koppelbar, wenn die Profile getrennt sind
             if self._coupling_choices is None:
                 return
@@ -403,7 +404,7 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
             if action in aktionen:
                 self.default_coupling_requested.emit(aktionen[action])
             return
-        if len(self._tabs) <= 1:
+        if not self._can_delete(tab.text()):
             return  # Letztes Profil nicht löschbar
         menu = QMenu(self)
         delete_action = menu.addAction(tr("context.delete_profile"))
@@ -422,7 +423,7 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
         im_spiel.setToolTip(tr("main_profile.in_game_tooltip"))
         ansehen = menu.addAction(tr("main_profile.view"))
         loeschen = None
-        if name != "Default" and len(self._tabs) > 1:
+        if self._can_delete(name):
             menu.addSeparator()
             loeschen = menu.addAction(tr("context.delete_profile"))
         action = menu.exec(tab.mapToGlobal(pos))
@@ -479,6 +480,14 @@ class ProfileBar(_InlineEditMixin, _DragMixin, QWidget):
 
     def main_selected(self) -> bool:
         return self._main_selected
+
+    def _can_delete(self, name: str) -> bool:
+        return ((name != "Default" or self._default_normal)
+                and sum(t.text() not in self._hidden for t in self._tabs) > 1)
+
+    def set_default_normal(self, on: bool) -> None:
+        """Default lässt sich ziehen, umbenennen und löschen."""
+        self._default_normal = on
 
     def set_default_coupling(self, target: str, choices: list[str] | None) -> None:
         """Kopplung von Default zeigen; *choices* None = Koppeln nicht möglich."""

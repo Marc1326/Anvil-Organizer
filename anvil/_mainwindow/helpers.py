@@ -223,6 +223,15 @@ def _main(window, name: str, *args, default=None):
     return fn(*args) if callable(fn) else default
 
 
+def all_profiles(window) -> list[str]:
+    """Profile der Leiste und das versteckte Default: für alles, was die Dateien
+    jedes Profils nachzieht."""
+    namen = window._get_profile_list()
+    if "Default" not in namen and _main(window, "_default_hidden", default=False):
+        return ["Default", *namen]
+    return namen
+
+
 def in_whole_list(fn):
     """Mit Körper-Listen: für die Dauer von *fn* steht alles von Default in der
     Anzeige (``_bl_whole``), nicht nur die offene Ansicht. Die Ansicht

@@ -2840,5 +2840,12 @@
     "saves_broken": "Non è stato possibile rimettere i salvataggi nella loro cartella. Nulla è perso: sono in\n{path}\nRicopiali da lì prima di giocare.\n\nErrore: {error}",
     "storage_skipped": "«{name}» saltata: istanza secondaria, le cartelle mod, download e framework si spostano con quella principale.",
     "path_from_main": "Questa cartella viene dall’istanza principale. Modificala o cercala lì."
+  },
+  "default_profile": {
+    "shares": "Default condivide ancora mod con altri profili. Annulla prima queste condivisioni (clic destro sulla mod → Attiva nei profili).",
+    "needs_lists": "In Default ci sono ancora dei corpi. Configura prima le liste dei corpi.",
+    "failed": "Non ha funzionato: {error}",
+    "where": "In quale profilo devono andare le {count} mod di Default?",
+    "deleted": "Default eliminato. {count} mod sono ora in “{profile}”."
   }
 }

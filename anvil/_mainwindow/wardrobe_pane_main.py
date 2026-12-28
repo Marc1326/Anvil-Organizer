@@ -277,8 +277,11 @@ class _WardrobePaneMainMixin:
         bar = getattr(self, "_profile_bar", None)
         if bar is None or not self._wp_here():
             return
-        bar._select_profile(shared_mods.DEFAULT_PROFILE)
-        bar.profile_changed.emit(shared_mods.DEFAULT_PROFILE)
+        ziel = shared_mods.DEFAULT_PROFILE
+        if _main(self, "_default_hidden", default=False):
+            ziel = next((p for p in self._get_profile_list() if p != WARDROBE), ziel)
+        bar._select_profile(ziel)
+        bar.profile_changed.emit(ziel)
         if hasattr(self, "_instance_dropdown"):
             self._instance_dropdown.refresh_current()   # „Profil: …“ oben
 

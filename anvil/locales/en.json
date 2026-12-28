@@ -2840,5 +2840,12 @@
     "saves_broken": "The saves could not be put back into the save folder. Nothing is lost: they are in\n{path}\nCopy them back from there before you play.\n\nError: {error}",
     "storage_skipped": "“{name}” skipped: secondary instance, its mod, download and framework folders move with the main instance.",
     "path_from_main": "This folder comes from the main instance. Change or locate it there."
+  },
+  "default_profile": {
+    "shares": "Default still shares mods with other profiles. Take those shares back first (right-click the mod → Enable in profiles).",
+    "needs_lists": "Default still holds bodies. Set up the body lists first.",
+    "failed": "That did not work: {error}",
+    "where": "Which profile should get the {count} mods from Default?",
+    "deleted": "Default deleted. {count} mods are now in “{profile}”."
   }
 }

@@ -13,7 +13,7 @@ from anvil.core.mod_metadata import write_meta_ini
 from anvil.core.subprocess_env import host_open_path
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
-from anvil._mainwindow.helpers import _active_instance_paths
+from anvil._mainwindow.helpers import _active_instance_paths, all_profiles
 
 
 class _TranslationsMixin:
@@ -109,7 +109,7 @@ class _TranslationsMixin:
         gesichert = not backup
         # Default zuerst: was andere Profile aus Default bekommen, hängt an
         # dessen Reihenfolge (paare_in danach neu)
-        reihe = sorted(self._get_profile_list(), key=lambda p: p != DEFAULT_PROFILE)
+        reihe = sorted(all_profiles(self), key=lambda p: p != DEFAULT_PROFILE)
         paare_in = self._translation_pairs_in()
         for p in reihe:
             ordner = profiles / p
@@ -243,7 +243,7 @@ class _TranslationsMixin:
                 write_meta_ini(mods / e.name, {T.KEY_OF: new})
         # Eine ruhende Übersetzung umbenannt: das Merken zieht mit
         profiles = _active_instance_paths(self).profiles
-        for p in self._get_profile_list():
+        for p in all_profiles(self):
             TF.rename_resting(profiles / p, old, new)
 
     def _translations_forget(self, removed) -> None:

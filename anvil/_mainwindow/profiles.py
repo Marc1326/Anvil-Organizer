@@ -60,6 +60,9 @@ class _ProfilesMixin:
             return
 
         profiles_dir = _active_instance_paths(self).profiles
+        if name == "Default" and _main(self, "_default_hidden", default=False):
+            self._default_create()
+            return
         try:
             new_profile_dir = safe_profile_directory(
                 self._current_instance_path, name,
@@ -150,6 +153,10 @@ class _ProfilesMixin:
         ):
             return
         if self._storage_blocked_notice():
+            return
+        if (old_name == "Default" and self._bg3_installer is None
+                and hasattr(self, "_default_rename")):
+            self._default_rename(new_name)
             return
 
         profiles_dir = _active_instance_paths(self).profiles
@@ -425,6 +432,10 @@ class _ProfilesMixin:
             return
         if self._storage_blocked_notice():
             return
+        if (name == "Default" and self._bg3_installer is None
+                and hasattr(self, "_default_delete")):
+            self._default_delete()
+            return
 
         profiles_dir = _active_instance_paths(self).profiles
         try:
@@ -475,28 +486,17 @@ class _ProfilesMixin:
             except (json.JSONDecodeError, TypeError):
                 pass
 
-        # Profile neu laden
-        profile_folders = sorted([d.name for d in profiles_dir.iterdir() if d.is_dir() and not d.is_symlink()])
-        if not profile_folders:
+        # Seine Mods liegen jetzt in Default -- war es versteckt, erscheint es wieder
+        _main(self, "_default_heal")
+        if not any(d.is_dir() and not d.is_symlink() for d in profiles_dir.iterdir()):
             (profiles_dir / "Default").mkdir(exist_ok=True)
-            profile_folders = ["Default"]
-
-        # Gespeicherte Reihenfolge anwenden
-        if order_file.exists():
-            try:
-                saved_order = json.loads(order_file.read_text())
-                ordered = [p for p in saved_order if p in profile_folders]
-                ordered += [p for p in profile_folders if p not in saved_order]
-                profile_folders = ordered
-            except (json.JSONDecodeError, TypeError):
-                pass
+        profile_folders = self._get_profile_list()
 
         # Wenn gelöschtes Profil aktiv war → erstes verbleibendes wählen
         was_active = self._current_profile_path and self._current_profile_path.name == name
         new_active = profile_folders[0] if was_active else self._profile_bar._active_profile
 
-        liste = _main(self, "_main_wardrobe_last", profile_folders, default=profile_folders)
-        self._profile_bar.set_profiles(liste, active=new_active)
+        self._profile_bar.set_profiles(profile_folders, active=new_active)
 
         if was_active:
             self._on_profile_changed(new_active)
@@ -526,6 +526,10 @@ class _ProfilesMixin:
                 profile_folders = ordered
             except (json.JSONDecodeError, TypeError):
                 pass
+        if len(profile_folders) > 1 and _main(self, "_default_hidden", default=False):
+            rest = [p for p in profile_folders if p != "Default"]
+            if any(p != main_profile.WARDROBE_PROFILE for p in rest):
+                profile_folders = rest
         return _main(self, "_main_wardrobe_last", profile_folders, default=profile_folders)
 
     def _on_profiles_reordered(self, order: list[str]) -> None:
@@ -536,6 +540,7 @@ class _ProfilesMixin:
             return
 
         profiles_dir = _active_instance_paths(self).profiles
+        _main(self, "_default_place")      # ab jetzt zählt auch der Platz von Default
         order_file = profiles_dir / "profiles_order.json"
         fest = _main(self, "_main_wardrobe_last", list(order), default=list(order))
         order_file.write_text(json.dumps(fest, indent=2))

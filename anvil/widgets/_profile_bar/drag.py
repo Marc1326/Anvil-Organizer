@@ -71,7 +71,7 @@ class _DragMixin:
         if event.type() == QEvent.Type.MouseButtonPress:
             if event.button() == Qt.MouseButton.LeftButton:
                 tab = obj
-                if tab.text() == "Default":
+                if tab.text() == "Default" and not self._default_normal:
                     return super().eventFilter(obj, event)  # Default nicht draggen
                 self._drag_start_pos = event.globalPosition().toPoint()
                 self._drag_tab = tab
@@ -121,8 +121,8 @@ class _DragMixin:
             return
 
         new_index = self._calculate_drop_index(global_pos)
-        # Default bleibt immer an Index 0 - kein Tab davor
-        if self._tabs and self._tabs[0].text() == "Default":
+        # Als Sammlung bleibt Default immer an Index 0 - kein Tab davor
+        if not self._default_normal and self._tabs and self._tabs[0].text() == "Default":
             new_index = max(1, new_index)
 
         if new_index != self._drag_start_index:
