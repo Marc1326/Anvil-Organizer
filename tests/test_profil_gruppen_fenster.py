@@ -149,17 +149,22 @@ gid = neu("Corpo", mods="copy", saves="copy")
 ergebnis["kopie"] = (PG.saves_store(inst, gid) / "Haupt" / "sav.dat").is_file()
 d = DLG.ProfileGroupsDialog(fenster, fenster._pg_rows, new=fenster._pg_new,
                             rename=fenster._pg_rename, delete=fenster._pg_delete)
-ergebnis["liste"] = (d._list.topLevelItemCount(), d._load_btn.isEnabled())
-d._list.setCurrentItem(d._list.topLevelItem(1))
-ergebnis["laden"] = d._load_btn.isEnabled()
-d._load()
+ergebnis["liste"] = (len(d._data), list(d._load_btns) == [gid], list(d._delete_btns) == [gid])
+d.show(); warte()
+ergebnis["passt"] = d._scroll.verticalScrollBar().maximum()
+d._load_btns[gid].click()
 ergebnis["gewaehlt"] = d.chosen() == gid
 DLG.get_text_input = lambda *a: ("Straßenkind", True)
 d._on_rename(d._data["main"])
 ergebnis["name"] = fenster._pg_name
 n = DLG.NewGroupDialog(fenster, {"Corpo"}, "multi", False)
+n.show(); warte()
+ergebnis["neu"] = (n._ok.isEnabled(), n._fehler.text() == tr("profile_groups.name_missing"),
+                   n._scroll.verticalScrollBar().maximum())
 n._name.setText("corpo")
 ergebnis["doppelt"] = (n._ok.isEnabled(), n.mode())
+n._saves["copy"].click()
+ergebnis["karte"] = (n.copy_saves(), n._saves["empty"].isChecked())
 # Absturz mitten im Tausch: beim nächsten Laden aufgeräumt
 import shutil
 shutil.copytree(live, PG.saves_store(inst, "main"))
@@ -168,8 +173,9 @@ PG._mark_swap(inst, {"from": "main", "to": gid})
 fenster.switch_instance(name); warte()
 ergebnis["geheilt"] = ([p.name for p in live.iterdir()], PG.swap_pending(inst))
 """, design="Anvil Cyberpunk")
-    assert e["kopie"] and e["liste"] == [2, False] and e["laden"] and e["gewaehlt"]
+    assert e["kopie"] and e["liste"] == [2, True, True] and e["gewaehlt"] and e["passt"] == 0
     assert e["name"] == "Straßenkind" and e["doppelt"] == [False, "separate"]
+    assert e["neu"][:2] == [False, True] and e["karte"] == [True, False]
     assert e["geheilt"] == [["Haupt"], False] and e["gemeldet"] == []
 
 

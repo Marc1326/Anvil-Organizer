@@ -603,7 +603,7 @@ QToolTip {
   background: {{panel2}};
   border: 1px solid {{line}};
   border-radius: 7px; }
-  #groupRow:hover, #groupRow:focus {
+  #groupRow[clickable="true"]:hover, #groupRow:focus {
     background: {{hov}};
     border-color: {{txt3}}; }
   #groupRow[active="true"] {
@@ -613,11 +613,82 @@ QToolTip {
   font-size: 14px;
   font-weight: 700;
   background: transparent; }
+#groupRowSub {
+  color: {{txt2}};
+  font-size: 12px;
+  background: transparent; }
 #groupRowBadge {
   color: {{accent}};
   font-size: 10px;
   font-weight: 700;
   background: transparent; }
+#groupDlgTitle {
+  font-size: 18px;
+  font-weight: 700;
+  background: transparent; }
+#groupNameInput {
+  font-size: 15px;
+  min-height: 28px; }
+#choiceSection {
+  background: transparent;
+  border: 1px solid {{line}};
+  border-radius: 9px; }
+#choiceHead {
+  color: {{accent}};
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  background: transparent; }
+#choiceCard {
+  background: {{panel2}};
+  border: 1px solid {{line}};
+  border-radius: 7px;
+  padding: 0;
+  margin: 0; }
+  #choiceCard:hover, #choiceCard:focus {
+    background: {{hov}};
+    border: 1px solid {{txt3}}; }
+  #choiceCard:checked {
+    background: {{accent_soft}};
+    border: 1px solid {{accent}}; }
+#choiceTitle {
+  color: {{txt}};
+  font-size: 14px;
+  font-weight: 700;
+  background: transparent; }
+#choiceText, #noteText {
+  color: {{txt2}};
+  font-size: 13px;
+  background: transparent; }
+  #choiceTitle:disabled, #choiceText:disabled {
+    color: {{txt3}}; }
+#choiceMark {
+  color: {{accent}};
+  font-size: 14px;
+  font-weight: 700;
+  background: transparent; }
+#noteBox {
+  background: {{warn_soft}};
+  border: 1px solid {{warn}};
+  border-left: 4px solid {{warn}}; }
+#groupPrimary {
+  background: {{accent}};
+  color: {{accent_text}};
+  font-weight: 700;
+  border: 1px solid {{accent}}; }
+  #groupPrimary:hover, #groupPrimary:focus {
+    background: {{accent_hover}};
+    color: {{accent_text}}; }
+  #groupPrimary:disabled {
+    background: {{panel2}};
+    color: {{txt3}};
+    border: 1px solid {{line}}; }
+#groupDanger {
+  color: {{bad}};
+  border: 1px solid {{line}}; }
+  #groupDanger:hover, #groupDanger:focus {
+    background: {{bad_soft}};
+    border: 1px solid {{bad}}; }
 #instRowName {
   font-size: 13px;
   font-weight: 600;

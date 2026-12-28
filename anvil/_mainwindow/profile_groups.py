@@ -214,7 +214,8 @@ class _ProfileGroupsMixin:
             return ""
         zeilen = self._pg_rows()
         dlg = NewGroupDialog(self, {z["name"] for z in zeilen}, PG.mode_of(idata, PG.Group(
-            PG.current(idata))), profile_mode.multi_profiles_supported(self._current_plugin))
+            PG.current(idata))), profile_mode.multi_profiles_supported(self._current_plugin),
+            current=next((z["name"] for z in zeilen if z["current"]), ""))
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return ""
         titel = tr("profile_groups.new_title")

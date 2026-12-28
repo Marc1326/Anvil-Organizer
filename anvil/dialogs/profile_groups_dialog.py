@@ -1,45 +1,88 @@
-"""Fenster „Profile wechseln“ (Liste der Gruppen) und „Neue Gruppe“."""
+"""Fenster „Profil-Gruppen“ (Karten mit Knöpfen) und „Neue Gruppe“."""
 
 from __future__ import annotations
 
-from datetime import datetime
-
-from PySide6.QtCore import QLocale, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView,
     QButtonGroup,
     QDialog,
-    QDialogButtonBox,
+    QFrame,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QLineEdit,
-    QMenu,
     QMessageBox,
     QPushButton,
-    QRadioButton,
-    QTreeWidget,
-    QTreeWidgetItem,
+    QScrollArea,
     QVBoxLayout,
+    QWidget,
 )
 
 from anvil.core.profile_mode import MODE_MULTI, MODE_SEPARATE, MODES
-from anvil.core.translator import Translator, tr
+from anvil.core.translator import tr
 from anvil.core.ui_helpers import get_text_input
+from anvil.widgets.profile_group_cards import ChoiceCard, GroupRow, heading, note, section
 
-_ID = Qt.ItemDataRole.UserRole
-
-
-def played_text(iso: str) -> str:
-    try:
-        wann = datetime.fromisoformat(iso)
-    except ValueError:
-        return "–"
-    return QLocale(Translator.instance().current_language).toString(
-        wann, QLocale.FormatType.ShortFormat)
+_WIDTH = 690
 
 
-class ProfileGroupsDialog(QDialog):
+def _button(text: str, name: str = "") -> QPushButton:
+    btn = QPushButton(text)
+    btn.setAutoDefault(False)
+    btn.setCursor(Qt.CursorShape.PointingHandCursor)
+    if name:
+        btn.setObjectName(name)
+    return btn
+
+
+class _FittingDialog(QDialog):
+    """Nur so hoch wie nötig; auf kleinen Bildschirmen rollt der Inhalt,
+    die Knöpfe darunter bleiben sichtbar."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        aussen = QVBoxLayout(self)
+        aussen.setContentsMargins(0, 0, 0, 18)
+        aussen.setSpacing(6)
+        self._scroll = QScrollArea()
+        self._scroll.setObjectName("groupRowsScroll")
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        aussen.addWidget(self._scroll, 1)
+        self._foot = QHBoxLayout()
+        self._foot.setContentsMargins(20, 0, 20, 0)
+        self._foot.setSpacing(10)
+        aussen.addLayout(self._foot)
+        self.setFixedWidth(_WIDTH)
+
+    def _set_body(self) -> QVBoxLayout:
+        innen = QWidget()
+        innen.setObjectName("groupRows")
+        lay = QVBoxLayout(innen)
+        lay.setContentsMargins(20, 18, 20, 10)
+        lay.setSpacing(12)
+        self._scroll.setWidget(innen)
+        return lay
+
+    def _fit(self) -> None:
+        innen = self._scroll.widget()
+        self.ensurePolished()
+        for w in innen.findChildren(QWidget):
+            w.ensurePolished()
+        innen.layout().activate()
+        hoch = max(innen.layout().totalHeightForWidth(_WIDTH), innen.layout().totalMinimumSize().height())
+        hoch += self._foot.sizeHint().height() + 6 + 18
+        schirm = self.screen()
+        if schirm is not None:
+            hoch = min(hoch, schirm.availableGeometry().height() - 80)
+        self.setFixedHeight(hoch)
+
+    def showEvent(self, event):  # noqa: N802
+        self._fit()
+        super().showEvent(event)
+
+
+class ProfileGroupsDialog(_FittingDialog):
     """*rows*() liefert die Zeilen; *new*() -> id, *rename*(id, Name) -> bool,
     *delete*(id) -> bool machen die Arbeit. ``chosen()`` = zu ladende Gruppe."""
 
@@ -48,99 +91,56 @@ class ProfileGroupsDialog(QDialog):
         self._rows, self._new, self._rename, self._delete = rows, new, rename, delete
         self._chosen = ""
         self.setWindowTitle(tr("profile_groups.title"))
-        self.setMinimumSize(680, 360)
-        lay = QVBoxLayout(self)
-        intro = QLabel(tr("profile_groups.intro"))
-        intro.setWordWrap(True)
-        lay.addWidget(intro)
-        self._list = QTreeWidget()
-        self._list.setRootIsDecorated(False)
-        self._list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self._list.setHeaderLabels([tr("profile_groups.col_name"), tr("profile_groups.col_mode"),
-                                    tr("profile_groups.col_profiles"),
-                                    tr("profile_groups.col_played")])
-        kopf = self._list.header()
-        kopf.setStretchLastSection(False)
-        kopf.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        kopf.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self._list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self._list.customContextMenuRequested.connect(self._menu)
-        self._list.itemDoubleClicked.connect(lambda _i, _c: self._load())
-        self._list.itemSelectionChanged.connect(self._update)
-        lay.addWidget(self._list, 1)
-        zeile = QHBoxLayout()
-        self._new_btn = QPushButton(tr("profile_groups.new"))
+        self._new_btn = _button("＋ " + tr("profile_groups.new"))
         self._new_btn.clicked.connect(lambda _checked=False: self._on_new())
-        self._load_btn = QPushButton(tr("profile_groups.load"))
-        self._load_btn.setDefault(True)
-        self._load_btn.clicked.connect(lambda _checked=False: self._load())
-        zu = QPushButton(tr("button.close"))
+        zu = _button(tr("button.close"))
         zu.clicked.connect(lambda _checked=False: self.reject())
-        zeile.addWidget(self._new_btn)
-        zeile.addStretch(1)
-        zeile.addWidget(self._load_btn)
-        zeile.addWidget(zu)
-        lay.addLayout(zeile)
+        self._foot.addWidget(self._new_btn)
+        self._foot.addStretch(1)
+        self._foot.addWidget(zu)
         self._fill(select)
 
     def chosen(self) -> str:
         return self._chosen
 
     def _fill(self, select: str = "") -> None:
-        self._list.clear()
         self._data = {z["id"]: z for z in self._rows()}
-        for z in self._data.values():
-            name = tr("profile_groups.loaded", name=z["name"]) if z["current"] else z["name"]
-            item = QTreeWidgetItem([name, tr(f"settings.profile_mode_{z['mode']}"),
-                                    str(z["profiles"]), played_text(z["last_played"])])
-            item.setData(0, _ID, z["id"])
-            if z["current"]:
-                font = item.font(0)
-                font.setBold(True)
-                item.setFont(0, font)
-            self._list.addTopLevelItem(item)
-            if z["id"] == select or (not select and z["current"]):
-                self._list.setCurrentItem(item)
-        self._update()
+        self._load_btns: dict[str, QPushButton] = {}
+        self._delete_btns: dict[str, QPushButton] = {}
+        lay = self._set_body()
+        lay.addLayout(heading(tr("profile_groups.manage_title"), tr("profile_groups.intro")))
+        for gid, z in self._data.items():
+            knoepfe = []
+            if not z["current"]:
+                laden = self._load_btns[gid] = _button(tr("profile_groups.load"), "groupPrimary")
+                laden.clicked.connect(lambda _checked=False, g=gid: self._load(g))
+                knoepfe.append(laden)
+            um = _button(tr("profile_groups.rename"))
+            # Erst nach dem Klick: danach werden die Karten neu gebaut
+            um.clicked.connect(lambda _checked=False, g=gid: self._on_rename(self._data[g]),
+                               Qt.ConnectionType.QueuedConnection)
+            knoepfe.append(um)
+            if not z["current"] and not z["first"]:
+                weg = self._delete_btns[gid] = _button(tr("profile_groups.delete"), "groupDanger")
+                weg.clicked.connect(lambda _checked=False, g=gid: self._on_delete(self._data[g]),
+                                    Qt.ConnectionType.QueuedConnection)
+                knoepfe.append(weg)
+            lay.addWidget(GroupRow(z, knoepfe))
+        lay.addStretch(1)
+        if self.isVisible():
+            self._fit()
+        if select in self._load_btns:
+            self._load_btns[select].setFocus()
+            self._scroll.ensureWidgetVisible(self._load_btns[select])
 
-    def _selected(self) -> dict | None:
-        items = self._list.selectedItems()
-        return self._data.get(items[0].data(0, _ID)) if items else None
-
-    def _update(self) -> None:
-        z = self._selected()
-        self._load_btn.setEnabled(z is not None and not z["current"])
-
-    def _load(self) -> None:
-        z = self._selected()
-        if z is not None and not z["current"]:
-            self._chosen = z["id"]
-            self.accept()
+    def _load(self, gid: str) -> None:
+        self._chosen = gid
+        self.accept()
 
     def _on_new(self) -> None:
         gid = self._new()
         if gid:
             self._fill(gid)
-
-    def _menu(self, pos) -> None:
-        item = self._list.itemAt(pos)
-        if item is None:
-            return
-        self._list.setCurrentItem(item)
-        z = self._selected()
-        menu = QMenu(self)
-        laden = menu.addAction(tr("profile_groups.load"))
-        laden.setEnabled(not z["current"])
-        um = menu.addAction(tr("profile_groups.rename"))
-        weg = menu.addAction(tr("profile_groups.delete"))
-        weg.setEnabled(not z["current"] and not z["first"])
-        wahl = menu.exec(self._list.viewport().mapToGlobal(pos))
-        if wahl is laden:
-            self._load()
-        elif wahl is um:
-            self._on_rename(z)
-        elif wahl is weg:
-            self._on_delete(z)
 
     def _on_rename(self, z: dict) -> None:
         name, ok = get_text_input(self, tr("profile_groups.rename_title"),
@@ -165,65 +165,72 @@ class ProfileGroupsDialog(QDialog):
             self._fill()
 
 
-class NewGroupDialog(QDialog):
-    def __init__(self, parent, taken: set[str], mode: str, multi_ok: bool):
+class NewGroupDialog(_FittingDialog):
+    def __init__(self, parent, taken: set[str], mode: str, multi_ok: bool, current: str = ""):
         super().__init__(parent)
         self._taken = {t.lower() for t in taken}
         self.setWindowTitle(tr("profile_groups.new_title"))
-        self.setMinimumWidth(560)
-        lay = QVBoxLayout(self)
-        lay.addWidget(QLabel(tr("profile_groups.new_name")))
+        lay = self._set_body()
+        lay.addLayout(heading(tr("profile_groups.new_title"), tr("profile_groups.new_sub")))
         self._name = QLineEdit()
-        self._name.setPlaceholderText(tr("profile_groups.new_name_hint"))
+        self._name.setObjectName("groupNameInput")
+        self._name.setPlaceholderText(f"{tr('profile_groups.new_name')} – "
+                                      f"{tr('profile_groups.new_name_hint')}")
         lay.addWidget(self._name)
 
-        self._mods = self._wahl(lay, tr("profile_groups.new_mods"), {
-            "copy": tr("profile_groups.new_mods_copy"),
-            "empty": tr("profile_groups.new_mods_empty")}, "copy")
+        def texte(praefix: str, *keys) -> dict[str, tuple[str, str]]:
+            return {k: (tr(f"profile_groups.{praefix}_{k}"), tr(f"profile_groups.{praefix}_{k}_desc"))
+                    for k in keys}
+
+        mods = texte("new_mods", "copy", "empty")
+        mods["copy"] = (mods["copy"][0], tr("profile_groups.new_mods_copy_desc",
+                                            name=current or tr("profile_groups.main_name")))
+        self._mods = self._wahl(lay, tr("profile_groups.new_mods"), mods, "copy")
         if not multi_ok and mode == MODE_MULTI:
             mode = MODE_SEPARATE
         self._modes = self._wahl(lay, tr("settings.profile_mode"), {
-            m: tr(f"settings.profile_mode_{m}") for m in MODES}, mode)
-        for m, rb in self._modes.items():
-            rb.setToolTip(tr(f"settings.profile_mode_{m}_desc"))
+            m: (tr(f"settings.profile_mode_{m}"), tr(f"profile_groups.mode_{m}_desc"))
+            for m in MODES}, mode)
+        for m, karte in self._modes.items():
+            karte.setToolTip(tr(f"settings.profile_mode_{m}_desc"))
         if not multi_ok:
             self._modes[MODE_MULTI].setEnabled(False)
-            self._modes[MODE_MULTI].setToolTip(tr("settings.profile_mode_multi_unavailable"))
-        self._saves = self._wahl(lay, tr("profile_groups.new_saves"), {
-            "empty": tr("profile_groups.new_saves_empty"),
-            "copy": tr("profile_groups.new_saves_copy")}, "empty")
+            self._modes[MODE_MULTI].set_text(tr("settings.profile_mode_multi_unavailable"))
+        self._saves = self._wahl(lay, tr("profile_groups.new_saves"),
+                                 texte("new_saves", "empty", "copy"), "empty")
+        lay.addWidget(note(tr("profile_groups.new_notes_title"), tr("profile_groups.new_notes")))
+        lay.addStretch(1)
 
-        hinweis = QLabel(tr("profile_groups.new_notes"))
-        hinweis.setWordWrap(True)
-        lay.addSpacing(6)
-        lay.addWidget(hinweis)
         self._fehler = QLabel("")
+        self._fehler.setObjectName("choiceText")
         self._fehler.setWordWrap(True)
-        lay.addWidget(self._fehler)
-        knoepfe = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        knoepfe.accepted.connect(self._check)
-        knoepfe.rejected.connect(self.reject)
-        lay.addWidget(knoepfe)
-        self._ok = knoepfe.button(QDialogButtonBox.StandardButton.Ok)
+        zu = _button(tr("button.cancel"))
+        zu.clicked.connect(lambda _checked=False: self.reject())
+        self._ok = _button(tr("profile_groups.create"), "groupPrimary")
+        self._ok.setDefault(True)
+        self._ok.clicked.connect(lambda _checked=False: self.accept())
+        self._foot.addWidget(self._fehler, 1)
+        self._foot.addWidget(zu)
+        self._foot.addWidget(self._ok)
         self._name.textChanged.connect(lambda _t: self._validate())
         self._validate()
+        self._name.setFocus()
 
-    def _wahl(self, lay, titel: str, werte: dict[str, str], an: str) -> dict[str, QRadioButton]:
-        lay.addSpacing(6)
-        lay.addWidget(QLabel(titel))
+    def _wahl(self, lay, titel: str, werte: dict[str, tuple[str, str]], an: str) -> dict[str, ChoiceCard]:
+        box, reihe = section(titel)
         gruppe = QButtonGroup(self)
         out = {}
-        for key, text in werte.items():
-            rb = out[key] = QRadioButton(text)
-            rb.setChecked(key == an)
-            gruppe.addButton(rb)
-            lay.addWidget(rb)
+        for key, (name, text) in werte.items():
+            karte = out[key] = ChoiceCard(name, text)
+            gruppe.addButton(karte)
+            karte.setChecked(key == an)
+            reihe.addWidget(karte, 1)
+        lay.addWidget(box)
         return out
 
     @staticmethod
-    def _an(wahl: dict[str, QRadioButton]) -> str:
-        return next(k for k, rb in wahl.items() if rb.isChecked())
+    def _an(wahl: dict[str, ChoiceCard]) -> str:
+        return next(k for k, karte in wahl.items() if karte.isChecked())
 
     def name(self) -> str:
         return self._name.text().strip()
@@ -240,9 +247,7 @@ class NewGroupDialog(QDialog):
     def _validate(self) -> None:
         name = self.name()
         doppelt = name.lower() in self._taken
-        self._fehler.setText(tr("profile_groups.name_exists", name=name) if doppelt else "")
+        self._fehler.setText(
+            tr("profile_groups.name_exists", name=name) if doppelt
+            else "" if name else tr("profile_groups.name_missing"))
         self._ok.setEnabled(bool(name) and not doppelt)
-
-    def _check(self) -> None:
-        if self._ok.isEnabled():
-            self.accept()

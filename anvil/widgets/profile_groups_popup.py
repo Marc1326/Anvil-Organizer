@@ -3,62 +3,12 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, Qt, Signal
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from anvil.core.translator import tr
-from anvil.dialogs.profile_groups_dialog import played_text
+from anvil.widgets.profile_group_cards import GroupRow
 
 _MAX_LIST = 420     # höher wird die Liste nicht, dann rollt sie
-
-
-class GroupRow(QFrame):
-    """Eine Gruppe: Name, Modus, Zahl der Profile, zuletzt gespielt."""
-
-    clicked = Signal(str)
-
-    def __init__(self, row: dict, parent=None):
-        super().__init__(parent)
-        self.group_id = row["id"]
-        self.setObjectName("groupRow")
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setProperty("active", row["current"])
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(12, 9, 12, 9)
-        lay.setSpacing(3)
-        top = QHBoxLayout()
-        top.setSpacing(10)
-        name = QLabel(row["name"])
-        name.setTextFormat(Qt.TextFormat.PlainText)
-        name.setObjectName("groupRowName")
-        top.addWidget(name, 1)
-        if row["current"]:
-            badge = QLabel(tr("profile.active_badge"))
-            badge.setObjectName("groupRowBadge")
-            top.addWidget(badge)
-        lay.addLayout(top)
-        zeilen = [f"{tr('settings.profile_mode_' + row['mode'])} · "
-                  f"{tr('profile_groups.col_profiles')}: {row['profiles']}"]
-        if row["last_played"]:
-            zeilen.append(f"{tr('profile_groups.col_played')}: {played_text(row['last_played'])}")
-        for text in zeilen:
-            sub = QLabel(text)
-            sub.setObjectName("instRowSub")
-            lay.addWidget(sub)
-
-    def mouseReleaseEvent(self, event):  # noqa: N802
-        if event.button() == Qt.MouseButton.LeftButton and self.rect().contains(event.position().toPoint()):
-            self.clicked.emit(self.group_id)
-            return
-        super().mouseReleaseEvent(event)
-
-    def keyPressEvent(self, event):  # noqa: N802
-        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
-            self.clicked.emit(self.group_id)
-            return
-        super().keyPressEvent(event)
 
 
 class ProfileGroupsPopup(QFrame):

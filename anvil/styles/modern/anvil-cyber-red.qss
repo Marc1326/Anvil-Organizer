@@ -186,9 +186,24 @@ QTabBar::tab:selected,
     background: {{r_start_hover}};
     color: {{r_start_text}}; }
 
-/* Profil-Gruppen wie die Profil-Karten */
-#groupRow[active="true"] {
-  background: {{r_profile_soft}};
-  border: 1px solid {{r_profile}}; }
+/* Profil-Gruppen */
+#groupRow[active="true"], #choiceCard:checked {
+  background: {{r_select_soft}};
+  border: 1px solid {{r_select}}; }
 #groupRowBadge {
   color: {{r_badge}}; }
+#choiceHead {
+  color: {{r_title}}; }
+#choiceMark {
+  color: {{r_select}}; }
+#groupPrimary {
+  background: {{r_start}};
+  color: {{r_start_text}};
+  border: 1px solid {{r_start}}; }
+  #groupPrimary:hover, #groupPrimary:focus {
+    background: {{r_start_hover}};
+    color: {{r_start_text}}; }
+  #groupPrimary:disabled {
+    background: {{panel2}};
+    color: {{txt3}};
+    border: 1px solid {{line}}; }
