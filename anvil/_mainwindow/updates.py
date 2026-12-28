@@ -12,7 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from PySide6.QtCore import QEventLoop, Qt, QThread, QTimer, Signal
-from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox, QProgressDialog
+from PySide6.QtWidgets import QApplication, QDialog, QInputDialog, QMessageBox, QProgressDialog
 
 from anvil._mainwindow.helpers import _active_instance_paths, _stop_workers
 from anvil.core.nexus_updates import (
@@ -97,6 +97,30 @@ class _UpdateWorker(QThread):
             stats.fehler.append(str(exc))
         finally:
             self.done.emit(self, ergebnisse, stats)
+
+
+class _ChangelogWorker(QThread):
+    """Holt „Was ist neu“ einer Mod, während das Fenster schon offen ist."""
+
+    done = Signal(object)   # Zeilen, oder None ohne Antwort
+
+    def __init__(self, api_key: str, slug: str, mod_id: int, newest: str, installed: str, parent=None):
+        super().__init__(parent)
+        self._client = NexusClient(api_key, _user_agent())
+        self._pfad = f"/games/{slug}/mods/{mod_id}/changelogs.json"
+        self._newest, self._installed = newest, installed
+
+    def stop(self) -> None:
+        self._client.stop = True
+
+    def run(self) -> None:
+        from anvil.core.framework_updates import changelog_for, real_version
+        try:
+            zeilen = changelog_for(self._client.get(self._pfad), real_version(self._newest),
+                                   real_version(self._installed))
+        except Exception:  # noqa: BLE001 -- ohne Text geht es auch
+            zeilen = None
+        self.done.emit(zeilen)
 
 
 class _Md5Worker(QThread):
@@ -370,6 +394,9 @@ class _UpdatesMixin:
         slug = self._updates_slug() or "site"
         neu = entry.newest_file_id
         if neu and neu != entry.file_id:
+            if (ask_game and not self._update_is_loading((entry.nexus_id, neu))
+                    and not self._update_ask(entry, slug)):
+                return
             if self._update_is_loading((entry.nexus_id, neu)):
                 # Zweimal in dieselbe Datei laden macht das Archiv kaputt. Der
                 # laufende Download ersetzt die Mod danach (falls noch kein Auftrag)
@@ -381,6 +408,25 @@ class _UpdatesMixin:
             self._handle_nxm_link(NxmLink(game=slug, mod_id=entry.nexus_id, file_id=neu))
             return
         self._update_open_page(entry)
+
+    def _update_ask(self, entry, slug: str) -> bool:
+        """Einzelnes Mod-Update: vorher zeigen, was sich ändert."""
+        from anvil.dialogs.update_dialog import UpdateDialog
+        dlg = UpdateDialog(
+            self, name=entry.display_name or entry.name, installed=entry.version,
+            newest=entry.newest_version, game_version=self._fw_game_version(), changelog=None,
+            page_url=f"https://www.nexusmods.com/{slug}/mods/{entry.nexus_id}?tab=files")
+        worker = _ChangelogWorker(self._nexus_api.api_key(), slug, entry.nexus_id,
+                                  entry.newest_version, entry.version, parent=self)
+        worker.done.connect(dlg.set_changelog)
+        worker.finished.connect(worker.deleteLater)
+        worker.start()
+        try:
+            return dlg.exec() == QDialog.DialogCode.Accepted
+        finally:
+            # Läuft die Abfrage noch, wartet das Beenden darauf
+            self._updates_stopped = _stop_workers(worker, self._updates_stopped, wait=False)
+            dlg.deleteLater()
 
     def _update_open_page(self, entry) -> None:
         # Welche Datei es ist, weiss Anvil nicht -- der Nutzer waehlt selbst,

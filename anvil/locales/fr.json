@@ -1685,6 +1685,8 @@
     "azen_by_zenteon": "Projet amateur aux effets simples et soignés"
   },
   "updates": {
+    "changes_loading": "Chargement des modifications depuis Nexus …",
+    "changes_failed": "Nexus n’a pas répondu. Les modifications sont sur la page Nexus.",
     "title": "Mises à jour de mods",
     "checking": "Recherche de mises à jour de mods …",
     "progress": "Recherche de mises à jour de mods … {done} sur {total}",

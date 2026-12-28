@@ -304,12 +304,13 @@ class _FwUpdatesMixin:
             return
         if not self._game_patch_fw_update_ok(name, res):
             return
-        from anvil.dialogs.framework_update_dialog import FrameworkUpdateDialog
+        from anvil.dialogs.update_dialog import UpdateDialog
         slug = self._updates_slug() or "site"
         seite = f"https://www.nexusmods.com/{slug}/mods/{res.mod_id}?tab=files"
-        dlg = FrameworkUpdateDialog(
+        dlg = UpdateDialog(
             self, name=name, installed=installiert, newest=res.newest,
-            game_version=self._fw_game_version(), changelog=res.changelog, page_url=seite)
+            game_version=self._fw_game_version(), changelog=res.changelog, page_url=seite,
+            framework=True)
         angenommen = dlg.exec() == QDialog.DialogCode.Accepted
         dlg.deleteLater()
         if not angenommen:

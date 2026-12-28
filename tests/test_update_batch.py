@@ -176,7 +176,7 @@ def _fenster(entries):
         _fw_update_download_failed=lambda _tag, _msg: False,
         _collection_active=lambda: False, _downloads_ready=lambda: True,
         _game_patch_active=lambda: False, _game_patch_update_ok=lambda _e: True,
-        _game_patch_refresh=lambda *a, **k: None,
+        _game_patch_refresh=lambda *a, **k: None, _update_ask=mock.Mock(return_value=True),
     )
     from anvil._mainwindow.storage_missing import _StorageMissingMixin
     w._nexus_download_ready = _StorageMissingMixin._nexus_download_ready.__get__(w)
@@ -2002,9 +2002,11 @@ from PySide6.QtCore import QPoint
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMenu
 geholt = []
+gefragt = []
+fenster._update_ask = lambda entry, slug: gefragt.append(entry.name) or True
 fenster._handle_nxm_link = lambda link: geholt.append(link.mod_id)
 fenster._mod_list_view._tree.update_clicked.emit("Alpha")
-ergebnis["symbol"] = geholt
+ergebnis["symbol"], ergebnis["gefragt"] = geholt, gefragt
 fenster._update_requests.clear()
 getattr(fenster, "_pending_nxm_links", {}).clear()
 
@@ -2049,6 +2051,7 @@ with mock.patch("anvil._mainwindow.mod_context_menu.QMenu", _Menue):
     fenster._on_mod_context_menu(QPoint(0, 0))
 ergebnis["rechtsklick"] = len(gerufen)
 """)
+    assert ergebnis["gefragt"] == ["Alpha"]
     assert ergebnis["symbol"] == [501]
     assert ergebnis["menue_spiel"] and not any(ergebnis["menue_spiel"])
     assert ergebnis["menue_frei"] and all(ergebnis["menue_frei"])
@@ -2094,3 +2097,21 @@ fenster._install_archives([archiv], reinstall_mod_path=mods / "Alpha")
 ergebnis["gezeigt"] = len(gezeigt)
 """)
     assert ergebnis["gezeigt"] == 1        # der Name-Dialog kam, nichts still verworfen
+
+
+def test_einzelnes_update_fragt_erst_im_stapel_nicht(sofort):
+    a = _mod("A")
+    w, _ = _fenster([a])
+    w._update_ask.return_value = False
+    w._update_get_entry(a)
+    w._handle_nxm_link.assert_not_called()
+    assert w._update_requests == {}
+    w._update_ask.return_value = True
+    w._update_get_entry(a)
+    w._handle_nxm_link.assert_called_once()
+    w._update_requests.clear()
+    w._update_ask.reset_mock()
+    _stapel(w, ["A"])
+    w._update_batch_next()
+    assert w._handle_nxm_link.call_count == 2
+    w._update_ask.assert_not_called()

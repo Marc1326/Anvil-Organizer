@@ -26,7 +26,7 @@
 
 - **Profile mode** (click the “Profiles” header → Manage groups → Change mode): Normal, Separate profiles or Several profiles in game (all games except BG3; “several in game” where the game supports it, today Cyberpunk). Changing the mode asks first and copies all profiles to `.backups` before. The unused “Local saves” switch is gone.
 - **Top bar with icons** (Cyberpunk and Cyber-Red): every button has a small icon in front of its name. In Cyber-Red the buttons of the top bar no longer have a border, the text keeps the button color. ☰ → View still offers icons only or text only.
-- **Framework update window redesigned:** installed version, new version and your game version on cards, the changes as a list, and a clear warning. The window is only as tall as needed.
+- **Update window redesigned, now for mods too:** installed version, new version and your game version on cards and the changes from Nexus as a list. It opens before a single mod or framework is updated; “Get all updates” does not ask for every mod.
 - **The “Refresh” button is gone from the top bar.** Reload the mod list with F5 or from the menu.
 - **Settings window redesigned:** a list of all areas on the left, one page per area with switches and a short explanation for the settings, and a search that jumps straight to the setting. Saved settings stay as they are. Closing the window right after clicking a design no longer switches the design anyway.
 - **New “Cyberpunk” area in the settings** (only for Cyberpunk instances) with the switches “Wardrobe” and “Body management” (choose body, body buttons, one body at a time, clothing follows the body).

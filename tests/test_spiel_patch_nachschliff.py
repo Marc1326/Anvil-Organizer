@@ -428,8 +428,9 @@ def test_update_holen_fragt_nur_einzeln():
     eintrag = SimpleNamespace(name="AFE", nexus_id=1, file_id=1, newest_file_id=2)
     w = SimpleNamespace(_game_patch_update_ok=mock.Mock(return_value=False),
                         _updates_slug=lambda: "cyberpunk2077", _update_is_loading=lambda k: False,
-                        _update_requests={}, _handle_nxm_link=mock.Mock())
+                        _update_requests={}, _handle_nxm_link=mock.Mock(), _update_ask=mock.Mock())
     _UpdatesMixin._update_get_entry(w, eintrag)
+    w._update_ask.assert_not_called()        # erst die Patch-Frage
     w._handle_nxm_link.assert_not_called()
     _UpdatesMixin._update_get_entry(w, eintrag, ask_game=False)
     w._handle_nxm_link.assert_called_once()

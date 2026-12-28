@@ -685,13 +685,13 @@ QToolTip {
   #groupDanger:hover, #groupDanger:focus {
     background: {{bad_soft}};
     border: 1px solid {{bad}}; }
-/* Fenster „Update für <Framework>“ */
+/* Fenster „Update für <Name>“ (Mods und Frameworks) */
 #fwUpdName {
   color: {{txt}};
   font-size: 21px;
   font-weight: 700;
   background: transparent; }
-#fwUpdCard, #frameworkUpdateDialog #choiceSection {
+#fwUpdCard, #updateDialog #choiceSection {
   background: {{panel2}};
   border: 1px solid {{line}};
   border-radius: 7px; }

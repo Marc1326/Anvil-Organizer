@@ -1,8 +1,9 @@
-"""Vor einem Framework-Update: alte und neue Version, Spielversion, Änderungen."""
+"""Vor einem Update: alte und neue Version, Spielversion, Änderungen."""
 
 from __future__ import annotations
 
-from html import escape
+import re
+from html import escape, unescape
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout
@@ -38,6 +39,11 @@ def _card(title: str, value: str, new: bool = False) -> QFrame:
     return box
 
 
+def _plain(text: str) -> str:
+    """Nexus schickt mal Klartext, mal &amp; und <br>."""
+    return escape(unescape(re.sub(r"\s*<br\s*/?>\s*", "\n", text, flags=re.I)).strip())
+
+
 def changelog_html(lines: list[str], newest: str) -> str:
     """Punkte als Liste; die Version steht nur dabei, wenn es mehrere sind."""
     versionen = [z for z in lines if not z.startswith(" ")]
@@ -53,7 +59,7 @@ def changelog_html(lines: list[str], newest: str) -> str:
     for zeile in lines:
         text = zeile.strip()
         if text.startswith("•"):
-            punkte.append(escape(text[1:].strip()).replace("\n", "<br>"))
+            punkte.append(_plain(text[1:].strip()).replace("\n", "<br>"))
             continue
         leeren()
         if not allein or zeile.startswith(" "):
@@ -62,13 +68,18 @@ def changelog_html(lines: list[str], newest: str) -> str:
     return "".join(out)
 
 
-class FrameworkUpdateDialog(_FittingDialog):
-    """Fragt, bevor ein Framework ersetzt wird – installiert wird nie von selbst."""
+class UpdateDialog(_FittingDialog):
+    """Fragt, bevor eine Mod oder ein Framework ersetzt wird.
+
+    ``changelog=None``: Der Text wird noch geladen und kommt mit ``set_changelog``.
+    """
 
     def __init__(self, parent, *, name: str, installed: str, newest: str,
-                 game_version: str, changelog: list[str], page_url: str):
+                 game_version: str, changelog: list[str] | None, page_url: str,
+                 framework: bool = False):
         super().__init__(parent)
-        self.setObjectName("frameworkUpdateDialog")
+        self.setObjectName("updateDialog")
+        self._newest = newest
         self.setWindowTitle(tr("fwupd.dialog_title", name=name))
         lay = self._set_body()
         lay.addWidget(_label(name, "fwUpdName", wrap=True))
@@ -78,10 +89,11 @@ class FrameworkUpdateDialog(_FittingDialog):
         karten.addWidget(_card(tr("fwupd.installed"), installed or "?"), 1)
         karten.addWidget(_label("→", "fwUpdArrow"))
         karten.addWidget(_card(tr("fwupd.newest"), newest or "?", new=True), 1)
-        spiel = _card(tr("fwupd.game_version"), game_version or tr("fwupd.game_version_unknown"))
-        if not game_version:
-            spiel.setToolTip(tr("fwupd.game_version_hint"))
-        karten.addWidget(spiel, 1)
+        if game_version or framework:
+            spiel = _card(tr("fwupd.game_version"), game_version or tr("fwupd.game_version_unknown"))
+            if not game_version:
+                spiel.setToolTip(tr("fwupd.game_version_hint"))
+            karten.addWidget(spiel, 1)
         lay.addLayout(karten)
 
         self._kasten, self._log_row = section(tr("fwupd.changes"))
@@ -91,8 +103,10 @@ class FrameworkUpdateDialog(_FittingDialog):
         self._aenderungen.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self._aenderungen.setTextFormat(Qt.TextFormat.RichText)
         self._aenderungen.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self._aenderungen.setText(changelog_html(changelog, newest) if changelog
-                                  else escape(tr("fwupd.no_changelog")))
+        if changelog is None:
+            self._aenderungen.setText(escape(tr("updates.changes_loading")))
+        else:
+            self._show_changelog(changelog)
         # Eigener Rollbereich: Bei langen Listen bleibt die Warnung darunter sichtbar
         self._log = QScrollArea()
         self._log.setObjectName("groupRowsScroll")
@@ -103,19 +117,9 @@ class FrameworkUpdateDialog(_FittingDialog):
         self._log_row.addWidget(self._log)
         lay.addWidget(self._kasten)
 
-        warnung = QFrame()
-        warnung.setObjectName("fwUpdNote")
-        wlay = QHBoxLayout(warnung)
-        wlay.setContentsMargins(15, 11, 15, 12)
-        wlay.setSpacing(13)
-        wlay.addWidget(_label("⚠", "fwUpdNoteIcon"), 0, Qt.AlignmentFlag.AlignTop)
-        texte = QVBoxLayout()
-        texte.setSpacing(3)
-        texte.addWidget(_label(tr("fwupd.warning_title", version=f" ({game_version})" if game_version else ""),
-                               "choiceTitle", wrap=True))
-        texte.addWidget(_label(tr("fwupd.warning"), "noteText", wrap=True))
-        wlay.addLayout(texte, 1)
-        lay.addWidget(warnung)
+        # Mods: ob das Update zum Spiel passt, hat Anvil vorher schon geprüft
+        if framework:
+            lay.addWidget(self._warning(game_version))
         linie = QFrame()
         linie.setObjectName("fwUpdLine")
         linie.setFixedHeight(1)
@@ -133,6 +137,34 @@ class FrameworkUpdateDialog(_FittingDialog):
         self._foot.addWidget(zu)
         self._foot.addWidget(self._holen)
         self._holen.setFocus()
+
+    def _show_changelog(self, lines: list[str]) -> None:
+        self._aenderungen.setText(changelog_html(lines, self._newest) if lines
+                                  else escape(tr("fwupd.no_changelog")))
+
+    def set_changelog(self, lines: list[str] | None) -> None:
+        """Nachgeladener Text; ``None``: Nexus hat nicht geantwortet."""
+        if lines is None:
+            self._aenderungen.setText(escape(tr("updates.changes_failed")))
+        else:
+            self._show_changelog(lines)
+        self._fit()
+
+    @staticmethod
+    def _warning(game_version: str) -> QFrame:
+        warnung = QFrame()
+        warnung.setObjectName("fwUpdNote")
+        wlay = QHBoxLayout(warnung)
+        wlay.setContentsMargins(15, 11, 15, 12)
+        wlay.setSpacing(13)
+        wlay.addWidget(_label("⚠", "fwUpdNoteIcon"), 0, Qt.AlignmentFlag.AlignTop)
+        texte = QVBoxLayout()
+        texte.setSpacing(3)
+        texte.addWidget(_label(tr("fwupd.warning_title", version=f" ({game_version})" if game_version else ""),
+                               "choiceTitle", wrap=True))
+        texte.addWidget(_label(tr("fwupd.warning"), "noteText", wrap=True))
+        wlay.addLayout(texte, 1)
+        return warnung
 
     def _fit(self) -> None:
         self._aenderungen.ensurePolished()
