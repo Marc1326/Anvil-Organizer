@@ -1,4 +1,4 @@
-"""Einstellungen: Reiter Plugins."""
+"""Einstellungen: Bereich Plugins."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ from anvil.core.subprocess_env import host_open_path
 from PySide6.QtWidgets import (
     QVBoxLayout,
     QHBoxLayout,
-    QWidget,
     QPushButton,
     QLabel,
     QLineEdit,
@@ -20,13 +19,16 @@ from PySide6.QtCore import Qt
 
 from anvil.plugins.plugin_loader import ensure_user_plugin_dir
 from anvil.core.translator import tr
+from anvil.widgets._settings_dialog.pages import hint_label
 
 
-class _PluginsTabMixin:
-    def _build_plugins_tab(self):
-        # Tab Plugins
-        plugins_tab = QWidget()
-        pl_layout = QHBoxLayout(plugins_tab)
+class _PluginsPageMixin:
+    def _build_plugins_page(self):
+        page = self._pages.add_page(
+            "plugins", tr("settings.tab_plugins"), tr("settings.sub_plugins"))
+        pl_layout = QHBoxLayout()
+        pl_layout.setSpacing(24)
+        page.section(tr("settings.tab_plugins"), 1).block().addLayout(pl_layout, 1)
 
         # ── Left: Plugin tree + filter + open-folder button ────────
         pl_left = QVBoxLayout()
@@ -135,14 +137,12 @@ class _PluginsTabMixin:
         if self._plugin_loader:
             count = self._plugin_loader.plugin_count()
             installed = self._plugin_loader.installed_count()
-            summary = QLabel(tr("settings.plugins_summary", count=count, installed=installed))
+            summary = hint_label(tr("settings.plugins_summary", count=count, installed=installed))
         else:
-            summary = QLabel(tr("label.plugin_loader_not_available"))
-        summary.setStyleSheet("color: #808080; font-style: italic;")
+            summary = hint_label(tr("label.plugin_loader_not_available"))
         pl_right.addWidget(summary)
 
         pl_layout.addLayout(pl_right, 1)
-        self._tabs.addTab(plugins_tab, tr("settings.tab_plugins"))
 
         # Connect selection change + select first plugin
         self._pl_tree.currentItemChanged.connect(self._on_plugin_selected)
@@ -150,8 +150,6 @@ class _PluginsTabMixin:
             first_child = games_root.child(0)
             if first_child:
                 self._pl_tree.setCurrentItem(first_child)
-
-    # ── Plugin-Tab helpers ────────────────────────────────────────────
 
     def _on_plugin_selected(self, current: QTreeWidgetItem | None, _previous):
         """Update the detail panel when a plugin is selected in the tree."""

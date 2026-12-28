@@ -107,7 +107,7 @@ QGroupBox::title {
   color: {{accent}};
   font-family: monospace; }
 
-#settingsTabs QGroupBox::title {
+#settingHead {
   color: {{accent}};
   font-family: monospace; }
 
@@ -128,10 +128,7 @@ QTabBar::tab {
   QTabBar::tab:selected {
     border: 1px solid {{accent}}; }
 
-#settingsTabs QTabBar::tab:selected, #settingsDlg QTabBar::tab:selected {
-  border: 1px solid {{accent}}; }
-
-#settingRow:hover {
+#settingRow[found="true"], #settingRow #settingChip:checked {
   border: 1px solid {{accent}}; }
 
 #designCard:checked, #accentCard:checked {

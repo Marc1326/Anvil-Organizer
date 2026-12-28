@@ -12,7 +12,7 @@ QHeaderView::section {
   QHeaderView::section:hover {
     color: {{r_title_hover}}; }
 
-QGroupBox::title, #settingsTabs QGroupBox::title,
+QGroupBox::title, #settingHead,
 #sectionMiniHeader, #sectionBarLabel, #crashEyebrow, #sectionBar #sectionBarTool {
   color: {{r_title}}; }
 
@@ -160,12 +160,9 @@ QLineEdit:hover, QLineEdit:focus, QComboBox:hover, QComboBox:on {
   border-color: {{r_select}}; }
 
 QTabBar::tab:selected,
-#settingsTabs QTabBar::tab:selected, #settingsDlg QTabBar::tab:selected {
+#settingRow[found="true"], #settingRow #settingChip:checked {
   background: {{r_select_soft}};
   color: {{r_select}};
-  border: 1px solid {{r_select}}; }
-
-#settingRow:hover {
   border: 1px solid {{r_select}}; }
 
 #designCard:checked, #accentCard:checked {

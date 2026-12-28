@@ -208,13 +208,12 @@ class SettingsSwitchLookTests(TestCase):
     def test_the_switch_goes_through_the_same_row_helper(self) -> None:
         from PySide6.QtWidgets import QApplication, QCheckBox
 
-        from anvil.widgets.settings_dialog import SettingsDialog
+        from anvil.widgets._settings_dialog.pages import switch_row
 
         app = QApplication.instance() or QApplication([])
         self.assertIsNotNone(app)
 
-        dialog = SettingsDialog.__new__(SettingsDialog)
-        row = SettingsDialog._setting_row(dialog, QCheckBox("Test"))
+        row = switch_row(QCheckBox("Test"))
 
         # #settingRow QCheckBox::indicator is what turns the box into the
         # slide switch — without the object name it stays a plain checkbox.

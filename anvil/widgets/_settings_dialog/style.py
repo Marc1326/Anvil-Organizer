@@ -1,4 +1,4 @@
-"""Einstellungen: Reiter Style (Design, Akzentfarbe/Farbpaar, Zeilendichte)."""
+"""Einstellungen: Bereich Aussehen (Design, Akzentfarbe/Farbpaar, Zeilendichte)."""
 
 from __future__ import annotations
 
@@ -7,10 +7,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QHBoxLayout,
     QWidget,
-    QGroupBox,
     QPushButton,
-    QScrollArea,
-    QFrame,
     QLabel,
     QToolButton,
     QGridLayout,
@@ -36,6 +33,7 @@ from anvil.styles.dark_theme import (
 )
 from anvil.styles import cyber_red
 from anvil.core.translator import tr
+from anvil.widgets._settings_dialog.pages import SettingRow
 
 
 def _design_preview_pixmap(dark: bool) -> QPixmap:
@@ -143,17 +141,10 @@ class _BoldSafeButton(QPushButton):
         return QSize(hint.width() + self._bold_extra(), hint.height())
 
 
-class _StyleTabMixin:
-    def _build_style_tab(self, settings):
-        # Tab Style — Inhalt in Scroll-Area (wie Allgemein-Tab), sonst wird
-        # der Inhalt bei kleiner Dialoghöhe zusammengequetscht
-        style_tab = QWidget()
-        style_tab_layout = QVBoxLayout(style_tab)
-        style_scroll = QScrollArea()
-        style_scroll.setWidgetResizable(True)
-        style_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        style_content = QWidget()
-        style_layout = QVBoxLayout(style_content)
+class _StylePageMixin:
+    def _build_style_page(self, settings):
+        page = self._pages.add_page(
+            "style", tr("settings.tab_style"), tr("settings.sub_style"))
 
         saved_theme = settings.value("style/theme", default_theme())
         saved_accent, saved_density = style_prefs(settings)
@@ -175,8 +166,7 @@ class _StyleTabMixin:
             saved_theme if is_modern_theme(saved_theme) else MODERN_THEME_DARK)
 
         # ── Design (Dunkel/Hell/Cyberpunk/Cyber-Red, Akzent/Farbpaar, Dichte) ──
-        design_grp = QGroupBox(tr("settings.design"))
-        design_layout = QVBoxLayout(design_grp)
+        design_layout = page.section(tr("settings.design")).block()
 
         variant_row = QHBoxLayout()
         variant_row.setSpacing(10)
@@ -266,11 +256,6 @@ class _StyleTabMixin:
                 self._variant_buttons[key] = btn
                 self._variant_grid.addWidget(btn, reihe, spalte)
 
-        density_row = QHBoxLayout()
-        hdr = QLabel(tr("settings.row_density").upper())
-        hdr.setObjectName("sectionMiniHeader")
-        design_layout.addSpacing(6)
-        design_layout.addWidget(hdr)
         self._density_buttons: dict = {}
         density_labels = {
             "compact": tr("settings.density_compact"),
@@ -283,7 +268,6 @@ class _StyleTabMixin:
         seg_layout = QHBoxLayout(seg)
         seg_layout.setContentsMargins(3, 3, 3, 3)
         seg_layout.setSpacing(4)
-        density_row.addWidget(seg)
         for key, label in density_labels.items():
             btn = _BoldSafeButton(label)
             btn.setCheckable(True)
@@ -293,9 +277,9 @@ class _StyleTabMixin:
                 lambda checked=False, k=key: self._on_density_clicked(k))
             self._density_buttons[key] = btn
             seg_layout.addWidget(btn)
-        density_row.addStretch()
-        design_layout.addLayout(density_row)
-        style_layout.addWidget(design_grp)
+        page.section(tr("settings.row_density")).add(
+            SettingRow(tr("settings.row_density"), tr("settings.row_density_desc"), seg))
+        page.body.addStretch(1)
 
         for name, btn in self._design_buttons.items():
             btn.setChecked(self._selected_design == name)
@@ -309,16 +293,17 @@ class _StyleTabMixin:
             btn.setChecked(k == saved_density)
 
         self._preview_dirty = False
-        style_layout.addStretch()
-        style_scroll.setWidget(style_content)
-        style_tab_layout.addWidget(style_scroll)
+        self._preview_timer = QTimer(self)
+        self._preview_timer.setSingleShot(True)
+        self._preview_timer.setInterval(60)
+        self._preview_timer.timeout.connect(self._preview_theme)
         self._update_accent_icons()
-        self._tabs.addTab(style_tab, tr("settings.tab_style"))
 
     @staticmethod
     def _color_row(title: str) -> tuple[QWidget, QHBoxLayout]:
         """Überschrift + Knopfzeile in einem Block, der sich ausblenden lässt."""
         block = QWidget()
+        block.setObjectName("colorBlock")
         lay = QVBoxLayout(block)
         lay.setContentsMargins(0, 0, 0, 0)
         hdr = QLabel(title.upper())
@@ -333,6 +318,7 @@ class _StyleTabMixin:
     def _twin_rows(title: str) -> tuple[QWidget, QGridLayout]:
         """Überschrift + zwei Knopfreihen „Leuchtend“/„Matt“ (Spalte 0 = Name der Reihe)."""
         block = QWidget()
+        block.setObjectName("colorBlock")
         lay = QVBoxLayout(block)
         lay.setContentsMargins(0, 0, 0, 0)
         hdr = QLabel(title.upper())
@@ -366,11 +352,6 @@ class _StyleTabMixin:
     def _schedule_preview(self) -> None:
         """Preview gebündelt starten: schnelle Klicks fallen zu EINEM
         Restyling zusammen, und der Button-Zustand malt sich zuerst."""
-        if not hasattr(self, "_preview_timer"):
-            self._preview_timer = QTimer(self)
-            self._preview_timer.setSingleShot(True)
-            self._preview_timer.setInterval(60)
-            self._preview_timer.timeout.connect(self._preview_theme)
         self._preview_timer.start()
 
     def _on_design_clicked(self, theme_name: str) -> None:

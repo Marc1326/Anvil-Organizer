@@ -131,6 +131,7 @@ def dialog(app, monkeypatch, tmp_path):
                            accent="violet", density="comfy")
     dlg = SettingsDialog(instance_manager=_InstanceManager(tmp_path / "inst"))
     yield dlg
+    dlg._preview_timer.stop()
     dlg.deleteLater()
     app.setStyleSheet(vorher)
 
@@ -151,12 +152,9 @@ def _alle_knoepfe(dlg):
 
 
 def _style_reiter(dlg, app):
-    from anvil.core.translator import tr
     dlg.resize(1000, 600)
     dlg.show()
-    for i in range(dlg._tabs.count()):
-        if dlg._tabs.tabText(i) == tr("settings.tab_style"):
-            dlg._tabs.setCurrentIndex(i)
+    dlg._pages.open_page("style")
     app.processEvents()
 
 

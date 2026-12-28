@@ -1,1 +1,1 @@
-"""Reiter des Einstellungsdialogs (Teile von settings_dialog.py)."""
+"""Seiten des Einstellungsdialogs (Teile von settings_dialog.py)."""

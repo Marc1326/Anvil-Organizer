@@ -1,58 +1,37 @@
-"""Einstellungen: Reiter Experte (Deploy-Methode, Overlay)."""
+"""Einstellungen: Bereich „Mods ins Spiel bringen“ (Symlinks oder Overlay)."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtWidgets import (
-    QVBoxLayout,
-    QWidget,
-    QGroupBox,
-    QRadioButton,
-    QPushButton,
-    QScrollArea,
-    QFrame,
-    QLabel,
-    QMessageBox,
-)
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QLabel, QMessageBox, QPushButton, QRadioButton
 
 from anvil.core.translator import tr
+from anvil.widgets._settings_dialog.pages import hint_label
 
 
-class _ExpertTabMixin:
-    def _build_expert_tab(self, use_overlay):
-        # Tab Experte -- bewusst ganz rechts
-        experte_tab = QWidget()
-        ex_layout = QVBoxLayout(experte_tab)
-        ex_scroll = QScrollArea()
-        ex_scroll.setWidgetResizable(True)
-        ex_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        ex_content = QWidget()
-        ex_content_layout = QVBoxLayout(ex_content)
-
-        deploy_grp = QGroupBox(tr("settings.deploy_method_group"))
-        deploy_grp_layout = QVBoxLayout(deploy_grp)
+class _ExpertPageMixin:
+    def _build_expert_page(self, use_overlay):
+        page = self._pages.add_page(
+            "expert", tr("settings.tab_expert"), tr("settings.sub_expert"))
+        method = page.section(tr("settings.deploy_method_group")).block()
 
         self._radio_symlink = QRadioButton(tr("settings.deploy_symlink"))
         self._radio_overlay = QRadioButton(tr("settings.deploy_overlay"))
         self._radio_overlay.setChecked(use_overlay)
         self._radio_symlink.setChecked(not use_overlay)
-        deploy_grp_layout.addWidget(self._radio_symlink)
-        symlink_hint = QLabel(tr("settings.deploy_symlink_hint"))
-        symlink_hint.setWordWrap(True)
-        symlink_hint.setContentsMargins(24, 0, 0, 8)
-        deploy_grp_layout.addWidget(symlink_hint)
-        deploy_grp_layout.addWidget(self._radio_overlay)
-        overlay_hint = QLabel(tr("settings.deploy_overlay_hint"))
-        overlay_hint.setWordWrap(True)
-        overlay_hint.setContentsMargins(24, 0, 0, 8)
-        deploy_grp_layout.addWidget(overlay_hint)
+        for radio, key in ((self._radio_symlink, "settings.deploy_symlink_hint"),
+                           (self._radio_overlay, "settings.deploy_overlay_hint")):
+            method.addWidget(radio)
+            hint = hint_label(tr(key))
+            hint.setContentsMargins(26, 0, 0, 10)
+            method.addWidget(hint)
 
         self._lbl_overlay_problems = QLabel("")
         self._lbl_overlay_problems.setWordWrap(True)
         self._lbl_overlay_problems.setVisible(False)
-        deploy_grp_layout.addWidget(self._lbl_overlay_problems)
+        method.addWidget(self._lbl_overlay_problems)
 
         self._btn_polkit = QPushButton(tr("settings.overlay_polkit_setup"))
         self._btn_polkit.setToolTip(tr("settings.overlay_polkit_hint"))
@@ -74,9 +53,9 @@ class _ExpertTabMixin:
         self._lbl_polkit_outdated = QLabel(tr("overlay.polkit_outdated"))
         self._lbl_polkit_outdated.setWordWrap(True)
         self._lbl_polkit_outdated.setVisible(False)
-        deploy_grp_layout.addWidget(self._lbl_polkit_outdated)
-        deploy_grp_layout.addWidget(self._btn_polkit)
-        deploy_grp_layout.addWidget(self._btn_polkit_remove)
+        method.addWidget(self._lbl_polkit_outdated)
+        method.addWidget(self._btn_polkit, 0, Qt.AlignmentFlag.AlignLeft)
+        method.addWidget(self._btn_polkit_remove, 0, Qt.AlignmentFlag.AlignLeft)
         self._refresh_polkit_buttons()
 
         wiki_url = tr("settings.deployment_wiki_url")
@@ -87,13 +66,9 @@ class _ExpertTabMixin:
         self._deployment_wiki_link.setOpenExternalLinks(True)
         self._deployment_wiki_link.setWordWrap(True)
         self._deployment_wiki_link.setContentsMargins(24, 4, 0, 0)
-        deploy_grp_layout.addWidget(self._deployment_wiki_link)
+        method.addWidget(self._deployment_wiki_link)
 
-        ex_content_layout.addWidget(deploy_grp)
-        ex_content_layout.addStretch()
-        ex_scroll.setWidget(ex_content)
-        ex_layout.addWidget(ex_scroll)
-        self._tabs.addTab(experte_tab, tr("settings.tab_expert"))
+        page.body.addStretch(1)
 
     def _refresh_polkit_buttons(self) -> None:
         """Einrichten, Neu einrichten (veraltet) oder Entfernen anbieten."""

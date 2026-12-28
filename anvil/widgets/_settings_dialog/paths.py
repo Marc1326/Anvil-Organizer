@@ -1,63 +1,20 @@
-"""Einstellungen: Reiter Pfade."""
+"""Einstellungen: Bereich Ordner."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import (
-    QFileDialog,
-    QVBoxLayout,
-    QHBoxLayout,
-    QWidget,
-    QPushButton,
-    QScrollArea,
-    QFrame,
-    QLabel,
-    QLineEdit,
-    QFormLayout,
-)
+from PySide6.QtWidgets import QFileDialog, QLineEdit, QPushButton
 
 from anvil.core import profile_groups
 from anvil.core.base_dir import anvil_base_paths
 from anvil.core.instance_paths import resolve_instance_paths
 from anvil.core.translator import tr
+from anvil.widgets._settings_dialog.pages import SettingRow, SettingSection, hint_label
 
 
-class _PathsTabMixin:
-    def _build_paths_tab(self):
-        # Tab Pfade
-        pfade_tab = QWidget()
-        pf_layout = QVBoxLayout(pfade_tab)
-        pf_scroll = QScrollArea()
-        pf_scroll.setWidgetResizable(True)
-        pf_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        pf_content = QWidget()
-        pf_content_layout = QVBoxLayout(pf_content)
-
-        def make_browse(line_edit, title):
-            def browse():
-                path = QFileDialog.getExistingDirectory(self, title, line_edit.text())
-                if path:
-                    line_edit.setText(path)
-            return browse
-
-        def add_path_row(form, label, text_or_placeholder, is_placeholder=True, readonly=False):
-            le = QLineEdit()
-            if is_placeholder:
-                le.setPlaceholderText(text_or_placeholder)
-            else:
-                le.setText(text_or_placeholder)
-            le.setReadOnly(readonly)
-
-            btn = QPushButton("...")
-            btn.setFixedWidth(40)
-            btn.setEnabled(not readonly)
-            if not readonly:
-                btn.clicked.connect(make_browse(le, label))
-
-            row = QHBoxLayout()
-            row.addWidget(le)
-            row.addWidget(btn)
-            form.addRow(label, row)
-            return le
+class _PathsPageMixin:
+    def _build_paths_page(self):
+        page = self._pages.add_page(
+            "paths", tr("settings.tab_paths"), tr("settings.sub_paths"))
 
         # ── Resolve paths from the active instance ──────────────
         _anvil_base_dir = str(anvil_base_paths().base)
@@ -80,75 +37,58 @@ class _PathsTabMixin:
             _caches = str(resolved.cache)
             _game_path = self._idata.get("game_path", "")
 
-        pf_form = QFormLayout()
-        add_path_row(
-            pf_form,
-            tr("settings.path_anvil_base_dir"),
-            _anvil_base_dir,
-            False,
-            readonly=True,
-        )
-        add_path_row(pf_form, tr("settings.path_base_dir"), _base_dir, False, readonly=True)
-        self._le_downloads = add_path_row(pf_form, tr("settings.path_downloads"), _downloads, False)
-        self._le_mods = add_path_row(pf_form, tr("settings.path_mods"), _mods, False)
-        add_path_row(pf_form, tr("settings.path_caches"), _caches, False, readonly=True)
+        folders = page.section(tr("settings.folders_group"))
+        self._le_mods = self._path_row(folders, "settings.path_mods", _mods)
+        self._le_downloads = self._path_row(folders, "settings.path_downloads", _downloads)
         # Die Ordner weiterer Profil-Gruppen liegen fest in der Instanz
-        gruppe = profile_groups.current(getattr(self, "_idata", None)) != profile_groups.MAIN
-        self._le_profiles = add_path_row(pf_form, tr("settings.path_profiles"), _profiles, False,
-                                         readonly=gruppe)
-        self._le_overwrite = add_path_row(pf_form, tr("settings.path_overwrite"), _overwrite, False,
-                                          readonly=gruppe)
-        if gruppe:
-            for le in (self._le_profiles, self._le_overwrite):
-                le.setToolTip(tr("profile_groups.path_fixed"))
-        pf_content_layout.addLayout(pf_form)
-        pf_content_layout.addWidget(QLabel(tr("label.base_dir_hint")))
-        pf_content_layout.addSpacing(16)
-        pf_game_form = QFormLayout()
-        self._le_game_path = add_path_row(pf_game_form, tr("settings.path_managed_game"), _game_path, False)
-        pf_content_layout.addLayout(pf_game_form)
+        gruppe = profile_groups.current(self._idata) != profile_groups.MAIN
+        fest = tr("profile_groups.path_fixed") if gruppe else ""
+        self._le_profiles = self._path_row(
+            folders, "settings.path_profiles", _profiles, readonly=gruppe, hint=fest)
+        self._le_overwrite = self._path_row(
+            folders, "settings.path_overwrite", _overwrite, readonly=gruppe, hint=fest)
+        self._le_game_path = self._path_row(
+            folders, "settings.path_managed_game", _game_path)
 
-        _storage_btn = QPushButton(tr("storage.manage"))
-        _storage_btn.setObjectName("setOkBtn")
-        _storage_btn.setToolTip(tr("storage.manage_tooltip"))
-        _storage_callback = self._on_storage_migration
-        if _storage_callback is not None:
-            _storage_btn.clicked.connect(
-                lambda checked=False, callback=_storage_callback: callback()
-            )
-        else:
-            _storage_btn.setEnabled(False)
-        _storage_row = QHBoxLayout()
-        _storage_row.addWidget(_storage_btn)
-        _locate_btn = QPushButton(tr("storage.locate"))
-        _locate_btn.setToolTip(tr("storage.locate_tooltip"))
-        _locate_callback = self._on_locate_storage
-        if _locate_callback is not None:
-            _locate_btn.clicked.connect(
-                lambda checked=False, callback=_locate_callback: callback()
-            )
-        else:
-            _locate_btn.setEnabled(False)
-        _storage_row.addWidget(_locate_btn)
-        _storage_row.addStretch()
-        pf_content_layout.addSpacing(12)
-        pf_content_layout.addLayout(_storage_row)
+        fixed = page.section(tr("settings.folders_fixed_group"))
+        self._path_row(fixed, "settings.path_anvil_base_dir", _anvil_base_dir, readonly=True)
+        self._path_row(fixed, "settings.path_base_dir", _base_dir, readonly=True)
+        self._path_row(fixed, "settings.path_caches", _caches, readonly=True)
 
-        # Mod-Index Cache Button
-        _clear_idx_btn = QPushButton(tr("settings.clear_modindex_cache"))
-        _clear_idx_btn.setToolTip(tr("settings.clear_modindex_tooltip"))
-        if self._on_clear_modindex is not None:
-            _clear_idx_btn.clicked.connect(lambda checked=False: self._on_clear_modindex())
-        else:
-            _clear_idx_btn.setEnabled(False)
-        _clear_row = QHBoxLayout()
-        _clear_row.addWidget(_clear_idx_btn)
-        _clear_row.addStretch()
-        pf_content_layout.addSpacing(8)
-        pf_content_layout.addLayout(_clear_row)
+        storage = page.section(tr("settings.storage_group"))
+        for title, hint, button, callback in (
+            ("storage.manage", "storage.manage_tooltip", "settings.open_button",
+             self._on_storage_migration),
+            ("storage.locate", "storage.locate_tooltip", "settings.open_button",
+             self._on_locate_storage),
+            ("settings.clear_modindex_cache", "settings.clear_modindex_tooltip",
+             "settings.clear_button", self._on_clear_modindex),
+        ):
+            btn = QPushButton(tr(button))
+            if callback is None:
+                btn.setEnabled(False)
+            else:
+                btn.clicked.connect(lambda checked=False, run=callback: run())
+            storage.add(SettingRow(tr(title).rstrip(" ….\xa0"), tr(hint), btn))
 
-        pf_content_layout.addStretch()
-        pf_content_layout.addWidget(QLabel(tr("label.writable_dirs_hint")))
-        pf_scroll.setWidget(pf_content)
-        pf_layout.addWidget(pf_scroll)
-        self._tabs.addTab(pfade_tab, tr("settings.tab_paths"))
+        page.body.addWidget(hint_label(
+            tr("label.base_dir_hint") + "\n" + tr("label.writable_dirs_hint")))
+        page.body.addStretch(1)
+
+    def _path_row(self, section: SettingSection, key: str, path: str,
+                  readonly: bool = False, hint: str = "") -> QLineEdit:
+        title = tr(key).rstrip(": \xa0")
+        field = QLineEdit(path)
+        field.setReadOnly(readonly)
+        browse = QPushButton("…")
+        browse.setFixedWidth(44)
+        browse.setEnabled(not readonly)
+
+        def choose(checked=False):
+            chosen = QFileDialog.getExistingDirectory(self, title, field.text())
+            if chosen:
+                field.setText(chosen)
+
+        browse.clicked.connect(choose)
+        section.add(SettingRow(title, hint, field, browse, wide=True))
+        return field

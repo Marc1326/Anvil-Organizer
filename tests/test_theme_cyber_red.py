@@ -230,8 +230,7 @@ def test_cyberpunk_bleibt_unberuehrt():
 
 def test_symbole_in_eigenem_ordner():
     dark_theme.load_theme(RED)
-    for name in ("check.svg", "down.svg", "switch-on.svg", "switch-off.svg",
-                 "switch-on-lg.svg", "switch-off-lg.svg"):
+    for name in ("check.svg", "down.svg", "switch-on-lg.svg", "switch-off-lg.svg"):
         assert (MODERN / "cyber-red" / name).is_file(), name
     assert "modern/cyber-red" in dark_theme.load_theme(RED)
 
@@ -282,6 +281,7 @@ def dialog(app, monkeypatch, tmp_path):
     vorher = app.styleSheet()
     dlg = SettingsDialog(instance_manager=_InstanceManager(tmp_path / "inst"))
     yield dlg
+    dlg._preview_timer.stop()
     dlg.deleteLater()
     app.setStyleSheet(vorher)
 

@@ -1,4 +1,4 @@
-"""Einstellungen: Reiter Diagnose (#23)."""
+"""Einstellungen: Bereich Diagnose (#23)."""
 
 from __future__ import annotations
 
@@ -9,14 +9,9 @@ from anvil.core.subprocess_env import host_open_path
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
-    QVBoxLayout,
     QHBoxLayout,
-    QWidget,
-    QGroupBox,
     QComboBox,
     QPushButton,
-    QScrollArea,
-    QFrame,
     QLabel,
     QListWidget,
     QListWidgetItem,
@@ -30,20 +25,14 @@ from PySide6.QtCore import Qt
 from anvil.core.translator import tr
 
 
-class _DiagnosticsTabMixin:
-    def _build_diagnostics_tab(self):
-        # Tab Diagnose (#23)
-        diagnose_tab = QWidget()
-        diag_layout = QVBoxLayout(diagnose_tab)
-        diag_scroll = QScrollArea()
-        diag_scroll.setWidgetResizable(True)
-        diag_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        diag_content = QWidget()
-        diag_content_layout = QVBoxLayout(diag_content)
+class _DiagnosticsPageMixin:
+    def _build_diagnostics_page(self):
+        page = self._pages.add_page(
+            "diagnostics", tr("settings.tab_diagnostics"), tr("settings.sub_diagnostics"))
 
         # Sektion Systeminfo (read-only)
-        sys_grp = QGroupBox(tr("settings.diag_system_info"))
-        sys_form = QFormLayout(sys_grp)
+        sys_form = QFormLayout()
+        page.section(tr("settings.diag_system_info")).block().addLayout(sys_form)
         self._diag_sys: dict = {}
         for key, label in (
             ("app_version", tr("settings.diag_app_version")),
@@ -62,11 +51,9 @@ class _DiagnosticsTabMixin:
             le.setPlaceholderText("—")
             self._diag_sys[key] = le
             sys_form.addRow(label + ":", le)
-        diag_content_layout.addWidget(sys_grp)
 
         # Sektion Pfad-Prüfung
-        path_grp = QGroupBox(tr("settings.diag_path_checks"))
-        path_layout = QVBoxLayout(path_grp)
+        path_layout = page.section(tr("settings.diag_path_checks")).block()
         self._diag_path_list = QListWidget()
         self._diag_path_list.setMinimumHeight(120)
         path_layout.addWidget(self._diag_path_list)
@@ -76,27 +63,21 @@ class _DiagnosticsTabMixin:
         path_btn_row.addWidget(diag_open_path_btn)
         path_btn_row.addStretch()
         path_layout.addLayout(path_btn_row)
-        diag_content_layout.addWidget(path_grp)
 
         # Sektion Deploy-Status
-        deploy_grp = QGroupBox(tr("settings.diag_deploy_status"))
-        deploy_layout = QVBoxLayout(deploy_grp)
+        deploy_layout = page.section(tr("settings.diag_deploy_status")).block()
         self._diag_deploy_label = QLabel("—")
         self._diag_deploy_label.setWordWrap(True)
         deploy_layout.addWidget(self._diag_deploy_label)
-        diag_content_layout.addWidget(deploy_grp)
 
         # Sektion Erkannte Probleme
-        prob_grp = QGroupBox(tr("settings.diag_problems"))
-        prob_layout = QVBoxLayout(prob_grp)
+        prob_layout = page.section(tr("settings.diag_problems")).block()
         self._diag_problem_list = QListWidget()
         self._diag_problem_list.setMinimumHeight(100)
         prob_layout.addWidget(self._diag_problem_list)
-        diag_content_layout.addWidget(prob_grp)
 
         # Sektion Mod-Konflikte (Scan auf Knopfdruck)
-        conf_grp = QGroupBox(tr("settings.diag_conflicts"))
-        conf_layout = QVBoxLayout(conf_grp)
+        conf_layout = page.section(tr("settings.diag_conflicts")).block()
         self._diag_conflict_list = QListWidget()
         self._diag_conflict_list.setMinimumHeight(100)
         conf_layout.addWidget(self._diag_conflict_list)
@@ -106,11 +87,9 @@ class _DiagnosticsTabMixin:
         conf_btn_row.addWidget(diag_scan_btn)
         conf_btn_row.addStretch()
         conf_layout.addLayout(conf_btn_row)
-        diag_content_layout.addWidget(conf_grp)
 
         # Sektion Log-Viewer
-        log_grp = QGroupBox(tr("settings.diag_logs"))
-        log_layout = QVBoxLayout(log_grp)
+        log_layout = page.section(tr("settings.diag_logs")).block()
         # State vor dem Signal-connect setzen (Robustheit gegen Reihenfolge)
         self._diag_log_sources: list = []
         self._diag_log_lines: list = []
@@ -136,7 +115,6 @@ class _DiagnosticsTabMixin:
         log_btn_row.addWidget(diag_log_open)
         log_btn_row.addStretch()
         log_layout.addLayout(log_btn_row)
-        diag_content_layout.addWidget(log_grp)
 
         # Export-Leiste
         export_row = QHBoxLayout()
@@ -150,12 +128,9 @@ class _DiagnosticsTabMixin:
         export_row.addStretch()
         export_row.addWidget(diag_copy_btn)
         export_row.addWidget(diag_export_btn)
-        diag_content_layout.addLayout(export_row)
+        page.body.addLayout(export_row)
 
-        diag_content_layout.addStretch()
-        diag_scroll.setWidget(diag_content)
-        diag_layout.addWidget(diag_scroll)
-        self._tabs.addTab(diagnose_tab, tr("settings.tab_diagnostics"))
+        page.body.addStretch(1)
 
         # Diagnose-Daten initial laden (günstig; Konflikte nur auf Knopfdruck)
         self._diag_data: dict = {}

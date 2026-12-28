@@ -1,78 +1,61 @@
-"""Einstellungen: Reiter Nexus (Konto, SSO, Server)."""
+"""Einstellungen: Bereich Nexus (Konto, SSO, Server)."""
 
 from __future__ import annotations
 
 import json
 
 from PySide6.QtWidgets import (
-    QVBoxLayout,
-    QHBoxLayout,
-    QWidget,
-    QGroupBox,
-    QCheckBox,
-    QPushButton,
-    QScrollArea,
-    QFrame,
     QAbstractItemView,
+    QCheckBox,
+    QFormLayout,
+    QHBoxLayout,
     QLabel,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QLineEdit,
-    QFormLayout,
+    QPushButton,
+    QVBoxLayout,
 )
 from PySide6.QtCore import Qt
 
 from anvil.core.nexus_api import NexusAPI
 from anvil.core.nexus_sso import NexusSSOLogin
 from anvil.core.translator import tr
+from anvil.widgets._settings_dialog.pages import SettingRow, hint_label, switch_row
 
 
-class _NexusTabMixin:
-    def _build_nexus_tab(self):
-        # Tab Nexus
-        nexus_tab = QWidget()
-        nx_layout = QVBoxLayout(nexus_tab)
-        nx_scroll = QScrollArea()
-        nx_scroll.setWidgetResizable(True)
-        nx_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        nx_content = QWidget()
-        nx_content_layout = QVBoxLayout(nx_content)
+def _info_field(form: QFormLayout, key: str) -> QLineEdit:
+    field = QLineEdit()
+    field.setReadOnly(True)
+    field.setPlaceholderText("—")
+    form.addRow(tr(key), field)
+    return field
 
-        # ── Nexus-Konto (read-only, populated after validation) ──────
-        konto_grp = QGroupBox(tr("settings.nexus_account"))
-        konto_layout = QHBoxLayout(konto_grp)
-        konto_left = QFormLayout()
-        self._nx_uid = QLineEdit()
-        self._nx_uid.setReadOnly(True)
-        self._nx_uid.setPlaceholderText("—")
-        konto_left.addRow(tr("settings.nexus_user_id"), self._nx_uid)
-        self._nx_name = QLineEdit()
-        self._nx_name.setReadOnly(True)
-        self._nx_name.setPlaceholderText("—")
-        konto_left.addRow(tr("settings.nexus_name"), self._nx_name)
-        self._nx_account = QLineEdit()
-        self._nx_account.setReadOnly(True)
-        self._nx_account.setPlaceholderText("—")
-        konto_left.addRow(tr("settings.nexus_account_type"), self._nx_account)
-        konto_layout.addLayout(konto_left)
-        konto_layout.addSpacing(24)
-        stats = QFormLayout()
-        self._nx_daily = QLineEdit()
-        self._nx_daily.setReadOnly(True)
-        self._nx_daily.setPlaceholderText("—")
-        stats.addRow(tr("settings.nexus_daily_requests"), self._nx_daily)
-        self._nx_hourly = QLineEdit()
-        self._nx_hourly.setReadOnly(True)
-        self._nx_hourly.setPlaceholderText("—")
-        stats.addRow(tr("settings.nexus_hourly_requests"), self._nx_hourly)
-        konto_layout.addLayout(stats)
-        nx_content_layout.addWidget(konto_grp)
 
-        # ── Nexus-Verbindung (Log + 3 Buttons) ───────────────────
-        verb_grp = QGroupBox(tr("settings.nexus_connection"))
-        verb_layout = QHBoxLayout(verb_grp)
+class _NexusPageMixin:
+    def _build_nexus_page(self):
+        settings = self._settings()
+        page = self._pages.add_page(
+            "nexus", tr("settings.tab_nexus"), tr("settings.sub_nexus"))
 
-        # Left: buttons
+        # ── Konto (nur Anzeige, gefüllt nach der Prüfung) ────────────
+        account = QHBoxLayout()
+        account.setSpacing(24)
+        page.section(tr("settings.nexus_account")).block().addLayout(account)
+        left = QFormLayout()
+        self._nx_uid = _info_field(left, "settings.nexus_user_id")
+        self._nx_name = _info_field(left, "settings.nexus_name")
+        self._nx_account = _info_field(left, "settings.nexus_account_type")
+        account.addLayout(left)
+        right = QFormLayout()
+        self._nx_daily = _info_field(right, "settings.nexus_daily_requests")
+        self._nx_hourly = _info_field(right, "settings.nexus_hourly_requests")
+        account.addLayout(right)
+
+        # ── Verbindung ───────────────────────────────────────────────
+        connection = QHBoxLayout()
+        connection.setSpacing(24)
+        page.section(tr("settings.nexus_connection")).block().addLayout(connection)
         btn_col = QVBoxLayout()
         self._btn_connect = QPushButton(tr("button.connect_nexus"))
         self._btn_connect.clicked.connect(self._nx_connect_sso)
@@ -84,9 +67,7 @@ class _NexusTabMixin:
         self._btn_disconnect.clicked.connect(self._nx_disconnect)
         btn_col.addWidget(self._btn_disconnect)
         btn_col.addStretch()
-        verb_layout.addLayout(btn_col)
-
-        # Right: status label + log list
+        connection.addLayout(btn_col)
         log_col = QVBoxLayout()
         self._nx_status_label = QLabel(tr("status.not_connected"))
         log_col.addWidget(self._nx_status_label)
@@ -94,66 +75,45 @@ class _NexusTabMixin:
         self._nx_log.setMaximumHeight(80)
         self._nx_log.setObjectName("nexusLog")
         log_col.addWidget(self._nx_log)
-        verb_layout.addLayout(log_col, 1)
-
-        nx_content_layout.addWidget(verb_grp)
+        connection.addLayout(log_col, 1)
 
         # ── Optionen ─────────────────────────────────────────────────
-        opt_grp = QGroupBox(tr("settings.options"))
-        opt_layout = QHBoxLayout(opt_grp)
-        opt_left = QVBoxLayout()
-        # Tracking — aktiv
+        options = page.section(tr("settings.options"))
+        self._btn_nxm_link = QPushButton(tr("settings.link_button"))
+        self._btn_nxm_link.clicked.connect(self._nx_register_nxm_handler)
+        options.add(SettingRow(tr("settings.nexus_link_nxm"),
+                               tr("settings.nexus_link_nxm_desc"), self._btn_nxm_link))
         self._cb_nexus_tracking = QCheckBox(tr("settings.nexus_tracking"))
         self._cb_nexus_tracking.setChecked(
-            self._settings().value("Nexus/tracking_enabled", True, type=bool))
-        opt_left.addWidget(self._cb_nexus_tracking)
-
-        # Category Mapping — aktiv
+            settings.value("Nexus/tracking_enabled", True, type=bool))
+        options.add(switch_row(self._cb_nexus_tracking, tr("settings.nexus_tracking_desc")))
         self._cb_nexus_catmap = QCheckBox(tr("settings.nexus_category_mapping"))
         self._cb_nexus_catmap.setChecked(
-            self._settings().value("Nexus/category_mapping_enabled", True, type=bool))
-        opt_left.addWidget(self._cb_nexus_catmap)
-
-        # API Counter ausblenden — aktiv
+            settings.value("Nexus/category_mapping_enabled", True, type=bool))
+        options.add(switch_row(self._cb_nexus_catmap, tr("settings.nexus_category_desc")))
         self._cb_nexus_hide_api = QCheckBox(tr("settings.nexus_hide_api_counter"))
         self._cb_nexus_hide_api.setChecked(
-            self._settings().value("Nexus/hide_api_counter", False, type=bool))
-        opt_left.addWidget(self._cb_nexus_hide_api)
-        opt_layout.addLayout(opt_left)
-        opt_right = QVBoxLayout()
-        self._btn_nxm_link = QPushButton(tr("settings.nexus_link_nxm"))
-        self._btn_nxm_link.clicked.connect(self._nx_register_nxm_handler)
-        opt_right.addWidget(self._btn_nxm_link)
-        opt_right.addStretch()
-        opt_layout.addLayout(opt_right)
-        nx_content_layout.addWidget(opt_grp)
+            settings.value("Nexus/hide_api_counter", False, type=bool))
+        options.add(switch_row(self._cb_nexus_hide_api, tr("settings.nexus_hide_api_desc")))
 
         # ── Server ───────────────────────────────────────────────────
-        server_grp = QGroupBox(tr("settings.nexus_server"))
-        server_layout = QHBoxLayout(server_grp)
-        # Links: bekannte Server (Info, aus Cache — wird bei Downloads aktualisiert)
-        known_lbl = QLabel(tr("label.known_servers"))
-        server_left = QVBoxLayout()
-        server_left.addWidget(known_lbl)
+        servers = QHBoxLayout()
+        servers.setSpacing(24)
+        page.section(tr("settings.nexus_server")).block().addLayout(servers)
+        # Links die bekannten Server (Info), rechts die bevorzugte Region
         self._nexus_known_list = QListWidget()
         self._nexus_known_list.setSelectionMode(
             QAbstractItemView.SelectionMode.NoSelection)
-        server_left.addWidget(self._nexus_known_list)
-        server_layout.addLayout(server_left)
-        # Rechts: bevorzugte Region (Single-Select) für Free-Downloads
-        pref_lbl = QLabel(tr("label.preferred_servers"))
-        server_right = QVBoxLayout()
-        server_right.addWidget(pref_lbl)
         self._nexus_pref_list = QListWidget()
-        server_right.addWidget(self._nexus_pref_list)
-        server_layout.addLayout(server_right)
-        nx_content_layout.addWidget(server_grp)
+        for key, widget in (("label.known_servers", self._nexus_known_list),
+                            ("label.preferred_servers", self._nexus_pref_list)):
+            widget.setMinimumHeight(170)
+            column = QVBoxLayout()
+            column.addWidget(hint_label(tr(key)))
+            column.addWidget(widget)
+            servers.addLayout(column)
         self._nx_populate_servers()
-
-        nx_content_layout.addStretch()
-        nx_scroll.setWidget(nx_content)
-        nx_layout.addWidget(nx_scroll)
-        self._tabs.addTab(nexus_tab, tr("settings.tab_nexus"))
+        page.body.addStretch(1)
 
         # ── Init Nexus API, SSO, and load saved key ─────────────────
         self._nexus_api = NexusAPI(self)

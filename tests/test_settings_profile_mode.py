@@ -91,16 +91,16 @@ def test_lokale_spielstaende_sind_weg(make):
 
 
 def _reiter(dlg) -> list[str]:
-    return [dlg._tabs.tabText(i) for i in range(dlg._tabs.count())]
+    return dlg._pages.titles()
 
 
 def test_cyberpunk_hat_eigenen_reiter(make):
     from anvil.core.translator import tr
     dlg, _ = make({"separate_profiles": "true"}, CP)
     namen = _reiter(dlg)
-    assert namen[-1] == tr("settings.cyberpunk_group")
-    cp_seite = dlg._tabs.widget(len(namen) - 1)
-    allgemein = dlg._tabs.widget(0)
+    assert tr("settings.cyberpunk_group") in namen
+    cp_seite = dlg._pages.page("cyberpunk")
+    allgemein = dlg._pages.page("general")
     assert cp_seite.isAncestorOf(dlg._cb_wardrobe)
     assert cp_seite.isAncestorOf(dlg._cb_body)
     assert not allgemein.isAncestorOf(dlg._cb_wardrobe)

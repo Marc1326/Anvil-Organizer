@@ -115,9 +115,8 @@ def test_cyberpunk_ist_eckig():
 def test_cyberpunk_icons_eckig_und_vorhanden():
     qss = dark_theme.load_theme(CYBER)
     ordner = dark_theme.get_styles_dir() / "modern" / "cyberpunk"
-    assert f'url("{ordner.as_posix()}/switch-on.svg")' in qss
-    for name in ("check.svg", "down.svg", "switch-off.svg", "switch-on.svg",
-                 "switch-off-lg.svg", "switch-on-lg.svg"):
+    assert f'url("{ordner.as_posix()}/switch-on-lg.svg")' in qss
+    for name in ("check.svg", "down.svg", "switch-off-lg.svg", "switch-on-lg.svg"):
         inhalt = (ordner / name).read_text()
         assert "<svg" in inhalt
         if name.startswith("switch"):

@@ -18,10 +18,6 @@ QDialog QWidget {
   font-size: 14px; }
 QDialog QHeaderView::section {
   font-size: 12px; }
-#langHint {
-  color: {{txt3}};
-  font-style: italic;
-  font-size: 13px; }
 #nexusLog {
   font-size: 13px; }
 
@@ -1118,59 +1114,85 @@ QFileDialog QToolButton {
 
 /* ── Einstellungen-Dialog (Vorlage Screen 6/7) ─────────────── */
 
-#settingsTabs::tab-bar {
-  alignment: left; }
+#settingHead {
+  color: {{txt3}};
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700; }
 
-#settingsTabs QTabBar::tab {
-  padding: 7px 15px;
-  border-radius: 7px;
-  margin: 0 3px 6px 0;
-  font-size: 12px; }
-
-#settingsTabs QGroupBox {
-  border: 0;
-  border-radius: 0;
-  padding: 20px 0 0 0;
-  margin-top: 2px;
-  font-size: 11px;
-  font-weight: 700;
-  color: {{txt3}}; }
-  #settingsTabs QGroupBox::title {
-    subcontrol-origin: padding;
-    subcontrol-position: top left;
-    padding: 0; }
-
-#settingRow {
+#settingBox {
   background: {{panel}};
   border: 1px solid {{line}};
   border-radius: 8px; }
+  #settingBox QLabel, #colorBlock {
+    background: transparent; }
+
+#settingRow {
+  background: transparent;
+  border: none;
+  border-top: 1px solid {{line}}; }
+  #settingRow[first="true"] {
+    border-top: none; }
+  #settingRow:hover {
+    background: {{hov}}; }
+  #settingRow[found="true"] {
+    background: {{accent_soft}}; }
 
 #settingRowLabel {
-  font-size: 12px;
-  background: transparent; }
+  font-size: 14px;
+  font-weight: 700; }
 
-/* Felder im Einstellungen-Dialog: Vorlage-Höhen (~35px) */
-#settingsTabs QComboBox {
-  min-height: 17px;
-  padding: 8px 11px; }
+#settingHint {
+  color: {{txt2}};
+  background: transparent;
+  font-size: 13px; }
 
-#settingsTabs QLineEdit {
-  min-height: 19px;
-  padding: 6px 11px; }
+#settingRow #settingChip {
+  background: {{panel2}};
+  border: 1px solid {{line}};
+  border-radius: 6px;
+  padding: 5px 12px;
+  color: {{txt2}};
+  font-size: 13px; }
+  #settingRow #settingChip:checked {
+    background: {{accent_soft}};
+    border-color: {{accent}};
+    color: {{txt}}; }
+  #settingRow #settingChip:disabled {
+    color: {{txt3}};
+    border-color: {{line}}; }
 
-/* 34×18-Schiebeschalter wie Vorlage (Knopf als SVG, Track per QSS) */
+/* Schiebeschalter (Knopf als SVG, Track per QSS) */
 #settingRow QCheckBox::indicator {
-  width: 34px;
-  height: 18px;
+  width: 42px;
+  height: 22px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 11px;
   background: {{line}};
-  image: url("{{icons}}/switch-off.svg"); }
+  image: url("{{icons}}/switch-off-lg.svg"); }
   #settingRow QCheckBox::indicator:checked {
     background: {{accent}};
-    image: url("{{icons}}/switch-on.svg"); }
+    image: url("{{icons}}/switch-on-lg.svg"); }
   #settingRow QCheckBox::indicator:disabled {
     background: {{panel2}}; }
+
+#settingRow #settingChip::indicator, #settingRow #settingChip::indicator:checked {
+  width: 0;
+  height: 0;
+  image: none; }
+
+#settingHit {
+  background: {{panel}};
+  border: 1px solid {{line}};
+  border-radius: 8px;
+  padding: 12px 15px;
+  font-size: 14px;
+  text-align: left; }
+  #settingHit:hover, #settingHit:focus {
+    border-color: {{accent}}; }
+
+#settingsPages #choiceTitle {
+  font-size: 16px; }
 
 #setOkBtn {
   background: {{accent}};
@@ -1281,27 +1303,6 @@ QFileDialog QToolButton {
 
 #settingsDlg #instCloseBtn {
   font-size: 16px; }
-
-#settingsDlg QTabBar::tab {
-  padding: 9px 19px;
-  border-radius: 8px;
-  margin: 0 4px 8px 0;
-  font-size: 14px; }
-
-#settingsDlg QGroupBox {
-  padding-top: 24px;
-  font-size: 13px; }
-
-#settingsDlg #settingRowLabel {
-  font-size: 14px; }
-
-#settingsDlg #settingRow QCheckBox::indicator {
-  width: 42px;
-  height: 22px;
-  border-radius: 11px;
-  image: url("{{icons}}/switch-off-lg.svg"); }
-  #settingsDlg #settingRow QCheckBox::indicator:checked {
-    image: url("{{icons}}/switch-on-lg.svg"); }
 
 #settingsDlg QComboBox {
   min-height: 21px;
