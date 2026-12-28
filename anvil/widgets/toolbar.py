@@ -100,7 +100,7 @@ def create_toolbar(parent=None, classic: bool = True):
     instances_btn.clicked.connect(_open_instance_manager)
 
     # Vorlage: Instanzen · Ordner · Profile · Plugins ·
-    #          Aktualisieren · Sicherung · Einstellungen
+    #          Sicherung · Einstellungen
     # (Aufbau mit Kästen: Profile, Einstellungen und Mod installieren
     # sitzen im Fenster)
     folder_btn = _add_btn(
@@ -137,15 +137,6 @@ def create_toolbar(parent=None, classic: bool = True):
     plugin_menu.addAction(tr("menu.create_plugin"), lambda: _call_win("_on_create_plugin"))
     plugin_menu.addAction(tr("menu.edit_plugin"), lambda: _call_win("_on_edit_plugin"))
     plugin_btn.setMenu(plugin_menu)
-
-    refresh_btn = _add_btn(
-        "refresh.svg", tr("toolbar.refresh"), "bar/refresh.svg")
-    def _on_refresh():
-        win = bar.window()
-        if win and hasattr(win, "_on_menu_refresh"):
-            win._on_menu_refresh()
-
-    refresh_btn.clicked.connect(_on_refresh)
 
     # Vorlage: Sicherung ▾ (Erstellen / Wiederherstellen)
     backup_btn = _add_btn(

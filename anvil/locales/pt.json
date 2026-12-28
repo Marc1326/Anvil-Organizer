@@ -233,8 +233,7 @@
     "folders": "Pastas",
     "profiles": "Perfis",
     "backup_menu": "Backup",
-    "plugins": "Plugins",
-    "refresh": "Atualizar"
+    "plugins": "Plugins"
   },
   "dialog": {
     "backup_title": "Restaurar cópia de segurança",

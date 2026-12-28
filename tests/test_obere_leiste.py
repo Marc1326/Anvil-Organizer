@@ -28,7 +28,7 @@ ergebnis["nur_text"] = all(b.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonT
 """, design="Anvil Cyber-Red")
     assert sorted(ergebnis["namen"]) == [
         "bar/backup.svg", "bar/bell.svg", "bar/folder.svg", "bar/instances.svg",
-        "bar/light.svg", "bar/plugin.svg", "bar/refresh.svg"]
+        "bar/light.svg", "bar/plugin.svg"]
     assert ergebnis["leer"] == []
     assert ergebnis["stil"] == ["titleNotifBtn"]
     assert ergebnis["haken"] and ergebnis["nur_text"]

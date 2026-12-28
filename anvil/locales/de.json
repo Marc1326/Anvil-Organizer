@@ -233,8 +233,7 @@
     "folders": "Ordner",
     "profiles": "Profile",
     "backup_menu": "Sicherung",
-    "plugins": "Plugins",
-    "refresh": "Aktualisieren"
+    "plugins": "Plugins"
   },
   "dialog": {
     "backup_title": "Sicherung wiederherstellen",

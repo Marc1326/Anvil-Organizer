@@ -233,8 +233,7 @@
     "folders": "Folders",
     "profiles": "Profiles",
     "backup_menu": "Backup",
-    "plugins": "Plugins",
-    "refresh": "Refresh"
+    "plugins": "Plugins"
   },
   "dialog": {
     "backup_title": "Restore Backup",

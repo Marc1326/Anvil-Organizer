@@ -233,8 +233,7 @@
     "folders": "Dossiers",
     "profiles": "Profils",
     "backup_menu": "Sauvegarde",
-    "plugins": "Plugins",
-    "refresh": "Actualiser"
+    "plugins": "Plugins"
   },
   "dialog": {
     "backup_title": "Restaurer une sauvegarde",

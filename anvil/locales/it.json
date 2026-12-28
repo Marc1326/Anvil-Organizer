@@ -233,8 +233,7 @@
     "folders": "Cartelle",
     "profiles": "Profili",
     "backup_menu": "Backup",
-    "plugins": "Plugin",
-    "refresh": "Aggiorna"
+    "plugins": "Plugin"
   },
   "dialog": {
     "backup_title": "Ripristina backup",

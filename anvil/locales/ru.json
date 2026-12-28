@@ -233,8 +233,7 @@
     "folders": "Папки",
     "profiles": "Профили",
     "backup_menu": "Резервная копия",
-    "plugins": "Плагины",
-    "refresh": "Обновить"
+    "plugins": "Плагины"
   },
   "dialog": {
     "backup_title": "Восстановление из резервной копии",

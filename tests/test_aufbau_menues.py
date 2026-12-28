@@ -116,7 +116,7 @@ def test_werkzeugleiste_ohne_doppelte_knoepfe(hauptfenster_prozess):
             tr("menu.install_mod").rstrip(".…") in t for t in texte)
         ergebnis["bleiben"] = [any(t.startswith(tr(k)) for t in texte) for k in (
             "toolbar.instances", "toolbar.folders", "toolbar.plugins",
-            "toolbar.refresh", "toolbar.backup_menu")]
+            "toolbar.backup_menu")]
         # Die Funktionen sind weiterhin da
         ergebnis["einstellungen_links"] = fenster._profile_box.isAncestorOf(
             fenster._side_settings_btn)
@@ -126,7 +126,7 @@ def test_werkzeugleiste_ohne_doppelte_knoepfe(hauptfenster_prozess):
     """)
     assert ergebnis == {
         "profile": False, "einstellungen": False, "installieren": False,
-        "bleiben": [True] * 5,
+        "bleiben": [True] * 4,
         "einstellungen_links": True, "installieren_im_kopf": True,
     }
 
