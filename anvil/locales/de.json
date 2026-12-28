@@ -2863,7 +2863,9 @@
     "rename_mod_failed": "„{name}“ ließ sich in den anderen Profil-Gruppen nicht umbenennen: {error}",
     "script_merger": "Der Script Merger geht nur in der ersten Profil-Gruppe. Sein Ergebnis gilt sonst für alle Gruppen.",
     "path_fixed": "Der Ordner gehört fest zu dieser Profil-Gruppe.",
-    "storage_main_first": "Lade zuerst die Profil-Gruppe „{group}“. Dann kannst du die Ordner von „{name}“ verschieben."
+    "storage_main_first": "Lade zuerst die Profil-Gruppe „{group}“. Dann kannst du die Ordner von „{name}“ verschieben.",
+    "saves_dir_missing": "Anvil findet den Spielstand-Ordner gerade nicht. Damit keine Spielstände durcheinanderkommen, wechselt Anvil jetzt nicht.\n\nStarte das Spiel einmal über Steam oder prüfe, ob das Laufwerk da ist.",
+    "recovered_played": "Beim letzten Wechsel wurde Anvil unterbrochen. Die Spielstände der geladenen Gruppe liegen wieder richtig.\n\nInzwischen gab es aber neue Spielstände. Sie sind nicht weg, sie liegen hier:\n{path}"
   },
   "default_profile": {
     "shares": "Default gibt noch Mods an andere Profile weiter. Nimm diese Freigaben zuerst zurück (Rechtsklick auf die Mod → In Profilen aktivieren).",

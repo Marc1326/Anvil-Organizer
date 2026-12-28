@@ -75,6 +75,13 @@ def _write_owner(files: list[Path], profile: Path) -> None:
     _write_marker(files, str(profile.resolve()))
 
 
+def claim(files: list[Path], profile: Path) -> None:
+    """Noch nie getauscht: die Dateien im Spiel gehören *profile* -- festhalten,
+    bevor eine andere Profil-Gruppe geladen wird und das niemand mehr weiß."""
+    if files and _read_marker(files) is None:
+        _write_owner(files, profile)
+
+
 def rename_owner(files: list[Path], old: Path, new: Path) -> None:
     """Follow a profile rename, or the next swap would lose its changes."""
     if not files:

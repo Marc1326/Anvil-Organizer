@@ -165,13 +165,15 @@ def hand_over(profiles_dir: Path, target: str, keep: set[str], *, rename: bool) 
     else:
         leiste = [p for p in leiste if p != DEFAULT]
     write_order(profiles_dir, leiste)
-    hide(profiles_dir)
+    hide(profiles_dir, keep)
     return mods
 
 
-def hide(profiles_dir: Path) -> None:
-    """Default verschwindet aus der Leiste. Was noch darin liegt, bleibt gemerkt."""
-    _save(profiles_dir, {"placed": True, "hidden": True, "keep": own_mods(profiles_dir)})
+def hide(profiles_dir: Path, keep: set[str]) -> None:
+    """Default verschwindet aus der Leiste. *keep* (Körper, Frameworks) darf darin
+    liegen; alles andere holt Default später wieder hervor."""
+    _save(profiles_dir, {"placed": True, "hidden": True,
+                         "keep": [n for n in own_mods(profiles_dir) if n in keep]})
 
 
 def copy_normal(profiles_dir: Path, target: str) -> None:
@@ -181,3 +183,17 @@ def copy_normal(profiles_dir: Path, target: str) -> None:
     write_profile_modlist(ziel, read_profile_modlist(default, profiles_dir),
                           profiles_dir, propagate=False)
     write_active_mods(ziel, read_active_mods(default))
+
+
+def leave_normal(profiles_dir: Path, successor: str, keep: set[str]) -> None:
+    """Modus „Normal“: Default verstecken, *successor* tritt an seine Stelle. Im
+    versteckten Ordner bleibt nichts eingeschaltet -- sonst gälten die Mods nach
+    einem Wechsel auf „Mehrere Profile“ als von zwei Profilen benutzt."""
+    profiles_dir = Path(profiles_dir)
+    default = profiles_dir / DEFAULT
+    write_active_mods(default, read_active_mods(default) & set(keep))
+    aktiv = main_profile.load_active(profiles_dir)
+    if aktiv is None or DEFAULT in aktiv:
+        main_profile.save_active(
+            profiles_dir, [p for p in aktiv or [] if p != DEFAULT] + [successor])
+    hide(profiles_dir, keep)

@@ -166,7 +166,7 @@ class _DefaultNormalMixin:
                 rename_owner(self._profile_settings_files(), profiles / D.DEFAULT, ziel)
                 leiste = main_profile.profile_order(profiles)
                 D.write_order(profiles, [neu if p == D.DEFAULT else p for p in leiste if p != neu])
-                D.hide(profiles)
+                D.leave_normal(profiles, neu, self._default_keep())
         except OSError as exc:
             QMessageBox.warning(self, titel, tr("default_profile.failed", error=str(exc)))
             self._default_after(offen)
@@ -211,10 +211,14 @@ class _DefaultNormalMixin:
             if mods:
                 D.hand_over(profiles, ziel, bleibt, rename=False)
             else:
-                main_profile.remove_profile(profiles, D.DEFAULT)
+                if mehrere:
+                    main_profile.remove_profile(profiles, D.DEFAULT)
                 D.write_order(profiles, [p for p in main_profile.profile_order(profiles)
                                          if p != D.DEFAULT])
-                D.hide(profiles)
+                if mehrere:
+                    D.hide(profiles, bleibt)
+                else:
+                    D.leave_normal(profiles, andere[0], bleibt)
         except OSError as exc:
             QMessageBox.warning(self, titel, tr("default_profile.failed", error=str(exc)))
             self._default_after(offen)

@@ -2863,7 +2863,9 @@
     "rename_mod_failed": "Não foi possível mudar o nome de “{name}” nos outros grupos de perfis: {error}",
     "script_merger": "O Script Merger só funciona no primeiro grupo de perfis. Caso contrário, o resultado valeria para todos os grupos.",
     "path_fixed": "Esta pasta é fixa para este grupo de perfis.",
-    "storage_main_first": "Carregue primeiro o grupo de perfis “{group}”. Depois poderá mover as pastas de “{name}”."
+    "storage_main_first": "Carregue primeiro o grupo de perfis “{group}”. Depois poderá mover as pastas de “{name}”.",
+    "saves_dir_missing": "O Anvil não encontra agora a pasta dos jogos salvos. Para não os misturar, o Anvil não troca de grupo.\n\nInicie o jogo uma vez pela Steam ou verifique se a unidade está ligada.",
+    "recovered_played": "O Anvil foi interrompido durante a última troca. Os jogos salvos do grupo carregado estão no lugar.\n\nEntretanto havia jogos salvos novos. Não se perderam, estão aqui:\n{path}"
   },
   "default_profile": {
     "shares": "Default ainda partilha mods com outros perfis. Anula primeiro essas partilhas (clique direito no mod → Ativar em perfis).",

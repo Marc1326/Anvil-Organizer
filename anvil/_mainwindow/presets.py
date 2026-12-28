@@ -490,13 +490,15 @@ class _PresetsMixin:
                 # mit identischem Inhalt.
                 abdruck = cp.preset_fingerprint(datei)
                 schon = bekannt.get(abdruck)
-                if schon:
+                # Liegt es nur in einer anderen Profil-Gruppe: hier eintragen
+                fremd = bool(schon) and _main(self, "_pg_foreign_folder", schon, default=False)
+                if schon and not fremd:
                     doppelt.append((datei.name, schon))
                     uebernommen.append(datei)
                     continue
 
-                variante = cp.detect_variant(datei, kind)
-                if not variante and kind.variants:
+                variante = "" if fremd else cp.detect_variant(datei, kind)
+                if not fremd and not variante and kind.variants:
                     variante = self._ask_preset_variant(datei.name, kind)
                     if not variante:
                         continue  # abgebrochen, dieses Preset ueberspringen
@@ -507,20 +509,25 @@ class _PresetsMixin:
                         abgebrochen = True
                         break
 
-                name = cp.suggest_mod_name(datei, variante, kind)
-                if (mods_dir / name).exists():
-                    name = f"{name} ({datei.stat().st_size})"
-                try:
-                    cp.build_mod(datei, mods_dir, name, kind, variante)
-                except (OSError, FileExistsError) as exc:
-                    self._log_panel.add_log("warning", f"{datei.name}: {exc}")
-                    continue
-
-                self._write_preset_origin(mods_dir / name, archive)
+                if fremd:
+                    name = schon
+                    self._pg_take([name])
+                else:
+                    name = cp.suggest_mod_name(datei, variante, kind)
+                    if (mods_dir / name).exists():
+                        name = f"{name} ({datei.stat().st_size})"
+                    try:
+                        cp.build_mod(datei, mods_dir, name, kind, variante)
+                    except (OSError, FileExistsError) as exc:
+                        self._log_panel.add_log("warning", f"{datei.name}: {exc}")
+                        continue
+                    self._write_preset_origin(mods_dir / name, archive)
 
                 # Direkt hinter den Trenner, damit alle Presets beisammen
                 # bleiben statt ans Listenende zu rutschen.
                 order = _read_order(self)
+                if fremd and name in order:
+                    order.remove(name)      # _pg_take hat sie lose eingetragen
                 if name not in order:
                     pos = order.index(separator) + 1 if separator in order else len(order)
                     order.insert(pos, name)

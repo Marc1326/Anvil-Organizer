@@ -349,7 +349,7 @@ def test_absturz_mitten_im_tausch_verliert_nichts(im, tmp_path, monkeypatch, ste
     assert (live / meins / "sav.dat").read_text() == meins * 10
     andere_id = gid if geladen == "main" else "main"
     assert (PG.saves_store(inst, andere_id) / anderes / "sav.dat").read_text() == anderes * 10
-    assert not PG.swap_pending(inst) and PG.recover(im, "Spiel", live) is False
+    assert not PG.swap_pending(inst) and PG.recover(im, "Spiel", live) is None
     PG.switch(im, "Spiel", andere_id, live)
     assert [p.name for p in live.iterdir()] == [anderes]
 
@@ -424,3 +424,85 @@ def test_umbenennen_und_zuletzt_gespielt(im):
     assert g.name == "Straßenkind" and g.last_played
     assert PG.first_name(inst) == "Straßenkind"
     assert json.loads((inst / ".gruppen" / "state.json").read_text())["version"] == 1
+
+
+# ── Befunde der Prüfer ───────────────────────────────────────────────
+
+def test_ohne_spielstand_ordner_kein_wechsel_wenn_staende_eingelagert_sind(im, tmp_path):
+    gid = _neu(im)
+    _saves(PG.saves_store(im.instances_path() / "Spiel", gid), "Corpo")
+    with pytest.raises(OSError):
+        PG.switch(im, "Spiel", gid, None)
+    assert PG.current(im.load_instance("Spiel")) == "main"
+
+
+def test_kopie_kommt_mit_loesch_marken_der_schicht_klar(im):
+    import os
+    import stat
+    marke = im.instances_path() / "Spiel" / ".overwrite" / "geloescht.txt"
+    try:
+        os.mknod(marke, stat.S_IFCHR | 0o600, os.makedev(0, 0))
+    except OSError:
+        pytest.skip("Dateisystem kann keine Lösch-Marken")
+    kopie = _gruppe(im, _neu(im, copy=True)).overwrite / "geloescht.txt"
+    assert stat.S_ISCHR(kopie.lstat().st_mode)
+
+
+@pytest.mark.parametrize("neuer", [True, False])
+def test_inzwischen_gespieltes_wird_gemeldet(im, tmp_path, neuer):
+    import shutil
+    live = tmp_path / "live"
+    _saves(live, "Haupt")
+    gid = _neu(im)
+    inst = im.instances_path() / "Spiel"
+    shutil.copytree(live, PG.saves_store(inst, "main"))
+    PG._mark_swap(inst, {"from": "main", "to": gid})
+    if neuer:
+        _saves(live, "Neuer")
+    ort = PG.recover(im, "Spiel", live)
+    assert [p.name for p in live.iterdir()] == ["Haupt"]
+    assert (ort is not None) == neuer
+    if neuer:
+        assert (ort / "Neuer" / "sav.dat").is_file()
+
+
+def test_abbruch_beim_aufraeumen_nach_der_reparatur(im, tmp_path, monkeypatch):
+    import shutil
+    live = tmp_path / "live"
+    _saves(live, "Haupt", "Zwei")
+    gid = _neu(im)
+    inst = im.instances_path() / "Spiel"
+    shutil.copytree(live, PG.saves_store(inst, "main"))
+    PG._mark_swap(inst, {"from": "main", "to": gid})
+    echt = shutil.rmtree
+
+    def halb(pfad, *a, **k):
+        if Path(pfad).name.startswith(".saves") and Path(pfad).is_dir():
+            echt(Path(pfad) / "Haupt")
+            raise _Absturz
+        return echt(pfad, *a, **k)
+    with monkeypatch.context() as m:
+        m.setattr(PG.shutil, "rmtree", halb)
+        with pytest.raises(_Absturz):
+            PG.recover(im, "Spiel", live)
+    PG.recover(im, "Spiel", live)
+    assert sorted(p.name for p in live.iterdir()) == ["Haupt", "Zwei"]
+    PG.switch(im, "Spiel", gid, live)
+    PG.switch(im, "Spiel", "main", live)
+    assert sorted(p.name for p in live.iterdir()) == ["Haupt", "Zwei"]
+
+
+def test_spiel_einstellungen_bleiben_je_gruppe(tmp_path):
+    from anvil.core import profile_settings as S
+    ini = tmp_path / "live" / "game.ini"
+    ini.parent.mkdir()
+    ini.write_text("A")
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    S.claim([ini], a)
+    assert S.switch_profile_settings([ini], b, b) == []
+    ini.write_text("B")
+    S.claim([ini], a)       # nur, wenn noch niemand eingetragen ist
+    assert S.switch_profile_settings([ini], a, a) == []
+    assert ini.read_text() == "A"

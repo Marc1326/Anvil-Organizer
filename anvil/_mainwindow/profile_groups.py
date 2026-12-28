@@ -81,6 +81,7 @@ class _ProfileGroupsMixin:
         Aufbau -- dort ist über der Profil-Leiste keine Zeile frei)."""
         self._pg_compact = compact
         zeile = self._pg_row = QWidget()
+        zeile.setObjectName("panelBoxHead")     # durchsichtig wie die Kopfzeilen
         lay = QHBoxLayout(zeile)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
@@ -133,8 +134,11 @@ class _ProfileGroupsMixin:
             QMessageBox.warning(self, titel, tr("profile_groups.recover_later"))
             return
         try:
-            if PG.recover(self.instance_manager, pfad.name, self._pg_live_saves()):
-                self._log_panel.add_log("info", tr("profile_groups.recovered"))
+            gespielt = PG.recover(self.instance_manager, pfad.name, self._pg_live_saves())
+            self._log_panel.add_log("info", tr("profile_groups.recovered"))
+            if gespielt is not None:
+                QMessageBox.warning(self, titel, tr("profile_groups.recovered_played",
+                                                    path=str(gespielt)))
         except PG.SavesRestoreError as exc:
             QMessageBox.critical(self, titel, tr("profile_groups.saves_broken",
                                                  path=str(exc.store), error=str(exc)))
@@ -212,6 +216,7 @@ class _ProfileGroupsMixin:
             if self._current_mod_entries:
                 self._write_current_modlist()
             if profile_settings.local_inis_enabled(idata):
+                self._pg_claim_settings()
                 profile_settings.save_to_owner(self._profile_settings_files())
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
@@ -252,6 +257,15 @@ class _ProfileGroupsMixin:
         # vor dem nächsten Speichern einlesen
         self._reload_mod_list()
         return True
+
+    def _pg_claim_settings(self) -> None:
+        profil = self._deploy_profile_path(self._current_profile_path)
+        if profil is None:
+            return
+        try:
+            profile_settings.claim(self._profile_settings_files(), profil)
+        except OSError as exc:
+            print(f"profile_groups: {exc}", file=sys.stderr)
 
     # ── Wechseln ─────────────────────────────────────────────────────
 
@@ -296,6 +310,10 @@ class _ProfileGroupsMixin:
             QMessageBox.warning(self, titel, tr("profile_groups.bisect_running"))
             return False
         live = self._pg_live_saves()
+        if live is None and getattr(self._current_plugin, "_WIN_SAVES", ""):
+            # Den Ordner gibt es sonst (z. B. Laufwerk oder Proton-Ordner fehlt gerade)
+            QMessageBox.warning(self, titel, tr("profile_groups.saves_dir_missing"))
+            return False
         if live is None and QMessageBox.question(
                 self, titel, tr("profile_groups.saves_dir_unknown"), ja | nein, nein) != ja:
             return False
@@ -309,6 +327,8 @@ class _ProfileGroupsMixin:
                 error="\n".join(str(e) for e in getattr(weg, "errors", [])[:3])))
             self._do_redeploy()
             return False
+        if profile_settings.local_inis_enabled(idata):
+            self._pg_claim_settings()
         alt, name = PG.current(idata), pfad.name
         self._teardown_current_instance(next_instance=name)
         fehler = self._pg_swap(name, gid, live)

@@ -2863,7 +2863,9 @@
     "rename_mod_failed": "No se pudo cambiar el nombre de «{name}» en los otros grupos de perfiles: {error}",
     "script_merger": "Script Merger solo funciona en el primer grupo de perfiles. Si no, su resultado valdría para todos los grupos.",
     "path_fixed": "Esta carpeta es fija para este grupo de perfiles.",
-    "storage_main_first": "Carga primero el grupo de perfiles «{group}». Después podrás mover las carpetas de «{name}»."
+    "storage_main_first": "Carga primero el grupo de perfiles «{group}». Después podrás mover las carpetas de «{name}».",
+    "saves_dir_missing": "Anvil no encuentra ahora la carpeta de partidas. Para no mezclar partidas, Anvil no cambia.\n\nInicia el juego una vez desde Steam o comprueba que la unidad esté conectada.",
+    "recovered_played": "Anvil se interrumpió durante el último cambio. Las partidas del grupo cargado están en su sitio.\n\nMientras tanto hubo partidas nuevas. No se han perdido, están aquí:\n{path}"
   },
   "default_profile": {
     "shares": "Default todavía comparte mods con otros perfiles. Quita primero esas opciones (clic derecho en el mod → Activar en perfiles).",

@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import stat
 import sys
 import uuid
 from dataclasses import dataclass, field
@@ -24,6 +25,7 @@ from datetime import datetime
 from pathlib import Path
 
 from anvil.core import mod_owners, profile_mode
+from anvil.core.crash.logs import whiteout_time
 from anvil.core.instance_paths import resolve_instance_paths
 from anvil.core.mod_list_io import (
     add_to_all_profiles,
@@ -295,6 +297,18 @@ def forget_mod(instance: Path, idata: dict, name: str, wer: list[Group]) -> None
         remove_mod_globally(paths(instance, idata, g).profiles, name)
 
 
+def _copy_layer_file(quelle, ziel) -> None:
+    """Wie ``copy2``. Lösch-Marken der Spiel-Schicht (das Spiel hat dort eine Datei
+    gelöscht) sind Zeichengeräte 0,0 -- sie lassen sich nur neu anlegen."""
+    if whiteout_time(Path(quelle)) is None:
+        shutil.copy2(quelle, ziel, follow_symlinks=False)
+        return
+    try:
+        os.mknod(ziel, stat.S_IFCHR | 0o600, os.makedev(0, 0))
+    except OSError as exc:      # Dateisystem kann das nicht: die Datei erscheint dort wieder
+        print(f"profile_groups: {ziel}: {exc}", file=sys.stderr)
+
+
 # ── Anlegen, umbenennen, löschen ─────────────────────────────────────
 
 def create(im, instance_name: str, title: str, *, copy: bool, mode: str,
@@ -319,7 +333,8 @@ def create(im, instance_name: str, title: str, *, copy: bool, mode: str,
         if copy:
             shutil.copytree(hier.profiles, profiles, symlinks=True)
             if hier.overwrite.is_dir():
-                shutil.copytree(hier.overwrite, ziel / ".overwrite", symlinks=True)
+                shutil.copytree(hier.overwrite, ziel / ".overwrite", symlinks=True,
+                                copy_function=_copy_layer_file)
         else:
             (profiles / "Default").mkdir(parents=True)
             write_global_modlist(profiles, [])
@@ -429,6 +444,10 @@ def switch(im, instance_name: str, gid: str, live: Path | None) -> None:
         return
     if not paths(instance, idata, neu).profiles.is_dir():
         raise FileNotFoundError(paths(instance, idata, neu).profiles)
+    if live is None and any(_filled(saves_store(instance, g.id)) for g in (alt, neu)):
+        # Ohne Tausch spielte die neue Gruppe mit fremden Ständen, und der
+        # nächste Wechsel ordnete sie falsch zu
+        raise OSError("saves folder not found")
     recover(im, instance_name, live)
     alt.values = values_of(idata)
     _save(instance, alle)
@@ -449,10 +468,44 @@ def switch(im, instance_name: str, gid: str, live: Path | None) -> None:
     except SavesRestoreError:
         raise                   # Merker bleibt: beim nächsten Laden noch einmal versuchen
     except OSError:
-        shutil.rmtree(abgeben, ignore_errors=True)      # liegt wieder im Spielstand-Ordner
-        _clear_swap(instance)
+        _drop_store(abgeben, lambda: _clear_swap(instance))   # liegt wieder im Spielstand-Ordner
         raise
     _clear_swap(instance)
+
+
+def _filled(ordner: Path) -> bool:
+    return ordner.is_dir() and any(ordner.iterdir())
+
+
+def _drop_store(lager: Path, fertig) -> None:
+    """Ein Lager entfernen, dessen Inhalt wieder im Spielstand-Ordner liegt: erst
+    umbenennen, dann *fertig()* (Merker weg), dann löschen. So gilt nach einem
+    Abbruch nie ein halb gelöschtes Lager als vollständig."""
+    weg = lager.with_name(lager.name + ".weg")
+    shutil.rmtree(weg, ignore_errors=True)
+    if lager.is_dir():
+        lager.rename(weg)
+    fertig()
+    shutil.rmtree(weg, ignore_errors=True)
+
+
+def _played_since(live: Path, *lager: Path) -> bool:
+    """Liegt in *live* etwas, das in keinem *lager* genauso steht?"""
+    for wurzel, _dirs, dateien in os.walk(live):
+        for d in dateien:
+            p = Path(wurzel) / d
+            st = p.lstat()
+            rel = p.relative_to(live)
+            for ordner in lager:
+                try:
+                    alt = (ordner / rel).lstat()
+                except OSError:
+                    continue
+                if (alt.st_size, int(alt.st_mtime)) == (st.st_size, int(st.st_mtime)):
+                    break
+            else:
+                return True
+    return False
 
 
 def _clear_swap(instance: Path) -> None:
@@ -478,14 +531,16 @@ def swap_pending(instance: Path) -> bool:
         return False
 
 
-def recover(im, instance_name: str, live: Path | None) -> bool:
+def recover(im, instance_name: str, live: Path | None) -> Path | None:
     """Ein Tausch wurde mittendrin unterbrochen (Absturz, Strom weg). Danach
     liegen wieder die Spielstände der geladenen Gruppe im Spielstand-Ordner.
-    Was dort lag, kommt vorher in die Sicherungen. True: es war etwas zu tun."""
+    Wurde dort inzwischen gespielt, kommt das vorher in die Sicherungen -- der
+    Ordner wird zurückgegeben, damit der Nutzer davon erfährt."""
     instance = im.instances_path() / instance_name
     tausch = _read(instance).get("swap")
     if not isinstance(tausch, dict):
-        return False
+        return None
+    gespielt = None
     geladen = current(im.load_instance(instance_name))
     lager = saves_store(instance, geladen)
     if geladen == tausch.get("from"):
@@ -493,21 +548,23 @@ def recover(im, instance_name: str, live: Path | None) -> bool:
         if lager.is_dir():
             if live is None:
                 raise OSError(f"saves folder unknown, saves are in {lager}")
-            if live.is_dir() and any(live.iterdir()):
-                shutil.copytree(live, instance / ".backups" / (
-                    f"saves-unterbrochen-{datetime.now():%Y%m%d-%H%M%S}"), symlinks=True)
+            if _played_since(live, lager, saves_store(instance, str(tausch.get("to")))):
+                gespielt = instance / ".backups" / (
+                    f"saves-unterbrochen-{datetime.now():%Y%m%d-%H%M%S}")
+                shutil.copytree(live, gespielt, symlinks=True)
+                _sync_tree(gespielt)
             _clear(live)
             _copy_contents(lager, live)
             if _inventory(live) != _inventory(lager):
                 raise SavesRestoreError(lager, OSError(f"copy of {lager} is incomplete"))
-            shutil.rmtree(lager)
+            _sync_tree(live)
     elif lager.is_dir():
         # Umgestellt war schon, nur das Aufräumen fehlte. Inzwischen kann
         # gespielt worden sein -- das Lager wird nur beiseitegelegt
         _keep_backup(lager, instance / ".backups", geladen)
     shutil.rmtree(lager.with_name(lager.name + ".neu"), ignore_errors=True)
-    _mark_swap(instance, None)
-    return True
+    _drop_store(lager, lambda: _mark_swap(instance, None))
+    return gespielt
 
 
 # ── Spielstände ──────────────────────────────────────────────────────
@@ -525,6 +582,20 @@ def _inventory(ordner: Path) -> tuple[int, int]:
             anzahl += 1
             groesse += p.stat().st_size
     return anzahl, groesse
+
+
+def _sync_tree(ordner: Path) -> None:
+    """Alles unter *ordner* wirklich auf die Platte schreiben: danach wird das
+    Original gelöscht, und ein Stromausfall darf die Kopie nicht mitnehmen."""
+    for wurzel, _dirs, dateien in os.walk(ordner):
+        for p in [Path(wurzel) / d for d in dateien] + [Path(wurzel)]:
+            if p.is_symlink():
+                continue
+            fd = os.open(p, os.O_RDONLY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
 
 
 def _copy_contents(quelle: Path, ziel: Path) -> None:
@@ -593,6 +664,7 @@ def swap_saves(live: Path, abgeben: Path, holen: Path, *,
             shutil.copytree(live, neu, symlinks=True)
         else:
             neu.mkdir(parents=True)
+        _sync_tree(neu)
     except OSError:
         shutil.rmtree(neu, ignore_errors=True)    # halbe Kopie nicht liegen lassen
         raise
@@ -611,6 +683,7 @@ def swap_saves(live: Path, abgeben: Path, holen: Path, *,
             live.mkdir(parents=True, exist_ok=True)
         if _inventory(live) != _inventory(holen):
             raise OSError(f"copy of {holen} is incomplete")
+        _sync_tree(live)
         if commit is not None:
             commit()
     except OSError as fehler:

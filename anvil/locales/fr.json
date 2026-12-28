@@ -2863,7 +2863,9 @@
     "rename_mod_failed": "Impossible de renommer « {name} » dans les autres groupes de profils : {error}",
     "script_merger": "Script Merger ne fonctionne que dans le premier groupe de profils. Sinon, son résultat vaudrait pour tous les groupes.",
     "path_fixed": "Ce dossier est fixe pour ce groupe de profils.",
-    "storage_main_first": "Chargez d'abord le groupe de profils « {group} ». Vous pourrez ensuite déplacer les dossiers de « {name} »."
+    "storage_main_first": "Chargez d'abord le groupe de profils « {group} ». Vous pourrez ensuite déplacer les dossiers de « {name} ».",
+    "saves_dir_missing": "Anvil ne trouve pas le dossier des sauvegardes. Pour ne pas les mélanger, Anvil ne change pas de groupe.\n\nLancez le jeu une fois via Steam ou vérifiez que le disque est présent.",
+    "recovered_played": "Anvil a été interrompu pendant le dernier changement. Les sauvegardes du groupe chargé sont de nouveau en place.\n\nIl y avait entre-temps de nouvelles sauvegardes. Elles ne sont pas perdues, elles sont ici :\n{path}"
   },
   "default_profile": {
     "shares": "Default partage encore des mods avec d’autres profils. Annulez d’abord ces partages (clic droit sur le mod → Activer dans les profils).",

@@ -178,3 +178,36 @@ def test_alter_aufbau_hat_den_knopf_auch(hauptfenster_prozess):
 ergebnis["da"] = (fenster._pg_row.isVisibleTo(fenster), fenster._pg_btn.text(), fenster._pg_label.isVisibleTo(fenster))
 """, design="Anvil Dark")
     assert e["da"] == [True, "Hauptspiel ▾", False]
+
+
+def test_preset_einer_anderen_gruppe_wird_eingetragen(hauptfenster_prozess):
+    e = hauptfenster_prozess(_GRUPPEN + """
+import tempfile
+art = plugin.get_preset_kinds()[0]
+gid = neu("Corpo", mods="empty")
+d = mods / "Grace" / art.target / "female"; d.mkdir(parents=True)
+(d / "Grace.preset").write_text("abc" * 50)
+fenster._reload_mod_list(); warte()
+fenster._write_current_modlist()
+fenster._pg_switch(gid); warte()
+(mods / "P_separator").mkdir()
+fenster._reload_mod_list(); warte()
+fenster._write_current_modlist()
+fenster._preset_separator = lambda: "P_separator"
+fenster._preset_wanted = lambda *a: True
+t = Path(tempfile.mkdtemp()); (t / "female").mkdir()
+(t / "female" / "Grace.preset").write_text("abc" * 50)
+fenster._install_presets_from(t, Path("Grace-1-1.zip")); warte()
+ergebnis["e"] = ("Grace" in liste(), fenster._pg_foreign_folder("Grace"),
+                 len([m for m in mods.iterdir() if m.name.startswith("Grace")]))
+""", design="Anvil Cyberpunk")
+    assert e["e"] == [True, False, 1]
+
+
+def test_fehlt_der_spielstand_ordner_wird_nicht_gewechselt(hauptfenster_prozess):
+    e = hauptfenster_prozess(_GRUPPEN + """
+gid = neu("Corpo")
+fenster._pg_live_saves = lambda: None
+ergebnis["e"] = (fenster._pg_switch(gid), geladen(), gemeldet == [tr("profile_groups.saves_dir_missing")])
+""", design="Anvil Cyberpunk")
+    assert e["e"] == [False, "main", True]

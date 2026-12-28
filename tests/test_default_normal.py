@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from anvil.core import body_lists as L
 from anvil.core import default_profile as D
 from anvil.core import main_profile, mod_owners
@@ -199,3 +201,44 @@ ergebnis["normal"] = ("Default" in karten(), fenster._default_normal())
 """, design="Anvil Cyberpunk")
     assert e["getrennt"] == [True, False]
     assert e["normal"] == [False, True]
+
+
+_MODUS = _FENSTER + """
+def modus(m):
+    from anvil.core.profile_mode import apply_mode
+    war = fenster._separation_on()
+    name = fenster._current_instance_path.name
+    d = apply_mode(fenster.instance_manager.load_instance(name), m)
+    fenster.instance_manager.save_instance(name, d)
+    fenster._apply_separation_change(war); fenster.switch_instance(name); ruhe()
+def alles():
+    out = set()
+    for p in karten():
+        fenster._on_profile_changed(p); ruhe()
+        out |= {e.name for e in fenster._current_mod_entries if not e.is_separator}
+    return out
+"""
+
+
+@pytest.mark.parametrize("wie", ['bar.profile_renamed.emit("Default", "Alltag")',
+                                 'fenster._on_profile_deleted("Default")'])
+def test_nach_normal_umbenannt_geht_bei_mehreren_keine_mod_verloren(hauptfenster_prozess, wie):
+    e = hauptfenster_prozess(_MODUS + f"""
+from anvil.core import main_profile as MP, mod_owners as MO
+from anvil.core.mod_list_io import read_profile_modlist
+fenster._default_backup = lambda t: True
+modus("normal")
+{wie}; ruhe()
+ergebnis["normal"] = "Default" in karten()
+modus("multi")
+aktiv = MP.load_active(prof) or []
+ergebnis["unsichtbar_aktiv"] = [p for p in aktiv if p not in karten()]
+owners = MO.load_owners(prof)
+eigen = D.returned(prof, fenster._default_keep())
+ergebnis["verloren"] = [] if "Default" in karten() else eigen
+ergebnis["d"] = (nutz(), karten(), sorted(alles()))
+ergebnis["zu_sehen"] = ("deleted" in """{wie}""" or "Hyst EBB" in nutz()) and "Tattoo" in alles() and "Pistole" in alles()
+""", design="Anvil Cyberpunk")
+    assert e["normal"] is False
+    assert e["unsichtbar_aktiv"] in ([], ["Kleiderschrank"])
+    assert e["verloren"] == [] and e["zu_sehen"], e["d"]

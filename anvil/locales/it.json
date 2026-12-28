@@ -2863,7 +2863,9 @@
     "rename_mod_failed": "Impossibile rinominare “{name}” negli altri gruppi di profili: {error}",
     "script_merger": "Script Merger funziona solo nel primo gruppo di profili. Altrimenti il risultato varrebbe per tutti i gruppi.",
     "path_fixed": "Questa cartella è fissa per questo gruppo di profili.",
-    "storage_main_first": "Carica prima il gruppo di profili “{group}”. Poi potrai spostare le cartelle di “{name}”."
+    "storage_main_first": "Carica prima il gruppo di profili “{group}”. Poi potrai spostare le cartelle di “{name}”.",
+    "saves_dir_missing": "Anvil non trova la cartella dei salvataggi. Per non mescolarli, Anvil non cambia gruppo.\n\nAvvia il gioco una volta da Steam o controlla che l'unità sia collegata.",
+    "recovered_played": "Anvil è stato interrotto durante l'ultimo cambio. I salvataggi del gruppo caricato sono a posto.\n\nNel frattempo c'erano salvataggi nuovi. Non sono persi, sono qui:\n{path}"
   },
   "default_profile": {
     "shares": "Default condivide ancora mod con altri profili. Annulla prima queste condivisioni (clic destro sulla mod → Attiva nei profili).",
