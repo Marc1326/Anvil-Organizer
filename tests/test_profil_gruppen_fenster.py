@@ -216,12 +216,14 @@ ergebnis["e"] = (fenster._pg_switch(gid), geladen(), gemeldet == [tr("profile_gr
 def test_aufklapp_menue_wechselt(hauptfenster_prozess):
     e = hauptfenster_prozess(_GRUPPEN + """
 gid = neu("Corpo & Co")
-m = fenster._pg_menu_build()
-a = [x for x in m.actions() if not x.isSeparator()]
-ergebnis["texte"] = [x.text() for x in a] == [tr("profile_groups.main_name"), "Corpo && Co",
-                                              tr("profile_groups.new"), tr("profile_groups.manage")]
-ergebnis["haken"] = [x.isChecked() for x in a[:2]]
-a[1].trigger(); warte()
+from PySide6.QtCore import Qt as _Qt
+from PySide6.QtTest import QTest as _QT
+from PySide6.QtWidgets import QLabel as _QL
+m = fenster._pg_popup_build(); m.open_below(fenster._pg_btn); warte()
+ergebnis["texte"] = [r.findChild(_QL, "groupRowName").text() for r in m.rows] == [
+    tr("profile_groups.main_name"), "Corpo & Co"]
+ergebnis["haken"] = [bool(r.property("active")) for r in m.rows]
+_QT.mouseClick(m.rows[1], _Qt.MouseButton.LeftButton); warte()
 ergebnis["geladen"] = (geladen() == gid, fenster._pg_btn.text())
 fenster.resize(1500, 850); fenster.show(); warte()
 ergebnis["platz"] = (fenster._pg_btn.width() > fenster._profile_box.width() - 40,

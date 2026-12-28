@@ -14,7 +14,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
-    QMenu,
     QMessageBox,
     QPushButton,
     QSizePolicy,
@@ -26,6 +25,7 @@ from anvil.core.game_process import find_game_process, plugin_watch_target
 from anvil.core.mod_list_io import remove_mod_globally, separator_label
 from anvil.core.translator import tr
 from anvil._mainwindow.helpers import _active_instance_paths
+from anvil.widgets.profile_groups_popup import ProfileGroupsPopup
 
 
 class _ProfileGroupsMixin:
@@ -113,34 +113,26 @@ class _ProfileGroupsMixin:
         knopf.setText(self._pg_prefix + kurz.replace("&", "&&") + " ▾")
         knopf.setToolTip(f"{tr('profile_groups.button_tip')}\n{name}")
 
-    def _pg_menu_build(self) -> QMenu | None:
-        """Aufklapp-Menü: die Gruppen (Haken = geladen), neue Gruppe, verwalten."""
+    def _pg_popup_build(self) -> ProfileGroupsPopup | None:
+        """Aufklapp-Fenster: die Gruppen, neue Gruppe, verwalten."""
         try:
             zeilen = self._pg_rows()
         except (OSError, ValueError) as exc:
             QMessageBox.warning(self, tr("profile_groups.title"),
                                 tr("profile_groups.state_broken", error=str(exc)))
             return None
-        menu = QMenu(self)
-        for z in zeilen:
-            a = menu.addAction(z["name"].replace("&", "&&"))
-            a.setCheckable(True)
-            a.setChecked(z["current"])
-            if not z["current"]:
-                a.triggered.connect(lambda _checked=False, gid=z["id"]: self._pg_switch(gid))
-        menu.addSeparator()
-        menu.addAction(tr("profile_groups.new")).triggered.connect(
-            lambda _checked=False: self._pg_new_and_show())
-        menu.addAction(tr("profile_groups.manage")).triggered.connect(
-            lambda _checked=False: self._pg_open())
-        return menu
+        popup = ProfileGroupsPopup(self, zeilen)
+        # Erst nach dem Schließen: der Wechsel baut das Fenster um
+        spaeter = Qt.ConnectionType.QueuedConnection
+        popup.chosen.connect(self._pg_switch, spaeter)
+        popup.new_requested.connect(self._pg_new_and_show, spaeter)
+        popup.manage_requested.connect(self._pg_open, spaeter)
+        return popup
 
     def _pg_menu(self) -> None:
-        menu = self._pg_menu_build()
-        if menu is None:
-            return
-        menu.aboutToHide.connect(menu.deleteLater)
-        menu.popup(self._pg_btn.mapToGlobal(self._pg_btn.rect().bottomLeft()))
+        popup = self._pg_popup_build()
+        if popup is not None:
+            popup.open_below(self._pg_btn)
 
     def _pg_new_and_show(self) -> None:
         gid = self._pg_new()

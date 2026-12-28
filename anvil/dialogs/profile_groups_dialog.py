@@ -30,7 +30,7 @@ from anvil.core.ui_helpers import get_text_input
 _ID = Qt.ItemDataRole.UserRole
 
 
-def _zeit(iso: str) -> str:
+def played_text(iso: str) -> str:
     try:
         wann = datetime.fromisoformat(iso)
     except ValueError:
@@ -92,7 +92,7 @@ class ProfileGroupsDialog(QDialog):
         for z in self._data.values():
             name = tr("profile_groups.loaded", name=z["name"]) if z["current"] else z["name"]
             item = QTreeWidgetItem([name, tr(f"settings.profile_mode_{z['mode']}"),
-                                    str(z["profiles"]), _zeit(z["last_played"])])
+                                    str(z["profiles"]), played_text(z["last_played"])])
             item.setData(0, _ID, z["id"])
             if z["current"]:
                 font = item.font(0)

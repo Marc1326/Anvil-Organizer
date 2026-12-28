@@ -596,6 +596,28 @@ QToolTip {
   border-radius: 7px; }
   #instanceRow:hover {
     background: {{hov}}; }
+/* Profil-Gruppen: jede Gruppe eine Karte, die geladene hervorgehoben */
+#groupRows, #groupRowsScroll {
+  background: transparent; }
+#groupRow {
+  background: {{panel2}};
+  border: 1px solid {{line}};
+  border-radius: 7px; }
+  #groupRow:hover, #groupRow:focus {
+    background: {{hov}};
+    border-color: {{txt3}}; }
+  #groupRow[active="true"] {
+    background: {{accent_soft}};
+    border: 1px solid {{accent}}; }
+#groupRowName {
+  font-size: 14px;
+  font-weight: 700;
+  background: transparent; }
+#groupRowBadge {
+  color: {{accent}};
+  font-size: 10px;
+  font-weight: 700;
+  background: transparent; }
 #instRowName {
   font-size: 13px;
   font-weight: 600;

@@ -185,3 +185,10 @@ QTabBar::tab:selected,
   #crashScanBtn:hover, #crashPrimary:hover {
     background: {{r_start_hover}};
     color: {{r_start_text}}; }
+
+/* Profil-Gruppen wie die Profil-Karten */
+#groupRow[active="true"] {
+  background: {{r_profile_soft}};
+  border: 1px solid {{r_profile}}; }
+#groupRowBadge {
+  color: {{r_badge}}; }
