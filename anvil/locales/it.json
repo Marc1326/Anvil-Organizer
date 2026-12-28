@@ -2771,7 +2771,7 @@
   },
   "main_profile": {
     "title": "Profilo principale",
-    "card_tooltip": "Questo va nel gioco: prima Default, poi i profili segnati «In gioco», vince quello più in alto. Solo lettura.",
+    "card_tooltip": "Questo va nel gioco: il corpo, poi i profili segnati «In gioco», vince quello più in alto. Solo lettura.",
     "in_game": "In gioco",
     "not_in_game": "Fuori gioco",
     "in_game_tooltip": "Usa questo profilo nel gioco – entra nel profilo principale",
@@ -2805,7 +2805,6 @@
   },
   "profile_groups": {
     "main_name": "Partita principale",
-    "button": "Cambia profili",
     "button_tip": "Carica altri profili, ad esempio per un'altra partita.",
     "title": "Cambia profili",
     "intro": "Ogni gruppo ha profili, impostazioni delle mod e salvataggi propri. Tutti condividono i file delle mod.",
@@ -2865,7 +2864,8 @@
     "path_fixed": "Questa cartella è fissa per questo gruppo di profili.",
     "storage_main_first": "Carica prima il gruppo di profili “{group}”. Poi potrai spostare le cartelle di “{name}”.",
     "saves_dir_missing": "Anvil non trova la cartella dei salvataggi. Per non mescolarli, Anvil non cambia gruppo.\n\nAvvia il gioco una volta da Steam o controlla che l'unità sia collegata.",
-    "recovered_played": "Anvil è stato interrotto durante l'ultimo cambio. I salvataggi del gruppo caricato sono a posto.\n\nNel frattempo c'erano salvataggi nuovi. Non sono persi, sono qui:\n{path}"
+    "recovered_played": "Anvil è stato interrotto durante l'ultimo cambio. I salvataggi del gruppo caricato sono a posto.\n\nNel frattempo c'erano salvataggi nuovi. Non sono persi, sono qui:\n{path}",
+    "manage": "Gestisci gruppi…"
   },
   "default_profile": {
     "shares": "Default condivide ancora mod con altri profili. Annulla prima queste condivisioni (clic destro sulla mod → Attiva nei profili).",

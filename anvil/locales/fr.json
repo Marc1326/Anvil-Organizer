@@ -2771,7 +2771,7 @@
   },
   "main_profile": {
     "title": "Profil principal",
-    "card_tooltip": "Ceci va dans le jeu : d'abord Default, puis les profils marqués « En jeu », le plus haut l'emporte. Lecture seule.",
+    "card_tooltip": "Ceci va dans le jeu : le corps, puis les profils marqués « En jeu », le plus haut l'emporte. Lecture seule.",
     "in_game": "En jeu",
     "not_in_game": "Hors jeu",
     "in_game_tooltip": "Utiliser ce profil dans le jeu – il entre dans le profil principal",
@@ -2805,7 +2805,6 @@
   },
   "profile_groups": {
     "main_name": "Partie principale",
-    "button": "Changer de profils",
     "button_tip": "Charger d'autres profils, par exemple pour une autre partie.",
     "title": "Changer de profils",
     "intro": "Chaque groupe a ses propres profils, réglages de mods et sauvegardes. Tous partagent les fichiers des mods.",
@@ -2865,7 +2864,8 @@
     "path_fixed": "Ce dossier est fixe pour ce groupe de profils.",
     "storage_main_first": "Chargez d'abord le groupe de profils « {group} ». Vous pourrez ensuite déplacer les dossiers de « {name} ».",
     "saves_dir_missing": "Anvil ne trouve pas le dossier des sauvegardes. Pour ne pas les mélanger, Anvil ne change pas de groupe.\n\nLancez le jeu une fois via Steam ou vérifiez que le disque est présent.",
-    "recovered_played": "Anvil a été interrompu pendant le dernier changement. Les sauvegardes du groupe chargé sont de nouveau en place.\n\nIl y avait entre-temps de nouvelles sauvegardes. Elles ne sont pas perdues, elles sont ici :\n{path}"
+    "recovered_played": "Anvil a été interrompu pendant le dernier changement. Les sauvegardes du groupe chargé sont de nouveau en place.\n\nIl y avait entre-temps de nouvelles sauvegardes. Elles ne sont pas perdues, elles sont ici :\n{path}",
+    "manage": "Gérer les groupes…"
   },
   "default_profile": {
     "shares": "Default partage encore des mods avec d’autres profils. Annulez d’abord ces partages (clic droit sur le mod → Activer dans les profils).",

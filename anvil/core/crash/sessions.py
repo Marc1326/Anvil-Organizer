@@ -8,8 +8,9 @@ from pathlib import Path
 from anvil.core.crash import inventory as I
 from anvil.core.crash import logs as L
 from anvil.core.crash import reports as R
-from anvil.core.crash.archive import sessions_dir
+from anvil.core.crash.archive import loaded_group, sessions_dir
 from anvil.core.crash.model import CLEAN, CRASH, Session, Vram
+from anvil.core.profile_groups import MAIN
 
 
 def _vram(data) -> Vram | None:
@@ -46,6 +47,7 @@ def load_session(folder: Path) -> Session | None:
         s.inventory_state = "ok" if s.inventory is not None else "unreadable"
     elif meta.get("inventory") in ("unreadable", "none"):
         s.inventory_state = meta["inventory"]
+    s.group = str(meta.get("group") or MAIN)
     own = meta.get("own_target")
     s.own_target = [str(m) for m in own] if isinstance(own, list) else []
 
@@ -85,9 +87,12 @@ def load_session(folder: Path) -> Session | None:
 
 
 def load_all(base: Path) -> list[Session]:
+    """Sitzungen der geladenen Profil-Gruppe -- die anderen spielen mit anderen
+    Mods, ein Vergleich über Gruppen hinweg führte in die Irre."""
     sdir = sessions_dir(base)
     if not sdir.is_dir():
         return []
+    gruppe = loaded_group(base)
     out = []
     for d in sdir.iterdir():
         if not d.is_dir():
@@ -97,6 +102,6 @@ def load_all(base: Path) -> list[Session]:
         except Exception as exc:  # noqa: BLE001 -- eine kaputte Sitzung darf die anderen nicht verdecken
             print(f"[crash-help] Sitzung {d.name} uebersprungen: {exc}", flush=True)
             continue
-        if s is not None:
+        if s is not None and s.group == gruppe:
             out.append(s)
     return sorted(out, key=lambda s: s.start)

@@ -135,6 +135,7 @@ class ProfileCards(_InlineEditMixin, _DragMixin, QWidget):
         for btn in (self._new_btn, self._rename_btn, self._delete_btn):
             actions.addWidget(btn)
         actions.addStretch(1)
+        actions.addWidget(self.main_toggle)
         layout.addWidget(self._actions_row)
         layout.addStretch(0)
         self._update_action_buttons()

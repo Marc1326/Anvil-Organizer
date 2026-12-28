@@ -506,3 +506,41 @@ def test_spiel_einstellungen_bleiben_je_gruppe(tmp_path):
     S.claim([ini], a)       # nur, wenn noch niemand eingetragen ist
     assert S.switch_profile_settings([ini], a, a) == []
     assert ini.read_text() == "A"
+
+
+def test_framework_version_gilt_fuer_alle_gruppen(im):
+    from anvil.core import framework_state as F
+    gid = _neu(im)
+    inst = im.instances_path() / "Spiel"
+    F.set_entry(inst, "CET", version="2.0", active=False)
+    dort = json.loads((_gruppe(im, gid).profiles / "framework_state.json").read_text())
+    assert dort["CET"] == {"version": "2.0"}
+    F.remove(inst, "CET")
+    assert "CET" not in json.loads((_gruppe(im, gid).profiles / "framework_state.json").read_text())
+
+
+def test_sicherung_laesst_mods_anderer_gruppen_in_ruhe(im, tmp_path):
+    from anvil.core.backup_io import create_backup_zip, restore_backup_zip
+    gid = _neu(im)
+    inst = im.instances_path() / "Spiel"
+    for n in ("NurCorpo", "ModA"):
+        (inst / ".mods" / n).mkdir(exist_ok=True)
+        (inst / ".mods" / n / "meta.ini").write_text("[General]\nversion=1\n")
+    write_global_modlist(_gruppe(im, gid).profiles, ["NurCorpo"])
+    p = _pfade(im)
+    create_backup_zip(tmp_path / "b.zip", inst, p.profiles, p.mods)
+    for n in ("NurCorpo", "ModA"):
+        (inst / ".mods" / n / "meta.ini").write_text("[General]\nversion=3\n")
+    restore_backup_zip(tmp_path / "b.zip", inst, p.profiles, p.mods)
+    assert "version=3" in (inst / ".mods" / "NurCorpo" / "meta.ini").read_text()
+    assert "version=1" in (inst / ".mods" / "ModA" / "meta.ini").read_text()
+
+
+def test_crash_helper_sieht_nur_die_geladene_gruppe(im):
+    from anvil.core.crash import archive, sessions
+    inst = im.instances_path() / "Spiel"
+    base = archive.base_dir(inst)
+    for n, extra in {"a": {}, "b": {"group": "main"}, "c": {"group": "0123abcd"}}.items():
+        (base / "sessions" / n).mkdir(parents=True)
+        (base / "sessions" / n / "session.json").write_text(json.dumps({"start": 1.0, **extra}))
+    assert {s.stamp for s in sessions.load_all(base)} == {"a", "b"}

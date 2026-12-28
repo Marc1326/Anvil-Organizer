@@ -195,6 +195,25 @@ def foreign_mods(instance: Path, idata: dict) -> set[str]:
     return fremd - known_mods(paths(instance, idata, Group(current(idata))).profiles)
 
 
+def _loaded_data(instance: Path) -> dict:
+    from anvil.core.instance_manager import InstanceManager
+    return InstanceManager(Path(instance).parent).load_instance(Path(instance).name) or {}
+
+
+def other_profile_dirs(instance: Path) -> list[Path]:
+    """Profil-Ordner der nicht geladenen Gruppen."""
+    if not _state_file(instance).exists():
+        return []
+    idata = _loaded_data(instance)
+    return [p for p in (paths(instance, idata, g).profiles for g in others(instance, idata))
+            if p.is_dir()]
+
+
+def foreign_mods_of(instance: Path) -> set[str]:
+    """``foreign_mods`` ohne schon geladene Instanz-Daten."""
+    return foreign_mods(instance, _loaded_data(instance)) if _state_file(instance).exists() else set()
+
+
 def adopt_off(profiles_dir: Path, names: list[str]) -> None:
     """*names* in jede Reihenfolge der Gruppe aufnehmen, ausgeschaltet --
     so taucht ein Ordner, den sonst keine Gruppe mehr kennt, in der
@@ -246,12 +265,9 @@ def framework_off_elsewhere(instance: Path, fw_name: str) -> None:
     """Ein neues Framework liegt in der gemeinsamen Ablage: in den anderen
     Gruppen ausgeschaltet eintragen -- sonst liefe es dort mit."""
     from anvil.core import framework_store
-    from anvil.core.instance_manager import InstanceManager
     try:
-        idata = InstanceManager(Path(instance).parent).load_instance(Path(instance).name)
-        for g in others(instance, idata):
-            framework_store.ensure_listed_in(
-                paths(instance, idata, g).profiles, fw_name, enabled=False)
+        for profiles in other_profile_dirs(instance):
+            framework_store.ensure_listed_in(profiles, fw_name, enabled=False)
     except (OSError, ValueError) as exc:
         print(f"profile_groups: {fw_name}: {exc}", file=sys.stderr)
 

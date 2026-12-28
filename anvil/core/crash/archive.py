@@ -79,6 +79,14 @@ def base_dir(instance_path: Path) -> Path:
     return Path(instance_path) / FOLDER
 
 
+def loaded_group(base: Path) -> str:
+    """Geladene Profil-Gruppe der Instanz: andere Gruppen haben andere Mods."""
+    from anvil.core import profile_groups
+    from anvil.core.instance_manager import InstanceManager
+    instance = Path(base).parent
+    return profile_groups.current(InstanceManager(instance.parent).load_instance(instance.name))
+
+
 def sessions_dir(base: Path) -> Path:
     return base / "sessions"
 
@@ -129,7 +137,7 @@ def record_launch(base: Path, when: float, profile: str, active_mods: list[str],
     if not isinstance(data, list):
         data = []
     data.append({"time": when, "profile": profile, "active_mods": list(active_mods),
-                 "own_target": sorted(own_target)})
+                 "own_target": sorted(own_target), "group": loaded_group(base)})
     _write_json(base / "launches.json", data[-50:])
 
 
@@ -296,6 +304,7 @@ def _archive_one(target: Path, start: float, window_end: float, r4_path: Path, r
         "profile": launch.get("profile", ""),
         "active_mods": launch.get("active_mods"),
         "own_target": launch.get("own_target"),
+        "group": launch.get("group") or loaded_group(target.parent.parent),
         "vram": launch.get("vram"),
         "game_version": game_version,
         "files": files,

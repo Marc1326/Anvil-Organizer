@@ -2771,7 +2771,7 @@
   },
   "main_profile": {
     "title": "Perfil principal",
-    "card_tooltip": "Isto vai para o jogo: primeiro Default, depois os perfis marcados «No jogo»; ganha o de cima. Só leitura.",
+    "card_tooltip": "Isto vai para o jogo: o corpo, depois os perfis marcados «No jogo»; ganha o de cima. Só leitura.",
     "in_game": "No jogo",
     "not_in_game": "Fora do jogo",
     "in_game_tooltip": "Usar este perfil no jogo – entra no perfil principal",
@@ -2805,7 +2805,6 @@
   },
   "profile_groups": {
     "main_name": "Jogo principal",
-    "button": "Trocar perfis",
     "button_tip": "Carregar outros perfis, por exemplo para outro jogo salvo.",
     "title": "Trocar perfis",
     "intro": "Cada grupo tem os seus próprios perfis, definições de mods e jogos salvos. Todos partilham os ficheiros dos mods.",
@@ -2865,7 +2864,8 @@
     "path_fixed": "Esta pasta é fixa para este grupo de perfis.",
     "storage_main_first": "Carregue primeiro o grupo de perfis “{group}”. Depois poderá mover as pastas de “{name}”.",
     "saves_dir_missing": "O Anvil não encontra agora a pasta dos jogos salvos. Para não os misturar, o Anvil não troca de grupo.\n\nInicie o jogo uma vez pela Steam ou verifique se a unidade está ligada.",
-    "recovered_played": "O Anvil foi interrompido durante a última troca. Os jogos salvos do grupo carregado estão no lugar.\n\nEntretanto havia jogos salvos novos. Não se perderam, estão aqui:\n{path}"
+    "recovered_played": "O Anvil foi interrompido durante a última troca. Os jogos salvos do grupo carregado estão no lugar.\n\nEntretanto havia jogos salvos novos. Não se perderam, estão aqui:\n{path}",
+    "manage": "Gerir grupos…"
   },
   "default_profile": {
     "shares": "Default ainda partilha mods com outros perfis. Anula primeiro essas partilhas (clique direito no mod → Ativar em perfis).",

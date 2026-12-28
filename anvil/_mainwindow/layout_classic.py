@@ -61,9 +61,9 @@ class _ClassicLayoutMixin:
         self._profile_bar.main_view_requested.connect(self._on_main_view_requested)
         self._profile_bar.game_profile_toggled.connect(self._on_game_profile_toggled)
         zeile = QHBoxLayout()
-        zeile.setContentsMargins(0, 0, 0, 0)
+        zeile.setContentsMargins(6, 0, 0, 0)
         zeile.setSpacing(0)
-        zeile.addWidget(self._pg_build_row(compact=True))
+        zeile.addWidget(self._pg_build_button())
         zeile.addWidget(self._profile_bar, 1)
         left_layout.addLayout(zeile)
 

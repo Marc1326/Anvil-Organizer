@@ -1,6 +1,6 @@
 """Hauptfenster: Profil-Gruppen (``core/profile_groups.py``).
 
-Knopf „Profile wechseln“ über der Profil-Leiste, die Liste der Gruppen und der
+Der Aufklapp-Knopf bei den Profilen, die Liste der Gruppen und der
 Wechsel. Die Mod-Dateien benutzen alle Gruppen gemeinsam: Löschen, Umbenennen
 und Installieren nehmen deshalb Rücksicht auf die nicht geladenen Gruppen.
 """
@@ -14,12 +14,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
-    QHBoxLayout,
-    QLabel,
+    QMenu,
     QMessageBox,
     QPushButton,
-    QSizePolicy,
-    QWidget,
 )
 
 from anvil.core import framework_store, mod_owners, profile_mode, profile_settings
@@ -76,39 +73,22 @@ class _ProfileGroupsMixin:
 
     # ── Leiste über den Profilen ─────────────────────────────────────
 
-    def _pg_build_row(self, compact: bool = False) -> QWidget:
-        """Name + Knopf. *compact*: nur der Knopf, mit dem Namen darauf (alter
-        Aufbau -- dort ist über der Profil-Leiste keine Zeile frei)."""
-        self._pg_compact = compact
-        zeile = self._pg_row = QWidget()
-        zeile.setObjectName("panelBoxHead")     # durchsichtig wie die Kopfzeilen
-        lay = QHBoxLayout(zeile)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(6)
-        self._pg_label = QLabel("")
-        self._pg_label.setTextFormat(Qt.TextFormat.PlainText)
-        # Ein langer Name darf die Leiste nicht breiter drücken
-        self._pg_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self._pg_btn = QPushButton(tr("profile_groups.button"))
-        self._pg_btn.setObjectName("sideSettingsBtn")
-        self._pg_btn.setToolTip(tr("profile_groups.button_tip"))
-        self._pg_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._pg_btn.clicked.connect(lambda _checked=False: self._pg_open())
-        if compact:
-            lay.setContentsMargins(6, 0, 0, 0)
-            self._pg_label.setParent(zeile)
-            self._pg_label.hide()
-        else:
-            lay.addWidget(self._pg_label, 1)
-        lay.addWidget(self._pg_btn)
-        zeile.setVisible(False)
-        return zeile
+    def _pg_build_button(self) -> QPushButton:
+        """Aufklapp-Knopf mit dem Namen der geladenen Gruppe."""
+        self._pg_name = ""
+        knopf = self._pg_btn = QPushButton("")
+        knopf.setObjectName("sideSettingsBtn")
+        knopf.setCursor(Qt.CursorShape.PointingHandCursor)
+        knopf.clicked.connect(lambda _checked=False: self._pg_menu())
+        knopf.setVisible(False)
+        return knopf
 
     def _pg_refresh(self) -> None:
-        if getattr(self, "_pg_row", None) is None:
+        knopf = getattr(self, "_pg_btn", None)
+        if knopf is None:
             return
         pfad, idata = self._pg_data()
-        self._pg_row.setVisible(pfad is not None)
+        knopf.setVisible(pfad is not None)
         if pfad is None:
             return
         try:
@@ -116,12 +96,44 @@ class _ProfileGroupsMixin:
             name = self._pg_title(g) if g is not None else "?"
         except (OSError, ValueError):
             name = "?"
-        self._pg_label.setText(name)
-        self._pg_label.setToolTip(name)
-        if self._pg_compact:
-            kurz = name if len(name) <= 20 else name[:19] + "…"
-            self._pg_btn.setText(kurz.replace("&", "&&") + " ▾")
-            self._pg_btn.setToolTip(f"{tr('profile_groups.button')}: {name}")
+        self._pg_name = name
+        kurz = name if len(name) <= 18 else name[:17] + "…"
+        knopf.setText(kurz.replace("&", "&&") + " ▾")
+        knopf.setToolTip(f"{tr('profile_groups.button_tip')}\n{name}")
+
+    def _pg_menu_build(self) -> QMenu | None:
+        """Aufklapp-Menü: die Gruppen (Haken = geladen), neue Gruppe, verwalten."""
+        try:
+            zeilen = self._pg_rows()
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, tr("profile_groups.title"),
+                                tr("profile_groups.state_broken", error=str(exc)))
+            return None
+        menu = QMenu(self)
+        for z in zeilen:
+            a = menu.addAction(z["name"].replace("&", "&&"))
+            a.setCheckable(True)
+            a.setChecked(z["current"])
+            if not z["current"]:
+                a.triggered.connect(lambda _checked=False, gid=z["id"]: self._pg_switch(gid))
+        menu.addSeparator()
+        menu.addAction(tr("profile_groups.new")).triggered.connect(
+            lambda _checked=False: self._pg_new_and_show())
+        menu.addAction(tr("profile_groups.manage")).triggered.connect(
+            lambda _checked=False: self._pg_open())
+        return menu
+
+    def _pg_menu(self) -> None:
+        menu = self._pg_menu_build()
+        if menu is None:
+            return
+        menu.aboutToHide.connect(menu.deleteLater)
+        menu.popup(self._pg_btn.mapToGlobal(self._pg_btn.rect().bottomLeft()))
+
+    def _pg_new_and_show(self) -> None:
+        gid = self._pg_new()
+        if gid:
+            self._pg_open(gid)      # dort steht sie, und „Laden“ liegt daneben
 
     def _pg_after_load(self) -> None:
         """Nach jedem Laden: Name zeigen, einen abgebrochenen Tausch zu Ende bringen."""
@@ -174,7 +186,7 @@ class _ProfileGroupsMixin:
                            "current": g.id == PG.current(idata), "first": g.id == PG.MAIN})
         return zeilen
 
-    def _pg_open(self) -> None:
+    def _pg_open(self, select: str = "") -> None:
         from anvil.dialogs.profile_groups_dialog import ProfileGroupsDialog
         pfad, _idata = self._pg_data()
         if pfad is None:
@@ -186,7 +198,7 @@ class _ProfileGroupsMixin:
                                 tr("profile_groups.state_broken", error=str(exc)))
             return
         dlg = ProfileGroupsDialog(self, self._pg_rows, new=self._pg_new,
-                                  rename=self._pg_rename, delete=self._pg_delete)
+                                  rename=self._pg_rename, delete=self._pg_delete, select=select)
         if dlg.exec() == QDialog.DialogCode.Accepted and dlg.chosen():
             self._pg_switch(dlg.chosen())
 
@@ -330,6 +342,8 @@ class _ProfileGroupsMixin:
         if profile_settings.local_inis_enabled(idata):
             self._pg_claim_settings()
         alt, name = PG.current(idata), pfad.name
+        # Ab hier folgen die Spiel-Einstellungen der Gruppe (``_pg_settings_follow``)
+        self._pg_settings_from = self._deploy_profile_path(self._current_profile_path)
         self._teardown_current_instance(next_instance=name)
         fehler = self._pg_swap(name, gid, live)
         self.switch_instance(name)
@@ -343,8 +357,22 @@ class _ProfileGroupsMixin:
         if fehler:
             QMessageBox(fehler[0], titel, fehler[1], QMessageBox.StandardButton.Ok, self).exec()
             return False
-        self._log_panel.add_log("info", tr("profile_groups.switched", name=self._pg_label.text()))
+        self._log_panel.add_log("info", tr("profile_groups.switched", name=self._pg_name))
         return True
+
+    def _pg_settings_follow(self) -> None:
+        """Nach dem Laden einer anderen Gruppe, vor dem Ausrollen: die
+        Spiel-Einstellungen ihres Profils ins Spiel legen."""
+        von = getattr(self, "_pg_settings_from", None)
+        if von is None or self._current_profile_path is None:
+            return
+        self._pg_settings_from = None
+        nach = self._deploy_profile_path(self._current_profile_path)
+        try:        # ``.haupt`` entsteht sonst erst beim Ausrollen, dann wäre kein Platz dafür
+            nach.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            print(f"profile_groups: {exc}", file=sys.stderr)
+        self._swap_profile_settings(von, nach)
 
     def _pg_swap(self, name: str, gid: str, live: Path | None):
         """Spielstände und Einträge umstellen. None = gut, sonst (Symbol, Text)."""
@@ -414,7 +442,13 @@ class _ProfileGroupsMixin:
     def _pg_before_delete(self, names: list[str]) -> list[str]:
         """Vor dem Löschen der Mod-Ordner: nutzt eine andere Gruppe sie, nachfragen.
         Gibt zurück, was wirklich gelöscht werden darf."""
-        pfad, idata, andere = self._pg_others()
+        try:
+            pfad, idata, andere = self._pg_others()
+        except (OSError, ValueError) as exc:
+            # Unklar, wer die Mods noch braucht: lieber nichts löschen
+            QMessageBox.warning(self, tr("profile_groups.used_title"),
+                                tr("profile_groups.state_broken", error=str(exc)))
+            return []
         genutzt = PG.users_of(pfad, idata, names, andere) if andere else {}
         if not genutzt:
             return names

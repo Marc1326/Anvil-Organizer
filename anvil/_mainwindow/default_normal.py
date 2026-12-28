@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QInputDialog, QMessageBox
 from anvil.core import body_lists
 from anvil.core import default_profile as D
 from anvil.core import main_profile, mod_owners, shared_mods, wardrobe
+from anvil.core.mod_list_io import write_active_mods
 from anvil.core.profile_name import is_valid_profile_name, safe_profile_directory
 from anvil.core.profile_settings import SETTINGS_DIR, rename_owner
 from anvil.core.translator import tr
@@ -107,7 +108,7 @@ class _DefaultNormalMixin:
         profiles = _active_instance_paths(self).profiles
         if self._refuse_while_game_runs(titel):
             return True
-        if D.shares(profiles):
+        if D.shares(profiles) and not _main(self, "_main_on", default=False):
             QMessageBox.information(self, titel, tr("default_profile.shares"))
             return True
         if (_main(self, "_main_on", default=False) and not body_lists.ready(profiles)
@@ -157,6 +158,7 @@ class _DefaultNormalMixin:
                 if (profiles / D.DEFAULT / name).is_file():
                     shutil.copy2(profiles / D.DEFAULT / name, ziel / name)
             if mehrere:
+                D.settle_shares(profiles)
                 D.hand_over(profiles, neu, self._default_keep(), rename=True)
             else:
                 D.copy_normal(profiles, neu)
@@ -208,6 +210,8 @@ class _DefaultNormalMixin:
             return False
         offen = self._current_profile_path.name
         try:
+            if mehrere:
+                D.settle_shares(profiles)
             if mods:
                 D.hand_over(profiles, ziel, bleibt, rename=False)
             else:
@@ -230,8 +234,11 @@ class _DefaultNormalMixin:
 
     def _default_create(self) -> None:
         """Neues Profil namens „Default“: das versteckte kommt zurück."""
+        profiles = _active_instance_paths(self).profiles
         try:
-            D.show(_active_instance_paths(self).profiles)
+            D.show(profiles)
+            if not _main(self, "_main_on", default=False):
+                write_active_mods(profiles / D.DEFAULT, set())   # wie jedes neue Profil: alles aus
         except OSError as exc:
             self._profile_creation_failed(D.DEFAULT, str(exc))
             return

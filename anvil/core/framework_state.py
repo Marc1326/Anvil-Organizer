@@ -13,6 +13,7 @@ from anvil.core.instance_paths import resolve_instance_paths
 DISABLED_SUFFIX = ".anvil-disabled"
 
 _BOX_KEY = "_unlock_box_expires_at"
+_SHARED = ("version", "installed_at")
 
 
 def _state_file(instance_path: Path) -> Path:
@@ -34,7 +35,10 @@ def load(instance_path: Path) -> dict[str, dict]:
     Each entry: ``{"locked": bool, "active": bool, "version": str}``.
     Missing file -> empty dict.
     """
-    path = _state_file(instance_path)
+    return _load_file(_state_file(instance_path))
+
+
+def _load_file(path: Path) -> dict[str, dict]:
     if not path.is_file():
         return {}
     try:
@@ -83,6 +87,10 @@ def set_entry(instance_path: Path, fw_name: str, **fields) -> None:
     entry.update({k: v for k, v in fields.items() if v is not None})
     state[fw_name] = entry
     save(instance_path, state)
+    # Die Dateien gelten für alle Profil-Gruppen, also auch ihre Version
+    gemeinsam = {k: fields[k] for k in _SHARED if fields.get(k) is not None}
+    if gemeinsam:
+        _in_other_groups(instance_path, lambda s: s.setdefault(fw_name, {}).update(gemeinsam))
 
 
 def remove(instance_path: Path, fw_name: str) -> None:
@@ -91,6 +99,20 @@ def remove(instance_path: Path, fw_name: str) -> None:
     if fw_name in state:
         del state[fw_name]
         save(instance_path, state)
+    _in_other_groups(instance_path, lambda s: s.pop(fw_name, None))
+
+
+def _in_other_groups(instance_path: Path, change) -> None:
+    from anvil.core import profile_groups
+    try:
+        ordner = profile_groups.other_profile_dirs(instance_path)
+        for profiles in ordner:
+            datei = profiles / "framework_state.json"
+            state = _load_file(datei)
+            change(state)
+            datei.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
+    except (OSError, ValueError) as exc:
+        print(f"framework_state: other groups: {exc}", file=sys.stderr)
 
 
 def unlock_all(instance_path: Path) -> bool:

@@ -43,7 +43,7 @@ class ProfileGroupsDialog(QDialog):
     """*rows*() liefert die Zeilen; *new*() -> id, *rename*(id, Name) -> bool,
     *delete*(id) -> bool machen die Arbeit. ``chosen()`` = zu ladende Gruppe."""
 
-    def __init__(self, parent, rows, *, new, rename, delete):
+    def __init__(self, parent, rows, *, new, rename, delete, select: str = ""):
         super().__init__(parent)
         self._rows, self._new, self._rename, self._delete = rows, new, rename, delete
         self._chosen = ""
@@ -81,7 +81,7 @@ class ProfileGroupsDialog(QDialog):
         zeile.addWidget(self._load_btn)
         zeile.addWidget(zu)
         lay.addLayout(zeile)
-        self._fill()
+        self._fill(select)
 
     def chosen(self) -> str:
         return self._chosen

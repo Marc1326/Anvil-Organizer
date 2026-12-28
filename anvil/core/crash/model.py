@@ -136,6 +136,7 @@ class Session:
     game_version: str = ""
     inventory: object = None    # inventory.Inventory: was das Spiel beim Start sah (ACR)
     inventory_state: str = ""   # "ok" | "unreadable" | "none" | "" (vor dieser Pruefung gesichert)
+    group: str = "main"         # Profil-Gruppe
     own_target: list[str] = field(default_factory=list)   # Mods unter Trennern mit eigenem Zielordner
 
     @property

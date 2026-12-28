@@ -15,7 +15,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from anvil.core import body_lists, framework_store
+from anvil.core import body_lists, framework_store, profile_groups
 from anvil.core.mod_list_io import (
     MODLIST_FILE, profile_modlists_active, read_active_mods,
     read_global_modlist, read_profile_modlist, write_active_mods,
@@ -248,6 +248,8 @@ def _json_pruefen(name: str, daten: bytes):
 def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
                  mods_dir: Path, frameworks: set[str]) -> dict:
     profile = _profiles(instance_path, profiles_dir)
+    # Mods, die nur eine andere Profil-Gruppe kennt, gehen diese Sicherung nichts an
+    fremd = profile_groups.foreign_mods_of(instance_path)
     with zipfile.ZipFile(zip_path, "r") as zf:
         namen = zf.namelist()
         neues_format = _MARKER in namen or _ORDER in namen
@@ -296,7 +298,8 @@ def _read_backup(zip_path: Path, instance_path: Path, profiles_dir: Path,
                     dateien[profile[teile[1]] / teile[2]] = zf.read(name)
             elif teile[0] == "mods" and teile[2] in _MOD_FILES:
                 target = mods_dir / teile[1]
-                if target.is_dir() and not target.is_symlink():
+                if (target.is_dir() and not target.is_symlink()
+                        and teile[1] not in fremd):
                     dateien[target / teile[2]] = zf.read(name)
         for datei in _INSTANCE_FILES:
             if datei in namen:

@@ -7,7 +7,9 @@ import pytest
 from anvil.core import body_lists as L
 from anvil.core import default_profile as D
 from anvil.core import main_profile, mod_owners
-from anvil.core.mod_list_io import read_active_mods, read_profile_modlist, write_active_mods
+from anvil.core.mod_list_io import (
+    read_active_mods, read_profile_modlist, write_active_mods, write_profile_modlist,
+)
 
 from tests.test_haupt_profil import _setup
 from tests.test_koerper_ansicht import _ANSICHT
@@ -110,6 +112,29 @@ def test_lose_mods_rutschen_unter_keinen_fremden_trenner():
         "x", "y", "A_separator", "a", "B_separator", "b"]
 
 
+def test_freigaben_aufloesen_aendert_nichts_im_spiel(tmp_path):
+    for i, (aktiv, an) in enumerate([
+            (["Default", "Optik"], {"Frisur"}), (["Optik"], {"Frisur"}), (["Default", "Optik"], set())]):
+        (tmp_path / str(i)).mkdir()
+        profiles = _setup(tmp_path / str(i))
+        _mit_koerpern(profiles)
+        D.place(profiles)
+        main_profile.save_active(profiles, aktiv)
+        (profiles / "Default" / "shared_mods.json").write_text(json.dumps({
+            "mods": {"Frisur": ["Optik"]}, "separators": {"Wichtig_separator": ["Gameplay"]}}))
+        write_active_mods(profiles / "Default", an | {"Körper A"})
+        write_profile_modlist(profiles / "Optik", ["Optik_separator", "Licht", "Frisur"], profiles,
+                              propagate=False)
+        write_active_mods(profiles / "Optik", {"Licht", "Frisur"})
+        vorher = _flach(profiles)
+        assert "Frisur" in vorher
+        D.settle_shares(profiles)
+        assert _flach(profiles) == vorher and not D.shares(profiles)
+        (profiles / "Alltag").mkdir()
+        D.hand_over(profiles, "Alltag", set(), rename=True)
+        assert _flach(profiles) == vorher
+
+
 # ── Im Fenster ───────────────────────────────────────────────────────
 
 _FENSTER = _ANSICHT + """
@@ -124,9 +149,6 @@ def karten():
     return [t.text() for t in bar._tabs if t.text() not in bar._hidden]
 def nutz():
     return [n for n in im_spiel()]
-# Solange Default etwas teilt, geht es nicht
-bar.profile_renamed.emit("Default", "Alltag"); ruhe()
-ergebnis["geteilt"] = (list(fragen) == [tr("default_profile.shares")], "Default" in karten())
 (prof / "Default" / "shared_mods.json").unlink()
 fenster._reload_mod_list(); ruhe()
 """
@@ -150,7 +172,6 @@ ergebnis["geheilt"] = ("Default" in karten(), "Alltag" in karten())
 bar._on_tab_clicked("Default"); ruhe(); bar._on_click_timer_timeout(); ruhe()
 ergebnis["liste"] = sorted(n.lstrip("-") for n in sicht())
 """, design="Anvil Cyberpunk")
-    assert e["geteilt"] == [True, True]
     assert e["darf"] == [True, True, "Default"]
     assert e["neu"][:2] == ["Alltag", False]
     assert e["neu"][2:] == [["Tattoo", "Pistole"], ["Alltag"], True, "Alltag"]
@@ -237,7 +258,7 @@ owners = MO.load_owners(prof)
 eigen = D.returned(prof, fenster._default_keep())
 ergebnis["verloren"] = [] if "Default" in karten() else eigen
 ergebnis["d"] = (nutz(), karten(), sorted(alles()))
-ergebnis["zu_sehen"] = ("deleted" in """{wie}""" or "Hyst EBB" in nutz()) and "Tattoo" in alles() and "Pistole" in alles()
+ergebnis["zu_sehen"] = ({'deleted' in wie} or "Hyst EBB" in nutz()) and "Tattoo" in alles() and "Pistole" in alles()
 """, design="Anvil Cyberpunk")
     assert e["normal"] is False
     assert e["unsichtbar_aktiv"] in ([], ["Kleiderschrank"])

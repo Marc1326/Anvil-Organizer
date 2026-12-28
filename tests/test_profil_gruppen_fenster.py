@@ -51,11 +51,11 @@ def warte():
 def test_neu_wechseln_und_zurueck(hauptfenster_prozess):
     e = hauptfenster_prozess(_GRUPPEN + """
 vorher, profile = liste(), fenster._get_profile_list()
-ergebnis["zeile"] = (fenster._pg_row.isVisibleTo(fenster), fenster._pg_label.text() == tr("profile_groups.main_name"))
+ergebnis["zeile"] = (fenster._pg_btn.isVisibleTo(fenster), fenster._pg_name == tr("profile_groups.main_name"))
 gid = neu("Corpo", mode="normal")
 ergebnis["noch_alt"] = (geladen(), liste() == vorher)
 ergebnis["los"] = fenster._pg_switch(gid); warte()
-ergebnis["leer"] = (geladen() == gid, liste(), fenster._get_profile_list(), fenster._pg_label.text(),
+ergebnis["leer"] = (geladen() == gid, liste(), fenster._get_profile_list(), fenster._pg_name,
                     sorted(p.name for p in live.iterdir()),
                     str(fenster._current_profile_path).startswith(str(inst / ".gruppen" / gid)))
 fenster._reload_mod_list(); warte()
@@ -156,7 +156,7 @@ d._load()
 ergebnis["gewaehlt"] = d.chosen() == gid
 DLG.get_text_input = lambda *a: ("Straßenkind", True)
 d._on_rename(d._data["main"])
-ergebnis["name"] = fenster._pg_label.text()
+ergebnis["name"] = fenster._pg_name
 n = DLG.NewGroupDialog(fenster, {"Corpo"}, "multi", False)
 n._name.setText("corpo")
 ergebnis["doppelt"] = (n._ok.isEnabled(), n.mode())
@@ -175,9 +175,9 @@ ergebnis["geheilt"] = ([p.name for p in live.iterdir()], PG.swap_pending(inst))
 
 def test_alter_aufbau_hat_den_knopf_auch(hauptfenster_prozess):
     e = hauptfenster_prozess(_GRUPPEN + """
-ergebnis["da"] = (fenster._pg_row.isVisibleTo(fenster), fenster._pg_btn.text(), fenster._pg_label.isVisibleTo(fenster))
+ergebnis["da"] = (fenster._pg_btn.isVisibleTo(fenster), fenster._pg_btn.text())
 """, design="Anvil Dark")
-    assert e["da"] == [True, "Hauptspiel ▾", False]
+    assert e["da"] == [True, "Hauptspiel ▾"]
 
 
 def test_preset_einer_anderen_gruppe_wird_eingetragen(hauptfenster_prozess):
@@ -211,3 +211,37 @@ fenster._pg_live_saves = lambda: None
 ergebnis["e"] = (fenster._pg_switch(gid), geladen(), gemeldet == [tr("profile_groups.saves_dir_missing")])
 """, design="Anvil Cyberpunk")
     assert e["e"] == [False, "main", True]
+
+
+def test_aufklapp_menue_wechselt(hauptfenster_prozess):
+    e = hauptfenster_prozess(_GRUPPEN + """
+gid = neu("Corpo & Co")
+m = fenster._pg_menu_build()
+a = [x for x in m.actions() if not x.isSeparator()]
+ergebnis["texte"] = [x.text() for x in a] == [tr("profile_groups.main_name"), "Corpo && Co",
+                                              tr("profile_groups.new"), tr("profile_groups.manage")]
+ergebnis["haken"] = [x.isChecked() for x in a[:2]]
+a[1].trigger(); warte()
+ergebnis["geladen"] = (geladen() == gid, fenster._pg_btn.text())
+kopf = fenster._profile_box._head
+ergebnis["platz"] = (kopf.isAncestorOf(fenster._pg_btn), kopf.isAncestorOf(fenster._profile_bar.main_toggle))
+""", design="Anvil Cyberpunk")
+    assert e["texte"] and e["haken"] == [True, False]
+    assert e["geladen"] == [True, "Corpo && Co ▾"] and e["platz"] == [True, False]
+
+
+def test_spiel_einstellungen_folgen_der_gruppe(hauptfenster_prozess):
+    e = hauptfenster_prozess(_GRUPPEN + """
+ini = Path.home() / "ini" / "spiel.ini"
+ini.parent.mkdir(); ini.write_text("haupt")
+fenster._profile_settings_files = lambda: [ini]
+d = im.load_instance(name); d["local_inis"] = True; im.save_instance(name, d)
+gid = neu("Corpo")
+fenster._pg_switch(gid); warte()
+ini.write_text("corpo")
+fenster._pg_switch("main"); warte()
+eins = ini.read_text()
+fenster._pg_switch(gid); warte()
+ergebnis["e"] = (eins, ini.read_text())
+""", design="Anvil Cyberpunk")
+    assert e["e"] == ["haupt", "corpo"]

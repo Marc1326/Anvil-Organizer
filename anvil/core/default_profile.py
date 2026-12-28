@@ -93,6 +93,28 @@ def shares(profiles_dir: Path) -> bool:
     return False
 
 
+def settle_shares(profiles_dir: Path) -> None:
+    """Modus „Mehrere Profile“: Freigaben von früher auflösen, bevor die Mods von
+    Default umziehen. Jede freigegebene Mod bekommt das Profil, durch das sie jetzt
+    ins Spiel kommt -- so geht vorher und nachher dasselbe hinein."""
+    profiles_dir = Path(profiles_dir)
+    data = shared_mods.load_shared(profiles_dir)
+    eigen = [n for n in own_mods(profiles_dir) if data.mods.get(n)]
+    reihe = main_profile.ranked(profiles_dir)
+    order = read_profile_modlist(profiles_dir / DEFAULT, profiles_dir)
+    an = {p: read_active_mods(profiles_dir / p) for p in {DEFAULT, *reihe}}
+    for n in eigen:
+        ziel = next((p for p in reihe if n in an[p] and (p == DEFAULT or p in data.mods[n])),
+                    DEFAULT)
+        if ziel != DEFAULT:
+            mod_owners.move(profiles_dir, [n], ziel, order)
+        for p in data.mods[n]:
+            if p != ziel and (profiles_dir / p).is_dir():
+                write_active_mods(profiles_dir / p, read_active_mods(profiles_dir / p) - {n})
+    if not shared_mods.save_shared(profiles_dir, shared_mods.SharedMods()):
+        raise OSError("shared_mods.json")
+
+
 def _blocks(order: list[str]) -> tuple[list[str], list[str]]:
     """(vor dem ersten Trenner, ab dem ersten Trenner)."""
     for i, n in enumerate(order):

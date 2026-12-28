@@ -312,6 +312,7 @@ class _InstancesMixin:
         self.instance_manager.set_current_instance(instance_name)
         if hasattr(self, "_instance_dropdown"):
             self._instance_dropdown.refresh_current()
+        _main(self, "_pg_settings_follow")
         if gleich and deploy_ok and self.keeps_mods_deployed():
             # Der Abbau hat aufgeraeumt -- im Dauer-Modus muessen die Mods
             # wieder hinaus (ausser Default ist die Sammlung)

@@ -2771,7 +2771,7 @@
   },
   "main_profile": {
     "title": "Haupt-Profil",
-    "card_tooltip": "Das geht ins Spiel: Default zuerst, dann die Profile mit „Im Spiel“, das obere gewinnt. Nur ansehen.",
+    "card_tooltip": "Das geht ins Spiel: der Körper, dann die Profile mit „Im Spiel“, das obere gewinnt. Nur ansehen.",
     "in_game": "Im Spiel",
     "not_in_game": "Nicht im Spiel",
     "in_game_tooltip": "Dieses Profil fürs Spiel aktivieren – es kommt ins Haupt-Profil",
@@ -2805,7 +2805,6 @@
   },
   "profile_groups": {
     "main_name": "Hauptspiel",
-    "button": "Profile wechseln",
     "button_tip": "Andere Profile laden, zum Beispiel für einen anderen Spielstand.",
     "title": "Profile wechseln",
     "intro": "Jede Gruppe hat eigene Profile, Mod-Einstellungen und Spielstände. Die Mod-Dateien benutzen alle gemeinsam.",
@@ -2865,7 +2864,8 @@
     "path_fixed": "Der Ordner gehört fest zu dieser Profil-Gruppe.",
     "storage_main_first": "Lade zuerst die Profil-Gruppe „{group}“. Dann kannst du die Ordner von „{name}“ verschieben.",
     "saves_dir_missing": "Anvil findet den Spielstand-Ordner gerade nicht. Damit keine Spielstände durcheinanderkommen, wechselt Anvil jetzt nicht.\n\nStarte das Spiel einmal über Steam oder prüfe, ob das Laufwerk da ist.",
-    "recovered_played": "Beim letzten Wechsel wurde Anvil unterbrochen. Die Spielstände der geladenen Gruppe liegen wieder richtig.\n\nInzwischen gab es aber neue Spielstände. Sie sind nicht weg, sie liegen hier:\n{path}"
+    "recovered_played": "Beim letzten Wechsel wurde Anvil unterbrochen. Die Spielstände der geladenen Gruppe liegen wieder richtig.\n\nInzwischen gab es aber neue Spielstände. Sie sind nicht weg, sie liegen hier:\n{path}",
+    "manage": "Gruppen verwalten…"
   },
   "default_profile": {
     "shares": "Default gibt noch Mods an andere Profile weiter. Nimm diese Freigaben zuerst zurück (Rechtsklick auf die Mod → In Profilen aktivieren).",

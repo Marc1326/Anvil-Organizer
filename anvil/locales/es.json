@@ -2771,7 +2771,7 @@
   },
   "main_profile": {
     "title": "Perfil principal",
-    "card_tooltip": "Esto va al juego: primero Default, luego los perfiles marcados «En el juego»; gana el de más arriba. Solo lectura.",
+    "card_tooltip": "Esto va al juego: el cuerpo, luego los perfiles marcados «En el juego»; gana el de más arriba. Solo lectura.",
     "in_game": "En el juego",
     "not_in_game": "Fuera del juego",
     "in_game_tooltip": "Usar este perfil en el juego: entra en el perfil principal",
@@ -2805,7 +2805,6 @@
   },
   "profile_groups": {
     "main_name": "Partida principal",
-    "button": "Cambiar perfiles",
     "button_tip": "Cargar otros perfiles, por ejemplo para otra partida.",
     "title": "Cambiar perfiles",
     "intro": "Cada grupo tiene sus propios perfiles, ajustes de mods y partidas guardadas. Todos comparten los archivos de los mods.",
@@ -2865,7 +2864,8 @@
     "path_fixed": "Esta carpeta es fija para este grupo de perfiles.",
     "storage_main_first": "Carga primero el grupo de perfiles «{group}». Después podrás mover las carpetas de «{name}».",
     "saves_dir_missing": "Anvil no encuentra ahora la carpeta de partidas. Para no mezclar partidas, Anvil no cambia.\n\nInicia el juego una vez desde Steam o comprueba que la unidad esté conectada.",
-    "recovered_played": "Anvil se interrumpió durante el último cambio. Las partidas del grupo cargado están en su sitio.\n\nMientras tanto hubo partidas nuevas. No se han perdido, están aquí:\n{path}"
+    "recovered_played": "Anvil se interrumpió durante el último cambio. Las partidas del grupo cargado están en su sitio.\n\nMientras tanto hubo partidas nuevas. No se han perdido, están aquí:\n{path}",
+    "manage": "Gestionar grupos…"
   },
   "default_profile": {
     "shares": "Default todavía comparte mods con otros perfiles. Quita primero esas opciones (clic derecho en el mod → Activar en perfiles).",

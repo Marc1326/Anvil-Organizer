@@ -2771,7 +2771,7 @@
   },
   "main_profile": {
     "title": "Main profile",
-    "card_tooltip": "This goes into the game: Default first, then the profiles marked “In game”, the higher one wins. View only.",
+    "card_tooltip": "This goes into the game: the body, then the profiles marked “In game”, the higher one wins. View only.",
     "in_game": "In game",
     "not_in_game": "Not in game",
     "in_game_tooltip": "Use this profile in the game – it goes into the main profile",
@@ -2805,7 +2805,6 @@
   },
   "profile_groups": {
     "main_name": "Main playthrough",
-    "button": "Switch profiles",
     "button_tip": "Load other profiles, for example for another playthrough.",
     "title": "Switch profiles",
     "intro": "Each group has its own profiles, mod settings and saves. All groups share the mod files.",
@@ -2865,7 +2864,8 @@
     "path_fixed": "This folder is fixed for this profile group.",
     "storage_main_first": "Load the profile group “{group}” first. Then you can move the folders of “{name}”.",
     "saves_dir_missing": "Anvil cannot find the saves folder right now. To keep the saves from getting mixed up, Anvil does not switch.\n\nStart the game once through Steam or check that the drive is there.",
-    "recovered_played": "Anvil was interrupted during the last switch. The saves of the loaded group are back in place.\n\nThere were newer saves in the meantime. They are not lost, they are here:\n{path}"
+    "recovered_played": "Anvil was interrupted during the last switch. The saves of the loaded group are back in place.\n\nThere were newer saves in the meantime. They are not lost, they are here:\n{path}",
+    "manage": "Manage groups…"
   },
   "default_profile": {
     "shares": "Default still shares mods with other profiles. Take those shares back first (right-click the mod → Enable in profiles).",
