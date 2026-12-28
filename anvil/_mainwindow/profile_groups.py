@@ -80,7 +80,7 @@ class _ProfileGroupsMixin:
         self._pg_prefix = f"{title.upper()} · " if title else ""
         self._pg_name = ""
         knopf = self._pg_btn = QPushButton("")
-        knopf.setObjectName("sideSettingsBtn")
+        knopf.setObjectName("profileGroupsHead" if title else "sideSettingsBtn")
         knopf.setCursor(Qt.CursorShape.PointingHandCursor)
         knopf.clicked.connect(lambda _checked=False: self._pg_menu())
         if title:
