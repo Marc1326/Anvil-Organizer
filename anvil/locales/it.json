@@ -2877,7 +2877,10 @@
     "new_notes_title": "Disattiva prima lo Steam Cloud",
     "create": "Crea gruppo",
     "name_missing": "Il gruppo ha ancora bisogno di un nome.",
-    "never_played": "Non ancora giocato"
+    "never_played": "Non ancora giocato",
+    "change_mode": "Cambia modalità…",
+    "mode_for": "Vale per «{name}». Prima Anvil fa una copia di tutti i profili.",
+    "mode_apply": "Cambia"
   },
   "default_profile": {
     "shares": "Default condivide ancora mod con altri profili. Annulla prima queste condivisioni (clic destro sulla mod → Attiva nei profili).",

@@ -8,6 +8,7 @@ und Installieren nehmen deshalb Rücksicht auf die nicht geladenen Gruppen.
 from __future__ import annotations
 
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -177,6 +178,7 @@ class _ProfileGroupsMixin:
         pfad, idata = self._pg_data()
         if pfad is None:
             return []
+        multi_ok = profile_mode.multi_profiles_supported(self._current_plugin)
         zeilen = []
         for g in PG.groups(pfad):
             try:
@@ -185,7 +187,7 @@ class _ProfileGroupsMixin:
             except (OSError, ValueError):
                 ordner = []
             zeilen.append({"id": g.id, "name": self._pg_title(g),
-                           "mode": PG.mode_of(idata, g), "profiles": len(ordner),
+                           "mode": profile_mode.playable_mode(PG.mode_of(idata, g), multi_ok), "profiles": len(ordner),
                            "last_played": g.last_played,
                            "current": g.id == PG.current(idata), "first": g.id == PG.MAIN})
         return zeilen
@@ -202,7 +204,8 @@ class _ProfileGroupsMixin:
                                 tr("profile_groups.state_broken", error=str(exc)))
             return
         dlg = ProfileGroupsDialog(self, self._pg_rows, new=self._pg_new,
-                                  rename=self._pg_rename, delete=self._pg_delete, select=select)
+                                  rename=self._pg_rename, delete=self._pg_delete,
+                                  change_mode=self._pg_change_mode, select=select)
         if dlg.exec() == QDialog.DialogCode.Accepted and dlg.chosen():
             self._pg_switch(dlg.chosen())
 
@@ -245,6 +248,42 @@ class _ProfileGroupsMixin:
             QApplication.restoreOverrideCursor()
         QMessageBox.warning(self, titel, tr("profile_groups.create_failed", error=fehler))
         return ""
+
+    def _pg_change_mode(self) -> bool:
+        """Profil-Modus der geladenen Gruppe: wählen, fragen, sichern, umstellen."""
+        from anvil.dialogs.profile_groups_dialog import GroupModeDialog
+        pfad, idata = self._pg_data()
+        if pfad is None:
+            return False
+        titel = tr("settings.mode_change_title")
+        if self._pg_game_running():
+            QMessageBox.warning(self, titel, tr("profile_groups.game_running"))
+            return False
+        multi_ok = profile_mode.multi_profiles_supported(self._current_plugin)
+        alt = profile_mode.playable_mode(profile_mode.profile_mode(idata), multi_ok)
+        dlg = GroupModeDialog(self, self._pg_name, alt, multi_ok)
+        if dlg.exec() != QDialog.DialogCode.Accepted or not dlg.changed():
+            return False
+        neu = dlg.mode()
+        ja, nein = QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.Cancel
+        if QMessageBox.question(
+                self, titel, tr("settings.mode_change_text",
+                                old=tr(f"settings.profile_mode_{alt}"),
+                                new=tr(f"settings.profile_mode_{neu}"),
+                                what=tr(f"settings.mode_change_to_{neu}")), ja | nein, nein) != ja:
+            return False
+        paths = _active_instance_paths(self)
+        try:
+            profile_mode.backup_profiles(paths.profiles, paths.backups,
+                                         datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, titel, tr("settings.mode_backup_failed", error=str(exc)))
+            return False
+        getrennt = self._separation_on()
+        self.instance_manager.save_instance(pfad.name, profile_mode.apply_mode(idata, neu))
+        self._apply_separation_change(getrennt)
+        self.switch_instance(pfad.name)
+        return True
 
     def _pg_rename(self, gid: str, name: str) -> bool:
         pfad, _idata = self._pg_data()

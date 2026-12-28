@@ -8,9 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication
 
-from anvil.core.profile_mode import MODE_MULTI, MODE_NORMAL, MODE_SEPARATE
 from anvil.widgets.settings_dialog import SettingsDialog
 from tests.test_settings_overlay_options import _InstanceManager
 
@@ -68,57 +67,22 @@ CP = SimpleNamespace(GameModsInSeveralProfiles=True, has_plugins_txt=lambda: Fal
 SKY = SimpleNamespace(GameModsInSeveralProfiles=True, has_plugins_txt=lambda: True)
 
 
-def test_modus_wird_angezeigt(make):
-    dlg, _ = make({"separate_profiles": "true", "use_main_profile": "false"}, CP)
-    assert dlg._selected_mode() == MODE_SEPARATE
-    dlg, _ = make({"separate_profiles": "true"}, CP)
-    assert dlg._selected_mode() == MODE_MULTI
-
-
-def test_mehrere_profile_gesperrt_ohne_unterstuetzung(make):
-    dlg, _ = make({"separate_profiles": "true", "game_short_name": "skyrimse"}, SKY)
-    assert not dlg._mode_radios[MODE_MULTI].isEnabled()
-    # Stand noch vom Standard „multi“ da: angezeigt wird „Getrennte Profile“
-    assert dlg._selected_mode() == MODE_SEPARATE
-
-
 def test_kleiderschrank_und_koerper_haengen_am_modus(make):
     dlg, _ = make({"separate_profiles": "false"}, CP)
     assert not dlg._cb_wardrobe.isEnabled() and not dlg._cb_body.isEnabled()
-    dlg._mode_radios[MODE_MULTI].setChecked(True)
+    dlg, _ = make({"separate_profiles": "true"}, CP)
     assert dlg._cb_wardrobe.isEnabled() and dlg._cb_body.isEnabled()
     dlg._cb_wardrobe.setChecked(False)
     assert not dlg._cb_body.isEnabled()
 
 
-def test_moduswechsel_fragt_sichert_und_speichert(make, monkeypatch, tmp_path):
-    dlg, manager = make({"separate_profiles": "true"}, CP)
-    profile = manager.instances_path() / "Test" / ".profiles" / "Default"
-    profile.mkdir(parents=True)
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.Yes)
-    dlg._mode_radios[MODE_SEPARATE].setChecked(True)
+def test_modus_steht_nicht_mehr_hier_und_bleibt_wie_er_ist(make):
+    dlg, manager = make({"separate_profiles": "true", "use_main_profile": "false"}, CP)
+    assert not hasattr(dlg, "_mode_radios")
     dlg._cb_body.setChecked(False)
     dlg.accept()
-    assert manager.saved["separate_profiles"] is True
-    assert manager.saved["use_main_profile"] is False
+    assert manager.saved["use_main_profile"] == "false"
     assert manager.saved["use_body_management"] is False
-    sicherungen = list((manager.instances_path() / "Test" / ".backups").glob("profil-modus-*"))
-    assert len(sicherungen) == 1 and (sicherungen[0] / "profiles" / "Default").is_dir()
-
-
-def test_abbrechen_speichert_nichts(make, monkeypatch):
-    dlg, manager = make({"separate_profiles": "true"}, CP)
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.Cancel)
-    dlg._mode_radios[MODE_NORMAL].setChecked(True)
-    dlg.accept()
-    assert manager.saved is None
-
-
-def test_gleicher_modus_fragt_nicht(make, monkeypatch):
-    dlg, manager = make({"separate_profiles": "true"}, CP)
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: pytest.fail("gefragt"))
-    dlg.accept()
-    assert manager.saved["use_main_profile"] is True
 
 
 def test_lokale_spielstaende_sind_weg(make):

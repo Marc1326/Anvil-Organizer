@@ -36,6 +36,11 @@ def profile_mode(idata: dict | None) -> str:
     return MODE_SEPARATE
 
 
+def playable_mode(mode: str, multi_ok: bool) -> str:
+    """„Mehrere“ steht oft nur vom Standard da; kann das Spiel es nicht, gilt „Getrennte“."""
+    return MODE_SEPARATE if mode == MODE_MULTI and not multi_ok else mode
+
+
 def apply_mode(idata: dict, mode: str) -> dict:
     """Schreibt *mode* in die Schlüssel von *idata* (ändert und gibt es zurück)."""
     if mode not in MODES:

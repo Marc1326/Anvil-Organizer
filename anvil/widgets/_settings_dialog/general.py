@@ -13,14 +13,9 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QFrame,
     QLabel,
-    QRadioButton,
-    QButtonGroup,
 )
 
 from anvil.core.translator import Translator, tr
-from anvil.core.profile_mode import (
-    MODE_MULTI, MODE_SEPARATE, MODES, multi_profiles_supported, profile_mode,
-)
 from anvil.styles.layout_mode import boxes_active
 
 
@@ -83,36 +78,6 @@ class _GeneralTabMixin:
         self._cb_local_inis.setChecked(
             str(self._idata.get("local_inis", "true")).lower() in ("true", "1"))
         prof_layout.addWidget(self._setting_row(self._cb_local_inis))
-        # Profil-Modus (nicht bei BG3 -- dort führt das Spiel seine Mods selbst)
-        self._mode_group = QButtonGroup(self)
-        self._mode_radios: dict[str, QRadioButton] = {}
-        self._initial_mode = profile_mode(self._idata)
-        multi_ok = self._multi_profiles_possible()
-        if multi_ok is None:
-            multi_ok = self._initial_mode == MODE_MULTI
-        if not multi_ok and self._initial_mode == MODE_MULTI:
-            # Steht noch vom Standard da, das Spiel kann es aber nicht
-            self._initial_mode = MODE_SEPARATE
-        for mode in MODES:
-            rb = QRadioButton(tr(f"settings.profile_mode_{mode}"))
-            rb.setToolTip(tr(f"settings.profile_mode_{mode}_desc"))
-            self._mode_group.addButton(rb)
-            self._mode_radios[mode] = rb
-        self._mode_radios[self._initial_mode].setChecked(True)
-        if not multi_ok:
-            self._mode_radios[MODE_MULTI].setEnabled(False)
-            self._mode_radios[MODE_MULTI].setToolTip(
-                tr("settings.profile_mode_multi_unavailable"))
-        if str(self._idata.get("game_short_name", "")) != "baldursgate3":
-            prof_layout.addWidget(QLabel(tr("settings.profile_mode")))
-            for mode in MODES:
-                prof_layout.addWidget(self._setting_row(self._mode_radios[mode]))
-                hint = QLabel(tr(f"settings.profile_mode_{mode}_desc")
-                              if mode != MODE_MULTI or multi_ok
-                              else tr("settings.profile_mode_multi_unavailable"))
-                hint.setWordWrap(True)
-                prof_layout.addWidget(hint)
-
         # Übersetzungs-Mods an ihre Mod hängen (nicht bei BG3)
         self._cb_translations = QCheckBox(tr("settings.use_translations"))
         self._cb_translations.setToolTip(tr("settings.use_translations_desc"))
@@ -178,18 +143,3 @@ class _GeneralTabMixin:
         QMessageBox.information(
             self, tr("dialog.settings_title"),
             tr("settings.dialog_reset_done"))
-
-    def _selected_mode(self) -> str:
-        for mode, rb in self._mode_radios.items():
-            if rb.isChecked():
-                return mode
-        return self._initial_mode
-
-    def _multi_profiles_possible(self) -> bool | None:
-        """Kann das Spiel mehrere Profile zugleich spielen? None = Plugin unbekannt."""
-        loader = getattr(self, "_plugin_loader", None)
-        short = str(self._idata.get("game_short_name", ""))
-        plugin = loader.get_game(short) if loader is not None and short else None
-        if plugin is None:
-            return None
-        return multi_profiles_supported(plugin)

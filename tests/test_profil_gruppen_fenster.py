@@ -148,7 +148,8 @@ def test_fenster_und_abgebrochener_tausch(hauptfenster_prozess):
 gid = neu("Corpo", mods="copy", saves="copy")
 ergebnis["kopie"] = (PG.saves_store(inst, gid) / "Haupt" / "sav.dat").is_file()
 d = DLG.ProfileGroupsDialog(fenster, fenster._pg_rows, new=fenster._pg_new,
-                            rename=fenster._pg_rename, delete=fenster._pg_delete)
+                            rename=fenster._pg_rename, delete=fenster._pg_delete,
+                            change_mode=fenster._pg_change_mode)
 ergebnis["liste"] = (len(d._data), list(d._load_btns) == [gid], list(d._delete_btns) == [gid])
 d.show(); warte()
 ergebnis["passt"] = d._scroll.verticalScrollBar().maximum()
@@ -254,3 +255,34 @@ fenster._pg_switch(gid); warte()
 ergebnis["e"] = (eins, ini.read_text())
 """, design="Anvil Cyberpunk")
     assert e["e"] == ["haupt", "corpo"]
+
+
+def test_modus_der_geladenen_gruppe_aendern(hauptfenster_prozess):
+    e = hauptfenster_prozess(_GRUPPEN + """
+from anvil.core.profile_mode import profile_mode
+gid = neu("Corpo", mode="normal")
+modus = lambda: profile_mode(im.load_instance(name))
+sicher = lambda: len(list((inst / ".backups").glob("profil-modus-*")))
+fragen = []
+def waehle(m, ja=True):
+    def exec_(d):
+        d._modes[m].setChecked(True)
+        return QDialog.DialogCode.Accepted if d._ok.isEnabled() else QDialog.DialogCode.Rejected
+    DLG.GroupModeDialog.exec = exec_
+    B = PGW.QMessageBox
+    B.question = staticmethod(lambda *a, **k: (fragen.append(a[2]), B.StandardButton.Yes if ja else B.StandardButton.Cancel)[1])
+    r = fenster._pg_change_mode(); warte()
+    return r, modus(), sicher(), len(fragen)
+import anvil._mainwindow.profile_groups as PGW
+vorher = liste()
+ergebnis["gleich"] = waehle("multi")
+ergebnis["nein"] = waehle("normal", False)
+ergebnis["ja"] = waehle("normal")
+ergebnis["zurueck"] = waehle("multi")
+ergebnis["liste"] = liste() == vorher
+ergebnis["andere"] = next(z["mode"] for z in fenster._pg_rows() if z["id"] == gid)
+""", design="Anvil Cyberpunk")
+    assert e["gleich"] == [False, "multi", 0, 0]
+    assert e["nein"] == [False, "multi", 0, 1]
+    assert e["ja"] == [True, "normal", 1, 2]
+    assert e["zurueck"][:2] == [True, "multi"] and e["liste"] and e["andere"] == "normal"

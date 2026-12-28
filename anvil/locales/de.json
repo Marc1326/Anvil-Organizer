@@ -2877,7 +2877,10 @@
     "new_notes_title": "Vorher die Steam Cloud ausschalten",
     "create": "Gruppe anlegen",
     "name_missing": "Gib der Gruppe noch einen Namen.",
-    "never_played": "Noch nicht gespielt"
+    "never_played": "Noch nicht gespielt",
+    "change_mode": "Modus ändern…",
+    "mode_for": "Gilt für „{name}“. Vorher sichert Anvil alle Profile.",
+    "mode_apply": "Ändern"
   },
   "default_profile": {
     "shares": "Default gibt noch Mods an andere Profile weiter. Nimm diese Freigaben zuerst zurück (Rechtsklick auf die Mod → In Profilen aktivieren).",

@@ -375,9 +375,8 @@ dlg = SettingsDialog(fenster, fenster.plugin_loader, im)
 cb = dlg._cb_wardrobe
 ergebnis["da"] = cb.parent() is not None
 ergebnis["an"] = cb.isChecked() and cb.isEnabled()
-dlg._mode_radios["normal"].setChecked(True)
-ergebnis["ohne_trennung_grau"] = not cb.isEnabled()
-dlg._mode_radios[dlg._initial_mode].setChecked(True)
+im.load_instance = lambda _n: {"game_short_name": "cyberpunk2077", "separate_profiles": "false"}
+ergebnis["ohne_trennung_grau"] = not SettingsDialog(fenster, fenster.plugin_loader, im)._cb_wardrobe.isEnabled()
 cb.setChecked(False)
 dlg.accept()
 ergebnis["gespeichert"] = gespeichert.get("use_wardrobe")

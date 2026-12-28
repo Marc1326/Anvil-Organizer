@@ -2877,7 +2877,10 @@
     "new_notes_title": "Turn off Steam Cloud first",
     "create": "Create group",
     "name_missing": "The group still needs a name.",
-    "never_played": "Not played yet"
+    "never_played": "Not played yet",
+    "change_mode": "Change mode…",
+    "mode_for": "Applies to “{name}”. Anvil backs up all profiles first.",
+    "mode_apply": "Change"
   },
   "default_profile": {
     "shares": "Default still shares mods with other profiles. Take those shares back first (right-click the mod → Enable in profiles).",

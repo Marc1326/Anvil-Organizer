@@ -1017,22 +1017,6 @@ def test_dialog_sperrt_nicht_bei_ausnahme(qt_widgets, tmp_path, monkeypatch):
     assert gesehen["zustand"] == {"Solo": Qt.CheckState.Unchecked}
 
 
-def test_schalter_fehlt_bei_bg3(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess("""
-from anvil.widgets.settings_dialog import SettingsDialog
-im = fenster.instance_manager
-im.current_instance = lambda: "BG3"
-im.load_instance = lambda _n: {"game_short_name": "baldursgate3"}
-dlg = SettingsDialog(fenster, fenster.plugin_loader, im)
-ergebnis["bg3"] = dlg._mode_radios["normal"].parent() is not None
-im.load_instance = lambda _n: {"game_short_name": "cyberpunk2077"}
-dlg2 = SettingsDialog(fenster, fenster.plugin_loader, im)
-ergebnis["cp"] = dlg2._mode_radios["normal"].parent() is not None
-""")
-    assert not ergebnis["bg3"]
-    assert ergebnis["cp"]
-
-
 # ── Nach der dritten Pruefrunde ──────────────────────────────────────
 
 def test_trenner_mitten_in_gruppe_laesst_unsichtbares_dort():
@@ -1895,11 +1879,6 @@ ergebnis["frisch"] = separation_enabled(daten)
 ergebnis["schluessel"] = "separate_profiles" in daten
 im.current_instance = lambda: "CP"
 im.load_instance = lambda _n: {"game_short_name": "cyberpunk2077"}
-gespeichert = {}
-im.save_instance = lambda _n, d: gespeichert.update(d)
-dlg = SettingsDialog(fenster, fenster.plugin_loader, im)
-ergebnis["haken"] = not dlg._mode_radios["normal"].isChecked()
 """)
     assert ergebnis["frisch"] is False
     assert ergebnis["schluessel"] is False
-    assert ergebnis["haken"] is False

@@ -22,7 +22,6 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QSettings
 
-from anvil.core.profile_mode import apply_mode
 from anvil.core.ui_helpers import fixed_size_on_screen
 from anvil.plugins.plugin_loader import PluginLoader
 from anvil.styles import cyber_red
@@ -243,8 +242,6 @@ class SettingsDialog(
 
     def accept(self):
         """Save all settings, then close."""
-        if not self._confirm_mode_change():
-            return
         settings = self._settings()
         settings.setValue("style/theme", self._selected_modern_theme())
         settings.setValue("style/accent", self._selected_accent)
@@ -326,8 +323,6 @@ class SettingsDialog(
                 idata["path_overwrite_directory"] = _unresolve(self._le_overwrite.text())
                 idata["game_path"] = self._le_game_path.text()
                 idata["local_inis"] = self._cb_local_inis.isChecked()
-                if str(idata.get("game_short_name", "")) != "baldursgate3":
-                    apply_mode(idata, self._selected_mode())
                 idata["use_wardrobe"] = self._cb_wardrobe.isChecked()
                 idata["use_body_management"] = self._cb_body.isChecked()
                 idata["use_translations"] = self._cb_translations.isChecked()
@@ -358,39 +353,6 @@ class SettingsDialog(
             if msg.exec() == QMessageBox.StandardButton.Yes:
                 restart_after_language_change(main_win)
                 return
-
-    def _confirm_mode_change(self) -> bool:
-        """Anderer Profil-Modus: erklären, fragen, vorher alle Profile sichern.
-        False = Fenster bleibt offen, nichts gespeichert."""
-        neu = self._selected_mode()
-        if (neu == self._initial_mode or self._instance_path is None
-                or str(self._idata.get("game_short_name", "")) == "baldursgate3"):
-            return True
-        from datetime import datetime
-        from PySide6.QtWidgets import QMessageBox
-        from anvil.core.instance_paths import resolve_instance_paths
-        from anvil.core.profile_mode import MODE_NORMAL, MODE_SEPARATE, backup_profiles
-        was = {MODE_NORMAL: "settings.mode_change_to_normal",
-               MODE_SEPARATE: "settings.mode_change_to_separate"}.get(
-                   neu, "settings.mode_change_to_multi")
-        antwort = QMessageBox.question(
-            self, tr("settings.mode_change_title"),
-            tr("settings.mode_change_text",
-               old=tr(f"settings.profile_mode_{self._initial_mode}"),
-               new=tr(f"settings.profile_mode_{neu}"), what=tr(was)),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
-            QMessageBox.StandardButton.Cancel)
-        if antwort != QMessageBox.StandardButton.Yes:
-            return False
-        try:
-            paths = resolve_instance_paths(self._instance_path, self._idata)
-            backup_profiles(paths.profiles, paths.backups,
-                            datetime.now().strftime("%Y%m%d-%H%M%S"))
-        except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, tr("settings.mode_change_title"),
-                                tr("settings.mode_backup_failed", error=str(exc)))
-            return False
-        return True
 
     def reject(self):
         """Revert theme + colors to the previous saved state and close."""

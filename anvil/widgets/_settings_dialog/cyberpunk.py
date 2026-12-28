@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QLabel,
 )
 
-from anvil.core.profile_mode import MODE_NORMAL
+from anvil.core.profile_mode import MODE_NORMAL, profile_mode
 from anvil.core.translator import tr
 
 
@@ -53,8 +53,6 @@ class _CyberpunkTabMixin:
         cp_tab_layout.addWidget(scroll)
         self._tabs.addTab(cp_tab, tr("settings.cyberpunk_group"))
 
-        self._mode_group.buttonToggled.connect(
-            lambda _b, _on: self._update_cyberpunk_switches())
         self._cb_wardrobe.toggled.connect(
             lambda _on: self._update_cyberpunk_switches())
         self._update_cyberpunk_switches()
@@ -62,6 +60,6 @@ class _CyberpunkTabMixin:
     def _update_cyberpunk_switches(self) -> None:
         """Kleiderschrank braucht eigene Mods je Profil, die Körper-Verwaltung
         den Kleiderschrank (sie schaltet beim Körperwechsel die Kleidung mit)."""
-        wardrobe_ok = self._selected_mode() != MODE_NORMAL
+        wardrobe_ok = profile_mode(self._idata) != MODE_NORMAL
         self._cb_wardrobe.setEnabled(wardrobe_ok)
         self._cb_body.setEnabled(wardrobe_ok and self._cb_wardrobe.isChecked())

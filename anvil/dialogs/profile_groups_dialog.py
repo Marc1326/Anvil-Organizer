@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from anvil.core.profile_mode import MODE_MULTI, MODE_SEPARATE, MODES
+from anvil.core.profile_mode import MODE_MULTI, MODES, playable_mode
 from anvil.core.translator import tr
 from anvil.core.ui_helpers import get_text_input
 from anvil.widgets.profile_group_cards import ChoiceCard, GroupRow, heading, note, section
@@ -82,13 +82,42 @@ class _FittingDialog(QDialog):
         super().showEvent(event)
 
 
+    def _wahl(self, lay, titel: str, werte: dict[str, tuple[str, str]], an: str) -> dict[str, ChoiceCard]:
+        box, reihe = section(titel)
+        gruppe = QButtonGroup(self)
+        out = {}
+        for key, (name, text) in werte.items():
+            karte = out[key] = ChoiceCard(name, text)
+            gruppe.addButton(karte)
+            karte.setChecked(key == an)
+            reihe.addWidget(karte, 1)
+        lay.addWidget(box)
+        return out
+
+    def _mode_cards(self, lay, mode: str, multi_ok: bool) -> dict[str, ChoiceCard]:
+        karten = self._wahl(lay, tr("settings.profile_mode"), {
+            m: (tr(f"settings.profile_mode_{m}"), tr(f"profile_groups.mode_{m}_desc"))
+            for m in MODES}, playable_mode(mode, multi_ok))
+        for m, karte in karten.items():
+            karte.setToolTip(tr(f"settings.profile_mode_{m}_desc"))
+        if not multi_ok:
+            karten[MODE_MULTI].setEnabled(False)
+            karten[MODE_MULTI].set_text(tr("settings.profile_mode_multi_unavailable"))
+        return karten
+
+    @staticmethod
+    def _an(wahl: dict[str, ChoiceCard]) -> str:
+        return next(k for k, karte in wahl.items() if karte.isChecked())
+
+
 class ProfileGroupsDialog(_FittingDialog):
     """*rows*() liefert die Zeilen; *new*() -> id, *rename*(id, Name) -> bool,
-    *delete*(id) -> bool machen die Arbeit. ``chosen()`` = zu ladende Gruppe."""
+    *delete*(id) -> bool, *change_mode*() -> bool (geladene Gruppe) machen die Arbeit. ``chosen()`` = zu ladende Gruppe."""
 
-    def __init__(self, parent, rows, *, new, rename, delete, select: str = ""):
+    def __init__(self, parent, rows, *, new, rename, delete, change_mode, select: str = ""):
         super().__init__(parent)
         self._rows, self._new, self._rename, self._delete = rows, new, rename, delete
+        self._change_mode = change_mode
         self._chosen = ""
         self.setWindowTitle(tr("profile_groups.title"))
         self._new_btn = _button("＋ " + tr("profile_groups.new"))
@@ -115,6 +144,11 @@ class ProfileGroupsDialog(_FittingDialog):
                 laden = self._load_btns[gid] = _button(tr("profile_groups.load"), "groupPrimary")
                 laden.clicked.connect(lambda _checked=False, g=gid: self._load(g))
                 knoepfe.append(laden)
+            else:
+                self._mode_btn = _button(tr("profile_groups.change_mode"))
+                self._mode_btn.clicked.connect(lambda _checked=False: self._on_mode(),
+                                               Qt.ConnectionType.QueuedConnection)
+                knoepfe.append(self._mode_btn)
             um = _button(tr("profile_groups.rename"))
             # Erst nach dem Klick: danach werden die Karten neu gebaut
             um.clicked.connect(lambda _checked=False, g=gid: self._on_rename(self._data[g]),
@@ -141,6 +175,10 @@ class ProfileGroupsDialog(_FittingDialog):
         gid = self._new()
         if gid:
             self._fill(gid)
+
+    def _on_mode(self) -> None:
+        if self._change_mode():
+            self._fill()
 
     def _on_rename(self, z: dict) -> None:
         name, ok = get_text_input(self, tr("profile_groups.rename_title"),
@@ -186,16 +224,7 @@ class NewGroupDialog(_FittingDialog):
         mods["copy"] = (mods["copy"][0], tr("profile_groups.new_mods_copy_desc",
                                             name=current or tr("profile_groups.main_name")))
         self._mods = self._wahl(lay, tr("profile_groups.new_mods"), mods, "copy")
-        if not multi_ok and mode == MODE_MULTI:
-            mode = MODE_SEPARATE
-        self._modes = self._wahl(lay, tr("settings.profile_mode"), {
-            m: (tr(f"settings.profile_mode_{m}"), tr(f"profile_groups.mode_{m}_desc"))
-            for m in MODES}, mode)
-        for m, karte in self._modes.items():
-            karte.setToolTip(tr(f"settings.profile_mode_{m}_desc"))
-        if not multi_ok:
-            self._modes[MODE_MULTI].setEnabled(False)
-            self._modes[MODE_MULTI].set_text(tr("settings.profile_mode_multi_unavailable"))
+        self._modes = self._mode_cards(lay, mode, multi_ok)
         self._saves = self._wahl(lay, tr("profile_groups.new_saves"),
                                  texte("new_saves", "empty", "copy"), "empty")
         lay.addWidget(note(tr("profile_groups.new_notes_title"), tr("profile_groups.new_notes")))
@@ -216,22 +245,6 @@ class NewGroupDialog(_FittingDialog):
         self._validate()
         self._name.setFocus()
 
-    def _wahl(self, lay, titel: str, werte: dict[str, tuple[str, str]], an: str) -> dict[str, ChoiceCard]:
-        box, reihe = section(titel)
-        gruppe = QButtonGroup(self)
-        out = {}
-        for key, (name, text) in werte.items():
-            karte = out[key] = ChoiceCard(name, text)
-            gruppe.addButton(karte)
-            karte.setChecked(key == an)
-            reihe.addWidget(karte, 1)
-        lay.addWidget(box)
-        return out
-
-    @staticmethod
-    def _an(wahl: dict[str, ChoiceCard]) -> str:
-        return next(k for k, karte in wahl.items() if karte.isChecked())
-
     def name(self) -> str:
         return self._name.text().strip()
 
@@ -251,3 +264,33 @@ class NewGroupDialog(_FittingDialog):
             tr("profile_groups.name_exists", name=name) if doppelt
             else "" if name else tr("profile_groups.name_missing"))
         self._ok.setEnabled(bool(name) and not doppelt)
+
+
+class GroupModeDialog(_FittingDialog):
+    """Profil-Modus der geladenen Gruppe ändern."""
+
+    def __init__(self, parent, name: str, mode: str, multi_ok: bool):
+        super().__init__(parent)
+        self.setWindowTitle(tr("settings.mode_change_title"))
+        lay = self._set_body()
+        lay.addLayout(heading(tr("settings.mode_change_title"),
+                              tr("profile_groups.mode_for", name=name)))
+        self._modes = self._mode_cards(lay, mode, multi_ok)
+        lay.addStretch(1)
+        self._start = self.mode()
+        zu = _button(tr("button.cancel"))
+        zu.clicked.connect(lambda _checked=False: self.reject())
+        self._ok = _button(tr("profile_groups.mode_apply"), "groupPrimary")
+        self._ok.clicked.connect(lambda _checked=False: self.accept())
+        self._ok.setEnabled(False)
+        for karte in self._modes.values():
+            karte.toggled.connect(lambda _on: self._ok.setEnabled(self.changed()))
+        self._foot.addStretch(1)
+        self._foot.addWidget(zu)
+        self._foot.addWidget(self._ok)
+
+    def mode(self) -> str:
+        return next((k for k, karte in self._modes.items() if karte.isChecked()), "")
+
+    def changed(self) -> bool:
+        return self.mode() not in ("", self._start)
