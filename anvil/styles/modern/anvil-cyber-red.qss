@@ -65,15 +65,14 @@ QPushButton, QToolButton {
     color: {{txt3}};
     border: 1px solid {{line}}; }
 
-/* Obere Leiste: helle Schrift, die Symbole tragen die Farbe von ☰ */
-QToolBar QToolButton {
-  color: {{txt}}; }
+/* Obere Leiste: Schrift in der Knopf-Farbe, kein Rand; die Symbole tragen die Farbe von ☰ */
+QToolBar QToolButton, #titleThemeBtn, #titleNotifBtn {
+  color: {{r_button}};
+  border: none; }
   QToolBar QToolButton:hover, QToolBar QToolButton:pressed {
     background: {{r_select_soft}};
-    color: {{txt}}; }
-#titleThemeBtn, #titleNotifBtn {
-  color: {{txt}};
-  border: none; }
+    color: {{r_button_hover}};
+    border: none; }
 
 QTabBar QToolButton {
   border: 1px solid {{line}}; }

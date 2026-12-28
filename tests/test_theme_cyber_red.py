@@ -584,9 +584,10 @@ def test_rot_matt_ganz_ohne_gelb(monkeypatch):
 
 
 @pytest.mark.parametrize("variant", ["red_m", "red", "teal_m"])
-def test_obere_leiste_helle_schrift_ohne_rand(app, variant):
+def test_obere_leiste_in_knopffarbe_ohne_rand(app, variant):
     qss = dark_theme.load_theme(RED, variant=variant)
-    farben = re.findall(r"(?<![\w ])QToolBar QToolButton \{\s*color: (#[0-9a-fA-F]{6})", qss)
-    assert farben and farben[-1].lower() == cyber_red.BASE["txt"].lower()
-    knoepfe = re.findall(r"#titleThemeBtn, #titleNotifBtn \{([^}]*)\}", qss)
-    assert "border: none" in knoepfe[-1]
+    normal = re.findall(r"QToolBar QToolButton, #titleThemeBtn, #titleNotifBtn \{([^}]*)\}", qss)
+    farbe = cyber_red.variant_colors(variant)["button"]
+    assert f"color: {farbe};" in normal[-1] and "border: none" in normal[-1]
+    hover = re.findall(r"QToolBar QToolButton:hover, QToolBar QToolButton:pressed \{([^}]*)\}", qss)
+    assert "border: none" in hover[-1]
