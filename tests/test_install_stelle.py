@@ -202,7 +202,7 @@ class _Fenster:
             return True
         return False
 
-    def _install_archives(self, archives, insert_at=None, reinstall_mod_path=None):
+    def _install_archives(self, archives, insert_at=None, reinstall_mod_path=None, body_place=None):
         rows = self._mod_list_view.source_model()._rows
         ziel = None if insert_at is None else (
             rows[insert_at].folder_name if insert_at < len(rows) else "")

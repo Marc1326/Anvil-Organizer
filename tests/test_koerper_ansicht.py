@@ -366,3 +366,114 @@ ergebnis["profil"] = [t.text() for t in fenster._profile_bar._tabs if t.isChecke
     assert e["sicht"] == [["Hyst EBB__koerper_kopf_separator", "Hyst EBB", "Haut A"], True, True]
     assert e["zahl"] == 4 and e["hinein"] == ["Hyst EBB", "Tattoo", "Haut A"]
     assert e["profil"] == ["Default"]
+
+
+def test_in_die_koerper_ansicht_installieren(hauptfenster_prozess):
+    """Aus den Downloads in die offene Liste gezogen: die Mod gehört dorthin, an
+    die Stelle, und die Ansicht bleibt. Anderes (Collections) wie bisher."""
+    e = hauptfenster_prozess(_ANSICHT + """
+import zipfile
+import anvil._mainwindow.install as inst_mod
+from anvil.core import wardrobe as BL_W
+quelle = Path.home() / "dl"; quelle.mkdir()
+def archiv(name, datei="x.archive"):
+    pfad = quelle / f"{name}.zip"
+    with zipfile.ZipFile(pfad, "w") as z: z.writestr("archive/pc/mod/" + datei, name)
+    return str(pfad)
+class _Schnell:
+    def __init__(self, variants, mod_name, parent, **_k): self._name = mod_name
+    def exec(self): return QDialog.DialogCode.Accepted
+    def mod_name(self): return self._name
+    def category_id(self): return 0
+inst_mod.QuickInstallDialog = _Schnell
+fenster._wardrobe_after_install = lambda namen: None
+fenster._crash_new_after_install = lambda namen: None
+def stand(): return (fenster._bl_view, sicht(), L.load(prof)["Hyst EBB"])
+fenster._body_button_clicked("ebb"); ruhe()
+spiel = im_spiel(); toasts.clear()
+fenster._on_archives_dropped_at([archiv("Brust Eins"), archiv("Brust Zwei")], zeile("Haut A")); ruhe()
+ergebnis["stelle"] = stand()
+ergebnis["hinweis"] = toasts == [tr("body_lists.only_here", body="Hyst EBB", names="Brust Eins, Brust Zwei")]
+ergebnis["andere"] = "Brust Eins" in L.load(prof)["Solo Body"]
+ergebnis["spiel"] = im_spiel() == spiel
+schalte("Brust Eins", True)
+ergebnis["an"] = im_spiel()[:3]
+fenster._on_archives_dropped([archiv("Brust Drei")]); ruhe()
+ergebnis["ende"] = stand()
+# Aus dem Downloads-Reiter: über die gewählte Zeile
+fenster._install_row_for_selection = lambda: zeile("Haut A")
+fenster._on_downloads_install([archiv("Brust Vier")]); ruhe()
+ergebnis["reiter"] = stand()
+# Was nicht hineindarf, sagt Anvil; die Ansicht bleibt
+echt = fenster._bl_allowed
+fenster._bl_allowed = lambda namen: [n for n in echt(namen) if n != "Rock Neu"]
+toasts.clear()
+fenster._on_archives_dropped_at([archiv("Rock Neu")], 0); ruhe()
+ergebnis["nein"] = (stand() == ergebnis["reiter"], toasts == [tr("body_lists.not_here", names="Rock Neu")])
+fenster._bl_allowed = echt
+# Schon da und ersetzt: behält ihren Platz, Anvil sagt es
+class _Ersetzen:
+    def __init__(self, *a, **k): pass
+    def exec(self): return QDialog.DialogCode.Accepted
+    def action(self): return inst_mod.OverwriteAction.REPLACE
+inst_mod.QueryOverwriteDialog = _Ersetzen
+toasts.clear()
+fenster._on_archives_dropped_at([archiv("Tattoo")], 0); ruhe()
+ergebnis["ersetzt"] = (stand() == ergebnis["reiter"], toasts == [tr("body_lists.stays", body="Hyst EBB", names="Tattoo")])
+toasts.clear()      # ein Körper gehört auf keinen Körper-Knopf: kein Rat dazu
+fenster._on_archives_dropped_at([archiv("Solo Body")], 0); ruhe()
+ergebnis["koerper"] = list(toasts)
+# Übersetzung einer Mod aus Default: bleibt bei ihr, kein falscher Hinweis
+fenster._translation_pairs_echt = fenster._translation_pairs
+fenster._translation_pairs = lambda *a, **k: {"DE - Pistole": "Pistole"}
+toasts.clear()
+fenster._on_archives_dropped_at([archiv("DE - Pistole")], 0); ruhe()
+ergebnis["uebersetzung"] = ("DE - Pistole" in L.load(prof)["Hyst EBB"], list(toasts))
+fenster._translation_pairs = fenster._translation_pairs_echt
+# Kleidung stellt sich erst danach heraus: aus der Liste, ohne Rest in der Datei
+fenster._wardrobe_backup = lambda: ""
+fenster._on_archives_dropped_at([archiv("Kleid Neu EBB")], 0); ruhe()
+datei = L.folder(prof, "Hyst EBB") / "modlist.txt"
+davor = "Kleid Neu EBB" in datei.read_text()
+(prof / "lx" / "active_mods.json").write_text(json.dumps(["Kleid Neu EBB"]))     # dort passt der Körper
+fenster._wardrobe_new_put(["Kleid Neu EBB"], None); ruhe()
+ergebnis["kleid"] = (davor, "Kleid Neu EBB" in datei.read_text(),
+                     "Kleid Neu EBB" in fenster._wardrobe_settings()["mods"], fenster._bl_view)
+# Ein Körper im Kleiderschrank verliert seine Liste nicht
+solo = L.folder(prof, "Solo Body") / "modlist.txt"; alt_solo = solo.read_text()
+echt_nimm = fenster._wardrobe_take_ownership
+fenster._wardrobe_take_ownership = lambda names, *a, **k: (list(names), [])
+echt_save = BL_W.save_settings; BL_W.save_settings = lambda *a: False      # nur dieser Schritt
+fenster._wardrobe_put_in(["Solo Body"], "Kleider", switch_on=True); ruhe()
+fenster._wardrobe_take_ownership = echt_nimm; BL_W.save_settings = echt_save
+ergebnis["koerper_liste"] = solo.is_file() and solo.read_text() == alt_solo
+# Abbruch mittendrin: was fertig wurde, steht in der Liste
+echt_exec = inst_mod.QuickInstallDialog.exec
+def bricht(self):
+    if self._name == "Zwei": raise OSError("Platte voll")
+    return echt_exec(self)
+inst_mod.QuickInstallDialog.exec = bricht
+try: fenster._on_archives_dropped_at([archiv("Eins"), archiv("Zwei")], 0)
+except OSError: ergebnis["fehler"] = True
+ruhe(); inst_mod.QuickInstallDialog.exec = echt_exec
+ergebnis["abbruch"] = (fenster._bl_view, "-Eins" in sicht())
+# Andere Wege (Collection, Update) legen nach Default und zeigen es dort
+fenster._install_archives([Path(archiv("Sammlung"))]); ruhe()
+ergebnis["sonst"] = (fenster._bl_view, "-Sammlung" in sicht(), "Sammlung" in L.load(prof)["Hyst EBB"])
+# In Default abgelegt: bleibt Default
+fenster._on_archives_dropped_at([archiv("Normal")], zeile("Pistole")); ruhe()
+ergebnis["default"] = (fenster._bl_view, "-Normal" in sicht(), sorted(L.members(L.load(prof))))
+""", design="Anvil Cyberpunk")
+    assert e["stelle"] == [True, ["Hyst EBB", "-Brust Eins", "-Brust Zwei", "Haut A"],
+                           ["Hyst EBB", "Brust Eins", "Brust Zwei", "Haut A"]]
+    assert e["hinweis"] and e["spiel"] and e["andere"] is False
+    assert e["an"] == ["Hyst EBB", "Brust Eins", "Haut A"]
+    assert e["ende"][0] and e["ende"][2][-1] == "Brust Drei"
+    assert e["reiter"][0] and e["reiter"][2] == ["Hyst EBB", "Brust Eins", "Brust Zwei", "Brust Vier", "Haut A", "Brust Drei"]
+    assert e["nein"] == [True, True]
+    assert e["ersetzt"] == [True, True] and e["uebersetzung"] == [False, []]
+    assert e["koerper"] == [] and e["koerper_liste"]
+    assert e["kleid"] == [True, False, True, True]
+    assert e["fehler"] and e["abbruch"] == [True, True]
+    assert e["sonst"] == [False, True, False]
+    assert e["default"][:2] == [False, True] and "Normal" not in e["default"][2]

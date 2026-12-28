@@ -2689,6 +2689,7 @@
     "setup_later": "Später",
     "created": "Körper-Listen sind eingerichtet. Klick auf einen Körper-Knopf zeigt seine Liste.",
     "only_here": "Nur noch mit {body} im Spiel: {names}. Andere Körper dazu: Rechtsklick → In Körper-Liste …",
+    "stays": "Bleibt, wo sie war: {names}. Soll sie in die Liste von {body}, zieh sie auf den Körper-Knopf.",
     "backup_failed": "Sicherung fehlgeschlagen, nichts geändert: {error}",
     "later_hint": "Später einrichten: Rechtsklick auf einen Körper-Knopf über der Mod-Liste."
   },
