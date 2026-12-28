@@ -584,10 +584,9 @@ def test_rot_matt_ganz_ohne_gelb(monkeypatch):
 
 
 @pytest.mark.parametrize("variant", ["red_m", "red", "teal_m"])
-def test_obere_leiste_schrift_tuerkis_wie_die_knoepfe(app, variant):
+def test_obere_leiste_helle_schrift_ohne_rand(app, variant):
     qss = dark_theme.load_theme(RED, variant=variant)
     farben = re.findall(r"(?<![\w ])QToolBar QToolButton \{\s*color: (#[0-9a-fA-F]{6})", qss)
-    assert farben, "Regel für die obere Leiste fehlt"
-    # die letzte Regel gewinnt
-    assert farben[-1].lower() == cyber_red.variant_colors(variant)["button"].lower()
-    assert cyber_red.variant_roles("red_m")["button"] == "teal_m"
+    assert farben and farben[-1].lower() == cyber_red.BASE["txt"].lower()
+    knoepfe = re.findall(r"#titleThemeBtn, #titleNotifBtn \{([^}]*)\}", qss)
+    assert "border: none" in knoepfe[-1]

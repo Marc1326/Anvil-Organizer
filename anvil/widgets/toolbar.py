@@ -8,15 +8,16 @@ Hauptfenster dazu, der Mod-Zähler steht im Kopf der Mod-Liste.
 
 import os
 
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QToolBar, QToolButton, QWidget, QSizePolicy, QMenu
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 
 from anvil.widgets.instance_manager_dialog import InstanceManagerDialog
 from anvil.core.translator import tr
 from anvil.core.resource_path import get_anvil_base
 
 _ICONS_DIR = get_anvil_base() / "styles" / "icons"
+_BAR_ICON = QSize(26, 18)
 
 
 def _icon(name: str) -> QIcon:
@@ -26,15 +27,51 @@ def _icon(name: str) -> QIcon:
     return themed_icon(_ICONS_DIR / name)
 
 
+def bar_icon(name: str) -> QIcon:
+    """Symbol der oberen Leiste (Aufbau mit Kästen) in der Farbe von ☰."""
+    from anvil.styles.dark_theme import theme_color, themed_icon
+    pix = themed_icon(_ICONS_DIR / name, theme_color("r_menu", "")
+                      or theme_color("accent", "")).pixmap(96, 96)
+    if pix.isNull():
+        return QIcon()
+    # Rand links und rechts, sonst klebt das Symbol an der Schrift
+    out = QPixmap(pix.width() * _BAR_ICON.width() // _BAR_ICON.height(), pix.height())
+    out.fill(Qt.GlobalColor.transparent)
+    p = QPainter(out)
+    p.drawPixmap((out.width() - pix.width()) // 2, 0, pix)
+    p.end()
+    return QIcon(out)
+
+
+def set_bar_icon(btn: QToolButton, name: str) -> None:
+    btn.setProperty("barIcon", name)
+    btn.setIcon(bar_icon(name))
+
+
+def refresh_bar_icons(bar: QToolBar) -> None:
+    """Nach einem Designwechsel: Symbole in der neuen Farbe."""
+    for btn in bar.findChildren(QToolButton):
+        if name := btn.property("barIcon"):
+            btn.setIcon(bar_icon(name))
+
+
 def create_toolbar(parent=None, classic: bool = True):
     bar = QToolBar(parent)
     bar.setObjectName("mainToolBar")
     bar.setMovable(False)
-    # Icon size and button style are set by MainWindow._restore_view_settings()
+    # Icon size (classic) and button style are set by MainWindow._restore_view_settings()
+    if not classic:
+        bar.setIconSize(_BAR_ICON)
 
-    def _add_btn(icon_name: str, tooltip: str) -> QToolButton:
+    def _set_icon(btn: QToolButton, classic_name: str, box_name: str = "") -> None:
+        if classic:
+            btn.setIcon(_icon(classic_name))
+        else:
+            set_bar_icon(btn, box_name or classic_name)
+
+    def _add_btn(icon_name: str, tooltip: str, box_icon: str = "") -> QToolButton:
         btn = QToolButton(bar)
-        btn.setIcon(_icon(icon_name))
+        _set_icon(btn, icon_name, box_icon)
         btn.setToolTip(tooltip)
         btn.setText(tooltip)
         bar.addWidget(btn)
@@ -58,14 +95,16 @@ def create_toolbar(parent=None, classic: bool = True):
             getattr(win, method_name)()
 
     # Links: Buttons in Vorlage-Reihenfolge
-    instances_btn = _add_btn("instances.svg", tr("toolbar.instances"))
+    instances_btn = _add_btn(
+        "instances.svg", tr("toolbar.instances"), "bar/instances.svg")
     instances_btn.clicked.connect(_open_instance_manager)
 
     # Vorlage: Instanzen · Ordner · Profile · Plugins ·
     #          Aktualisieren · Sicherung · Einstellungen
     # (Aufbau mit Kästen: Profile, Einstellungen und Mod installieren
     # sitzen im Fenster)
-    folder_btn = _add_btn("archives.svg", tr("toolbar.folders") + " ▾")
+    folder_btn = _add_btn(
+        "archives.svg", tr("toolbar.folders") + " ▾", "bar/folder.svg")
     folder_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
     folder_menu = QMenu(bar)
     folder_menu.addAction(tr("toolbar.open_game_folder"), lambda: _call_win("_open_game_folder"))
@@ -91,14 +130,16 @@ def create_toolbar(parent=None, classic: bool = True):
                 Toast(win, tr("toast.profiles_hint"))
         profiles_btn.clicked.connect(_profiles_hint)
 
-    plugin_btn = _add_btn("plugin.svg", tr("toolbar.plugins") + " ▾")
+    plugin_btn = _add_btn(
+        "plugin.svg", tr("toolbar.plugins") + " ▾", "bar/plugin.svg")
     plugin_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
     plugin_menu = QMenu(bar)
     plugin_menu.addAction(tr("menu.create_plugin"), lambda: _call_win("_on_create_plugin"))
     plugin_menu.addAction(tr("menu.edit_plugin"), lambda: _call_win("_on_edit_plugin"))
     plugin_btn.setMenu(plugin_menu)
 
-    refresh_btn = _add_btn("refresh.svg", tr("toolbar.refresh"))
+    refresh_btn = _add_btn(
+        "refresh.svg", tr("toolbar.refresh"), "bar/refresh.svg")
     def _on_refresh():
         win = bar.window()
         if win and hasattr(win, "_on_menu_refresh"):
@@ -107,7 +148,8 @@ def create_toolbar(parent=None, classic: bool = True):
     refresh_btn.clicked.connect(_on_refresh)
 
     # Vorlage: Sicherung ▾ (Erstellen / Wiederherstellen)
-    backup_btn = _add_btn("backup.svg", tr("toolbar.backup_menu") + " ▾")
+    backup_btn = _add_btn(
+        "backup.svg", tr("toolbar.backup_menu") + " ▾", "bar/backup.svg")
     backup_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
     backup_menu = QMenu(bar)
     backup_menu.addAction(
@@ -132,7 +174,7 @@ def create_toolbar(parent=None, classic: bool = True):
 
     # Proton Tools — externes Tool im Proton-Prefix starten (nur Steam)
     proton_btn = QToolButton(bar)
-    proton_btn.setIcon(_icon("proton.svg"))
+    _set_icon(proton_btn, "proton.svg")
     proton_btn.setToolTip("Proton Tools")
     proton_btn.setText("Proton Tools")
     proton_action = bar.addWidget(proton_btn)
@@ -155,7 +197,7 @@ def create_toolbar(parent=None, classic: bool = True):
 
     # Deploy-Button (BG3-spezifisch, standardmäßig unsichtbar)
     deploy_btn = QToolButton(bar)
-    deploy_btn.setIcon(_icon("check.svg"))
+    _set_icon(deploy_btn, "check.svg")
     deploy_btn.setToolTip(tr("toolbar.deploy"))
     deploy_btn.setText(tr("toolbar.deploy"))
     deploy_action = bar.addWidget(deploy_btn)
@@ -176,7 +218,7 @@ def create_toolbar(parent=None, classic: bool = True):
     merger_sep.setVisible(False)
 
     merger_btn = QToolButton(bar)
-    merger_btn.setIcon(_icon("tools.svg"))
+    _set_icon(merger_btn, "tools.svg")
     merger_btn.setToolTip(tr("toolbar.script_merger"))
     merger_btn.setText(tr("toolbar.script_merger"))
     merger_action = bar.addWidget(merger_btn)
@@ -197,7 +239,7 @@ def create_toolbar(parent=None, classic: bool = True):
     plugin_sort_sep.setVisible(False)
 
     plugin_sort_btn = QToolButton(bar)
-    plugin_sort_btn.setIcon(_icon("sort.svg"))
+    _set_icon(plugin_sort_btn, "sort.svg")
     plugin_sort_btn.setToolTip(tr("toolbar.plugin_sort"))
     plugin_sort_btn.setText(tr("toolbar.plugin_sort"))
     plugin_sort_action = bar.addWidget(plugin_sort_btn)

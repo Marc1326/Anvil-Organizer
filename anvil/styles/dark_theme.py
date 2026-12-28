@@ -11,8 +11,8 @@ from anvil.core.resource_path import get_anvil_base
 from anvil.styles.layout_mode import boxes_active
 
 
-def themed_icon(path):
-    """QIcon von Platte; monochrome SVGs/PNGs werden auf txt2 gefärbt.
+def themed_icon(path, tint: str = ""):
+    """QIcon von Platte; monochrome SVGs/PNGs werden auf *tint* (sonst txt2) gefärbt.
 
     Ohne geladene Palette bleibt das Original.
     """
@@ -20,7 +20,7 @@ def themed_icon(path):
     path = Path(path)
     if not path.exists():
         return QIcon()
-    tint = theme_color("txt2", "")
+    tint = tint or theme_color("txt2", "")
     if not tint:
         return QIcon(str(path))
     try:

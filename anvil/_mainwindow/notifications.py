@@ -14,6 +14,7 @@ from anvil.styles.dark_theme import (
     apply_theme, default_theme, style_prefs,
 )
 from anvil.widgets.toast import Toast
+from anvil.widgets.toolbar import refresh_bar_icons, set_bar_icon
 from anvil.widgets.notification_panel import NotificationPanel
 from anvil.core.translator import tr
 
@@ -39,17 +40,14 @@ class _NotificationsMixin:
         hell aktiv → „Dunkel"."""
         if not hasattr(self, "_title_theme_btn"):
             return
-        # Die Glocke (Aufbau mit Kästen) in der Textfarbe des neuen Designs
-        if not self._classic_layout and hasattr(self, "_title_notif_btn"):
-            from anvil.core.resource_path import get_anvil_base
-            from anvil.styles.dark_theme import themed_icon
-            self._title_notif_btn.setIcon(themed_icon(
-                get_anvil_base() / "styles" / "icons" / "bell.svg"))
         cur = self._settings().value("style/theme", default_theme())
-        if cur in (MODERN_THEME_DARK, *BOX_THEMES):
-            self._title_theme_btn.setText(tr("settings.design_light"))
-        else:
-            self._title_theme_btn.setText(tr("settings.design_dark"))
+        to_light = cur in (MODERN_THEME_DARK, *BOX_THEMES)
+        self._title_theme_btn.setText(
+            tr("settings.design_light" if to_light else "settings.design_dark"))
+        if not self._classic_layout:
+            set_bar_icon(self._title_theme_btn,
+                         "bar/light.svg" if to_light else "bar/dark.svg")
+            refresh_bar_icons(self._toolbar)
 
     def _on_title_theme_toggle(self, checked: bool = False) -> None:
         """Wechselt zwischen Anvil Dunkel und Anvil Hell (wie Settings-Accept);

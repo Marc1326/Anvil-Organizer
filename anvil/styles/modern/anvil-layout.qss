@@ -50,6 +50,9 @@ QSplitter#layoutVSplitter::handle:vertical {
   min-width: 24px;
   padding: 2px 4px; }
 
+#titleThemeBtn {
+  font-size: 15px; }
+
 #toolbarSpacer, #instanceSlot {
   background: transparent; }
 

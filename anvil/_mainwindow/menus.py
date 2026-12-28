@@ -11,12 +11,12 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QKeySequence
 from anvil.core.subprocess_env import host_open_url
 from anvil.core.ui_helpers import _center_on_parent
-from anvil.core.resource_path import get_anvil_base
 from anvil.styles.cyber_red import variant_pref
 from anvil.styles.dark_theme import (
-    apply_theme, default_theme, pair_pref, style_prefs, themed_icon,
+    apply_theme, default_theme, pair_pref, style_prefs,
 )
 from anvil.widgets.toast import Toast
+from anvil.widgets.toolbar import set_bar_icon
 from anvil.version import APP_VERSION
 from anvil.widgets.instance_wizard import CreateInstanceWizard
 from anvil.widgets.instance_dropdown import CenteredSlot, InstanceDropdown
@@ -24,9 +24,9 @@ from anvil.widgets.switch_overlay import SwitchOverlay
 from anvil.widgets.notification_panel import NotificationButton
 from anvil.core.translator import tr
 
-# Knopfstil (Text/Symbol) lässt diese aus: ☰, ? und Hell/Dunkel haben kein
-# Symbol, die Glocke nur eins
-_TEXT_ONLY_BUTTONS = {"mainMenuBtn", "helpMenuBtn", "titleThemeBtn", "titleNotifBtn"}
+# Knopfstil (Text/Symbol) lässt diese aus: ☰ und ? haben kein Symbol,
+# die Glocke nur eins
+_FIXED_STYLE_BUTTONS = {"mainMenuBtn", "helpMenuBtn", "titleNotifBtn"}
 
 
 class _MenusMixin:
@@ -122,7 +122,7 @@ class _MenusMixin:
             ("_act_icons_only", "menu.icons_only", Qt.ToolButtonStyle.ToolButtonIconOnly),
             ("_act_text_only", "menu.text_only", Qt.ToolButtonStyle.ToolButtonTextOnly),
             ("_act_icons_text", "menu.icons_and_text",
-             Qt.ToolButtonStyle.ToolButtonTextUnderIcon),
+             Qt.ToolButtonStyle.ToolButtonTextBesideIcon),
         )
         for attr, key, style in styles:
             act = menu.addAction(tr(key))
@@ -166,8 +166,6 @@ class _MenusMixin:
 
         self._title_theme_btn = QToolButton()
         self._title_theme_btn.setObjectName("titleThemeBtn")
-        self._title_theme_btn.setToolButtonStyle(
-            Qt.ToolButtonStyle.ToolButtonTextOnly)
         self._title_theme_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._title_theme_btn.clicked.connect(self._on_title_theme_toggle)
         self._update_title_theme_btn()
@@ -179,8 +177,7 @@ class _MenusMixin:
         self._title_notif_btn.setObjectName("titleNotifBtn")
         self._title_notif_btn.setText(tr("status.notifications"))
         self._title_notif_btn.setToolTip(tr("status.notifications"))
-        self._title_notif_btn.setIcon(themed_icon(
-            get_anvil_base() / "styles" / "icons" / "bell.svg"))
+        set_bar_icon(self._title_notif_btn, "bar/bell.svg")
         self._title_notif_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         self._title_notif_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._title_notif_btn.clicked.connect(
@@ -326,12 +323,12 @@ class _MenusMixin:
         self._toolbar.setToolButtonStyle(style)
         # Qt propagiert den Stil nur auf addAction()-Buttons — unsere
         # Buttons kommen per addWidget() und brauchen ihn einzeln.
-        # ☰, ?, Hell/Dunkel und die Glocke haben kein Symbol: immer Text,
-        # ebenso „Mod installieren" im gewohnten Aufbau.
+        # ☰, ? und die Glocke behalten ihren, ebenso „Mod installieren"
+        # im gewohnten Aufbau.
         install_btn = getattr(self._toolbar, "install_btn", None)
         for btn in self._toolbar.findChildren(QToolButton):
             if (btn is install_btn
-                    or btn.objectName() in _TEXT_ONLY_BUTTONS
+                    or btn.objectName() in _FIXED_STYLE_BUTTONS
                     or btn.objectName().startswith("qt_")):
                 continue
             btn.setToolButtonStyle(style)
@@ -345,7 +342,9 @@ class _MenusMixin:
         cur_style = self._toolbar.toolButtonStyle()
         self._act_icons_only.setChecked(cur_style == Qt.ToolButtonStyle.ToolButtonIconOnly)
         self._act_text_only.setChecked(cur_style == Qt.ToolButtonStyle.ToolButtonTextOnly)
-        self._act_icons_text.setChecked(cur_style == Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        self._act_icons_text.setChecked(cur_style in (
+            Qt.ToolButtonStyle.ToolButtonTextUnderIcon,
+            Qt.ToolButtonStyle.ToolButtonTextBesideIcon))
 
     def _on_menu_executables(self) -> None:
         """Werkzeuge → Executables... (Strg+E): eigene Programme der Instanz."""

@@ -14,16 +14,22 @@ from anvil._mainwindow.helpers import LAYOUT_GAP
 class _ViewStateMixin:
     # ── View settings persistence ────────────────────────────────────
 
+    def _toolbar_style_key(self) -> str:
+        return ("view/toolbar_button_style_v2" if self._classic_layout
+                else "view/toolbar_button_style_boxes")
+
     def _restore_view_settings(self) -> None:
         """Restore toolbar button style and visibility from QSettings."""
         s = self._settings()
         if self._classic_layout:
             self._restore_classic_icon_size(s)
 
-        # Button style — Default Textbuttons (Handoff)
-        raw_style = s.value("view/toolbar_button_style_v2")
+        # Knopfstil: gewohnter Aufbau nur Text, mit Kästen Symbol und Text
+        raw_style = s.value(self._toolbar_style_key())
         if raw_style is None:
-            self._set_toolbar_button_style(Qt.ToolButtonStyle.ToolButtonTextOnly)
+            self._set_toolbar_button_style(
+                Qt.ToolButtonStyle.ToolButtonTextOnly if self._classic_layout
+                else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         else:
             self._set_toolbar_button_style(Qt.ToolButtonStyle(int(raw_style)))
 
@@ -252,7 +258,7 @@ class _ViewStateMixin:
 
         if self._classic_layout:
             self._save_classic_icon_size(s)
-        s.setValue("view/toolbar_button_style_v2",
+        s.setValue(self._toolbar_style_key(),
                    self._toolbar.toolButtonStyle().value)
         s.sync()
 

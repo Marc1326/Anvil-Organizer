@@ -65,11 +65,15 @@ QPushButton, QToolButton {
     color: {{txt3}};
     border: 1px solid {{line}}; }
 
+/* Obere Leiste: helle Schrift, die Symbole tragen die Farbe von ☰ */
 QToolBar QToolButton {
-  color: {{r_button}}; }
+  color: {{txt}}; }
   QToolBar QToolButton:hover, QToolBar QToolButton:pressed {
-    background: {{r_button_soft}};
-    color: {{r_button}}; }
+    background: {{r_select_soft}};
+    color: {{txt}}; }
+#titleThemeBtn, #titleNotifBtn {
+  color: {{txt}};
+  border: none; }
 
 QTabBar QToolButton {
   border: 1px solid {{line}}; }
@@ -94,14 +98,14 @@ QTabBar QToolButton {
     color: {{r_button_hover}}; }
 
 /* Zweitknöpfe wieder in button2 (die Regel für alle Knöpfe oben ist neuer) */
-#setCancelBtn, #okBtn, #wizCancelBtn, #instActionBtn, #titleThemeBtn, #titleNotifBtn,
+#setCancelBtn, #okBtn, #wizCancelBtn, #instActionBtn,
 #filterResetBtn, #filterManageBtn, #filterNexusLoadBtn, QMessageBox QPushButton,
 #modHeadBtn, #modFilterBtn {
   background: transparent;
   color: {{button2}};
   border: 1px solid {{button2}}; }
   #setCancelBtn:hover, #okBtn:hover, #wizCancelBtn:hover, #instActionBtn:hover,
-  #titleThemeBtn:hover, #titleNotifBtn:hover, #filterResetBtn:hover,
+  #filterResetBtn:hover,
   #filterManageBtn:hover, #filterNexusLoadBtn:hover, QMessageBox QPushButton:hover,
   #modHeadBtn:hover, #modFilterBtn:hover, #modFilterBtn:checked {
     background: {{button2_soft}};
