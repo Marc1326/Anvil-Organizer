@@ -685,6 +685,68 @@ QToolTip {
   #groupDanger:hover, #groupDanger:focus {
     background: {{bad_soft}};
     border: 1px solid {{bad}}; }
+/* Fenster „Update für <Framework>“ */
+#fwUpdName {
+  color: {{txt}};
+  font-size: 21px;
+  font-weight: 700;
+  background: transparent; }
+#fwUpdCard, #frameworkUpdateDialog #choiceSection {
+  background: {{panel2}};
+  border: 1px solid {{line}};
+  border-radius: 7px; }
+  #fwUpdCard[new="true"] {
+    border: 1px solid {{accent}}; }
+#fwUpdValue {
+  color: {{txt}};
+  font-size: 19px;
+  font-weight: 700;
+  background: transparent; }
+  #fwUpdValue[new="true"], #fwUpdArrow {
+    color: {{accent}}; }
+#fwUpdArrow {
+  font-size: 20px;
+  background: transparent; }
+#fwUpdLog {
+  color: {{txt}};
+  font-size: 14px;
+  background: transparent; }
+#fwUpdNote {
+  background: {{bad_soft}};
+  border: none;
+  border-left: 3px solid {{bad}}; }
+#fwUpdNoteIcon {
+  color: {{bad}};
+  font-size: 20px;
+  background: transparent; }
+#fwUpdLine {
+  background: {{line}};
+  border: none; }
+#fwUpdPage {
+  background: transparent;
+  color: {{accent}};
+  border: none;
+  padding: 8px 0; }
+  #fwUpdPage:hover, #fwUpdPage:focus {
+    background: transparent;
+    color: {{accent_hover}};
+    border: none;
+    text-decoration: underline; }
+#fwUpdGet {
+  background: {{accent}};
+  color: {{accent_text}};
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid {{accent}};
+  border-radius: 7px;
+  min-height: 17px;
+  margin: 0;
+  padding: 8px 18px; }
+  #fwUpdGet:hover {
+    background: {{accent_hover}};
+    color: {{accent_text}};
+    border: 1px solid {{accent_hover}}; }
+
 #instRowName {
   font-size: 13px;
   font-weight: 600;

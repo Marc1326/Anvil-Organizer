@@ -440,7 +440,7 @@ def test_bereich_zeigt_update_spalte_und_zaehler(app):
 
 def test_fenster_zeigt_versionen_und_aenderungen(app):
     from anvil.dialogs.framework_update_dialog import FrameworkUpdateDialog
-    from PySide6.QtWidgets import QLabel, QPlainTextEdit
+    from PySide6.QtWidgets import QLabel
     dlg = FrameworkUpdateDialog(None, name="Codeware", installed="1.21.6", newest="1.22.0",
                                 game_version="", changelog=["1.22.0", "  • Patch 2.6"],
                                 page_url="https://example.invalid")
@@ -448,7 +448,50 @@ def test_fenster_zeigt_versionen_und_aenderungen(app):
     assert "1.21.6" in texte and "1.22.0" in texte
     from anvil.core.translator import tr
     assert tr("fwupd.game_version_unknown") in texte
-    assert "Patch 2.6" in dlg.findChild(QPlainTextEdit).toPlainText()
+    assert "Patch 2.6" in dlg._aenderungen.text()
+    assert tr("fwupd.warning_title", version="") in texte
+    dlg.deleteLater()
+
+
+def test_fenster_passt_sich_an_und_die_warnung_bleibt_sichtbar(app):
+    from anvil.dialogs.framework_update_dialog import _LOG_MAX, FrameworkUpdateDialog
+
+    def fenster(zeilen):
+        dlg = FrameworkUpdateDialog(None, name="ArchiveXL", installed="1.29.4", newest="1.29.5",
+                                    game_version="2.51", changelog=["1.29.5", *zeilen],
+                                    page_url="https://example.invalid")
+        dlg._fit()
+        werte = dlg.height(), dlg._log.height()
+        assert dlg._kasten.height() - dlg._log.height() < 70, "leerer Platz um die Überschrift"
+        dlg.deleteLater()
+        return werte
+
+    kurz, lang = fenster(["  • Eins"]), fenster([f"  • Zeile {i}" for i in range(80)])
+    assert kurz[1] < 60 and lang[1] == _LOG_MAX
+    assert kurz[0] < lang[0] < 800
+
+
+def test_aenderungstext_wird_nie_als_html_gelesen():
+    from anvil.dialogs.framework_update_dialog import changelog_html
+    html = changelog_html(["1.2", "  • <img src=x> & mehr"], "1.2")
+    assert "<img" not in html and "&lt;img src=x&gt; &amp; mehr" in html
+    assert "<b>1.2</b>" not in html
+    mehrere = changelog_html(["1.2", "  • a", "1.1", "  • b"], "1.2")
+    assert "<b>1.2</b>" in mehrere and "<b>1.1</b>" in mehrere
+
+
+@pytest.mark.parametrize("annehmen", [True, False])
+def test_knoepfe_im_update_fenster(app, monkeypatch, annehmen):
+    from PySide6.QtWidgets import QDialog, QPushButton
+    from anvil.dialogs import framework_update_dialog as modul
+    offen = []
+    monkeypatch.setattr(modul, "host_open_url", offen.append)
+    dlg = modul.FrameworkUpdateDialog(None, name="X", installed="1", newest="2", game_version="",
+                                      changelog=[], page_url="https://example.invalid")
+    dlg._seite_knopf.click()
+    assert offen == ["https://example.invalid"]
+    (dlg._holen if annehmen else dlg.findChild(QPushButton, "setCancelBtn")).click()
+    assert (dlg.result() == QDialog.DialogCode.Accepted) is annehmen
     dlg.deleteLater()
 
 

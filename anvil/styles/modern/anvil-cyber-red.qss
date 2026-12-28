@@ -211,3 +211,26 @@ QTabBar::tab:selected,
     background: {{panel2}};
     color: {{txt3}};
     border: 1px solid {{line}}; }
+
+/* Update-Fenster: Neues und Knöpfe in der Knopf-Farbe */
+#fwUpdCard[new="true"] {
+  border: 1px solid {{r_button}}; }
+#fwUpdValue[new="true"], #fwUpdArrow {
+  color: {{r_button}}; }
+#fwUpdPage {
+  color: {{r_button}}; }
+  #fwUpdPage:hover, #fwUpdPage:focus {
+    color: {{r_button_hover}}; }
+#fwUpdGet {
+  background: {{r_button}};
+  color: {{r_button_text}};
+  border: 1px solid {{r_button}}; }
+  #fwUpdGet:hover {
+    background: {{r_button_hover}};
+    color: {{r_button_text}};
+    border: 1px solid {{r_button_hover}}; }
+#fwUpdNote {
+  background: {{r_shared_soft}};
+  border-left: 3px solid {{r_shared}}; }
+#fwUpdNoteIcon {
+  color: {{r_shared}}; }
