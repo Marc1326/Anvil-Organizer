@@ -956,10 +956,8 @@
     "sub_expert": "Overlay oder Symlinks",
     "sub_plugins": "Geladene Spiele",
     "sub_diagnostics": "System, Konflikte, Log",
-    "overview": "Übersicht",
     "save_button": "Speichern",
     "search_placeholder": "Einstellung suchen …",
-    "search_results": "Suche",
     "search_none": "Keine Einstellung gefunden.",
     "windows_group": "Fenster und Start",
     "check_for_updates_desc": "Anvil schaut beim Start nach einer neuen Version.",
@@ -993,7 +991,10 @@
     "nexus_category_desc": "Neue Mods bekommen ihre Kategorie von Nexus.",
     "nexus_hide_api_desc": "Zeigt sonst, wie viele Nexus-Anfragen noch frei sind.",
     "nexus_link_nxm_desc": "Der Knopf „Mod Manager Download“ auf Nexus schickt die Mod an Anvil.",
-    "link_button": "Verknüpfen"
+    "link_button": "Verknüpfen",
+    "nav_game": "Spiel",
+    "nav_technical": "Technik",
+    "sub_cyberpunk": "Nur für Cyberpunk 2077"
   },
   "mod_detail": {
     "open_in_explorer": "Mod im Explorer öffnen",

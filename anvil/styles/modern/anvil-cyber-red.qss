@@ -183,6 +183,10 @@ QTabBar::tab:selected,
     background: {{r_start_hover}};
     color: {{r_start_text}}; }
 
+#settingNavBtn:checked {
+  background: {{r_select_soft}};
+  border-left-color: {{r_select}}; }
+
 /* Profil-Gruppen */
 #groupRow[active="true"], #choiceCard:checked {
   background: {{r_select_soft}};

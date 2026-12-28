@@ -1191,8 +1191,41 @@ QFileDialog QToolButton {
   #settingHit:hover, #settingHit:focus {
     border-color: {{accent}}; }
 
-#settingsPages #choiceTitle {
-  font-size: 16px; }
+#settingNav {
+  background: {{bg}};
+  border: none;
+  border-right: 1px solid {{line}}; }
+
+#settingNavHead {
+  color: {{txt2}};
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 12px 18px 5px 18px; }
+
+#settingNavBtn {
+  background: transparent;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  margin: 0;
+  padding: 8px 16px;
+  color: {{txt2}};
+  font-size: 14px;
+  text-align: left; }
+  #settingNavBtn:hover, #settingNavBtn:focus {
+    background: {{hov}}; }
+  #settingNavBtn:checked {
+    background: {{accent_soft}};
+    border-left-color: {{accent}};
+    color: {{txt}};
+    font-weight: 700; }
+
+#settingPageTitle {
+  color: {{txt}};
+  background: transparent;
+  font-size: 18px;
+  font-weight: 700; }
 
 #setOkBtn {
   background: {{accent}};

@@ -103,14 +103,9 @@ class SettingsDialog(
         tb = QHBoxLayout(title_bar)
         tb.setContentsMargins(20, 0, 16, 0)
         tb.setSpacing(14)
-        self._back_btn = QPushButton("← " + tr("settings.overview"))
-        self._back_btn.setObjectName("setCancelBtn")
-        self._back_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._back_btn.clicked.connect(self._go_to_overview)
-        tb.addWidget(self._back_btn)
-        self._title_lbl = QLabel()
-        self._title_lbl.setObjectName("instTitleLabel")
-        tb.addWidget(self._title_lbl)
+        t_lbl = QLabel(tr("dialog.settings_title"))
+        t_lbl.setObjectName("instTitleLabel")
+        tb.addWidget(t_lbl)
         tb.addStretch()
         self._search = QLineEdit()
         self._search.setPlaceholderText(tr("settings.search_placeholder"))
@@ -126,7 +121,7 @@ class SettingsDialog(
 
         settings = self._settings()
         self._pages = SettingsPages()
-        self._pages.page_changed.connect(self._on_page_changed)
+        self._pages.page_opened.connect(self._clear_search)
         self._search.textChanged.connect(self._pages.search)
         self._search.returnPressed.connect(
             lambda: self._pages.open_first_hit(self._search.text()))
@@ -143,15 +138,18 @@ class SettingsDialog(
             "true", "1"
         )
 
-        # Reihenfolge der Kacheln in der Übersicht
+        # Reihenfolge in der Leiste links
+        self._pages.add_group("Anvil")
         self._build_general_page(settings, use_overlay)
         self._build_style_page(settings)
         self._build_modlist_page(settings)
         self._build_nexus_page()
+        self._pages.add_group(tr("settings.nav_game"))
         self._build_cyberpunk_page()
         self._build_paths_page()
         self._build_load_order_page(settings)
         self._build_script_merger_page(settings)
+        self._pages.add_group(tr("settings.nav_technical"))
         self._build_expert_page(use_overlay)
         self._build_plugins_page()
         self._build_diagnostics_page()
@@ -159,8 +157,7 @@ class SettingsDialog(
         self._check_overlay_requirements()
 
         layout.addWidget(self._pages, 1)
-        self._pages.mark_last(settings.value("SettingsDialog/last_page", "", type=str))
-        self._pages.show_overview()
+        self._pages.open_page(settings.value("SettingsDialog/last_page", "", type=str))
 
         # Unten: Abbrechen, Speichern
         ok_btn = QPushButton(tr("settings.save_button"))
@@ -192,15 +189,11 @@ class SettingsDialog(
             w.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
             w.installEventFilter(self)
 
-    def _go_to_overview(self, checked=False) -> None:
-        if self._search.text():
-            self._search.clear()  # leert die Suche und zeigt die Übersicht
-        else:
-            self._pages.show_overview()
-
-    def _on_page_changed(self, title: str) -> None:
-        self._title_lbl.setText(title or tr("dialog.settings_title"))
-        self._back_btn.setVisible(bool(title))
+    def _clear_search(self) -> None:
+        # Ohne Signal: die Seite ist schon offen
+        self._search.blockSignals(True)
+        self._search.clear()
+        self._search.blockSignals(False)
 
     def eventFilter(self, obj, event):  # noqa: N802
         """Mausrad über Combos/Spinboxen nur mit Fokus — sonst verstellt
@@ -285,7 +278,7 @@ class SettingsDialog(
         settings.setValue(
             "LoadOrder/auto_sort_on_deploy", self._load_order_auto_sort.isChecked()
         )
-        settings.setValue("SettingsDialog/last_page", self._pages.last_page)
+        settings.setValue("SettingsDialog/last_page", self._pages.current_key)
         settings.sync()  # Sicherstellen dass Änderungen geschrieben werden
         CollapsibleSectionBar.refresh_slide()
 
@@ -358,5 +351,5 @@ class SettingsDialog(
                         w.apply_theme_metrics()
                     if isinstance(w, QTreeView):
                         w.doItemsLayout()
-        self._settings().setValue("SettingsDialog/last_page", self._pages.last_page)
+        self._settings().setValue("SettingsDialog/last_page", self._pages.current_key)
         super().reject()

@@ -22,7 +22,7 @@ class _CyberpunkPageMixin:
             return
 
         page = self._pages.add_page(
-            "cyberpunk", tr("settings.cyberpunk_group"), tr("settings.cyberpunk_wardrobe_group"))
+            "cyberpunk", tr("settings.cyberpunk_group"), tr("settings.sub_cyberpunk"))
         section = page.section(tr("settings.cyberpunk_wardrobe_group"))
         section.add(switch_row(self._cb_wardrobe, tr("settings.use_wardrobe_desc")))
         section.add(switch_row(self._cb_body, tr("settings.use_body_management_desc")))

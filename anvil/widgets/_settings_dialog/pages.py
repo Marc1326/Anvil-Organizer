@@ -1,4 +1,4 @@
-"""Einstellungen: Übersicht mit Kacheln, dahinter je Bereich eine Seite, Suche."""
+"""Einstellungen: Leiste links, je Bereich eine Seite, Suche."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -17,9 +16,6 @@ from PySide6.QtWidgets import (
 )
 
 from anvil.core.translator import tr
-from anvil.widgets.profile_group_cards import ChoiceCard
-
-_COLUMNS = 3
 
 
 def hint_label(text: str) -> QLabel:
@@ -118,8 +114,15 @@ class SettingsPage(QScrollArea):
         self.setFrameShape(QFrame.Shape.NoFrame)
         content = QWidget()
         self.body = QVBoxLayout(content)
-        self.body.setContentsMargins(60, 18, 60, 22)
-        self.body.setSpacing(20)
+        self.body.setContentsMargins(24, 18, 24, 22)
+        self.body.setSpacing(18)
+        head = QVBoxLayout()
+        head.setSpacing(2)
+        name = QLabel(title)
+        name.setObjectName("settingPageTitle")
+        head.addWidget(name)
+        head.addWidget(hint_label(subtitle))
+        self.body.addLayout(head)
         self.setWidget(content)
 
     def section(self, title: str, stretch: int = 0) -> SettingSection:
@@ -128,51 +131,61 @@ class SettingsPage(QScrollArea):
         return sec
 
 
-class SettingsPages(QStackedWidget):
-    """Seite 0 ist die Übersicht, Seite 1 zeigt Suchtreffer, danach die Bereiche."""
+class SettingsPages(QWidget):
+    """Links die Leiste mit den Bereichen, rechts die offene Seite oder die Suchtreffer."""
 
-    page_changed = Signal(str)  # Titel der Seite, leer = Übersicht
+    page_opened = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setObjectName("settingsPages")
         self._pages: dict[str, SettingsPage] = {}
-        self._tiles: dict[str, ChoiceCard] = {}
-        self.last_page = ""
+        self._nav_buttons: dict[str, QPushButton] = {}
+        self.current_key = ""
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
 
-        overview = QWidget()
-        outer = QVBoxLayout(overview)
-        outer.setContentsMargins(20, 20, 20, 20)
-        self._grid = QGridLayout()
-        self._grid.setSpacing(12)
-        for column in range(_COLUMNS):
-            self._grid.setColumnStretch(column, 1)
-        outer.addLayout(self._grid)
-        outer.addStretch(1)
-        self.addWidget(self._scroll(overview))
+        nav = QFrame()
+        nav.setObjectName("settingNav")
+        nav.setFixedWidth(230)
+        nav_lay = QVBoxLayout(nav)
+        nav_lay.setContentsMargins(0, 10, 0, 10)
+        nav_lay.setSpacing(0)
+        self._nav = QVBoxLayout()
+        self._nav.setSpacing(0)
+        nav_lay.addLayout(self._nav)
+        nav_lay.addStretch(1)
+        lay.addWidget(nav)
 
+        self._stack = QStackedWidget()
+        lay.addWidget(self._stack, 1)
         found = QWidget()
         self._hits = QVBoxLayout(found)
-        self._hits.setContentsMargins(60, 20, 60, 20)
+        self._hits.setContentsMargins(24, 20, 24, 20)
         self._hits.setSpacing(6)
-        self.addWidget(self._scroll(found))
+        self._hit_page = QScrollArea()
+        self._hit_page.setWidgetResizable(True)
+        self._hit_page.setFrameShape(QFrame.Shape.NoFrame)
+        self._hit_page.setWidget(found)
+        self._stack.addWidget(self._hit_page)
 
-    @staticmethod
-    def _scroll(content: QWidget) -> QScrollArea:
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setWidget(content)
-        return scroll
+    def add_group(self, title: str) -> None:
+        """Überschrift in der Leiste; die nächsten Seiten stehen darunter."""
+        head = QLabel(title.upper())
+        head.setObjectName("settingNavHead")
+        self._nav.addWidget(head)
 
     def add_page(self, key: str, title: str, subtitle: str) -> SettingsPage:
         page = SettingsPage(key, title, subtitle)
-        tile = ChoiceCard(title, subtitle)
-        tile.clicked.connect(lambda _checked=False, k=key: self.open_page(k))
-        self._grid.addWidget(tile, len(self._pages) // _COLUMNS, len(self._pages) % _COLUMNS)
+        btn = QPushButton(title)
+        btn.setObjectName("settingNavBtn")
+        btn.setCheckable(True)
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn.clicked.connect(lambda _checked=False, k=key: self.open_page(k))
+        self._nav.addWidget(btn)
         self._pages[key] = page
-        self._tiles[key] = tile
-        self.addWidget(page)
+        self._nav_buttons[key] = btn
+        self._stack.addWidget(page)
         return page
 
     def page(self, key: str) -> SettingsPage | None:
@@ -181,21 +194,19 @@ class SettingsPages(QStackedWidget):
     def titles(self) -> list[str]:
         return [page.title for page in self._pages.values()]
 
-    def mark_last(self, key: str) -> None:
-        """Haken auf der Kachel, die zuletzt offen war."""
-        self.last_page = key if key in self._pages else ""
-        for name, tile in self._tiles.items():
-            tile.setChecked(name == self.last_page)
-
-    def show_overview(self) -> None:
-        self.setCurrentIndex(0)
-        self.page_changed.emit("")
+    def _mark(self, key: str) -> None:
+        for name, btn in self._nav_buttons.items():
+            btn.setChecked(name == key)
 
     def open_page(self, key: str, target: QWidget | None = None) -> None:
+        """Unbekannter Name (z. B. Cyberpunk bei einem anderen Spiel): erste Seite."""
+        if key not in self._pages:
+            key = next(iter(self._pages))
         page = self._pages[key]
-        self.mark_last(key)
-        self.setCurrentWidget(page)
-        self.page_changed.emit(page.title)
+        self.current_key = key
+        self._mark(key)
+        self._stack.setCurrentWidget(page)
+        self.page_opened.emit()
         if target is None:
             page.verticalScrollBar().setValue(0)
         else:
@@ -240,7 +251,7 @@ class SettingsPages(QStackedWidget):
 
     def search(self, text: str) -> None:
         if not text.strip():
-            self.show_overview()
+            self.open_page(self.current_key)
             return
         while self._hits.count():
             widget = self._hits.takeAt(0).widget()
@@ -259,8 +270,8 @@ class SettingsPages(QStackedWidget):
         if not hits:
             self._hits.addWidget(hint_label(tr("settings.search_none")))
         self._hits.addStretch(1)
-        self.setCurrentIndex(1)
-        self.page_changed.emit(tr("settings.search_results"))
+        self._mark("")
+        self._stack.setCurrentWidget(self._hit_page)
 
     def open_first_hit(self, text: str) -> None:
         hits = self.find_settings(text)

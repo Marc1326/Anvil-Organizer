@@ -956,10 +956,8 @@
     "sub_expert": "Overlay или символические ссылки",
     "sub_plugins": "Загруженные игры",
     "sub_diagnostics": "Система, конфликты, журнал",
-    "overview": "Обзор",
     "save_button": "Сохранить",
     "search_placeholder": "Поиск настройки…",
-    "search_results": "Поиск",
     "search_none": "Ничего не найдено.",
     "windows_group": "Окна и запуск",
     "check_for_updates_desc": "Anvil проверяет новую версию при запуске.",
@@ -993,7 +991,10 @@
     "nexus_category_desc": "Новые моды получают категорию с Nexus.",
     "nexus_hide_api_desc": "Иначе показывает, сколько запросов к Nexus осталось.",
     "nexus_link_nxm_desc": "Кнопка «Mod Manager Download» на Nexus отправляет мод в Anvil.",
-    "link_button": "Связать"
+    "link_button": "Связать",
+    "nav_game": "Игра",
+    "nav_technical": "Техника",
+    "sub_cyberpunk": "Только для Cyberpunk 2077"
   },
   "mod_detail": {
     "open_in_explorer": "Открыть мод в проводнике",

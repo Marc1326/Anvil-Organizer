@@ -956,10 +956,8 @@
     "sub_expert": "Overlay or symlinks",
     "sub_plugins": "Loaded games",
     "sub_diagnostics": "System, conflicts, log",
-    "overview": "Overview",
     "save_button": "Save",
     "search_placeholder": "Search settings…",
-    "search_results": "Search",
     "search_none": "No setting found.",
     "windows_group": "Windows and launch",
     "check_for_updates_desc": "Anvil looks for a new version when it starts.",
@@ -993,7 +991,10 @@
     "nexus_category_desc": "New mods get their category from Nexus.",
     "nexus_hide_api_desc": "Otherwise shows how many Nexus requests are left.",
     "nexus_link_nxm_desc": "The “Mod Manager Download” button on Nexus sends the mod to Anvil.",
-    "link_button": "Link"
+    "link_button": "Link",
+    "nav_game": "Game",
+    "nav_technical": "Technical",
+    "sub_cyberpunk": "Only for Cyberpunk 2077"
   },
   "mod_detail": {
     "open_in_explorer": "Open Mod in Explorer",

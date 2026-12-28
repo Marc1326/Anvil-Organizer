@@ -956,10 +956,8 @@
     "sub_expert": "Overlay o link simbolici",
     "sub_plugins": "Giochi caricati",
     "sub_diagnostics": "Sistema, conflitti, log",
-    "overview": "Panoramica",
     "save_button": "Salva",
     "search_placeholder": "Cerca impostazione…",
-    "search_results": "Ricerca",
     "search_none": "Nessuna impostazione trovata.",
     "windows_group": "Finestre e avvio",
     "check_for_updates_desc": "Anvil cerca una nuova versione all'avvio.",
@@ -993,7 +991,10 @@
     "nexus_category_desc": "Le nuove mod ricevono la categoria da Nexus.",
     "nexus_hide_api_desc": "Altrimenti mostra quante richieste Nexus restano.",
     "nexus_link_nxm_desc": "Il pulsante «Mod Manager Download» su Nexus invia la mod ad Anvil.",
-    "link_button": "Collega"
+    "link_button": "Collega",
+    "nav_game": "Gioco",
+    "nav_technical": "Tecnica",
+    "sub_cyberpunk": "Solo per Cyberpunk 2077"
   },
   "mod_detail": {
     "open_in_explorer": "Apri Mod in esplora risorse",

@@ -1,4 +1,4 @@
-"""Einstellungen: Übersicht mit Kacheln, Seiten, Suche."""
+"""Einstellungen: Leiste links, Seiten, Suche."""
 
 from __future__ import annotations
 
@@ -36,27 +36,38 @@ def make(tmp_path, monkeypatch):
         dlg.deleteLater()
 
 
-def test_startet_in_der_uebersicht_und_oeffnet_seiten(make):
+def _offen(dlg):
+    """Die offene Seite, None solange die Suchtreffer zu sehen sind."""
+    seite = dlg._pages._stack.currentWidget()
+    return None if seite is dlg._pages._hit_page else seite
+
+
+def _markiert(dlg) -> list[str]:
+    return [k for k, b in dlg._pages._nav_buttons.items() if b.isChecked()]
+
+
+def test_startet_mit_erster_seite_und_leiste_wechselt(make):
     dlg = make()
     seiten = dlg._pages
-    assert seiten.currentIndex() == 0
-    assert not dlg._back_btn.isVisible()
-    for key, tile in seiten._tiles.items():
-        tile.click()
-        assert seiten.currentWidget() is seiten.page(key)
-        assert dlg._title_lbl.text() == seiten.page(key).title
-        assert dlg._back_btn.isVisible()
-        dlg._back_btn.click()
-        assert seiten.currentIndex() == 0
+    assert _markiert(dlg) == ["general"]
+    for key, btn in seiten._nav_buttons.items():
+        btn.click()
+        assert _offen(dlg) is seiten.page(key)
+        assert _markiert(dlg) == [key]
+        btn.click()  # zweiter Klick lässt die Seite offen und markiert
+        assert _markiert(dlg) == [key]
 
 
-def test_zuletzt_offene_kachel_bekommt_den_haken(make):
+def test_oeffnet_wieder_die_letzte_seite(make):
     dlg = make()
-    dlg._pages._tiles["nexus"].click()
+    dlg._pages._nav_buttons["nexus"].click()
     dlg.reject()
-    neu = make()
-    assert neu._pages.currentIndex() == 0
-    assert [k for k, t in neu._pages._tiles.items() if t.isChecked()] == ["nexus"]
+    assert _markiert(make()) == ["nexus"]
+
+
+def test_unbekannte_letzte_seite_oeffnet_die_erste(make):
+    make()._settings().setValue("SettingsDialog/last_page", "cyberpunk")
+    assert _markiert(make()) == ["general"]
 
 
 def test_suche_findet_zeile_und_springt_hin(make):
@@ -65,14 +76,23 @@ def test_suche_findet_zeile_und_springt_hin(make):
     dlg._search.setText(name)
     treffer = dlg._pages.find_settings(name)
     assert [(s.key, n) for s, _z, n in treffer] == [("modlist", name)]
-    knopf = next(b for b in dlg._pages.currentWidget().findChildren(QPushButton)
+    knopf = next(b for b in dlg._pages._hit_page.findChildren(QPushButton)
                  if b.text().startswith(name))
     knopf.click()
     QApplication.processEvents()
-    assert dlg._pages.currentWidget() is dlg._pages.page("modlist")
+    assert _offen(dlg) is dlg._pages.page("modlist")
     assert treffer[0][1].property("found")
-    dlg._back_btn.click()
-    assert dlg._pages.currentIndex() == 0 and not dlg._search.text()
+    assert _markiert(dlg) == ["modlist"] and not dlg._search.text()
+
+
+def test_suche_leeren_zeigt_die_seite_von_vorher(make):
+    dlg = make()
+    dlg._pages.open_page("paths")
+    dlg._search.setText("filter")
+    assert _offen(dlg) is None and not _markiert(dlg)
+    dlg._search.clear()
+    assert _offen(dlg) is dlg._pages.page("paths")
+    assert _markiert(dlg) == ["paths"]
 
 
 def test_enter_in_der_suche_speichert_nicht(make):
@@ -81,7 +101,7 @@ def test_enter_in_der_suche_speichert_nicht(make):
     dlg._search.setText(tr("settings.slide_bars"))
     QTest.keyClick(dlg._search, Qt.Key.Key_Return)
     assert dlg.isVisible()
-    assert dlg._pages.currentWidget() is dlg._pages.page("modlist")
+    assert _offen(dlg) is dlg._pages.page("modlist")
 
 
 def test_suche_zeigt_nichts_verstecktes_und_meldet_keine_treffer(make):
@@ -89,8 +109,8 @@ def test_suche_zeigt_nichts_verstecktes_und_meldet_keine_treffer(make):
     assert dlg._cb_game_patch.parentWidget().isHidden()
     assert not dlg._pages.find_settings(tr("gamepatch.setting"))
     dlg._search.setText("gibtesnicht")
-    assert dlg._title_lbl.text() == tr("settings.search_results")
-    assert not dlg._pages.currentWidget().findChildren(QPushButton)
+    assert _offen(dlg) is None
+    assert not dlg._pages._hit_page.findChildren(QPushButton)
 
 
 def test_speichern_schreibt_alle_schalter(make):
