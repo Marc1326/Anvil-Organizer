@@ -86,7 +86,7 @@ def record_install(instance_path: Path, fw_name: str, archive_path: Path | None,
                               active=None if stored else True)
     if stored:
         ensure_listed(instance_path, fw_name)
-        from anvil.core.child_instance import framework_off_elsewhere
+        from anvil.core.profile_groups import framework_off_elsewhere
         framework_off_elsewhere(instance_path, fw_name)
     return version
 
@@ -108,7 +108,15 @@ def is_stored(instance_path: Path, fw_name: str) -> bool:
 
 def read_list(instance_path: Path) -> list[tuple[str, bool]]:
     """Einträge aus ``frameworks.txt``: (Name, an?), oben zuerst."""
-    datei = list_file(instance_path)
+    return _read_file(list_file(instance_path))
+
+
+def read_list_in(profiles_dir: Path) -> list[tuple[str, bool]]:
+    """Wie ``read_list``, für den Profil-Ordner einer nicht geladenen Gruppe."""
+    return _read_file(profiles_dir / LIST_NAME)
+
+
+def _read_file(datei: Path) -> list[tuple[str, bool]]:
     if not datei.is_file():
         return []
     try:
@@ -159,6 +167,17 @@ def ensure_listed(instance_path: Path, fw_name: str, enabled: bool = True) -> No
         return
     eintraege.append((fw_name, enabled))
     write_list(instance_path, eintraege)
+
+
+def ensure_listed_in(profiles_dir: Path, fw_name: str, enabled: bool) -> None:
+    """Wie ``ensure_listed``, für den Profil-Ordner einer nicht geladenen Gruppe."""
+    datei = profiles_dir / LIST_NAME
+    eintraege = parse_list(datei.read_text(encoding="utf-8")) if datei.is_file() else []
+    if any(n == fw_name for n, _ in eintraege):
+        return
+    tmp = datei.with_name(datei.name + ".anvil_tmp")
+    tmp.write_text(format_list([*eintraege, (fw_name, enabled)]), encoding="utf-8")
+    os.replace(tmp, datei)
 
 
 def is_enabled(instance_path: Path, fw_name: str) -> bool:

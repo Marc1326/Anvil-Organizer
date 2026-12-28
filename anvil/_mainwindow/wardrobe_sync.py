@@ -561,8 +561,8 @@ class _WardrobeSyncMixin:
             if any(x != "meta.ini" for x in inhalt):
                 continue
             remove_mod_globally(paths.profiles, n)
-            if not _main(self, "_ci_known_elsewhere", n, default=False):
-                shutil.rmtree(ordner, ignore_errors=True)    # sonst braucht ihn eine andere Instanz
+            if not _main(self, "_pg_known_elsewhere", n, default=False):
+                shutil.rmtree(ordner, ignore_errors=True)    # sonst braucht ihn eine andere Gruppe
             self._log_panel.add_log("info", tr("wardrobe.separator_removed",
                                                name=separator_label(n)))
 

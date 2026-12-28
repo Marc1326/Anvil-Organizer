@@ -302,7 +302,7 @@ class InstanceManager:
 
         result: list[tuple[str, int]] = []
 
-        for sub in _SUBDIRS:
+        for sub in (*_SUBDIRS, ".gruppen", ".saves"):     # auch Profil-Gruppen und Spielstände
             sub_path = instance_dir / sub
             if sub_path.is_dir():
                 size = sum(
@@ -354,30 +354,43 @@ class InstanceManager:
 
         data = self._read_ini(ini)
         data["name"] = name
-        self._inherit_parent_paths(data)
         return data
 
-    def _inherit_parent_paths(self, data: dict) -> None:
-        """Neben-Instanz: Mod-, Download- und Framework-Ordner kommen immer aus
-        der Haupt-Instanz -- auch nachdem sie umbenannt oder verschoben wurde."""
-        parent = str(data.get("parent_instance", "") or "").strip()
-        if not parent or not self._base.is_dir():
-            return
-        for child in self._base.iterdir():
-            ini = child / ".anvil.ini"
-            if not ini.is_file():
-                continue
-            pdata = self._read_ini(ini)
-            if str(pdata.get("instance_id", "")).strip() != parent:
-                continue
-            try:
-                p = resolve_instance_paths(child, pdata)
-            except ValueError:
-                return
-            data["path_mods_directory"] = str(p.mods)
-            data["path_downloads_directory"] = str(p.downloads)
-            data["path_frameworks_directory"] = str(p.frameworks)
-            return
+    def set_group(self, name: str, group: str, values: dict,
+                  general: tuple[str, ...], paths: tuple[str, ...]) -> None:
+        """Andere Profil-Gruppe laden: ihre Einträge ersetzen die der bisherigen,
+        alle zusammen in einem Schreibvorgang. OSError, wenn das nicht geht."""
+        ini = self._base / name / ".anvil.ini"
+        temporary = ini.with_name(f"{ini.name}.{uuid.uuid4().hex}.tmp")
+        temporary.unlink(missing_ok=True)
+        try:
+            shutil.copy2(ini, temporary)
+            s = QSettings(str(temporary), QSettings.Format.IniFormat)
+            s.beginGroup("General")
+            for key in general:
+                if key in values:
+                    s.setValue(key, values[key])
+                else:
+                    s.remove(key)
+            s.setValue("profile_group", group)
+            s.endGroup()
+            s.beginGroup("Paths")
+            for key in paths:
+                if key in values:
+                    s.setValue(_PATH_KEYS[key], values[key])
+                else:
+                    s.remove(_PATH_KEYS[key])
+            s.endGroup()
+            s.sync()
+            if s.status() != QSettings.Status.NoError:
+                raise OSError(f"QSettings failed with status {s.status()}")
+            if self._read_ini(temporary).get("profile_group") != group:
+                raise OSError("failed to persist the profile group")
+            with open(temporary, "rb") as datei:
+                os.fsync(datei.fileno())
+            os.replace(temporary, ini)
+        finally:
+            temporary.unlink(missing_ok=True)
 
     def save_instance(self, name: str, data: dict) -> None:
         """Save updated instance config to ``.anvil.ini``.

@@ -12,13 +12,13 @@ from PySide6.QtWidgets import QMessageBox, QFileDialog, QInputDialog
 from PySide6.QtCore import QThread, QTimer
 from anvil.core.ui_helpers import _center_on_parent
 from anvil.widgets.toast import Toast
+from anvil.core import profile_groups
 from anvil.core.base_dir import anvil_base_paths
 from anvil.core.instance_paths import (
     resolve_instance_paths,
     unavailable_configured_storage,
 )
 from anvil.core.modindex import ModIndex
-from anvil.core import child_instance as CI
 from anvil.core.translator import tr
 
 
@@ -50,12 +50,6 @@ class _StorageMixin:
                 tr("storage.locate_none_missing"),
             )
             return
-        if CI.is_child(data):
-            # Mod-, Download- und Framework-Ordner sucht man in der Haupt-Instanz
-            unavailable = [st for st in unavailable if st.component not in CI.SHARED_COMPONENTS]
-            if not unavailable:
-                QMessageBox.information(self, tr("storage.title"), tr("child_instance.path_from_main"))
-                return
         components = [status.component for status in unavailable]
         labels = [tr(f"storage.component_{component}") for component in components]
         label, accepted = QInputDialog.getItem(
@@ -144,8 +138,6 @@ class _StorageMixin:
 
         for data in self.instance_manager.list_instances():
             name = str(data["name"])
-            if CI.is_child(data):
-                continue    # teilt die Ordner der Haupt-Instanz, die kommt selbst dran
             if not self.switch_instance(name):
                 self._storage_fail(tr("storage.error_load_instance", name=name))
                 return
@@ -194,6 +186,13 @@ class _StorageMixin:
             if data.get("game_short_name") == "baldursgate3":
                 self._storage_fail(tr("storage.error_bg3_excluded", name=name))
                 return
+            if profile_groups.current(data) != profile_groups.MAIN:
+                # Die Ordner der anderen Gruppen liegen fest in der Instanz
+                self._storage_fail(tr("profile_groups.storage_main_first", name=name,
+                                      group=profile_groups.first_name(
+                                          self.instance_manager.instances_path() / name)
+                                      or tr("profile_groups.main_name")))
+                return
 
         self._storage_request = request
         self._storage_queue = list(request.instances)
@@ -229,13 +228,6 @@ class _StorageMixin:
         from anvil.dialogs.storage_migration_dialog import StorageMigrationWorker
 
         name = self._storage_queue.pop(0)
-        # Neben-Instanz: Mod-, Download- und Framework-Ordner gehören der Haupt-Instanz
-        geteilt = (CI.SHARED_COMPONENTS
-                   if CI.is_child(self.instance_manager.load_instance(name)) else ())
-        if not set(self._storage_request.components) - set(geteilt):
-            self._log_panel.add_log("info", tr("child_instance.storage_skipped", name=name))
-            QTimer.singleShot(0, self._start_next_storage_instance)
-            return
         self._storage_active_instance = name
         if not self.switch_instance(name):
             self._storage_fail(tr("storage.error_load_instance", name=name))
@@ -262,7 +254,6 @@ class _StorageMixin:
         components = {
             component: base / folder_names[component]
             for component in self._storage_request.components
-            if component not in geteilt
         }
         journal_directory = (
             self.instance_manager.instances_path().parent

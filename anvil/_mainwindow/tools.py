@@ -156,10 +156,10 @@ class _ToolsMixin:
             if n in active and n != "_merged_"
         ]
 
-        if _main(self, "_ci_is_child", default=False):
-            # _merged_ läge im gemeinsamen Mod-Ordner und gälte für alle Instanzen
+        if _main(self, "_pg_not_first", default=False):
+            # _merged_ läge im gemeinsamen Mod-Ordner und gälte für alle Gruppen
             QMessageBox.information(self, tr("script_merger.title"),
-                                    tr("child_instance.script_merger_child"))
+                                    tr("profile_groups.script_merger"))
             return
         from anvil.widgets.script_merger_dialog import ScriptMergerDialog
         dlg = ScriptMergerDialog(

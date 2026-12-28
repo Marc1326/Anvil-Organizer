@@ -4,13 +4,7 @@ from __future__ import annotations
 
 import shutil
 
-from PySide6.QtWidgets import (
-    QVBoxLayout,
-    QMessageBox,
-    QDialog,
-    QTextEdit,
-    QDialogButtonBox,
-)
+from PySide6.QtWidgets import QDialog, QDialogButtonBox, QMessageBox, QTextEdit, QVBoxLayout
 from PySide6.QtCore import Qt
 from anvil.core.subprocess_env import host_open_path
 from anvil.core.ui_helpers import _center_on_parent, get_text_input
@@ -439,7 +433,7 @@ class _ModActionsMixin:
             schrank.rename_mod_state(old_name, new_name)
         _main(self, "_wp_renamed", old_name, new_name)
         _main(self, "_wn_renamed", old_name, new_name)
-        _main(self, "_ci_renamed", old_name, new_name)
+        _main(self, "_pg_renamed", old_name, new_name)
         self._update_install_meta_name(old_name, new_name)
         # Anzeigename (meta.ini "name") nachziehen, sonst zeigt die Liste den alten Namen
         from anvil.core.mod_metadata import write_meta_ini
@@ -576,9 +570,7 @@ class _ModActionsMixin:
         zeige = separator_label
 
         teile = []
-        if loeschen and _main(self, "_ci_is_child", default=False):
-            teile.append(self._ci_remove_text(loeschen))
-        elif len(loeschen) == 1:
+        if len(loeschen) == 1:
             teile.append(tr("dialog.remove_mod_single", name=zeige(loeschen[0])))
         elif loeschen:
             names_list = "\n".join(f"  • {zeige(n)}" for n in loeschen)
@@ -613,8 +605,8 @@ class _ModActionsMixin:
 
         Ohne Rueckfrage -- die stellt der Aufrufer.
         """
-        # Neben-Instanz: nur austragen; Haupt-Instanz: Neben-Instanzen fragen
-        names = _main(self, "_ci_before_delete", names, default=names)
+        # Nutzt eine andere Profil-Gruppe die Mod: nur hier weg oder überall?
+        names = _main(self, "_pg_before_delete", names, default=names)
         if not names:
             return
         profiles_dir = _active_instance_paths(self).profiles
@@ -735,7 +727,7 @@ class _ModActionsMixin:
             self._mod_index.rebuild()
 
         include_ext = self._settings().value("ModList/show_external_mods", True, type=bool)
-        include_ext, versteckt = _main(self, "_ci_scan_filter", include_ext,
+        include_ext, versteckt = _main(self, "_pg_scan_filter", include_ext,
                                        default=(include_ext, frozenset()))
         # Von Hand in den Spielordner kopierte Mods stehen in keiner Liste --
         # sie bleiben, sonst fehlten sie z. B. nach jedem Profilwechsel

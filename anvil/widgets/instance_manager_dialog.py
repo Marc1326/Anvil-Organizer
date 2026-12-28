@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-import shutil
 
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QGridLayout,
@@ -21,8 +20,6 @@ from anvil.core.instance_manager import InstanceManager
 from anvil.core.ui_helpers import fixed_size_on_screen, get_text_input
 from anvil.core.icon_manager import IconManager
 from anvil.plugins.plugin_loader import PluginLoader
-from anvil.core import child_instance as CI
-from anvil.dialogs.child_instance_dialog import ChildInstanceDialog
 from anvil.core.translator import tr
 from anvil.styles.dark_theme import theme_color, theme_radius
 from anvil.widgets.instance_dropdown import (
@@ -152,7 +149,6 @@ class InstanceManagerDialog(QDialog):
         self._icons = icon_manager
         self._welcome = welcome
         self.switched_to = None
-        self.family_changed = False
 
         self.setWindowTitle(tr("instance.manager_title"))
         # Vorlage-Maße ×1,25 wie der Einstellungs-Dialog
@@ -222,12 +218,6 @@ class InstanceManagerDialog(QDialog):
         self._new_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._new_btn.clicked.connect(self._on_new_instance)
         nc.addWidget(self._new_btn)
-        self._child_btn = QPushButton("＋ " + tr("child_instance.button"))
-        self._child_btn.setToolTip(tr("child_instance.button_tip"))
-        self._child_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._child_btn.clicked.connect(lambda _checked=False: self._on_new_child())
-        nc.addSpacing(6)
-        nc.addWidget(self._child_btn)
         lp.addWidget(new_container)
 
         # Instanzliste
@@ -445,9 +435,6 @@ class InstanceManagerDialog(QDialog):
             # DisplayRole = nur der Name (Marker zeichnet der Delegate)
             item = QStandardItem(name)
             item.setData(name, Qt.ItemDataRole.UserRole)
-            if CI.is_child(inst):
-                item.setToolTip(tr("child_instance.list_tip",
-                                   main=CI.main_name(self._im, name) or "?"))
 
             # Chip-Farbe: eigenes Cover-Color → sonst Spielfarbe aus Namens-Hash
             game = inst.get("game_name", inst.get("name", "?"))
@@ -496,7 +483,6 @@ class InstanceManagerDialog(QDialog):
         has_selection = self._selected_name() is not None
 
         self._rename_btn.setEnabled(has_selection and not is_active)
-        self._child_btn.setEnabled(has_selection and self._child_possible())
         self._delete_btn.setEnabled(has_selection and not is_active)
         self._switch_btn.setEnabled(has_selection and not is_active)
         self._pick_image_btn.setEnabled(has_selection)
@@ -592,32 +578,6 @@ class InstanceManagerDialog(QDialog):
             self._select_instance(wizard.created_instance)
             self.switched_to = wizard.created_instance
 
-    def _child_possible(self) -> bool:
-        name = self._selected_name()
-        if name is None or self._im is None:
-            return False
-        data = self._im.load_instance(name) or {}
-        return str(data.get("game_short_name", "")) != "baldursgate3" and bool(
-            CI.main_name(self._im, name))
-
-    def _on_new_child(self) -> None:
-        """Neben-Instanz zur (Haupt-Instanz der) gewählten Instanz anlegen."""
-        if not self._child_possible():
-            return
-        main = CI.main_name(self._im, self._selected_name())
-        taken = {inst["name"] for inst in self._im.list_instances()}
-        dlg = ChildInstanceDialog(self, main, taken)
-        if dlg.exec() != QDialog.DialogCode.Accepted:
-            return
-        try:
-            CI.create_child(self._im, main, dlg.name(), copy=dlg.copy())
-        except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, tr("child_instance.create_title"),
-                                tr("child_instance.create_failed", error=str(exc)))
-            return
-        self._refresh_list()
-        self._select_instance(dlg.name())
-
     def _select_instance(self, name: str) -> None:
         """Select an instance by name in the list."""
         for row in range(self._model.rowCount()):
@@ -631,12 +591,6 @@ class InstanceManagerDialog(QDialog):
         """Renames inactive instance."""
         name = self._selected_name()
         if name is None or self._im is None or self._is_active_selected():
-            return
-        offen = self._im.current_instance() or ""
-        if CI.children_of(self._im, name) and offen in CI.family(self._im, name):
-            # Die offene Neben-Instanz arbeitet im Mod-Ordner der Haupt-Instanz
-            QMessageBox.warning(self, tr("instance.btn_rename"),
-                                tr("child_instance.rename_main_blocked", name=name))
             return
 
         new_name, ok = get_text_input(
@@ -661,7 +615,6 @@ class InstanceManagerDialog(QDialog):
             )
             return
 
-        # Neben-Instanzen holen sich die Ordner beim Laden selbst (load_instance)
         if self._im.rename_instance(name, new_name):
             self._refresh_list()
 
@@ -671,17 +624,6 @@ class InstanceManagerDialog(QDialog):
         if name is None or self._im is None or self._is_active_selected():
             return
 
-        main = CI.main_name(self._im, name)
-        if main and main != name and CI.saves_owner(self._im, main) == name:
-            # Ihre Spielstände liegen gerade im Spielstand-Ordner: erst zurücktauschen
-            QMessageBox.warning(self, tr("instance.btn_delete"),
-                                tr("child_instance.delete_owner_blocked", name=name, main=main))
-            return
-        if CI.children_of(self._im, name):
-            QMessageBox.warning(self, tr("instance.btn_delete"),
-                                tr("child_instance.delete_main_blocked", name=name,
-                                   children=", ".join(CI.children_of(self._im, name))))
-            return
         objects = self._im.get_objects_for_deletion(name)
 
         # Build message with file list
@@ -695,10 +637,6 @@ class InstanceManagerDialog(QDialog):
         msg = tr("instance.delete_confirm", name=name) + "\n\n"
         msg += "\n".join(lines)
         msg += f"\n\n{tr('instance.delete_total', size=self._format_size(total_size))}"
-        if CI.is_child(self._im.load_instance(name)):
-            msg += "\n\n" + tr("child_instance.delete_child_note")
-        elif CI.saves_store(self._im, name).is_dir():
-            msg += "\n\n" + tr("child_instance.delete_main_saves_note")
 
         reply = QMessageBox.warning(
             self,
@@ -709,15 +647,7 @@ class InstanceManagerDialog(QDialog):
         )
 
         if reply == QMessageBox.StandardButton.Yes:
-            trenner = []
-            if CI.is_child(self._im.load_instance(name)):
-                trenner = CI.bare_separators_of(self._im, name)
-                CI.release_child_mods(self._im, name)
-                # Die Haupt-Instanz hat Mods übernommen: offene Liste neu laden
-                self.family_changed = True
             if self._im.delete_instance(name):
-                for ordner in trenner:      # nur die Neben-Instanz kannte sie
-                    shutil.rmtree(ordner, ignore_errors=True)
                 self._refresh_list()
 
     def _format_size(self, size: int) -> str:

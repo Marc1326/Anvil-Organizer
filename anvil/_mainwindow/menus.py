@@ -208,9 +208,6 @@ class _MenusMixin:
         _center_on_parent(dlg)
         dlg.exec()
         self.update()
-        if dlg.family_changed and self._current_instance_path is not None:
-            # Neben-Instanz gelöscht, ihre Mods sind übernommen -- vor jedem Speichern/Wechsel einlesen
-            self._reload_mod_list()
         if dlg.switched_to:
             self.switch_instance(dlg.switched_to)
         elif hasattr(self, "_instance_dropdown"):

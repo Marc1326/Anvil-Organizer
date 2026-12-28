@@ -302,7 +302,7 @@ def scan_mods_directory(
 ) -> list[ModEntry]:
     """Scan an instance's mods and return a sorted list of ModEntry.
 
-    *hidden*: Ordner, die keine Zugänge sind (gehören einer Neben-Instanz).
+    *hidden*: Ordner, die keine Zugänge sind (gehören einer anderen Profil-Gruppe).
 
     Merge logic:
 

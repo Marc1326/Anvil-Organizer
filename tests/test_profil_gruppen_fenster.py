@@ -1,0 +1,180 @@
+"""Profil-Gruppen im Hauptfenster (_mainwindow/profile_groups.py)."""
+
+from __future__ import annotations
+
+from tests.test_koerper_listen_fenster import _START
+
+_GRUPPEN = _START + """
+import anvil._mainwindow.profile_groups as W
+from anvil.core import profile_groups as PG
+from anvil.core.mod_list_io import read_global_modlist
+import anvil.dialogs.profile_groups_dialog as DLG
+from PySide6.QtWidgets import QApplication
+live = Path.home() / "staende"
+(live / "Haupt").mkdir(parents=True)
+(live / "Haupt" / "sav.dat").write_text("h", encoding="utf-8")
+fenster._pg_live_saves = lambda: live
+fenster._pg_game_running = lambda: False
+gemeldet = ergebnis["gemeldet"] = []
+for art in ("warning", "critical", "information"):
+    setattr(W.QMessageBox, art, staticmethod(lambda *a, **k: gemeldet.append(a[2])))
+name = inst.name
+def liste():
+    return sorted(e.name for e in fenster._current_mod_entries if not e.is_separator)
+def geladen():
+    return PG.current(im.load_instance(name))
+def neu(titel, **k):
+    def exec_(dlg):
+        dlg._name.setText(titel)
+        for wahl, key in ((dlg._mods, k.get("mods", "empty")), (dlg._modes, k.get("mode", "multi")),
+                          (dlg._saves, k.get("saves", "empty"))):
+            wahl[key].setChecked(True)
+        return QDialog.DialogCode.Accepted
+    DLG.NewGroupDialog.exec = exec_
+    return fenster._pg_new()
+def druecke(text):
+    def exec_(box):
+        for b in box.buttons():
+            if b.text() == tr(text):
+                box.setProperty("wahl", b.text())
+        return 0
+    W.QMessageBox.exec = exec_
+    W.QMessageBox.clickedButton = lambda box: next(
+        (b for b in box.buttons() if b.text() == tr(text)), None)
+from anvil.core.translator import tr
+def warte():
+    for _ in range(5):
+        QApplication.processEvents()
+"""
+
+
+def test_neu_wechseln_und_zurueck(hauptfenster_prozess):
+    e = hauptfenster_prozess(_GRUPPEN + """
+vorher, profile = liste(), fenster._get_profile_list()
+ergebnis["zeile"] = (fenster._pg_row.isVisibleTo(fenster), fenster._pg_label.text() == tr("profile_groups.main_name"))
+gid = neu("Corpo", mode="normal")
+ergebnis["noch_alt"] = (geladen(), liste() == vorher)
+ergebnis["los"] = fenster._pg_switch(gid); warte()
+ergebnis["leer"] = (geladen() == gid, liste(), fenster._get_profile_list(), fenster._pg_label.text(),
+                    sorted(p.name for p in live.iterdir()),
+                    str(fenster._current_profile_path).startswith(str(inst / ".gruppen" / gid)))
+fenster._reload_mod_list(); warte()
+ergebnis["bleibt_leer"] = liste()
+(live / "Corpo").mkdir()
+ergebnis["zurueck"] = fenster._pg_switch("main"); warte()
+ergebnis["wie_vorher"] = (liste() == vorher, fenster._get_profile_list() == profile,
+                          sorted(p.name for p in live.iterdir()), geladen())
+zeilen = fenster._pg_rows()
+ergebnis["zeilen"] = [(z["name"], z["mode"], z["current"]) for z in zeilen][1]
+""", design="Anvil Cyberpunk")
+    assert e["zeile"] == [True, True] and e["noch_alt"] == ["main", True]
+    assert e["los"] and e["zurueck"] and e["gemeldet"] == []
+    assert e["leer"] == [True, [], ["Default"], "Corpo", [], True]
+    assert e["bleibt_leer"] == []
+    assert e["wie_vorher"] == [True, True, ["Haupt"], "main"]
+    assert e["zeilen"] == ["Corpo", "normal", False]
+
+
+def test_wechsel_nur_bei_beendetem_spiel_und_leerem_spielordner(hauptfenster_prozess):
+    e = hauptfenster_prozess(_GRUPPEN + """
+from types import SimpleNamespace
+gid = neu("Corpo")
+fenster._pg_game_running = lambda: True
+ergebnis["laeuft"] = (fenster._pg_switch(gid), geladen())
+fenster._pg_game_running = lambda: False
+echt = fenster._game_panel.silent_purge
+fenster._game_panel.silent_purge = lambda: SimpleNamespace(success=False, errors=["haengt"])
+fenster._do_redeploy = lambda *a, **k: None
+ergebnis["haengt"] = (fenster._pg_switch(gid), geladen(), liste() != [])
+fenster._game_panel.silent_purge = echt
+fehler = []
+W.QMessageBox.exec = lambda box: fehler.append(box.text())
+W.PG.swap_saves = lambda *a, **k: (_ for _ in ()).throw(OSError("voll"))
+ergebnis["voll"] = (fenster._pg_switch(gid), geladen(), liste() != [], len(fehler), (live / "Haupt").is_dir())
+""", design="Anvil Cyberpunk")
+    assert e["laeuft"] == [False, "main"] and e["haengt"] == [False, "main", True]
+    assert e["voll"] == [False, "main", True, 1, True]
+
+
+def test_laedt_die_neue_nicht_kommt_die_alte_wieder(hauptfenster_prozess):
+    e = hauptfenster_prozess(_GRUPPEN + """
+vorher = liste()
+gid = neu("Corpo")
+fehler = []
+W.QMessageBox.exec = lambda box: fehler.append(box.text())
+echt = fenster._apply_instance
+def kaputt(n):
+    if n and geladen() == gid:
+        raise RuntimeError("kaputt")
+    return echt(n)
+fenster._apply_instance = kaputt
+ergebnis["e"] = (fenster._pg_switch(gid), geladen(), liste() == vorher,
+                 fehler == [tr("profile_groups.load_failed")], [p.name for p in live.iterdir()])
+""", design="Anvil Cyberpunk")
+    assert e["e"] == [False, "main", True, True, ["Haupt"]]
+
+
+def test_mods_loeschen_installieren_umbenennen(hauptfenster_prozess):
+    e = hauptfenster_prozess(_GRUPPEN + """
+gid = neu("Corpo", mods="copy")
+dort = PG.paths(inst, im.load_instance(name), PG.find(PG.groups(inst), gid)).profiles
+druecke("profile_groups.used_here")
+ergebnis["hier"] = fenster._pg_before_delete(["Pistole"])
+ergebnis["hier_weg"] = ("Pistole" in liste(), "Pistole" in PG.known_mods(dort), (mods / "Pistole").is_dir())
+fenster._reload_mod_list(); warte()
+ergebnis["bleibt_weg"] = "Pistole" in liste()
+ergebnis["fremd"] = fenster._pg_foreign_folder("Pistole")
+druecke("profile_groups.foreign_rename")
+ergebnis["anders"] = fenster._pg_foreign_ask("Pistole")
+druecke("profile_groups.foreign_use")
+ergebnis["nehmen"] = (fenster._pg_foreign_ask("Pistole"), "Pistole" in liste(),
+                      fenster._pg_foreign_folder("Pistole"))
+druecke("profile_groups.used_everywhere")
+ergebnis["ueberall"] = (fenster._pg_before_delete(["Tattoo"]), "Tattoo" in PG.known_mods(dort))
+fenster._pg_renamed("Haut A", "Haut Z")
+ergebnis["um"] = ("Haut Z" in PG.known_mods(dort), "Haut A" in PG.known_mods(dort))
+ergebnis["weg"] = (fenster._pg_delete(gid), len(PG.groups(inst)))
+ergebnis["solo"] = fenster._pg_before_delete(["Haut B"])
+""", design="Anvil Cyberpunk")
+    assert e["hier"] == [] and e["hier_weg"] == [False, True, True]
+    assert e["bleibt_weg"] is False and e["fremd"] is True
+    assert e["anders"] == "rename" and e["nehmen"] == ["use", True, False]
+    assert e["ueberall"] == [["Tattoo"], False]
+    assert e["um"] == [True, False] and e["weg"] == [True, 1] and e["solo"] == ["Haut B"]
+
+
+def test_fenster_und_abgebrochener_tausch(hauptfenster_prozess):
+    e = hauptfenster_prozess(_GRUPPEN + """
+gid = neu("Corpo", mods="copy", saves="copy")
+ergebnis["kopie"] = (PG.saves_store(inst, gid) / "Haupt" / "sav.dat").is_file()
+d = DLG.ProfileGroupsDialog(fenster, fenster._pg_rows, new=fenster._pg_new,
+                            rename=fenster._pg_rename, delete=fenster._pg_delete)
+ergebnis["liste"] = (d._list.topLevelItemCount(), d._load_btn.isEnabled())
+d._list.setCurrentItem(d._list.topLevelItem(1))
+ergebnis["laden"] = d._load_btn.isEnabled()
+d._load()
+ergebnis["gewaehlt"] = d.chosen() == gid
+DLG.get_text_input = lambda *a: ("Straßenkind", True)
+d._on_rename(d._data["main"])
+ergebnis["name"] = fenster._pg_label.text()
+n = DLG.NewGroupDialog(fenster, {"Corpo"}, "multi", False)
+n._name.setText("corpo")
+ergebnis["doppelt"] = (n._ok.isEnabled(), n.mode())
+# Absturz mitten im Tausch: beim nächsten Laden aufgeräumt
+import shutil
+shutil.copytree(live, PG.saves_store(inst, "main"))
+shutil.rmtree(live / "Haupt")
+PG._mark_swap(inst, {"from": "main", "to": gid})
+fenster.switch_instance(name); warte()
+ergebnis["geheilt"] = ([p.name for p in live.iterdir()], PG.swap_pending(inst))
+""", design="Anvil Cyberpunk")
+    assert e["kopie"] and e["liste"] == [2, False] and e["laden"] and e["gewaehlt"]
+    assert e["name"] == "Straßenkind" and e["doppelt"] == [False, "separate"]
+    assert e["geheilt"] == [["Haupt"], False] and e["gemeldet"] == []
+
+
+def test_alter_aufbau_hat_den_knopf_auch(hauptfenster_prozess):
+    e = hauptfenster_prozess(_GRUPPEN + """
+ergebnis["da"] = (fenster._pg_row.isVisibleTo(fenster), fenster._pg_btn.text(), fenster._pg_label.isVisibleTo(fenster))
+""", design="Anvil Dark")
+    assert e["da"] == [True, "Hauptspiel ▾", False]

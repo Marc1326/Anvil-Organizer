@@ -204,6 +204,7 @@ class _GameStartMixin:
         self.statusBar().showMessage(msg, 5000)
         self._lock_ui(game_name)
         self._crash_help_game_started()
+        _main(self, "_pg_played")
         _main(self, "_wn_game_started")
 
     # ── Game Running Lock ─────────────────────────────────────────────

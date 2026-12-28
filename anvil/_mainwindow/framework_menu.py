@@ -352,8 +352,8 @@ class _FrameworkMenuMixin:
                 break
         if not fw_obj:
             return
-        # Neben-Instanzen teilen die Framework-Ablage: dort nur ausschalten
-        if not _main(self, "_ci_framework_uninstall_ok", fw_name, default=True):
+        # Alle Profil-Gruppen teilen die Framework-Ablage
+        if not _main(self, "_pg_framework_uninstall_ok", fw_name, default=True):
             return
         reply = QMessageBox.warning(
             self, tr("dialog.uninstall_framework_title"),

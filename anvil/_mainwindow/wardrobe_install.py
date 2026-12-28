@@ -251,11 +251,7 @@ class _WardrobeInstallMixin:
         # Vor dem Löschen (das setzt installed=false): ausgeblendete Archive wieder zeigen
         for name in weg:
             self._clear_install_meta(name, unhide=True)
-        self._ci_fresh = set(weg)   # eben erst installiert: auch in der Neben-Instanz wirklich weg
-        try:
-            self._delete_mod_folders(weg)
-        finally:
-            self._ci_fresh = set()
+        self._delete_mod_folders(weg)
         for teil in _teile(weg):
             self._log_panel.add_log("info", tr("wardrobe.ask_cancelled", names=teil))
 
