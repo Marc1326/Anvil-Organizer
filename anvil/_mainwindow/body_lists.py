@@ -392,8 +392,9 @@ class _BodyListsMixin:
         if dlg.exec() == QDialog.DialogCode.Accepted:
             self._bl_apply(names, dlg.auswahl())
 
-    def _bl_add(self, names: list[str], body: str) -> bool:
-        """Mods zusätzlich in die Liste von *body*. False: ging nicht."""
+    def _bl_add(self, names: list[str], body: str, before: str | None = None) -> bool:
+        """Mods zusätzlich in die Liste von *body*. *before*: vor diese Mod ("" = ans
+        Ende), sonst nach ihrem Platz in Default. False: ging nicht."""
         order, on = self._bl_default_order(), self._bl_on_now()
         ok = True
         try:
@@ -403,6 +404,10 @@ class _BodyListsMixin:
             for n in names:
                 stehen = {b for b, drin in L.load(self._bl_dir()).items() if n in drin}
                 self._bl_set(n, stehen | {body}, order, on)
+            if before is not None:
+                rest = [n for n in L.load(self._bl_dir())[body] if n not in names]
+                platz = rest.index(before) if before in rest else len(rest)
+                self._bl_save(body, [*rest[:platz], *names, *rest[platz:]])
         except OSError as exc:
             self._bl_failed(exc)
             ok = False

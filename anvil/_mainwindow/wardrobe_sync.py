@@ -16,7 +16,7 @@ from datetime import datetime
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QMessageBox
 
-from anvil.core import mod_owners, shared_mods
+from anvil.core import body_lists, mod_owners, shared_mods
 from anvil.core import wardrobe as W
 from anvil.core import wardrobe_addons as A
 from anvil.core import wardrobe_groups as G
@@ -418,6 +418,9 @@ class _WardrobeSyncMixin:
             fertig, geblieben = self._wardrobe_take_ownership(
                 neu, origin if fest else group, arten or None)
             self._translations_follow_owner(tr_vorher)
+            for n in fertig:        # frisch in eine Körper-Liste gelegt
+                if not body_lists.folder(profiles_dir, n).is_dir():     # Körper: ihre Liste ruht nur
+                    body_lists.remove_mod(profiles_dir, n)
             angenommen += fertig
             for teil in _teile(geblieben):
                 self._log_panel.add_log("warning", tr("wardrobe.put_skipped", names=teil))

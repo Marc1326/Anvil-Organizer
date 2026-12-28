@@ -2674,6 +2674,7 @@
     "setup_later": "Later",
     "created": "Body lists are set up. Click a body button to see its list.",
     "only_here": "Now only in the game with {body}: {names}. To add other bodies: right-click → In body list …",
+    "stays": "Stays where it was: {names}. To put it in the list of {body}, drag it onto the body button.",
     "backup_failed": "Backup failed, nothing changed: {error}",
     "later_hint": "To set this up later: right-click a body button above the mod list."
   },

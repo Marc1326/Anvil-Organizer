@@ -65,7 +65,8 @@ class _InstallMixin:
 
         # Vor dem Framework-Vorfilter merken: er laedt die Liste neu und
         # leert dabei die Auswahl
-        anker = self._install_anchor(self._install_row_for_selection())
+        zeile = self._install_row_for_selection()
+        anker, ort = self._install_anchor(zeile), _main(self, "_bl_install_place", zeile)
 
         # Pre-filter: detect framework mods before normal/BG3 install
         remaining = [f for f in files if not self._try_install_as_framework(Path(f))]
@@ -79,7 +80,7 @@ class _InstallMixin:
             return
 
         self._install_archives([Path(f) for f in remaining],
-                               insert_at=self._row_for_anchor(anker))
+                               insert_at=self._row_for_anchor(anker), body_place=ort)
         self._game_panel.refresh_downloads()
 
     def _install_row_for_selection(self) -> int | None:
@@ -97,7 +98,7 @@ class _InstallMixin:
         Zeilennummern gelten nur bis zum naechsten Neuladen der Liste.
         """
         if row is None or _main(self, "_bl_view_on", default=False):
-            return None     # Körper-Liste offen: Neues kommt nach Default
+            return None     # Körper-Liste offen: eigener Weg (_bl_install_place)
         view = getattr(self, "_mod_list_view", None)
         rows = view.source_model()._rows if view is not None else []
         # Im Körper-Bereich: oben in Default (der Bereich hat eine eigene Liste)
@@ -127,6 +128,7 @@ class _InstallMixin:
         """Handle archives dropped onto the mod list."""
         if not self._current_instance_path:
             return
+        ort = _main(self, "_bl_install_place", None)
         # Pre-filter: detect framework mods before normal/BG3 install
         remaining = [p for p in paths if not self._try_install_as_framework(Path(p))]
         if not remaining:
@@ -136,7 +138,7 @@ class _InstallMixin:
             self._on_bg3_archives_dropped(remaining)
             self._game_panel.refresh_downloads()
             return
-        self._install_archives([Path(p) for p in remaining])
+        self._install_archives([Path(p) for p in remaining], body_place=ort)
         self._game_panel.refresh_downloads()
 
     def _on_archives_dropped_at(self, paths: list, target_row: int) -> None:
@@ -144,6 +146,7 @@ class _InstallMixin:
         if not self._current_instance_path:
             return
         anker = None if self._bg3_installer is not None else self._install_anchor(target_row)
+        ort = _main(self, "_bl_install_place", target_row)
         # Pre-filter: detect framework mods before normal/BG3 install
         remaining = [p for p in paths if not self._try_install_as_framework(Path(p))]
         if not remaining:
@@ -154,7 +157,7 @@ class _InstallMixin:
             self._game_panel.refresh_downloads()
             return
         self._install_archives([Path(p) for p in remaining],
-                               insert_at=self._row_for_anchor(anker))
+                               insert_at=self._row_for_anchor(anker), body_place=ort)
         self._game_panel.refresh_downloads()
 
     def _on_downloads_install(self, paths: list) -> None:
@@ -166,12 +169,13 @@ class _InstallMixin:
             self._on_bg3_archives_dropped(paths)
             self._game_panel.refresh_downloads()
             return
-        self._install_archives([Path(p) for p in paths],
-                               insert_at=self._install_row_for_selection())
+        zeile = self._install_row_for_selection()
+        self._install_archives([Path(p) for p in paths], insert_at=zeile,
+                               body_place=_main(self, "_bl_install_place", zeile))
         self._game_panel.refresh_downloads()
 
     def _install_archives(self, archives: list[Path], insert_at: int | None = None,
-                          reinstall_mod_path: Path | None = None) -> None:
+                          reinstall_mod_path: Path | None = None, body_place=None) -> None:
         if getattr(self, "_main_view", False):
             # Ins Haupt-Profil wird nicht installiert: zurück ins offene Profil
             self._main_view = False
@@ -185,8 +189,12 @@ class _InstallMixin:
         if not getattr(self, "_install_depth", 0):
             self._install_temp_before = temp_entries()
         self._install_depth = getattr(self, "_install_depth", 0) + 1
+        self._installed_now: list[str] = []
         try:
             self._install_archives_now(archives, insert_at, reinstall_mod_path)
+        except Exception:
+            _main(self, "_reload_mod_list")     # was vorher fertig wurde, gehört in die Liste
+            raise
         finally:
             self._install_depth -= 1
             if not self._install_depth:
@@ -194,7 +202,7 @@ class _InstallMixin:
                 # bleibt ihr Entpackordner sonst liegen
                 remove_entries(temp_entries() - self._install_temp_before)
                 self._updates_resume()
-                _main(self, "_bl_after_install", vorher)
+                _main(self, "_bl_after_install", vorher, body_place)
 
     def _install_archives_now(self, archives: list[Path], insert_at: int | None = None,
                               reinstall_mod_path: Path | None = None) -> None:
@@ -217,7 +225,7 @@ class _InstallMixin:
             script_extender_dir=se_dir,
             mods_path=_active_instance_paths(self).mods,
         )
-        installed = []
+        installed = self._installed_now = []
         # Für den Kleiderschrank: nur Ordner, die es vorher nicht gab
         _vorher = {p.name for p in installer.mods_path.iterdir()} if installer.mods_path.is_dir() else set()
         neu_installiert = []

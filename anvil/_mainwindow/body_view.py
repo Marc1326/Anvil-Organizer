@@ -179,10 +179,45 @@ class _BodyViewMixin:
     def _bl_names(self) -> set[str]:
         return {e.name for e in self._current_mod_entries}
 
-    def _bl_after_install(self, vorher: set[str]) -> None:
-        """Neues liegt in Default: dort zeigen."""
-        if self._bl_view and self._bl_names() - vorher:
-            self._bl_leave_view()
+    def _bl_install_place(self, row: int | None) -> tuple[str, str] | None:
+        """Installiert wird in die offene Körper-Liste: (Körper, Mod, vor die Neues
+        kommt; "" = ans Ende). None: keine Körper-Liste offen."""
+        if not self._bl_view_on() or self._bl_stack():
+            return None
+        body = L.active_body(self._bl_dir(), self._bl_on_now())
+        rows = self._mod_list_view.source_model()._rows
+        vor = rows[row].folder_name if row is not None and 0 <= row < len(rows) else ""
+        return (body, vor) if body else None
+
+    def _bl_after_install(self, vorher: set[str], place: tuple[str, str] | None = None) -> None:
+        """Neues in die Körper-Liste, in die es gelegt wurde. Ohne *place*
+        (Collection, Update) liegt es in Default: dort zeigen."""
+        if not self._bl_view:
+            return
+        if place is None or not self._bl_here():
+            if self._bl_names() - vorher:
+                self._bl_leave_view()
+            return
+        body, vor = place
+        neu = [e.name for e in self._current_mod_entries
+               if e.name not in vorher and not e.name.endswith("separator")]
+        drin = self._bl_allowed(neu)
+        if drin and not self._bl_add(drin, body, vor):
+            return
+        lists = L.load(self._bl_dir())
+        # Eine Übersetzung geht mit ihrem Original, wo immer das steht
+        nur = [n for n in drin if n in lists.get(body, ())] if len(lists) > 1 else []
+        # Ersetzt oder zusammengeführt: behält ihren Platz. Nur, was der Knopf auch nimmt
+        alt = [n for n in dict.fromkeys(self._installed_now)
+               if n in vorher and n not in lists.get(body, ()) and n not in self._translation_pairs()]
+        geht = set(self._bl_allowed(alt)) | (L.members(lists) - set(lists))
+        alt = [n for n in alt if n in geht]
+        texte = [tr(f"body_lists.{key}", body=self._body_label(body),
+                    names=", ".join(self._body_label(n) for n in teil[:3]))
+                 for key, teil in (("only_here", nur), ("stays", alt),
+                                   ("not_here", [n for n in neu if n not in drin])) if teil]
+        if texte:
+            Toast(self, "\n".join(texte))
 
     def _bl_short_names(self) -> dict[str, str]:
         """Körper-Mod -> Name auf dem Knopf, in der Reihenfolge der Knöpfe."""

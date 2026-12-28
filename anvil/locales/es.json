@@ -2674,6 +2674,7 @@
     "setup_later": "Más tarde",
     "created": "Las listas de cuerpos están listas. Haz clic en un botón de cuerpo para ver su lista.",
     "only_here": "Ahora solo está en el juego con {body}: {names}. Para añadir otros cuerpos: clic derecho → En la lista del cuerpo …",
+    "stays": "Se queda donde estaba: {names}. Para ponerlo en la lista de {body}, arrástralo al botón del cuerpo.",
     "backup_failed": "La copia de seguridad falló, no se cambió nada: {error}",
     "later_hint": "Para configurarlo más tarde: clic derecho en un botón de cuerpo sobre la lista de mods."
   },
