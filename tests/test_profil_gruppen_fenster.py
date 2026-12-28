@@ -223,11 +223,12 @@ ergebnis["texte"] = [x.text() for x in a] == [tr("profile_groups.main_name"), "C
 ergebnis["haken"] = [x.isChecked() for x in a[:2]]
 a[1].trigger(); warte()
 ergebnis["geladen"] = (geladen() == gid, fenster._pg_btn.text())
-kopf = fenster._profile_box._head
-ergebnis["platz"] = (kopf.isAncestorOf(fenster._pg_btn), kopf.isAncestorOf(fenster._profile_bar.main_toggle))
+fenster.resize(1500, 850); fenster.show(); warte()
+ergebnis["platz"] = (fenster._pg_btn.width() > fenster._profile_box.width() - 40,
+                     fenster._pg_btn.y() < fenster._profile_bar.y())
 """, design="Anvil Cyberpunk")
     assert e["texte"] and e["haken"] == [True, False]
-    assert e["geladen"] == [True, "Corpo && Co ▾"] and e["platz"] == [True, False]
+    assert e["geladen"] == [True, "PROFILE · Corpo && Co ▾"] and e["platz"] == [True, True]
 
 
 def test_spiel_einstellungen_folgen_der_gruppe(hauptfenster_prozess):

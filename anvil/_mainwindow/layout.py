@@ -157,9 +157,10 @@ class _LayoutMixin:
         bar.game_profile_toggled.connect(self._on_game_profile_toggled)
         bar.set_count_provider(self._profile_mod_count)
 
-        box = self._profile_box = PanelBox(tr("profile.cards_title"), name="profiles")
+        box = self._profile_box = PanelBox(name="profiles")
         box.setMinimumWidth(PROFILE_MIN_WIDTH)
-        box.add_head_widget(self._pg_build_button())
+        # Die ganze Kopfzeile ist der Aufklapp-Knopf der Profil-Gruppen
+        box.body.addWidget(self._pg_build_button(tr("profile.cards_title")))
         box.body.addWidget(bar, 1)
 
         settings_row = QHBoxLayout()

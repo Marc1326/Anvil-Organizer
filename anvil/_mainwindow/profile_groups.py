@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
 )
 
 from anvil.core import framework_store, mod_owners, profile_mode, profile_settings
@@ -73,14 +74,21 @@ class _ProfileGroupsMixin:
 
     # ── Leiste über den Profilen ─────────────────────────────────────
 
-    def _pg_build_button(self) -> QPushButton:
-        """Aufklapp-Knopf mit dem Namen der geladenen Gruppe."""
+    def _pg_build_button(self, title: str = "") -> QPushButton:
+        """Aufklapp-Knopf mit dem Namen der geladenen Gruppe. Mit *title* ist er
+        eine Kopfzeile: so breit wie der Kasten, der Titel steht davor."""
+        self._pg_prefix = f"{title.upper()} · " if title else ""
         self._pg_name = ""
         knopf = self._pg_btn = QPushButton("")
         knopf.setObjectName("sideSettingsBtn")
         knopf.setCursor(Qt.CursorShape.PointingHandCursor)
         knopf.clicked.connect(lambda _checked=False: self._pg_menu())
-        knopf.setVisible(False)
+        if title:
+            # Ein langer Name darf den Kasten nicht breiter drücken
+            knopf.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+            knopf.setText(title.upper())
+        else:
+            knopf.setVisible(False)
         return knopf
 
     def _pg_refresh(self) -> None:
@@ -88,8 +96,12 @@ class _ProfileGroupsMixin:
         if knopf is None:
             return
         pfad, idata = self._pg_data()
-        knopf.setVisible(pfad is not None)
+        # Ohne Gruppen (BG3, kein Spiel) bleibt die Kopfzeile als Überschrift stehen
+        knopf.setEnabled(pfad is not None)
+        knopf.setVisible(pfad is not None or bool(self._pg_prefix))
         if pfad is None:
+            knopf.setText(self._pg_prefix.removesuffix(" · "))
+            knopf.setToolTip("")
             return
         try:
             g = PG.find(PG.groups(pfad), PG.current(idata))
@@ -98,7 +110,7 @@ class _ProfileGroupsMixin:
             name = "?"
         self._pg_name = name
         kurz = name if len(name) <= 18 else name[:17] + "…"
-        knopf.setText(kurz.replace("&", "&&") + " ▾")
+        knopf.setText(self._pg_prefix + kurz.replace("&", "&&") + " ▾")
         knopf.setToolTip(f"{tr('profile_groups.button_tip')}\n{name}")
 
     def _pg_menu_build(self) -> QMenu | None:
