@@ -134,10 +134,15 @@ QSplitter#layoutVSplitter::handle:vertical {
 #sideSettingsBtn {
   min-height: 30px; }
 
-/* Kopfzeile „Profile“: Aufklapp-Knopf, Schrift links */
+/* Kopfzeile „Profile“: Aufklapp-Knopf ohne Rand, Schrift links */
 #profileGroupsHead {
   min-height: 30px;
-  text-align: left; }
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent; }
+  #profileGroupsHead:hover {
+    background: {{hov}};
+    border: 1px solid transparent; }
 
 #startButton {
   font-size: 16px;
