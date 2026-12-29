@@ -39,6 +39,13 @@ def solution(f: OrderFinding, far: bool = False) -> str:
     return _text(f.fix)
 
 
+def _breakable(text: str) -> str:
+    """Umbruch auch in langen Namen, sonst drückt einer das Fenster breit."""
+    for zeichen in "._-":
+        text = text.replace(zeichen, zeichen + "\u200b")
+    return text
+
+
 class NewModWarningDialog(QDialog):
     """Bleibt offen, bis man es schließt, sperrt Anvil aber nicht."""
 
@@ -57,22 +64,26 @@ class NewModWarningDialog(QDialog):
         self._found = found
         self._do_move = move
         self._far = far
+        self._fitted = False
 
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(20, 18, 20, 16)
         lay.setSpacing(12)
-        shown = ", ".join(f"„{n}“" for n in names[:3]) + (f" (+{len(names) - 3})" if len(names) > 3 else "")
-        lay.addWidget(self._label(tr("crash.new.head_on" if switched_on else "crash.new.head_installed",
-                                     mods=shown)))
+        shown = ", ".join(names[:3]) + (f" (+{len(names) - 3})" if len(names) > 3 else "")
+        lay.addWidget(self._label(shown, "newModTitle"))
+        key = "crash.new.head_on" if switched_on else "crash.new.head_installed"
+        lay.addWidget(self._label(tr(key + "_one") if len(found) == 1 else tr(key, count=len(found)),
+                                  "newModSub"))
 
         inner = QWidget()
         cards = QVBoxLayout(inner)
         cards.setContentsMargins(0, 0, 0, 0)
-        cards.setSpacing(10)
+        cards.setSpacing(12)
         self.move_buttons: list[QPushButton] = []
         for f in found[:_MAX]:
             cards.addWidget(self._card(f, can_move))
         if len(found) > _MAX:
-            cards.addWidget(self._label(tr("crash.new.more", count=len(found) - _MAX)))
+            cards.addWidget(self._label(tr("crash.new.more", count=len(found) - _MAX), "newModSub"))
         cards.addStretch(1)
         area = QScrollArea()
         area.setWidgetResizable(True)
@@ -80,41 +91,78 @@ class NewModWarningDialog(QDialog):
         area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         area.setWidget(inner)
         lay.addWidget(area, 1)
+        self._area, self._inner = area, inner
 
         self.ignore = QCheckBox(tr("crash.new.ignore"))
-        lay.addWidget(self.ignore)
         buttons = QHBoxLayout()
+        buttons.addWidget(self.ignore)
         self.page = QPushButton(tr("crash.new.open_page"), self)   # ohne Eltern blitzt er als Fenster auf
         self.page.clicked.connect(lambda _checked=False: self.open_page.emit())
         # Die Seite prüft nur, was an ist -- eine frisch installierte Mod steht dort noch nicht
         self.page.setVisible(switched_on)
-        buttons.addWidget(self.page)
         buttons.addStretch(1)
+        buttons.addWidget(self.page)
         self.ok = QPushButton(tr("button.ok"))
         self.ok.setDefault(True)
         self.ok.clicked.connect(lambda _checked=False: self.accept())
         buttons.addWidget(self.ok)
         lay.addLayout(buttons)
-        self.resize(620, min(200 + 170 * min(len(found), _MAX), 640))
+        self.resize(620, 400)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if not self._fitted:            # erst jetzt stehen Schrift und Umbruch fest
+            self._fitted = True
+            self._fit_height()
+
+    def _fit_height(self) -> None:
+        """So hoch wie der Inhalt; was nicht auf den Bildschirm passt, rollt."""
+        self.layout().activate()
+        braucht = self._inner.layout().heightForWidth(self._area.viewport().width())
+        hoehe = self.height() - self._area.viewport().height() + braucht
+        schirm = self.screen()
+        if schirm is not None:
+            hoehe = min(hoehe, schirm.availableGeometry().height() * 4 // 5)
+        self.resize(self.width(), hoehe)
 
     @staticmethod
-    def _label(text: str, bold: bool = False) -> QLabel:
-        lbl = QLabel(text)
+    def _label(text: str, name: str) -> QLabel:
+        lbl = QLabel(_breakable(text))
+        lbl.setObjectName(name)
         lbl.setTextFormat(Qt.TextFormat.PlainText)
         lbl.setWordWrap(True)
-        if bold:
-            font = lbl.font()
-            font.setBold(True)
-            lbl.setFont(font)
         return lbl
 
     def _card(self, f: OrderFinding, can_move) -> QFrame:
         card = QFrame()
-        card.setFrameShape(QFrame.Shape.StyledPanel)
+        card.setObjectName("newModCard")
         lay = QVBoxLayout(card)
-        lay.addWidget(self._label(tr(f"crash.order.{f.kind}.title"), bold=True))
-        lay.addWidget(self._label(_text(f.why)))
-        lay.addWidget(self._label(tr("crash.new.do", text=solution(f, f.key in self._far)), bold=True))
+        lay.setContentsMargins(14, 12, 14, 12)
+        lay.setSpacing(8)
+        head = QHBoxLayout()
+        head.setSpacing(10)
+        icon = self._label("⚠", "newModIcon")
+        icon.setWordWrap(False)
+        head.addWidget(icon)
+        head.addWidget(self._label(tr(f"crash.order.{f.kind}.title"), "newModHead"), 1)
+        lay.addLayout(head)
+        args = f.why.kwargs()
+        if f.kind == "same_spot":
+            count = args.get("count", 1)
+            names = {"a": args.get("a", ""), "b": args.get("b", "")}
+            lay.addWidget(self._label(tr("crash.new.why_same_spot", **names) if count == 1
+                                      else tr("crash.new.why_same_spots", count=count, **names), "newModText"))
+            lay.addWidget(self._label(str(args.get("spots", "")), "newModCode"))
+        else:
+            lay.addWidget(self._label(_text(f.why), "newModText"))
+        help_box = QFrame()
+        help_box.setObjectName("newModHelp")
+        box = QVBoxLayout(help_box)
+        box.setContentsMargins(12, 8, 12, 8)
+        box.setSpacing(2)
+        box.addWidget(self._label(tr("crash.new.do"), "newModHelpHead"))
+        box.addWidget(self._label(solution(f, f.key in self._far), "newModText"))
+        lay.addWidget(help_box)
         if f.move and can_move(f.move):
             btn = QPushButton(tr("crash.new.move_button"))
             btn.clicked.connect(lambda _checked=False, b=btn, m=f.move: self._move(b, m))

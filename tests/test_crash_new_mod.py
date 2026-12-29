@@ -530,9 +530,34 @@ def test_solution_has_no_page_buttons_in_its_text():
 def test_texts_in_every_language(lang):
     from pathlib import Path
     d = json.loads((Path(__file__).parents[1] / f"anvil/locales/{lang}.json").read_text(encoding="utf-8"))["crash"]
-    assert set(d["new"]) == {"title", "head_installed", "head_on", "do", "fix_move", "fix_move_far", "fix_hidden_far", "fix_same_spot", "fix_same_slot",
+    assert set(d["new"]) == {"title", "head_installed", "head_installed_one", "head_on", "head_on_one",
+                             "why_same_spot", "why_same_spots", "do", "fix_move", "fix_move_far", "fix_hidden_far", "fix_same_spot", "fix_same_slot",
                              "fix_patch_body", "move_button", "more", "ignore", "open_page"}
-    assert "{mods}" in d["new"]["head_installed"] and "{mods}" in d["new"]["head_on"]
+    assert "{count}" in d["new"]["head_installed"] and "{count}" in d["new"]["head_on"]
+    assert "{count}" in d["new"]["why_same_spots"]
+    assert "{a}" in d["new"]["why_same_spot"] and "{b}" in d["new"]["why_same_spot"]
     assert "{a}" in d["new"]["fix_move"] and "{b}" in d["new"]["fix_move"] and "{a}" in d["new"]["fix_patch_body"]
     assert set(d["order"]["patch_body"]) == {"title", "why", "fix"} and "{body}" in d["order"]["patch_body"]["why"]
     assert "{mods}" in d["order"]["fix_body"]
+
+
+def test_dialog_is_as_tall_as_its_content_and_scrolls_when_there_is_too_much(app):
+    from PySide6.QtWidgets import QFrame, QLabel
+    from anvil.core.crash.model import OrderFinding, Text
+    spots = "gameuiInventoryGameController.RefreshPlayerCyberware()"
+    same = OrderFinding(kind="same_spot", group="same_job", level="high", area="job", mods=["A", "B"],
+                        why=Text.of("crash.order.same_spot.why", a="A", b="B", count=1, spots=spots),
+                        fix=Text.of("crash.order.same_spot.fix", a="A", b="B"))
+    for number in (1, 6):
+        d = _dialog(app, [same] * number, on=False)
+        d.show()
+        app.processEvents()
+        assert len(d.findChildren(QFrame, "newModCard")) == number
+        assert d.findChild(QLabel, "newModTitle").text() == "Dress Patch"
+        assert d.findChild(QLabel, "newModCode").text().replace("\u200b", "") == spots
+        bar = d._area.verticalScrollBar()
+        assert (bar.maximum() > 0) is (number == 6)
+        if number == 1:
+            assert d._area.viewport().height() - d._inner.layout().heightForWidth(d._area.viewport().width()) <= 2
+        assert d.height() <= d.screen().availableGeometry().height()
+        d.close()

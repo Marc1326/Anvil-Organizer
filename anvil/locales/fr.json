@@ -1013,8 +1013,6 @@
     "mod_dir_not_found": "Répertoire du mod introuvable.",
     "conflict_detection_unavailable": "Détection des conflits non disponible.",
     "no_conflicts": "Aucun conflit trouvé",
-    "overwrites_mod": "Écrase le mod",
-    "overwritten_by_mod": "Écrasé par le mod",
     "categories_unavailable": "Catégories non disponibles.",
     "no_nexus_info": "Aucune information Nexus disponible.\nUtilisez clic droit → « Interroger les infos Nexus » pour récupérer les données.",
     "nexus_mod_id": "ID du mod :",
@@ -1029,7 +1027,7 @@
     "nexus_description": "Description :",
     "error_loading": "Erreur de chargement : {error}",
     "tab_preset_reqs": "Preset",
-    "archive_conflicts": "Conflits dans les archives compactées",
+    "archive_conflicts": "Archives compactées",
     "col_archive_own": "Cette archive",
     "col_archive_other": "Concurrent",
     "col_archive_count": "Fichiers",
@@ -1038,11 +1036,12 @@
     "archive_winner_numbered": "Vert = cette archive l'emporte.",
     "conflicts_count": "{count} conflits",
     "conflicts_with_ignored": "{total} conflits ({ignored} ignorés)",
-    "wins_conflicts": "Écrase {count}",
-    "loses_conflicts": "Écrasé par {count}",
+    "wins_conflicts": "Écrase",
+    "loses_conflicts": "Écrasé par",
     "plugins_count": "{count} plugins",
     "ignored_matches": "{count} correspondances ignorées",
-    "error": "Erreur : {error}"
+    "error": "Erreur : {error}",
+    "archive_help": "Qu'est-ce que ça veut dire ?"
   },
   "filetree": {
     "name": "Nom",
@@ -2481,9 +2480,9 @@
     },
     "new": {
       "title": "Ce mod pourrait poser problème",
-      "head_installed": "{mods} est installé et encore désactivé. Si tu l'actives, il y aura peut-être un problème :",
-      "head_on": "{mods} est maintenant activé. Il y a peut-être un problème :",
-      "do": "Ce qui aide : {text}",
+      "head_installed": "Installé, mais encore désactivé. L'activer peut causer {count} problèmes :",
+      "head_on": "Maintenant activé. Cela peut causer {count} problèmes :",
+      "do": "Ce qui aide",
       "fix_move": "Place « {a} » au-dessus de « {b} » dans la liste.",
       "fix_same_spot": "Garde un seul des deux activé. Tu ne sais pas lequel ? Essaie l'un, puis l'autre.",
       "fix_same_slot": "Garde un seul des deux activé. Ou utilise un patch qui les rend compatibles.",
@@ -2493,7 +2492,11 @@
       "ignore": "Ne plus me prévenir pour cela",
       "open_page": "Ouvrir le Crash-Helper",
       "fix_move_far": "« {a} » doit être au-dessus de « {b} », mais ils sont dans des profils différents. Déplace d'abord « {a} » dans le profil de « {b} ».",
-      "fix_hidden_far": "Si tu n'as pas besoin de « {a} », désactive-le. Si tu veux voir « {a} », déplace-le dans le profil de « {b} » et place-le au-dessus de « {b} »."
+      "fix_hidden_far": "Si tu n'as pas besoin de « {a} », désactive-le. Si tu veux voir « {a} », déplace-le dans le profil de « {b} » et place-le au-dessus de « {b} ».",
+      "head_installed_one": "Installé, mais encore désactivé. L'activer peut causer un problème :",
+      "head_on_one": "Maintenant activé. Cela peut causer un problème :",
+      "why_same_spot": "« {a} » et « {b} » remplacent le même endroit du jeu. Un seul peut gagner.",
+      "why_same_spots": "« {a} » et « {b} » remplacent les mêmes {count} endroits du jeu. Un seul peut gagner."
     }
   },
   "default_intro": {

@@ -1,16 +1,17 @@
 """Mod-Detail-Dialog: Reiter Konflikte."""
 
 from PySide6.QtWidgets import (
-    QVBoxLayout,
-    QWidget,
+    QFrame,
+    QHBoxLayout,
     QLabel,
     QSizePolicy,
+    QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
-    QHeaderView,
+    QVBoxLayout,
+    QWidget,
 )
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
 
 from anvil.core.conflict_scanner import ConflictScanner
 from anvil.core.translator import tr
@@ -63,14 +64,74 @@ def archive_hint(game_plugin) -> str:
                  else "mod_detail.archive_winner_unsure"))
 
 
+class _Bar(QFrame):
+    """Flache Zeile über einer Liste: Titel links, Anzahl rechts."""
+
+    def __init__(self, title: str, count: int, tone: str):
+        super().__init__()
+        self.setObjectName("conflictBar")
+        self.setProperty("tone", tone if count else "empty")
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(8, 3, 8, 3)
+        self.title, self.count = QLabel(title), QLabel(str(count))
+        for lbl in (self.title, self.count):
+            lbl.setObjectName("conflictBarText")
+            lbl.setProperty("tone", tone if count else "empty")
+        self.title.setToolTip(title)
+        # Schmaler Kasten: der Titel gibt nach, die Zahl nie
+        self.title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        lay.addWidget(self.title, 1)
+        lay.addWidget(self.count)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+
+
+class _Hint(QLabel):
+    """Umbrechender Text, der seine ganze Höhe verlangt -- sonst fehlen im niedrigen Kasten Zeilen."""
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self.setMinimumHeight(self.heightForWidth(self.width()))
+
+
+def _group_tree(groups: dict[str, list[tuple[str, str, str]]], tone: str) -> QTreeWidget:
+    """Andere Mod -> ihre Zeilen (Text, Tooltip, Farbe oder leer)."""
+    from anvil.styles.live import color_item
+    tree = QTreeWidget()
+    tree.setObjectName("conflictTree")
+    tree.setHeaderHidden(True)
+    tree.setRootIsDecorated(False)
+    tree.setIndentation(12)
+    tree.setItemsExpandable(False)      # ohne Pfeil sähe Zugeklapptes aus wie verschwunden
+    # Lange Pfade: Anfang und Dateiname zählen, die Mitte nicht
+    tree.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+    tree.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    for mod in sorted(groups, key=str.lower):
+        kopf = QTreeWidgetItem([mod])
+        kopf.setToolTip(0, mod)
+        schrift = kopf.font(0)
+        schrift.setBold(True)
+        kopf.setFont(0, schrift)
+        if tone:
+            color_item(kopf, tone, "#9e9e9e", 0)
+        for text, tip, farbe in sorted(groups[mod], key=lambda z: z[0].lower()):
+            zeile = QTreeWidgetItem([text])
+            zeile.setToolTip(0, tip)
+            if farbe:
+                color_item(zeile, farbe, "#9e9e9e", 0)
+            kopf.addChild(zeile)
+        tree.addTopLevelItem(kopf)
+        kopf.setExpanded(True)
+    return tree
+
+
 def _build_conflicts_tab(
     mod_name: str, all_mods, game_plugin,
     mod_index=None, archive_hashes=None,
 ):
     """Konflikte-Tab: Gewinnt/Verliert-Bereiche mit ConflictScanner.
 
-    Zwei QTreeWidgets (Überschreibt / Wird überschrieben) mit Dateipfad
-    und konkurrierendem Mod-Namen.
+    Flache Zeilen mit Anzahl; darunter die Dateien, nach der anderen Mod
+    gruppiert. Ohne Treffer nur die Zeile.
     """
     page = QWidget()
     page.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -102,111 +163,61 @@ def _build_conflicts_tab(
             layout.addWidget(info)
         return page
 
-    # --- Gewinnt Konflikte (oben) ---
-    from anvil.styles.dark_theme import theme_color as _tc
-    # Vorlage: Gewinner-Karte (ok-Farbe, VERSALIEN)
-    win_label = QLabel(
-        "↑ " + tr("mod_detail.wins_conflicts", count=len(wins)).upper())
-    win_label.setObjectName("conflictWinHeader")
-    layout.addWidget(win_label)
-
-    win_tree = QTreeWidget()
-    win_tree.setObjectName("conflictTree")
-    win_tree.setHeaderLabels([tr("label.file"), tr("mod_detail.overwrites_mod")])
-    win_tree.setColumnCount(2)
-    win_tree.setAlternatingRowColors(True)
-    win_tree.setRootIsDecorated(False)
-    win_tree.setSortingEnabled(True)
-    win_tree.sortByColumn(0, Qt.SortOrder.AscendingOrder)
+    gewinnt: dict[str, list] = {}
     for entry in wins:
-        item = QTreeWidgetItem([entry["file"], ", ".join(entry["mods"])])
-        item.setForeground(0, QColor("#4CAF50"))
-        win_tree.addTopLevelItem(item)
-    header = win_tree.header()
-    header.setStretchLastSection(True)
-    header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
-    win_tree.setColumnWidth(0, 500)
-    layout.addWidget(win_tree, 1)
-
-    # --- Verliert Konflikte (unten) ---
-    # Vorlage: Verlierer-Karte (warn-Farbe, VERSALIEN)
-    lose_label = QLabel(
-        "↓ " + tr("mod_detail.loses_conflicts",
-                  count=len(losses)).upper())
-    lose_label.setObjectName("conflictLossHeader")
-    layout.addWidget(lose_label)
-
-    lose_tree = QTreeWidget()
-    lose_tree.setObjectName("conflictTree")
-    lose_tree.setHeaderLabels([tr("label.file"), tr("mod_detail.overwritten_by_mod")])
-    lose_tree.setColumnCount(2)
-    lose_tree.setAlternatingRowColors(True)
-    lose_tree.setRootIsDecorated(False)
-    lose_tree.setSortingEnabled(True)
-    lose_tree.sortByColumn(0, Qt.SortOrder.AscendingOrder)
+        for mod in entry["mods"]:
+            gewinnt.setdefault(mod, []).append((entry["file"], entry["file"], ""))
+    verliert: dict[str, list] = {}
     for entry in losses:
-        item = QTreeWidgetItem([entry["file"], entry["winner"]])
-        item.setForeground(0, QColor("#F44336"))
-        lose_tree.addTopLevelItem(item)
-    header = lose_tree.header()
-    header.setStretchLastSection(True)
-    header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
-    lose_tree.setColumnWidth(0, 500)
-    layout.addWidget(lose_tree, 1)
+        verliert.setdefault(entry["winner"], []).append((entry["file"], entry["file"], ""))
+    archive: dict[str, list] = {}
+    for e in archiv_treffer:
+        eigen, fremd = ("a", "b") if e["mod_a"] == mod_name else ("b", "a")
+        eigenes, fremdes = (e["archive_" + s].rsplit("/", 1)[-1] for s in (eigen, fremd))
+        tip = "\n".join((f"{tr('mod_detail.col_archive_own')}: {eigenes}",
+                         f"{tr('mod_detail.col_archive_other')}: {fremdes}",
+                         f"{tr('mod_detail.col_archive_count')}: {e['count']}"))
+        archive.setdefault(e["mod_" + fremd], []).append(
+            (eigenes, tip, "ok" if e["winner"] == mod_name else "warn"))
 
-    # --- Konflikte in gepackten Archiven ---
+    bereiche = [("↑ " + tr("mod_detail.wins_conflicts"), len(wins), gewinnt, "ok", "ok"),
+                ("↓ " + tr("mod_detail.loses_conflicts"), len(losses), verliert, "warn", "warn")]
     if archiv_treffer:
-        arch_label = QLabel(tr("mod_detail.archive_conflicts").upper())
-        arch_label.setObjectName("conflictWinHeader")
-        layout.addWidget(arch_label)
+        # Hier gewinnt mal die eine, mal die andere: Farbe je Archiv, nicht je Mod
+        bereiche.append((tr("mod_detail.archive_conflicts"), len(archiv_treffer), archive, "accent", ""))
+    for titel, anzahl, gruppen, ton, farbe in bereiche:
+        layout.addWidget(_Bar(titel, anzahl, ton))
+        if gruppen:
+            zeilen = len(gruppen) + sum(map(len, gruppen.values()))
+            # Wer mehr zu zeigen hat, bekommt mehr Platz
+            layout.addWidget(_group_tree(gruppen, farbe), min(max(zeilen, 3), 9))
 
-        arch_tree = QTreeWidget()
-        arch_tree.setObjectName("conflictTree")
-        arch_tree.setHeaderLabels([
-            tr("mod_detail.col_archive_own"),
-            tr("mod_detail.col_archive_other"),
-            tr("mod_detail.col_archive_count"),
-        ])
-        arch_tree.setColumnCount(3)
-        arch_tree.setAlternatingRowColors(True)
-        arch_tree.setRootIsDecorated(False)
-        arch_tree.setSortingEnabled(True)
-        for e in archiv_treffer:
-            eigen_ist_a = e["mod_a"] == mod_name
-            eigenes = e["archive_a"] if eigen_ist_a else e["archive_b"]
-            fremdes = e["archive_b"] if eigen_ist_a else e["archive_a"]
-            fremder_mod = e["mod_b"] if eigen_ist_a else e["mod_a"]
-            item = QTreeWidgetItem([
-                eigenes.rsplit("/", 1)[-1],
-                f"{fremder_mod} — {fremdes.rsplit('/', 1)[-1]}",
-            ])
-            # Als Zahl und nicht als Text: sonst sortiert Qt 1, 10, 2.
-            item.setData(2, Qt.ItemDataRole.DisplayRole, e["count"])
-            gewinnt = e["winner"] == mod_name
-            item.setForeground(0, QColor(
-                _tc("ok", "#4CAF50") if gewinnt else _tc("error", "#F44336")))
-            arch_tree.addTopLevelItem(item)
-        arch_header = arch_tree.header()
-        arch_header.setStretchLastSection(True)
-        arch_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
-        arch_tree.setColumnWidth(0, 320)
-        arch_tree.setColumnWidth(1, 420)
-        layout.addWidget(arch_tree, 1)
-
-        hinweis = QLabel(archive_hint(game_plugin))
-        hinweis.setStyleSheet(_dim_info_style())
-        hinweis.setWordWrap(True)
-        layout.addWidget(hinweis)
-
-    # --- Info-Zeile ---
+    # --- Fußzeile: Anzahl, Erklärung auf Klick ---
     total = len(wins) + len(losses) + len(archiv_treffer)
-    ignored = ignoriert
-    if ignored > 0:
-        info_text = tr("mod_detail.conflicts_with_ignored", total=total, ignored=ignored)
-    else:
-        info_text = tr("mod_detail.conflicts_count", count=total)
-    info = QLabel(info_text)
-    info.setStyleSheet(_dim_info_style())
-    layout.addWidget(info)
+    info = QLabel(tr("mod_detail.conflicts_with_ignored", total=total, ignored=ignoriert) if ignoriert
+                  else tr("mod_detail.conflicts_count", count=total))
+    info.setObjectName("conflictInfo")
+    info.setWordWrap(True)
+    fuss = QHBoxLayout()
+    fuss.addWidget(info, 1)
+    if archiv_treffer:
+        hinweis = _Hint(archive_hint(game_plugin))
+        hinweis.setObjectName("conflictInfo")
+        hinweis.setWordWrap(True)
+        hinweis.hide()
+        frage = QToolButton()
+        frage.setObjectName("conflictHelp")
+        frage.setText(tr("mod_detail.archive_help"))
+        frage.setCheckable(True)
+        frage.setCursor(Qt.CursorShape.PointingHandCursor)
+        def erklaeren(an: bool) -> None:
+            for baum in page.findChildren(QTreeWidget):
+                baum.setMinimumHeight(24 if an else 0)      # solange geben die Listen Platz ab
+            hinweis.setVisible(an)
+
+        frage.toggled.connect(erklaeren)
+        fuss.addWidget(frage)
+        layout.addWidget(hinweis)
+    layout.addLayout(fuss)
 
     return page

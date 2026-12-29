@@ -71,22 +71,20 @@ def _fenster(tmp_path: Path, bg3=None, namen=("Oben", "Unten")) -> SimpleNamespa
     return fenster
 
 
-def _baeume(seite):
-    """Gewinnt-Baum und Verliert-Baum aus dem Konflikte-Tab holen."""
-    baeume = seite.findChildren(QTreeWidget)
-    assert len(baeume) == 2
-    nach_kopf = {b.headerItem().text(1): b for b in baeume}
-    return (
-        nach_kopf[tr("mod_detail.overwrites_mod")],
-        nach_kopf[tr("mod_detail.overwritten_by_mod")],
-    )
-
-
-def _zeilen(baum) -> list[tuple[str, str]]:
-    return [
-        (baum.topLevelItem(i).text(0), baum.topLevelItem(i).text(1))
-        for i in range(baum.topLevelItemCount())
-    ]
+def _bereiche(seite) -> dict[str, tuple[str, list[tuple[str, str]]]]:
+    """Titel -> (Anzahl, [(Datei, andere Mod)]); jede Liste steht unter ihrer Zeile."""
+    raus, titel = {}, ""
+    for i in range(seite.layout().count()):
+        w = seite.layout().itemAt(i).widget()
+        if w is None:
+            continue
+        if w.objectName() == "conflictBar":
+            titel = w.title.text()
+            raus[titel] = (w.count.text(), [])
+        elif isinstance(w, QTreeWidget):
+            koepfe = [w.topLevelItem(k) for k in range(w.topLevelItemCount())]
+            raus[titel][1].extend((k.child(j).text(0), k.text(0)) for k in koepfe for j in range(k.childCount()))
+    return raus
 
 
 # ── Kriterium 4: Konfliktanzeige in der Mod-Liste ────────────────────
@@ -124,16 +122,33 @@ def test_detailfenster_zeigt_die_obere_mod_als_gewinner(tmp_path: Path) -> None:
     fenster = _fenster(tmp_path)
     alle = MainWindow._conflict_mod_list(fenster)
 
-    # Die Seite muss am Leben bleiben, sonst raeumt Qt die Baeume weg
-    seite_oben = _build_conflicts_tab("Oben", alle, None)
-    gewinnt, verliert = _baeume(seite_oben)
-    assert _zeilen(gewinnt) == [(GETEILT, "Unten")]
-    assert _zeilen(verliert) == []
+    gewinnt, verliert = "↑ " + tr("mod_detail.wins_conflicts"), "↓ " + tr("mod_detail.loses_conflicts")
+    # Ohne Treffer nur die Zeile mit der 0, keine leere Liste
+    assert _bereiche(_build_conflicts_tab("Oben", alle, None)) == {
+        gewinnt: ("1", [(GETEILT, "Unten")]), verliert: ("0", [])}
+    assert _bereiche(_build_conflicts_tab("Unten", alle, None)) == {
+        gewinnt: ("0", []), verliert: ("1", [(GETEILT, "Oben")])}
 
-    seite_unten = _build_conflicts_tab("Unten", alle, None)
-    gewinnt, verliert = _baeume(seite_unten)
-    assert _zeilen(gewinnt) == []
-    assert _zeilen(verliert) == [(GETEILT, "Oben")]
+
+def test_archive_stehen_unter_der_anderen_mod_mit_erklaerung_auf_klick(monkeypatch) -> None:
+    from PySide6.QtWidgets import QLabel, QToolButton
+    from anvil.dialogs._mod_detail_dialog import conflicts as K
+    _app()
+    treffer = [{"mod_a": "Ich", "mod_b": "Du", "archive_a": "x/mein.archive", "archive_b": "y/dein.archive",
+                "count": 7, "winner": "Du"}]
+    monkeypatch.setattr(K, "collect_conflicts", lambda *_a: ([], [], treffer, 0))
+    seite = _build_conflicts_tab("Ich", [{"name": "Ich"}], None)
+    assert _bereiche(seite)[tr("mod_detail.archive_conflicts")] == ("1", [("mein.archive", "Du")])
+    zeile = seite.findChild(QTreeWidget).topLevelItem(0).child(0)
+    assert "dein.archive" in zeile.toolTip(0) and "7" in zeile.toolTip(0)
+    text = next(x for x in seite.findChildren(QLabel, "conflictInfo") if x.isHidden())
+    seite.resize(244, 260)          # niedriger Kasten: der Text muss trotzdem ganz zu lesen sein
+    seite.show()
+    seite.findChild(QToolButton, "conflictHelp").click()
+    for _ in range(3):
+        _app().processEvents()
+    assert not text.isHidden() and text.height() >= text.heightForWidth(text.width())
+    seite.hide()
 
 
 # ── Kriterium 7: BG3 bleibt, wie es war ──────────────────────────────

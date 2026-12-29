@@ -1013,8 +1013,6 @@
     "mod_dir_not_found": "Directory mod non trovata.",
     "conflict_detection_unavailable": "Rilevamento conflitti non disponibile.",
     "no_conflicts": "Nessun conflitto trovato",
-    "overwrites_mod": "Sovrascrive mod",
-    "overwritten_by_mod": "Sovrascritto da mod",
     "categories_unavailable": "Categorie non disponibili.",
     "no_nexus_info": "Nessuna informazione Nexus disponibile.\nUsa clic destro → 'Richiedi info Nexus' per ottenere i dati.",
     "nexus_mod_id": "ID mod:",
@@ -1029,7 +1027,7 @@
     "nexus_description": "Descrizione:",
     "error_loading": "Errore di caricamento: {error}",
     "tab_preset_reqs": "Preset",
-    "archive_conflicts": "Conflitti dentro archivi compressi",
+    "archive_conflicts": "Archivi compressi",
     "col_archive_own": "Questo archivio",
     "col_archive_other": "Concorrente",
     "col_archive_count": "File",
@@ -1038,11 +1036,12 @@
     "archive_winner_numbered": "Verde = questo archivio vince.",
     "conflicts_count": "{count} conflitti",
     "conflicts_with_ignored": "{total} conflitti ({ignored} saltati)",
-    "wins_conflicts": "Sovrascrive {count}",
-    "loses_conflicts": "Sovrascritto da {count}",
+    "wins_conflicts": "Sovrascrive",
+    "loses_conflicts": "Sovrascritto da",
     "plugins_count": "{count} plugin",
     "ignored_matches": "{count} corrispondenze saltate",
-    "error": "Errore: {error}"
+    "error": "Errore: {error}",
+    "archive_help": "Che cosa significa?"
   },
   "filetree": {
     "name": "Nome",
@@ -2481,9 +2480,9 @@
     },
     "new": {
       "title": "Questa mod potrebbe dare problemi",
-      "head_installed": "{mods} è installata e ancora disattivata. Se la attivi, potrebbe esserci un problema:",
-      "head_on": "{mods} ora è attiva. Potrebbe esserci un problema:",
-      "do": "Cosa aiuta: {text}",
+      "head_installed": "Installata, ma ancora disattivata. Attivandola potrebbero esserci {count} problemi:",
+      "head_on": "Ora è attiva. Potrebbero esserci {count} problemi:",
+      "do": "Cosa aiuta",
       "fix_move": "Sposta «{a}» sopra «{b}» nella lista.",
       "fix_same_spot": "Tieni attiva solo una delle due. Non sai quale? Prova prima una, poi l'altra.",
       "fix_same_slot": "Tieni attiva solo una delle due. Oppure usa una patch che le renda compatibili.",
@@ -2493,7 +2492,11 @@
       "ignore": "Non avvisarmi più per questo",
       "open_page": "Apri il Crash-Helper",
       "fix_move_far": "«{a}» va sopra «{b}», ma sono in profili diversi. Sposta prima «{a}» nel profilo di «{b}».",
-      "fix_hidden_far": "Se «{a}» non ti serve, disattivala. Se vuoi vedere «{a}», spostala nel profilo di «{b}» e mettila lì sopra «{b}»."
+      "fix_hidden_far": "Se «{a}» non ti serve, disattivala. Se vuoi vedere «{a}», spostala nel profilo di «{b}» e mettila lì sopra «{b}».",
+      "head_installed_one": "Installata, ma ancora disattivata. Attivandola potrebbe esserci un problema:",
+      "head_on_one": "Ora è attiva. Potrebbe esserci un problema:",
+      "why_same_spot": "«{a}» e «{b}» sostituiscono lo stesso punto del gioco. Solo una può vincere.",
+      "why_same_spots": "«{a}» e «{b}» sostituiscono gli stessi {count} punti del gioco. Solo una può vincere."
     }
   },
   "default_intro": {

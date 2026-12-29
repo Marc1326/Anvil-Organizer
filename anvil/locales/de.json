@@ -1013,8 +1013,6 @@
     "mod_dir_not_found": "Mod-Verzeichnis nicht gefunden.",
     "conflict_detection_unavailable": "Konflikterkennung nicht verfügbar.",
     "no_conflicts": "Keine Konflikte gefunden",
-    "overwrites_mod": "Überschreibt Mod",
-    "overwritten_by_mod": "Überschrieben von Mod",
     "categories_unavailable": "Kategorien nicht verfügbar.",
     "no_nexus_info": "Keine Nexus-Informationen vorhanden.\nVerwende Rechtsklick → „Nexus-Info abrufen“ um Daten zu laden.",
     "nexus_mod_id": "Mod-ID:",
@@ -1029,7 +1027,7 @@
     "nexus_description": "Beschreibung:",
     "error_loading": "Fehler beim Laden: {error}",
     "tab_preset_reqs": "Preset",
-    "archive_conflicts": "Konflikte in gepackten Archiven",
+    "archive_conflicts": "Gepackte Archive",
     "col_archive_own": "Eigenes Archiv",
     "col_archive_other": "Konkurrent",
     "col_archive_count": "Dateien",
@@ -1038,11 +1036,12 @@
     "archive_winner_numbered": "Grün = dieses Archiv gewinnt.",
     "conflicts_count": "{count} Konflikte",
     "conflicts_with_ignored": "{total} Konflikte ({ignored} übersprungen)",
-    "wins_conflicts": "Überschreibt {count}",
-    "loses_conflicts": "Wird überschrieben von {count}",
+    "wins_conflicts": "Überschreibt",
+    "loses_conflicts": "Wird überschrieben von",
     "plugins_count": "{count} Plugins",
     "ignored_matches": "{count} Treffer übersprungen",
-    "error": "Fehler: {error}"
+    "error": "Fehler: {error}",
+    "archive_help": "Was heißt das?"
   },
   "filetree": {
     "name": "Name",
@@ -2481,9 +2480,9 @@
     },
     "new": {
       "title": "Diese Mod könnte stören",
-      "head_installed": "{mods} ist installiert und noch aus. Wenn du sie einschaltest, gibt es vielleicht ein Problem:",
-      "head_on": "{mods} ist jetzt an. Dabei gibt es vielleicht ein Problem:",
-      "do": "Das hilft: {text}",
+      "head_installed": "Installiert, aber noch aus. Beim Einschalten kann es {count} Probleme geben:",
+      "head_on": "Ist jetzt an. Dabei kann es {count} Probleme geben:",
+      "do": "Das hilft",
       "fix_move": "Schieb „{a}“ in der Liste über „{b}“.",
       "fix_same_spot": "Lass nur eine von beiden an. Weißt du nicht, welche? Probier erst die eine, dann die andere.",
       "fix_same_slot": "Lass nur eine von beiden an. Oder nimm einen Patch, der beide verträglich macht.",
@@ -2493,7 +2492,11 @@
       "ignore": "Dafür nicht mehr melden",
       "open_page": "Crash-Helper öffnen",
       "fix_move_far": "„{a}“ gehört über „{b}“, aber die beiden liegen in verschiedenen Profilen. Verschiebe „{a}“ in das Profil von „{b}“, dann geht es.",
-      "fix_hidden_far": "Brauchst du „{a}“ nicht, schalte sie aus. Willst du „{a}“ sehen, verschiebe sie in das Profil von „{b}“ und dort über „{b}“."
+      "fix_hidden_far": "Brauchst du „{a}“ nicht, schalte sie aus. Willst du „{a}“ sehen, verschiebe sie in das Profil von „{b}“ und dort über „{b}“.",
+      "head_installed_one": "Installiert, aber noch aus. Beim Einschalten kann es ein Problem geben:",
+      "head_on_one": "Ist jetzt an. Dabei kann es ein Problem geben:",
+      "why_same_spot": "„{a}“ und „{b}“ ersetzen dieselbe Stelle im Spiel. Nur eine kann gewinnen.",
+      "why_same_spots": "„{a}“ und „{b}“ ersetzen dieselben {count} Stellen im Spiel. Nur eine kann gewinnen."
     }
   },
   "default_intro": {

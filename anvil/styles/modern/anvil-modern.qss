@@ -1838,24 +1838,89 @@ QFileDialog QToolButton {
 #wizardDlg #setOkBtn, #wizardDlg #setCancelBtn, #wizardDlg #wizCancelBtn {
   font-size: 14px; }
 
-/* Konflikte-Tab: Gewinner/Verlierer-Karten (Vorlage) */
-#conflictWinHeader {
+/* Kasten Mod-Details, Reiter Konflikte: flache Zeilen über den Listen */
+#conflictBar {
+  background: {{panel}};
+  border: none;
+  border-left: 3px solid {{line}}; }
+  #conflictBar[tone="ok"] {
+    border-left-color: {{ok}}; }
+  #conflictBar[tone="warn"] {
+    border-left-color: {{warn}}; }
+  #conflictBar[tone="accent"] {
+    border-left-color: {{accent}}; }
+#conflictBarText {
+  color: {{txt3}};
+  font-size: 12px;
+  font-weight: 700;
+  background: transparent; }
+  #conflictBarText[tone="ok"] {
+    color: {{ok}}; }
+  #conflictBarText[tone="warn"] {
+    color: {{warn}}; }
+  #conflictBarText[tone="accent"] {
+    color: {{accent}}; }
+#conflictTree::item {
+  min-height: 20px;
+  height: 20px;
+  padding: 0 2px; }
+#conflictInfo {
+  color: {{txt2}};
+  font-size: 12px;
+  background: transparent; }
+#conflictHelp {
+  color: {{txt2}};
+  font-size: 12px;
+  background: transparent;
+  border: none;
+  min-height: 0;
+  padding: 2px 0; }
+  #conflictHelp:hover, #conflictHelp:checked {
+    color: {{accent}}; }
+
+/* Fenster „Diese Mod könnte stören“ */
+#newModWarning {
+  background: {{bg}}; }
+#newModTitle {
+  color: {{txt}};
+  font-size: 19px;
+  font-weight: 700;
+  background: transparent; }
+#newModSub {
+  color: {{txt2}};
+  font-size: 14px;
+  background: transparent; }
+#newModCard {
+  background: {{panel}};
+  border: 1px solid {{line}};
+  border-left: 4px solid {{warn}}; }
+#newModIcon {
+  color: {{warn}};
+  font-size: 18px;
+  font-weight: 700;
+  background: transparent; }
+#newModHead {
+  color: {{txt}};
+  font-size: 15px;
+  font-weight: 700;
+  background: transparent; }
+#newModText {
+  color: {{txt}};
+  font-size: 14px;
+  background: transparent; }
+#newModCode {
+  color: {{txt2}};
+  font-size: 12px;
+  background: transparent; }
+#newModHelp {
+  background: {{ok_soft}};
+  border: none;
+  border-radius: 4px; }
+#newModHelpHead {
   color: {{ok}};
   font-size: 13px;
   font-weight: 700;
-  padding: 9px 12px;
-  border: 1px solid {{line}};
-  border-radius: 8px;
-  background: {{panel}}; }
-
-#conflictLossHeader {
-  color: {{warn}};
-  font-size: 13px;
-  font-weight: 700;
-  padding: 9px 12px;
-  border: 1px solid {{line}};
-  border-radius: 8px;
-  background: {{panel}}; }
+  background: transparent; }
 
 #profileBarLabel {
   color: {{txt3}};

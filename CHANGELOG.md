@@ -8,6 +8,8 @@
 ### Changed
 - **New mod window** (double-click a mod). The picture from Nexus is at the top, and the new overview shows the translation, conflicts and everything known about the mod at a glance, so the “Nexus Info” tab is gone. The tabs show how many files they hold. Conflicts are grouped by the other mod, images have a large preview, and text files in subfolders are listed too. Unsaved text is no longer lost: Anvil asks before you close the window or go to another file or mod.
 - **Searching “Everywhere” filters the mod list and the wardrobe right away**, without a box over the list. A line above the list says where else there are hits, for example “Also in: another profile (2)”; a click takes you there with the search still active. The two “Wardrobe” choices filter the wardrobe in the same way.
+- **The “Conflicts” tab in the side panel has more room.** Flat lines replace the big boxes, the files are grouped by the other mod, long paths are shortened in the middle, and empty lists are gone.
+- **New look for the window that warns about a new mod.** Each problem has its own card, what helps stands out in color, and the window is only as tall as its content.
 - **New look for the “What's new” window.** It is wide now, with the version in a banner at the top and the news in three columns, so you see everything at a glance.
 - **The lock over the mod list** while a game is running no longer has a line of text below it, and its round glass has a frame in the color of the current look. A right-click still unlocks the list.
 
