@@ -13,7 +13,8 @@ POLL_MS = 1000
 TOAST_MS = 8000
 CLEAN_UP_S = 5
 # Kürzel aus handy.py; alles andere ist der Text eines unerwarteten Fehlers
-REASONS = ("mod_off", "no_proton", "not_started", "no_window", "silent", "died", "niri_config", "busy", "sandbox")
+REASONS = ("mod_off", "no_proton", "not_started", "no_window", "silent", "died", "niri_config", "busy", "sandbox",
+           "not_ready")
 
 
 class _PhoneSetup(QThread):
@@ -40,27 +41,50 @@ class _PhoneHelperMixin:
         return getattr(self._current_plugin, "GameShortName", "") == phone_helper.GAME
 
     def _phone_wants_setup(self, entry) -> bool:
-        return (entry is not None and self._phone_is_game() and not phone_setup.ready()
-                and phone_helper.has_phone(entry.install_path))
+        return (entry is not None and self._phone_is_game() and phone_helper.has_phone(entry.install_path)
+                and (not phone_setup.ready()
+                     or (phone_helper.direct_possible() and not phone_helper.direct_active())))
+
+    def _phone_runs_direct(self, entry) -> bool:
+        return (entry is not None and self._phone_is_game() and phone_helper.has_phone(entry.install_path)
+                and phone_helper.direct_allowed())
+
+    def _phone_forbid(self) -> None:
+        phone_setup.decline_direct()
+        self._phone_say("phone.direct_off")
 
     def _phone_offer_later(self) -> None:
         """Nach jeder Änderung der Mod-Liste: ist das Mod-Handy neu an, einmal fragen."""
-        if self._phone_is_game() and not phone_setup.ready() and not phone_setup.declined():
+        if self._phone_is_game() and not getattr(self, "_phone_asked", False):
             QTimer.singleShot(0, self._phone_offer)
 
     def _phone_offer(self) -> None:
         if (getattr(self, "_phone_asked", False) or not self._phone_is_game()
-                or phone_setup.ready() or phone_setup.declined()
                 # mitten in einer Installation nicht dazwischenfragen, die Liste ändert sich danach nochmal
                 or self._game_running or QApplication.activeModalWidget() is not None
                 or not any(e.enabled and phone_helper.has_phone(e.install_path)
                            for e in self._current_mod_entries)):
             return
-        self._phone_ask()
+        if phone_setup.ask_direct() or not (phone_setup.ready() or phone_setup.declined()):
+            self._phone_ask(by_itself=True)
 
-    def _phone_ask(self) -> None:
+    def _phone_ask(self, by_itself: bool = False) -> None:
         self._phone_asked = True      # von selbst höchstens einmal je Anvil-Start
         try:
+            if (phone_setup.ask_direct() if by_itself
+                    else phone_helper.direct_possible() and not phone_helper.direct_active()):
+                answer = QMessageBox.question(
+                    self, tr("phone.setup_title"), tr("phone.direct_text"),
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No)
+                if answer == QMessageBox.StandardButton.Yes:
+                    phone_setup.allow_direct()
+                    self._phone_say("phone.setup_done")
+                    return
+                phone_setup.decline_direct()
+            # sonst bleibt der Weg über Proton
+            if phone_setup.downloaded() or (by_itself and phone_setup.declined()):
+                return
             answer = QMessageBox.question(
                 self, tr("phone.setup_title"), tr("phone.setup_text"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,

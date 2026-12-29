@@ -38,6 +38,7 @@ PARTS = (
 )
 _PATHS_FILE = "python312._pth"   # sagt dem Python, wo die Pakete liegen
 _DECLINED = "nicht-fragen"
+_DECLINED_DIRECT = "direkt-nicht-fragen"
 
 
 class Stopped(Exception):
@@ -49,6 +50,28 @@ class BadDownload(Exception):
 
 
 def ready() -> bool:
+    return downloaded() or phone_helper.direct_active()
+
+
+def ask_direct() -> bool:
+    """Das Handy könnte ohne Proton laufen, der Nutzer wurde aber noch nicht gefragt."""
+    return not (phone_helper.direct_allowed() or (phone_helper.base_folder() / _DECLINED_DIRECT).exists()
+                ) and phone_helper.direct_possible()
+
+
+def allow_direct() -> None:
+    phone_helper.allow_direct()
+    for name in (_DECLINED, _DECLINED_DIRECT):
+        (phone_helper.base_folder() / name).unlink(missing_ok=True)
+
+
+def decline_direct() -> None:
+    phone_helper.forbid_direct()
+    phone_helper.base_folder().mkdir(parents=True, exist_ok=True)
+    (phone_helper.base_folder() / _DECLINED_DIRECT).touch()
+
+
+def downloaded() -> bool:
     where = phone_helper.base_folder()
     return all((where / target / proof).is_file() for *_, target, proof in PARTS)
 

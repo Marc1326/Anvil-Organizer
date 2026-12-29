@@ -2946,6 +2946,10 @@
   "phone": {
     "setup_title": "Configurar el móvil del mod",
     "setup_text": "El mod «V's API Overlay» muestra un móvil sobre el juego. Para ello necesita un programa propio que se ejecuta junto a Cyberpunk.\n\n¿Debe configurarlo Anvil? Descarga unos 90 MB de python.org y pypi.org (Python y PyQt6, unos 220 MB en disco). Después, el móvil se inicia con el juego mientras el mod esté activado.\n\nEn Linux todavía es experimental. En niri, Anvil cambia dos ajustes durante el juego y luego los restaura.\n\nSi eliges «No», Anvil no volverá a preguntar. Podrás configurarlo con un clic derecho en el mod.",
+    "direct_forbid": "No iniciar más el teléfono directamente",
+    "direct_off": "Los programas de los mods ya no se inician directamente en Linux.",
+    "direct_text": "El mod «V's API Overlay» muestra un teléfono sobre el juego. En este sistema, Anvil puede iniciarlo directamente en Linux, sin Proton. Va más fluido y no cambia tus ajustes de niri.\n\nEl programa de este mod y los ayudantes de otros mods (programas de Python) se ejecutan entonces con tus permisos normales: pueden leer y cambiar tus archivos y usar internet. Permítelo solo si confías en tus mods.\n\n¿Puede Anvil iniciarlos mientras Cyberpunk está en marcha?\n\nSi eliges «No», Anvil no volverá a preguntar. Podrás permitirlo con clic derecho en el mod.",
+    "reason_not_ready": "El teléfono no pudo iniciarse directamente y aún no está configurado para Proton: clic derecho en el mod",
     "setup_menu": "Configurar el móvil del mod…",
     "setup_progress": "Descargando Python y PyQt6 para el móvil del mod…",
     "setup_done": "El móvil del mod está configurado. Se inicia con el juego, F10 lo abre.",

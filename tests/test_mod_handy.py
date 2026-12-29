@@ -22,6 +22,7 @@ LOCALES = Path(core.__file__).parents[1] / "locales"
 @pytest.fixture
 def ordner(tmp_path, monkeypatch):
     monkeypatch.setattr(core, "anvil_base_paths", lambda: SimpleNamespace(base=tmp_path))
+    monkeypatch.setattr(core, "_direct", False)
     gerufen = []
     prozess = SimpleNamespace(code=None, gewartet=[])
     prozess.poll = lambda: prozess.code
@@ -201,6 +202,80 @@ def test_fragt_nicht_dazwischen(fenster, gefragt, tmp_path, monkeypatch, stoert)
     assert gefragt.fragen == []
 
 
+@pytest.mark.parametrize("ja, geladen", [(True, True), (True, False), (False, True), (False, False)])
+def test_direkt_fragt_einmal_und_laedt_nichts(fenster, gefragt, ordner, tmp_path, monkeypatch, ja, geladen):
+    monkeypatch.setattr(core, "_direct", True)
+    if geladen:
+        (ordner.pfad / "python" / "python312.dll").touch()
+    knopf = window_part.QMessageBox.StandardButton
+    gefragt.wert = knopf.Yes if ja else knopf.No
+    mod = _mod(tmp_path / "Handy-Mod")
+    fenster._current_mod_entries = [mod]
+    fenster._phone_offer()
+    fenster._phone_asked = False                 # nächster Anvil-Start
+    fenster._phone_offer()
+    texte = [f[2].split("|")[0] for f in gefragt.fragen]
+    # „Nein“ lässt den Weg über Proton offen, gefragt wird aber nur einmal
+    assert texte == ["phone.direct_text"] + ([] if ja or geladen else ["phone.setup_text"])
+    assert gefragt.installiert == []
+    assert core.direct_allowed() is ja and phone_setup.ready() is (ja or geladen)
+    assert fenster._phone_wants_setup(mod) is not ja and fenster._phone_runs_direct(mod) is ja
+    assert not phone_setup.ask_direct()
+    if ja:
+        fenster._phone_forbid()
+        assert not core.direct_allowed() and phone_setup.ready() is geladen
+    fenster._phone_ask()                         # Rechtsklick fragt wieder
+    assert gefragt.fragen[len(texte)][2].startswith("phone.direct_text")
+
+
+def test_direkt_schief_gegangen_nimmt_den_alten_weg(ordner, monkeypatch):
+    monkeypatch.setattr(core, "_direct", True)
+    phone_setup.allow_direct()
+    (ordner.pfad / "python" / "python312.dll").unlink()
+    assert phone_setup.ready()
+    (ordner.pfad / "direkt-schief").touch()
+    assert not phone_setup.ready()
+    (ordner.pfad / "nativ.py").write_text("alt")
+    core.refresh()                               # neue Anvil-Fassung
+    assert phone_setup.ready()
+
+
+def test_neue_anvil_fassung_versucht_es_von_selbst_wieder(fenster, gefragt, ordner, tmp_path, monkeypatch):
+    phone_setup.allow_direct()
+    (ordner.pfad / "direkt-schief").touch()
+    (ordner.pfad / "nativ.py").write_text("alt")
+    monkeypatch.setattr(core, "_direct", None)
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "niri")
+    ordner.prozess.wait = lambda timeout: 0
+    fenster._current_mod_entries = [_mod(tmp_path / "Handy-Mod")]
+    fenster._phone_offer()
+    assert gefragt.fragen == [] and phone_setup.ready()
+
+
+@pytest.mark.parametrize("erlaubt", [True, False])
+def test_langsame_pruefung_nimmt_die_erlaubnis_nicht_weg(ordner, monkeypatch, erlaubt):
+    if erlaubt:
+        phone_setup.allow_direct()
+
+    def zu_langsam(timeout):
+        raise core.subprocess.TimeoutExpired("python3", timeout)
+    ordner.prozess.wait = zu_langsam
+    monkeypatch.setattr(core, "_direct", None)
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "niri")
+    assert core.direct_possible() is erlaubt
+
+
+def test_direkt_wird_nur_einmal_geprueft(ordner, monkeypatch):
+    monkeypatch.setattr(core, "_direct", None)
+    ordner.prozess.wait = lambda timeout: 0
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "niri")
+    assert core.direct_possible() and core.direct_possible()
+    assert [c[-1] for c in ordner.gerufen] == ["pruefen"]
+    monkeypatch.setattr(core, "_direct", None)
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "KDE")
+    assert not core.direct_possible() and len(ordner.gerufen) == 1
+
+
 @pytest.fixture
 def quelle(tmp_path, monkeypatch):
     """Kleine Archive auf der Platte statt der echten von python.org und pypi.org."""
@@ -315,6 +390,78 @@ def test_kein_fremdes_programm_verliert_den_fokus(skript):
     assert not x11.darf_holen(None, "0")
 
 
+def _direkt(skript, tmp_path, monkeypatch, ende):
+    """Ein ganzer Spielstart ohne echtes Spiel; liefert die Zustände und was gestartet wurde."""
+    comp = tmp_path / "spiel" / skript.MOD / "companion"
+    comp.mkdir(parents=True)
+    (comp / "vao_companion.py").touch()
+    monkeypatch.setattr(skript, "HIER", str(tmp_path))
+    for name in ("ERLAUBT", "SCHIEF", "GEMALT"):
+        monkeypatch.setattr(skript, name, str(tmp_path / name))
+    (tmp_path / "ERLAUBT").touch()
+    zeit = [1000.0]
+    monkeypatch.setattr(skript.time, "time", lambda: zeit[0])
+    monkeypatch.setattr(skript.time, "sleep", lambda s: zeit.__setitem__(0, zeit[0] + s))
+    monkeypatch.setattr(skript, "mit_niri", lambda: True)
+    monkeypatch.setattr(skript, "direkt_moeglich", lambda: True)
+    monkeypatch.setattr(skript, "spiel_pid", lambda: 7 if zeit[0] < 1040 else None)
+    monkeypatch.setattr(skript, "frag", lambda was: [{"app_id": skript.SPIEL_APP, "title": "Cyberpunk 2077", "id": 1}]
+                        if zeit[0] < 1035 else [])
+    monkeypatch.setattr(skript, "handy_aus", lambda: None)
+    for name in ("niri_an", "gamemode", "aktion", "proton_von"):
+        monkeypatch.setattr(skript, name, lambda *a: pytest.fail("ändert etwas am System"))
+    zustaende, gestartet = [], []
+    monkeypatch.setattr(skript, "melde", lambda *a: zustaende.append(a))
+    herz = comp.parent / "ipc" / "heartbeat.txt"
+    herz.parent.mkdir()
+
+    def an(ordner):
+        gestartet.append(ordner)
+        herz.touch()
+        os.utime(herz, (zeit[0] + 1, zeit[0] + 1))
+        return SimpleNamespace(poll=lambda: ende(zeit[0]))
+    monkeypatch.setattr(skript, "handy_direkt", an)
+    skript.start(str(tmp_path / "spiel"), "")
+    return zustaende, gestartet
+
+
+def test_direkt_laeuft_ohne_proton_und_ohne_niri_aenderung(skript, tmp_path, monkeypatch):
+    zustaende, gestartet = _direkt(skript, tmp_path, monkeypatch, lambda t: 0 if t > 1036 else None)
+    assert zustaende == [("wartet",), ("laeuft",), ("ende",)] and len(gestartet) == 1
+    assert not (tmp_path / "SCHIEF").exists()
+
+
+@pytest.mark.parametrize("gemalt", [True, False])
+def test_absturz_beim_ersten_oeffnen(skript, tmp_path, monkeypatch, gemalt):
+    def ende(t):
+        if gemalt:
+            (tmp_path / "GEMALT").touch()
+        return 1 if t > 1025 else None
+    zustaende, _ = _direkt(skript, tmp_path, monkeypatch, ende)
+    assert zustaende == [("wartet",), ("laeuft",), ("fehler", "died")]
+    assert (tmp_path / "SCHIEF").exists() is not gemalt
+
+
+def test_direkt_gleich_abgestuerzt_wird_gemerkt(skript, tmp_path, monkeypatch):
+    zustaende, _ = _direkt(skript, tmp_path, monkeypatch, lambda t: 1)
+    assert zustaende == [("wartet",), ("fehler", "died")] and (tmp_path / "SCHIEF").exists()
+
+
+def test_helfer_anderer_mods_werden_mit_beendet(skript, tmp_path, monkeypatch):
+    import subprocess
+    import sys
+    monkeypatch.setattr(skript, "MARKE", f"HANDY_DIREKT={tmp_path}")
+    p = subprocess.Popen([sys.executable, "-c", "import time; print(1, flush=True); time.sleep(60)"],
+                         env={**os.environ, "HANDY_DIREKT": str(tmp_path)}, stdout=subprocess.PIPE)
+    try:
+        p.stdout.readline()
+        assert skript.handy_pids() == [p.pid]
+        os.kill(p.pid, 15)
+    finally:
+        p.kill()
+        p.wait()
+
+
 def test_gruende_haben_einen_text(skript, fenster, ordner):
     assert set(skript.GRUENDE) == set(window_part.REASONS)
     fenster._phone_game_started()
@@ -377,5 +524,6 @@ def test_texte_in_allen_sprachen(datei):
     toast, phone = texte["toast"], texte["phone"]
     assert all(phone[f"reason_{g}"] for g in (*window_part.REASONS, "no_python"))
     assert "{reason}" in phone["setup_failed"] and "pypi.org" in phone["setup_text"]
+    assert phone["direct_text"].count("\n\n") == 3 and phone["direct_forbid"] and phone["direct_off"]
     assert "F10" in toast["phone_running"] and toast["phone_ended"] and toast["phone_no_answer"]
     assert "{reason}" in toast["phone_failed"] and "{reason}" in toast["phone_lost"]

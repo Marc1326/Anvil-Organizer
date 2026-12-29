@@ -2946,6 +2946,10 @@
   "phone": {
     "setup_title": "Configurer le téléphone du mod",
     "setup_text": "Le mod « V's API Overlay » affiche un téléphone par-dessus le jeu. Il lui faut pour cela son propre programme, lancé à côté de Cyberpunk.\n\nAnvil doit-il le configurer ? Il télécharge environ 90 Mo depuis python.org et pypi.org (Python et PyQt6, environ 220 Mo sur le disque). Ensuite, le téléphone démarre avec le jeu tant que le mod est activé.\n\nC’est encore expérimental sous Linux. Sous niri, Anvil modifie deux réglages pendant le jeu et les rétablit ensuite.\n\nSi vous choisissez « Non », Anvil ne demandera plus. La configuration reste possible par un clic droit sur le mod.",
+    "direct_forbid": "Ne plus lancer le téléphone directement",
+    "direct_off": "Les programmes des mods ne se lancent plus directement sous Linux.",
+    "direct_text": "Le mod « V's API Overlay » affiche un téléphone par-dessus le jeu. Sur ce système, Anvil peut le lancer directement sous Linux, sans Proton. C'est plus fluide et tes réglages niri ne sont pas modifiés.\n\nLe programme de ce mod et les assistants d'autres mods (programmes Python) tournent alors avec tes droits habituels : ils peuvent lire et modifier tes fichiers et accéder à Internet. N'accepte que si tu fais confiance à tes mods.\n\nAnvil peut-il les lancer pendant que Cyberpunk tourne ?\n\nSi tu choisis « Non », Anvil ne demandera plus. Tu pourras l'autoriser par un clic droit sur le mod.",
+    "reason_not_ready": "Le téléphone n'a pas pu démarrer directement et n'est pas encore configuré pour Proton : clic droit sur le mod",
     "setup_menu": "Configurer le téléphone du mod…",
     "setup_progress": "Téléchargement de Python et PyQt6 pour le téléphone du mod…",
     "setup_done": "Le téléphone du mod est configuré. Il démarre avec le jeu, F10 l’ouvre.",

@@ -2946,6 +2946,10 @@
   "phone": {
     "setup_title": "Mod-Handy einrichten",
     "setup_text": "Die Mod „V's API Overlay“ zeigt ein Handy über dem Spiel. Dafür braucht sie ein eigenes Programm, das neben Cyberpunk läuft.\n\nSoll Anvil es einrichten? Es lädt rund 90 MB von python.org und pypi.org (Python und PyQt6, danach etwa 220 MB auf der Platte). Danach startet das Handy bei jedem Spielstart mit, solange die Mod an ist.\n\nUnter Linux ist das noch experimentell. Unter niri ändert Anvil während des Spiels zwei Einstellungen und setzt sie danach zurück.\n\nBei „Nein“ fragt Anvil nicht noch einmal. Einrichten geht dann per Rechtsklick auf die Mod.",
+    "direct_forbid": "Handy nicht mehr direkt starten",
+    "direct_off": "Programme von Mods starten nicht mehr direkt unter Linux.",
+    "direct_text": "Die Mod „V's API Overlay“ zeigt ein Handy über dem Spiel. Auf diesem System kann Anvil es direkt unter Linux starten, ohne Proton. Das läuft flüssiger, und niri-Einstellungen werden dafür nicht geändert.\n\nDabei laufen das Programm dieser Mod und die Helfer anderer Mods (Python-Programme) mit deinen normalen Rechten: Sie können deine Dateien lesen und ändern und ins Internet gehen. Erlaube es nur, wenn du deinen Mods vertraust.\n\nSoll Anvil sie starten dürfen, solange Cyberpunk läuft?\n\nBei „Nein“ fragt Anvil nicht noch einmal. Erlauben geht dann per Rechtsklick auf die Mod.",
+    "reason_not_ready": "Das Handy konnte nicht direkt starten und ist noch nicht für Proton eingerichtet: Rechtsklick auf die Mod",
     "setup_menu": "Mod-Handy einrichten…",
     "setup_progress": "Lade Python und PyQt6 für das Mod-Handy…",
     "setup_done": "Mod-Handy ist eingerichtet. Es startet mit dem Spiel, F10 öffnet es.",

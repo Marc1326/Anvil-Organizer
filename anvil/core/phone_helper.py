@@ -21,7 +21,9 @@ DONE = ("aus", "ende", "fehler")
 # Daran erkennt Anvil die Mod, im Mod-Ordner wie im Spielordner
 COMPANION = Path("bin/x64/plugins/cyber_engine_tweaks/mods/VsAPIOverlay/companion/vao_companion.py")
 _SOURCE = Path(__file__).resolve().parents[1] / "data" / "phone"
-_FILES = ("handy.py", "fenster.py", "schneller.py")
+_FILES = ("handy.py", "fenster.py", "schneller.py", "nativ.py", "uebersetzer.py", "ebene.py")
+_ALLOWED, _BROKEN = "direkt-erlaubt", "direkt-schief"
+_direct: bool | None = None
 
 
 def base_folder() -> Path:
@@ -42,6 +44,7 @@ def refresh() -> None:
             tmp = where / f"{name}.neu"
             tmp.write_bytes(new)
             os.replace(tmp, target)
+            (where / _BROKEN).unlink(missing_ok=True)  # neue Fassung, neuer Versuch
 
 
 def folder() -> Path | None:
@@ -54,6 +57,47 @@ def _run(args: list[str], run_id: str = "") -> subprocess.Popen:
     return host_popen(["env", f"HANDY_LAUF={run_id}", "python3", *args],
                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                       stderr=subprocess.DEVNULL, start_new_session=True, **kwargs)
+
+
+def direct_possible() -> bool:
+    """Kann das Handy hier ohne Proton laufen? Wird einmal je Anvil-Start gefragt."""
+    global _direct
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP", "")
+    if _direct is None and desktop and "niri" not in desktop.lower():
+        _direct = False  # nur mit niri erprobt
+    if _direct is None:
+        try:
+            refresh()
+            _direct = _run([str(base_folder() / "handy.py"), "pruefen"]).wait(timeout=4) == 0
+        except subprocess.TimeoutExpired:
+            _direct = direct_allowed()  # ging schon einmal; beim Start prüft handy.py selbst
+        except OSError as exc:
+            print(f"[PHONE] direct check: {exc}", flush=True)
+            _direct = False
+    return _direct
+
+
+def direct_broken() -> bool:
+    return (base_folder() / _BROKEN).exists()
+
+
+def direct_active() -> bool:
+    # die Prüfung frischt das Skript auf und kann „schief“ dabei löschen, darum zuerst
+    return direct_allowed() and direct_possible() and not direct_broken()
+
+
+def direct_allowed() -> bool:
+    return (base_folder() / _ALLOWED).exists()
+
+
+def allow_direct() -> None:
+    refresh()
+    (base_folder() / _BROKEN).unlink(missing_ok=True)
+    (base_folder() / _ALLOWED).touch()
+
+
+def forbid_direct() -> None:
+    (base_folder() / _ALLOWED).unlink(missing_ok=True)
 
 
 def start(game_path: Path, compat_path: Path) -> tuple[str, subprocess.Popen | None]:

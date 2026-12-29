@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **The Cyberpunk phone (V's API Overlay) runs directly on Linux** on niri, without Proton. It is drawn by the graphics card and is much smoother, and Anvil no longer changes any niri settings for it. Helper programs of other mods that use the phone, such as the picture helper of OnlySins, work this way too. Anvil asks once for permission, because these programs run with your normal rights. It needs PyQt6 and LayerShellQt from your system; without them, on other desktops, or if you say no, the phone runs through Proton as before. The files of the mods are not changed.
+
 ### Changed
 - **New look for the “What's new” window.** It is wide now, with the version in a banner at the top and the news in three columns, so you see everything at a glance.
 

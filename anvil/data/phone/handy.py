@@ -3,6 +3,7 @@
 
 handy.py start SPIELORDNER PROTON_ORDNER   ein Spielstart lang mitlaufen
 handy.py zurueck                           nur aufräumen (nach einem Absturz)
+handy.py pruefen                           0 = das Handy kann hier direkt unter Linux laufen
 
 Zustand für Anvil in status.json: aus | wartet | laeuft | fehler | ende
 Der Grund ist ein Kürzel (GRUENDE) oder der Text eines unerwarteten Fehlers."""
@@ -49,7 +50,10 @@ REGEL_SPIEL = '''window-rule {
     default-column-width { proportion 1.0; }
 }
 '''
-GRUENDE = ("mod_off", "no_proton", "not_started", "no_window", "silent", "died", "niri_config", "busy", "sandbox")
+# Direkt unter Linux: der Nutzer hat es erlaubt / beim letzten Mal ging es schief
+ERLAUBT, SCHIEF, GEMALT = (HIER + "/direkt-" + n for n in ("erlaubt", "schief", "gemalt"))
+MARKE = "HANDY_DIREKT=" + HIER
+GRUENDE = ("mod_off", "no_proton", "not_started", "no_window", "silent", "died", "niri_config", "busy", "sandbox", "not_ready")
 
 
 def log(*a):
@@ -291,9 +295,18 @@ def spiel_pid():
     return next((p for p, c in prozesse() if c[0].lower().endswith(SPIEL_EXE.encode())), None)
 
 
+def von_uns(pid):
+    """Direkt gestartet: das Handy selbst und die Programme, die es für andere Mods startet."""
+    try:
+        with open("/proc/%d/environ" % pid, "rb") as f:
+            return MARKE.encode() in f.read().split(b"\0")
+    except OSError:
+        return False
+
+
 def handy_pids():
     marke = win_pfad(HIER + "/fenster.py").encode()
-    return [p for p, c in prozesse() if marke in c]
+    return [p for p, c in prozesse() if marke in c or von_uns(p)]
 
 
 def handy_aus():
@@ -356,6 +369,27 @@ def handy_an(pid, ordner, comp, x11=False):
         return sp.Popen([proton_von(ordner), "runinprefix", HIER + "/python/pythonw.exe",
                          win_pfad(HIER + "/fenster.py"), win_pfad(comp),
                          "--no-webengine", "--no-tray"],
+                        cwd=HIER, env=e, stdout=aus, stderr=sp.STDOUT, start_new_session=True)
+
+
+def direkt_moeglich():
+    """Braucht niri, PyQt6 und LayerShellQt vom System."""
+    try:
+        return sp.run([sys.executable, HIER + "/nativ.py", "--pruefen"], stdout=sp.DEVNULL, stderr=sp.DEVNULL,
+                      timeout=20).returncode == 0
+    except (OSError, sp.TimeoutExpired):
+        return False
+
+
+def handy_direkt(comp):
+    if os.path.exists(GEMALT):
+        os.unlink(GEMALT)
+    with open(HIER + "/nativ_config.json", "w") as f:
+        json.dump({"allow_helpers": True, "exit_with_game": True}, f)
+    k, _, v = MARKE.partition("=")
+    e = {**os.environ, k: v, "PYTHONDONTWRITEBYTECODE": "1"}
+    with open(HIER + "/nativ.log", "w") as aus:
+        return sp.Popen([sys.executable, HIER + "/nativ.py", comp, "--no-webengine", "--no-tray"],
                         cwd=HIER, env=e, stdout=aus, stderr=sp.STDOUT, start_new_session=True)
 
 
@@ -437,6 +471,9 @@ class Lauf:
     def handy_sichtbar(self, w, spiel):
         pass
 
+    def starten(self, pid):
+        return handy_an(pid, self.ordner, self.comp, x11=not isinstance(self, NiriLauf))
+
     def runde(self, pid):
         fenster, jetzt = self.fenster(), time.time()
         spiel = self.spielfenster(fenster)
@@ -444,7 +481,7 @@ class Lauf:
             self.erst = self.erst or jetzt
             if self.handy is None and self.spiel_bereit(spiel, jetzt):
                 self.gestartet = time.time()
-                self.handy = handy_an(pid, self.ordner, self.comp, x11=not isinstance(self, NiriLauf))
+                self.handy = self.starten(pid)
                 log("Handy-Programm gestartet")
             w = self.handyfenster(fenster)
             if w:
@@ -462,6 +499,8 @@ class Lauf:
             elif jetzt - self.gestartet > 45:
                 raise RuntimeError("silent")
         if self.handy and self.handy.poll() is not None:
+            if not spiel and self.handy.poll() == 0:
+                return  # das Spiel geht gerade zu, das Handy war nur schneller
             raise RuntimeError("died")
 
     def maus_geben(self):
@@ -522,14 +561,34 @@ class NiriLauf(Lauf):
                 aktion("move-window-to-workspace", "--window-id", w["id"], "--focus", "false", idx)
 
 
+class DirektLauf(Lauf):
+    """niri: das Handy liegt als eigene Ebene über dem Spiel, an den Einstellungen wird nichts geändert."""
+
+    def fenster(self):
+        return frag("windows")
+
+    def handyfenster(self, fenster):
+        return None
+
+    def starten(self, pid):
+        return handy_direkt(self.comp)
+
+    def maus_geben(self):
+        pass  # das Handy holt und gibt sie selbst
+
+
 def start(spielordner, ordner):
     comp = os.path.join(spielordner, MOD, "companion")
     if not os.path.isfile(comp + "/vao_companion.py"):
         return melde("aus", "mod_off")
     niri = mit_niri()
-    proton_von(ordner)
-    schreibe(MAUS, "0")
-    if niri:
+    direkt = niri and os.path.exists(ERLAUBT) and not os.path.exists(SCHIEF) and direkt_moeglich()
+    if not direkt:
+        if not os.path.isfile(HIER + "/python/pythonw.exe"):
+            raise RuntimeError("not_ready")
+        proton_von(ordner)
+        schreibe(MAUS, "0")
+    if niri and not direkt:
         if eigener_gamemode() and os.path.exists(GM_AN):
             gamemode("off", "--from-daemon")  # sonst wirft die neue niri-Datei seine Monitor-Werte um
         niri_an()
@@ -547,11 +606,11 @@ def start(spielordner, ordner):
         # Im Container von Steam zeigt es auf eine Datei, die es hier draußen nicht gibt
         if os.path.isfile(vom_spiel.get("XAUTHORITY", "")):
             os.environ["XAUTHORITY"] = vom_spiel["XAUTHORITY"]
-    if niri and eigener_gamemode() and not os.path.exists(GM_AN):
+    if niri and not direkt and eigener_gamemode() and not os.path.exists(GM_AN):
         global GM_VON_UNS
         GM_VON_UNS = True
         gamemode("on")
-    lauf, naechste, fehler = (NiriLauf if niri else Lauf)(ordner, comp), 0, ""
+    lauf, naechste, fehler = (DirektLauf if direkt else NiriLauf if niri else Lauf)(ordner, comp), 0, ""
     while spiel_pid():
         if not fehler:
             try:
@@ -561,6 +620,8 @@ def start(spielordner, ordner):
                 lauf.maus_geben()
             except RuntimeError as x:
                 fehler = str(x)
+                if direkt and not os.path.exists(GEMALT) and fehler in ("died", "silent"):
+                    schreibe(SCHIEF, fehler)  # beim nächsten Mal der alte Weg
                 handy_aus()
                 melde("fehler", fehler)
         time.sleep(.15 if lauf.laeuft and not fehler else .5)
@@ -570,6 +631,8 @@ def start(spielordner, ordner):
 
 
 def main():
+    if sys.argv[1:] == ["pruefen"]:
+        return 0 if mit_niri() and direkt_moeglich() else 1
     sperre = open(HIER + "/.sperre", "w")
     for _ in range(50 if sys.argv[1:2] == ["start"] else 1):
         try:
