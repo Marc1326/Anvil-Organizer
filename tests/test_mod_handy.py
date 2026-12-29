@@ -228,6 +228,13 @@ def test_direkt_fragt_einmal_und_laedt_nichts(fenster, gefragt, ordner, tmp_path
     assert gefragt.fragen[len(texte)][2].startswith("phone.direct_text")
 
 
+def test_fragt_auch_ohne_aenderung_an_der_liste():
+    """Wer das Handy schon eingerichtet hat, soll die neue Frage beim Öffnen sehen."""
+    from anvil._mainwindow import instances
+    quelle = Path(instances.__file__).read_text(encoding="utf-8")
+    assert "QTimer.singleShot(1500, self._phone_offer)" in quelle
+
+
 def test_direkt_schief_gegangen_nimmt_den_alten_weg(ordner, monkeypatch):
     monkeypatch.setattr(core, "_direct", True)
     phone_setup.allow_direct()
