@@ -35,6 +35,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="2.1.0" date="2026-12-29">
+      <description>
+        <p>Several playthroughs: groups of profiles with their own load order and saves. Cyberpunk: every body has its own mod list, the phone from V&apos;s API Overlay works on Linux, clothing can be filtered by body in WEAVE, clearer warnings from the Crash-Helper. New settings and update windows, separators that only move their own mods.</p>
+      </description>
+    </release>
     <release version="2.0.5" date="2026-12-21">
       <description>
         <p>Cyberpunk: a main profile decides what goes into the game, the wardrobe is its own profile and sorts clothing by body. New Crash-Helper that reads crashes and finds mods in the wrong order. Frameworks have their own list, translations follow their main mod, better search and dragging in the mod list, new design Cyber-Red.</p>
