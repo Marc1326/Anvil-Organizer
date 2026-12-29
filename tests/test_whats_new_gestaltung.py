@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from anvil.core.whats_new import items_html, parse_items
+from anvil.core.whats_new import no_lonely_marks, parse_items, split_columns
 
 LOCALES = Path(__file__).resolve().parent.parent / "anvil" / "locales"
 SPRACHEN = ("de", "en", "es", "fr", "it", "pt", "ru")
@@ -25,18 +25,6 @@ def test_text_wird_in_gruppen_zerlegt():
 
 def test_punkt_ohne_gruppe_geht_nicht_verloren():
     assert parse_items("- Nur ein Punkt") == [("", [("", "Nur ein Punkt")])]
-
-
-def test_html_gruppe_und_name_fett_beschreibung_darunter():
-    html = items_html("# Profile\n- Profile trennen | Nur eigene Mods.")
-    assert "<big><b>Profile</b></big>" in html
-    assert "<b>Profile trennen</b><br>Nur eigene Mods." in html
-
-
-def test_html_maskiert_sonderzeichen():
-    html = items_html("# A < B\n- X & Y | <script>")
-    assert "<script>" not in html
-    assert "A &lt; B" in html and "X &amp; Y" in html
 
 
 @pytest.mark.parametrize("lang", SPRACHEN)
@@ -73,19 +61,24 @@ def test_altes_format_gibt_kein_leeres_fenster():
     assert gruppen == [("", [("", "Eins"), ("", "Zwei")])]
 
 
-def test_auslassung_bricht_nicht_allein_um():
-    html = items_html("# G\n- Updates | „Alle Updates holen …“ holt alle.")
-    assert "holen\u00a0…" in html
+def test_satzzeichen_brechen_nicht_allein_um():
+    assert "holen\u00a0…" in no_lonely_marks("„Alle Updates holen …“ holt alle.")
+    text = no_lonely_marks("ReShade : onglet ; « Récupérer toutes » verrouillés — tout")
+    assert text == "ReShade\u00a0: onglet\u00a0; «\u00a0Récupérer toutes\u00a0» verrouillés\u00a0— tout"
 
 
-def test_franzoesische_anfuehrungszeichen_bleiben_beim_wort():
-    html = items_html("# G\n- N | la mise à jour, « Récupérer toutes »")
-    assert "«\u00a0Récupérer" in html and "toutes\u00a0»" in html
+@pytest.mark.parametrize("anzahl, spalten", [(0, 0), (1, 1), (2, 2), (4, 3), (6, 3)])
+def test_spalten_behalten_reihenfolge(anzahl, spalten):
+    gruppen = [(f"G{i}", [("N", "Text")]) for i in range(anzahl)]
+    ergebnis = split_columns(gruppen)
+    assert len(ergebnis) == spalten and all(ergebnis)
+    assert [g for s in ergebnis for g in s] == gruppen
 
 
-def test_satzzeichen_stehen_nicht_allein_am_zeilenanfang():
-    html = items_html("# G\n- N | ReShade : onglet ; verrouillés — все сразу.")
-    assert "ReShade\u00a0:" in html and "onglet\u00a0;" in html and "verrouillés\u00a0—" in html
+def test_lange_gruppe_steht_allein():
+    lang = ("Lang", [("N", "x" * 200)] * 3)
+    kurz = [(f"K{i}", [("N", "kurz")]) for i in range(3)]
+    assert [lang] in split_columns([kurz[0], kurz[1], lang, kurz[2]])
 
 
 @pytest.mark.parametrize("design", ["Anvil Dunkel", "Anvil Hell", "Anvil Cyberpunk"])
@@ -106,25 +99,70 @@ def test_schrift_ist_in_jedem_design_groesser(design):
         dlg.ensurePolished()
         for label in dlg.findChildren(QLabel):
             label.ensurePolished()
-            assert label.font().pixelSize() == 14, (design, label.text()[:30])
+            assert label.font().pixelSize() >= 14, (design, label.text()[:30])
         dlg.deleteLater()
     finally:
         app.setStyleSheet(vorher)
         layout_mode.set_active_layout(layout_mode.LAYOUT_CLASSIC)
 
 
-def test_dialog_zeigt_rich_text_mit_scrollen():
-    from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import QApplication, QScrollArea
+def _dialog(mit_2_0=False):
+    from PySide6.QtWidgets import QApplication
 
-    from anvil.core.translator import tr
     from anvil.dialogs.whats_new_dialog import WhatsNewDialog
 
-    _app = QApplication.instance() or QApplication([])  # noqa: F841
-    dlg = WhatsNewDialog(None, "9.9.9")
+    app = QApplication.instance() or QApplication([])
+    return app, WhatsNewDialog(None, "9.9.9", mit_2_0)
+
+
+def test_dialog_ist_quer_und_zeigt_version_im_balken():
+    from PySide6.QtWidgets import QLabel
+
+    _app, dlg = _dialog()
     assert dlg.objectName() == "whatsNewDialog"
-    assert dlg._punkte.textFormat() == Qt.TextFormat.RichText
-    assert dlg._punkte.text() == items_html(tr("whats_new.items"))
-    assert "<b>" in dlg._punkte.text()
-    assert isinstance(dlg._punkte.parent().parent(), QScrollArea)
+    assert dlg.width() > dlg.height()
+    assert dlg.findChild(QLabel, "whatsNewVersion").text() == "9.9.9"
     dlg.deleteLater()
+
+
+def test_dialog_zeigt_jeden_punkt_und_maskiert_nichts():
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QLabel, QScrollArea
+
+    from anvil.core.translator import tr
+
+    _app, dlg = _dialog()
+    flaeche = dlg.findChild(QScrollArea, "whatsNewScroll")
+    label = flaeche.findChildren(QLabel)
+    texte = [x.text() for x in label]
+    for _titel, punkte in parse_items(tr("whats_new.items")):
+        for name, beschreibung in punkte:
+            assert no_lonely_marks(name) in texte
+            assert no_lonely_marks(beschreibung) in texte
+    # Spitze Klammern in Texten bleiben Text
+    assert all(x.textFormat() == Qt.TextFormat.PlainText for x in label)
+    dlg.deleteLater()
+
+
+@pytest.mark.parametrize("lang", SPRACHEN)
+@pytest.mark.parametrize("mit_2_0", [False, True])
+def test_kein_text_abgeschnitten(lang, mit_2_0):
+    from PySide6.QtWidgets import QLabel
+
+    from anvil.core.translator import Translator
+
+    t = Translator.instance()
+    vorher = t.current_language
+    t.load(lang)
+    try:
+        app, dlg = _dialog(mit_2_0)
+        dlg.show()
+        app.processEvents()
+        for x in dlg.findChildren(QLabel):
+            hoehe = x.heightForWidth(x.width()) if x.wordWrap() else x.sizeHint().height()
+            assert x.height() >= hoehe, x.text()
+            assert x.width() >= x.minimumSizeHint().width(), x.text()
+        dlg.close()
+        dlg.deleteLater()
+    finally:
+        t.load(vorher)

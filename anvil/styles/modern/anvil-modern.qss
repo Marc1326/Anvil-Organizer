@@ -25,9 +25,43 @@ QLabel {
   background: transparent;
   color: {{txt}}; }
 
-/* Fenster „Was ist neu“: etwas größere Schrift */
+/* Fenster „Was ist neu“: Balken mit Version, darunter drei Spalten */
 #whatsNewDialog QLabel {
   font-size: 14px; }
+#whatsNewScroll, #whatsNewContent {
+  background: transparent; }
+#whatsNewGroup {
+  background: {{bg}};
+  border: none; }
+#whatsNewBanner {
+  background: {{accent_soft}};
+  border: 1px solid {{accent}}; }
+#whatsNewDialog #whatsNewVersion {
+  background: {{accent}};
+  color: {{accent_text}};
+  font-family: monospace;
+  font-size: 26px;
+  font-weight: 700;
+  padding: 6px 14px; }
+#whatsNewDialog #whatsNewTitle, #whatsNewDialog #whatsNewOlder {
+  font-size: 20px;
+  font-weight: 700; }
+#whatsNewDialog #whatsNewSub, #whatsNewDialog #whatsNewText {
+  color: {{txt2}}; }
+#whatsNewDialog #whatsNewName {
+  font-weight: 700; }
+#whatsNewDialog #whatsNewHead {
+  color: {{accent}};
+  border-bottom: 1px solid {{accent}};
+  font-family: monospace;
+  font-weight: 700;
+  padding-bottom: 4px; }
+#whatsNewDialog #whatsNewHead[whatsNewTone="b"] {
+  color: {{bad}};
+  border-bottom-color: {{bad}}; }
+#whatsNewDialog #whatsNewHead[whatsNewTone="c"] {
+  color: {{warn}};
+  border-bottom-color: {{warn}}; }
 
 /* ── Listen / Bäume / Tabellen ─────────────────────────────── */
 

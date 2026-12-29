@@ -14,6 +14,8 @@ Aufbau des Textes, eine Zeile je Eintrag::
 
 from __future__ import annotations
 
+from itertools import combinations
+
 NOTES_ID = "2.1.0"
 # Wer von vor 2.0 kommt, sieht darunter auch die Neuerungen von 2.0
 # (``whats_new.items_2_0``) -- sonst gingen die großen Änderungen verloren.
@@ -87,34 +89,31 @@ def parse_items(text: str) -> list[tuple[str, list[tuple[str, str]]]]:
     return gruppen
 
 
-def _text(wert: str) -> str:
-    # Satzzeichen mit Leerzeichen davor (… « » : ; —) nicht allein umbrechen
-    from html import escape
-
-    text = escape(wert).replace("« ", "«\u00a0")
+def no_lonely_marks(text: str) -> str:
+    """Satzzeichen mit Leerzeichen davor (… « » : ; —) nicht allein umbrechen."""
+    text = text.replace("« ", "«\u00a0")
     for zeichen in ("…", "»", ":", ";", "—"):
         text = text.replace(" " + zeichen, "\u00a0" + zeichen)
     return text
 
 
-def items_html(text: str) -> str:
-    """Gruppen als Rich-Text: Gruppe groß und fett, Name fett, darunter die Beschreibung."""
-    teile = []
-    for titel, punkte in parse_items(text):
-        if titel:
-            teile.append(f"<p style='margin-top:10px; margin-bottom:2px'><big><b>{_text(titel)}</b></big></p>")
-        zeilen = []
-        for name, beschreibung in punkte:
-            if name:
-                zeilen.append(f"<li style='margin-bottom:6px'><b>{_text(name)}</b><br>{_text(beschreibung)}</li>")
-            else:
-                zeilen.append(f"<li style='margin-bottom:6px'>{_text(beschreibung)}</li>")
-        if zeilen:
-            teile.append("<ul style='margin-top:0px; margin-bottom:0px'>" + "".join(zeilen) + "</ul>")
-    return "".join(teile)
+def split_columns(gruppen: list, anzahl: int = 3) -> list[list]:
+    """Gruppen in ihrer Reihenfolge so auf Spalten verteilen, dass die längste
+    Spalte möglichst kurz wird."""
+    def hoehe(spalte) -> int:
+        # In Zeilen geschätzt: Überschrift 2, Name 1, Beschreibung je 40 Zeichen
+        return sum(2 + sum(bool(name) + 1 + len(text) // 40 for name, text in punkte)
+                   for _titel, punkte in spalte)
 
-
-def title_html(titel: str) -> str:
-    """Trennlinie und große Überschrift vor einem älteren Block."""
-    return ("<hr><p style='margin-top:14px; margin-bottom:2px; font-size:23px'>"
-            f"<b>{_text(titel)}</b></p>")
+    anzahl = min(anzahl, len(gruppen))
+    if anzahl < 1:
+        return []
+    beste = None
+    for schnitte in combinations(range(1, len(gruppen)), anzahl - 1):
+        grenzen = (0, *schnitte, len(gruppen))
+        spalten = [gruppen[a:b] for a, b in zip(grenzen, grenzen[1:])]
+        hoehen = [hoehe(s) for s in spalten]
+        wert = (max(hoehen), -min(hoehen))
+        if beste is None or wert < beste[0]:
+            beste = (wert, spalten)
+    return beste[1]

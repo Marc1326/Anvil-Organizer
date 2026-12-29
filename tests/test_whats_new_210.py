@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel
 
 from anvil.core.whats_new import NOTES_ID, is_due, notes_2_0_due, parse_items
 
@@ -64,7 +64,7 @@ def test_fenster_zeigt_2_0_nur_wenn_verlangt(app, mit_2_0):
     t.load("de")
     try:
         dlg = WhatsNewDialog(None, "2.1.0", mit_2_0)
-        text = dlg._punkte.text()
+        text = "\n".join(x.text() for x in dlg.findChildren(QLabel))
         assert "Körper-Listen" in text
         assert (tr("whats_new.title_2_0") in text) is mit_2_0
         assert ("AudioXL" in text) is mit_2_0
