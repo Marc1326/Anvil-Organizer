@@ -2941,5 +2941,25 @@
     "failed": "Das hat nicht geklappt: {error}",
     "where": "In welches Profil sollen die {count} Mods von Default?",
     "deleted": "Default gelöscht. {count} Mods sind jetzt in „{profile}“."
+  },
+  "phone": {
+    "setup_title": "Mod-Handy einrichten",
+    "setup_text": "Die Mod „V's API Overlay“ zeigt ein Handy über dem Spiel. Dafür braucht sie ein eigenes Programm, das neben Cyberpunk läuft.\n\nSoll Anvil es einrichten? Es lädt rund 90 MB von python.org und pypi.org (Python und PyQt6, danach etwa 220 MB auf der Platte). Danach startet das Handy bei jedem Spielstart mit, solange die Mod an ist.\n\nUnter Linux ist das noch experimentell. Unter niri ändert Anvil während des Spiels zwei Einstellungen und setzt sie danach zurück.\n\nBei „Nein“ fragt Anvil nicht noch einmal. Einrichten geht dann per Rechtsklick auf die Mod.",
+    "setup_menu": "Mod-Handy einrichten…",
+    "setup_progress": "Lade Python und PyQt6 für das Mod-Handy…",
+    "setup_done": "Mod-Handy ist eingerichtet. Es startet mit dem Spiel, F10 öffnet es.",
+    "setup_failed": "Das Mod-Handy wurde nicht eingerichtet:\n{reason}",
+    "bad_download": "Eine Datei kam beschädigt an. Bitte später noch einmal versuchen.",
+    "not_set_up": "Mod-Handy ist noch nicht eingerichtet: Rechtsklick auf die Mod",
+    "reason_mod_off": "Die Mod ist nicht an",
+    "reason_no_proton": "Proton vom Spiel nicht gefunden",
+    "reason_not_started": "Das Spiel ist nicht gestartet",
+    "reason_no_window": "Kein Spielfenster gefunden",
+    "reason_silent": "Das Handy-Programm meldet sich nicht",
+    "reason_died": "Das Handy-Programm ist von selbst ausgegangen",
+    "reason_niri_config": "niri nimmt die Einstellungen nicht an",
+    "reason_busy": "Ein anderes Handy-Skript läuft noch",
+    "reason_sandbox": "Steam läuft als Flatpak, das geht mit dem Mod-Handy noch nicht",
+    "reason_no_python": "python3 fehlt auf diesem System"
   }
 }

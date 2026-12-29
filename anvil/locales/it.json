@@ -2941,5 +2941,25 @@
     "failed": "Non ha funzionato: {error}",
     "where": "In quale profilo devono andare le {count} mod di Default?",
     "deleted": "Default eliminato. {count} mod sono ora in “{profile}”."
+  },
+  "phone": {
+    "setup_title": "Configura il telefono della mod",
+    "setup_text": "La mod «V's API Overlay» mostra un telefono sopra il gioco. Per farlo le serve un programma proprio, in esecuzione accanto a Cyberpunk.\n\nVuoi che Anvil lo configuri? Scarica circa 90 MB da python.org e pypi.org (Python e PyQt6, circa 220 MB su disco). Poi il telefono si avvia con il gioco finché la mod è attiva.\n\nSu Linux è ancora sperimentale. Con niri, Anvil cambia due impostazioni durante il gioco e poi le ripristina.\n\nSe scegli «No», Anvil non chiederà più. Potrai configurarlo con un clic destro sulla mod.",
+    "setup_menu": "Configura il telefono della mod…",
+    "setup_progress": "Scaricamento di Python e PyQt6 per il telefono della mod…",
+    "setup_done": "Il telefono della mod è configurato. Si avvia con il gioco, F10 lo apre.",
+    "setup_failed": "Il telefono della mod non è stato configurato:\n{reason}",
+    "bad_download": "Un file è arrivato danneggiato. Riprova più tardi.",
+    "not_set_up": "Il telefono della mod non è ancora configurato: clic destro sulla mod",
+    "reason_mod_off": "La mod non è attiva",
+    "reason_no_proton": "Proton del gioco non trovato",
+    "reason_not_started": "Il gioco non si è avviato",
+    "reason_no_window": "Nessuna finestra di gioco trovata",
+    "reason_silent": "Il programma del telefono non risponde",
+    "reason_died": "Il programma del telefono si è chiuso da solo",
+    "reason_niri_config": "niri non accetta le impostazioni",
+    "reason_busy": "Un altro script del telefono è ancora in esecuzione",
+    "reason_sandbox": "Steam è in esecuzione come Flatpak e non funziona ancora con il telefono della mod",
+    "reason_no_python": "python3 non è presente su questo sistema"
   }
 }

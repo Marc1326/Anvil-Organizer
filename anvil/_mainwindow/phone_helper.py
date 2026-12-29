@@ -1,21 +1,100 @@
-"""Hauptfenster: Mod-Handy in Cyberpunk mitstarten und melden, ob es läuft."""
+"""Hauptfenster: Mod-Handy in Cyberpunk einrichten, mitstarten und melden, ob es läuft."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QEventLoop, QThread, QTimer, Qt, Signal
+from PySide6.QtWidgets import QApplication, QMessageBox, QProgressDialog
 
-from anvil.core import phone_helper
+from anvil.core import phone_helper, phone_setup
 from anvil.core.translator import tr
 from anvil.widgets.toast import Toast
 
 POLL_MS = 1000
 TOAST_MS = 8000
 CLEAN_UP_S = 5
+# Kürzel aus handy.py; alles andere ist der Text eines unerwarteten Fehlers
+REASONS = ("mod_off", "no_proton", "not_started", "no_window", "silent", "died", "niri_config", "busy", "sandbox")
+
+
+class _PhoneSetup(QThread):
+    progress = Signal(int, int)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.error: str | None = None      # None = abgebrochen, "" = geklappt
+
+    def run(self) -> None:
+        try:
+            phone_setup.install(self.progress.emit, self.isInterruptionRequested)
+            self.error = ""
+        except phone_setup.Stopped:
+            pass
+        except phone_setup.BadDownload:
+            self.error = tr("phone.bad_download")
+        except Exception as exc:  # Netz, Platte, kaputtes Archiv
+            self.error = str(exc) or type(exc).__name__
 
 
 class _PhoneHelperMixin:
     def _phone_is_game(self) -> bool:
         return getattr(self._current_plugin, "GameShortName", "") == phone_helper.GAME
+
+    def _phone_wants_setup(self, entry) -> bool:
+        return (entry is not None and self._phone_is_game() and not phone_setup.ready()
+                and phone_helper.has_phone(entry.install_path))
+
+    def _phone_offer_later(self) -> None:
+        """Nach jeder Änderung der Mod-Liste: ist das Mod-Handy neu an, einmal fragen."""
+        if self._phone_is_game() and not phone_setup.ready() and not phone_setup.declined():
+            QTimer.singleShot(0, self._phone_offer)
+
+    def _phone_offer(self) -> None:
+        if (getattr(self, "_phone_asked", False) or not self._phone_is_game()
+                or phone_setup.ready() or phone_setup.declined()
+                # mitten in einer Installation nicht dazwischenfragen, die Liste ändert sich danach nochmal
+                or self._game_running or QApplication.activeModalWidget() is not None
+                or not any(e.enabled and phone_helper.has_phone(e.install_path)
+                           for e in self._current_mod_entries)):
+            return
+        self._phone_ask()
+
+    def _phone_ask(self) -> None:
+        self._phone_asked = True      # von selbst höchstens einmal je Anvil-Start
+        try:
+            answer = QMessageBox.question(
+                self, tr("phone.setup_title"), tr("phone.setup_text"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes)
+            if answer == QMessageBox.StandardButton.Yes:
+                self._phone_install()
+            else:
+                phone_setup.decline()
+        except OSError as exc:
+            print(f"[PHONE] setup: {exc}", flush=True)
+
+    def _phone_install(self) -> None:
+        dialog = QProgressDialog(tr("phone.setup_progress"), tr("button.cancel"), 0, 100, self)
+        dialog.setWindowTitle(tr("phone.setup_title"))
+        dialog.setWindowModality(Qt.WindowModality.ApplicationModal)
+        dialog.setMinimumDuration(0)
+        dialog.setAutoClose(False)
+        dialog.setAutoReset(False)
+        worker = _PhoneSetup(self)
+        worker.progress.connect(lambda done, total: dialog.setValue(done * 100 // total))
+        dialog.canceled.connect(worker.requestInterruption)
+        worker.finished.connect(dialog.accept)
+        worker.start()
+        dialog.exec()
+        while not worker.wait(20):  # abgebrochen: weiterzeichnen, bis er wirklich aufhört
+            QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+        error = worker.error
+        worker.deleteLater()
+        dialog.deleteLater()
+        if error:
+            print(f"[PHONE] setup failed: {error}", flush=True)
+            QMessageBox.warning(self, tr("phone.setup_title"), tr("phone.setup_failed", reason=error))
+        elif error == "":
+            self._phone_say("phone.setup_done")
 
     def _phone_clean_up(self) -> None:
         """Vor dem Abhängen der Mods: ein liegengebliebenes Handy hielte den Spielordner fest."""
@@ -29,6 +108,10 @@ class _PhoneHelperMixin:
         # REDmod und andere Werkzeuge sind nicht das Spiel
         if self._game_panel.launched_binary not in ("", plugin.GameBinary, plugin.GameLauncher):
             return
+        if not phone_setup.ready():
+            if phone_helper.has_phone(self._current_game_path) and not phone_setup.declined():
+                self._phone_say("phone.not_set_up")
+            return
         prefix = plugin.protonPrefix()
         if prefix is None:
             return
@@ -36,9 +119,7 @@ class _PhoneHelperMixin:
         try:
             self._phone_run, self._phone_proc = phone_helper.start(self._current_game_path, compat)
         except OSError as exc:
-            self._phone_run = ""
             self._phone_say("toast.phone_failed", reason=str(exc))
-        if not self._phone_run:
             return
         self._phone_last = ""
         if getattr(self, "_phone_timer", None) is None:
@@ -48,10 +129,13 @@ class _PhoneHelperMixin:
         self._phone_timer.start()
 
     def _phone_poll(self) -> None:
-        ended = self._phone_proc.poll() is not None  # vor dem Lesen, sonst fehlt der letzte Zustand
+        code = self._phone_proc.poll()  # vor dem Lesen, sonst fehlt der letzte Zustand
         now, reason = phone_helper.state(self._phone_run)
-        if ended and now not in phone_helper.DONE:
-            now, reason = "fehler", tr("toast.phone_no_answer")
+        if reason in REASONS:
+            reason = tr(f"phone.reason_{reason}")
+        if code is not None and now not in phone_helper.DONE:
+            # 127 = Programm nicht gefunden
+            now, reason = "fehler", tr("phone.reason_no_python" if code == 127 else "toast.phone_no_answer")
         if now == self._phone_last:
             return
         before, self._phone_last = self._phone_last, now

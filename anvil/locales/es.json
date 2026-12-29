@@ -2941,5 +2941,25 @@
     "failed": "No ha funcionado: {error}",
     "where": "¿A qué perfil deben ir los {count} mods de Default?",
     "deleted": "Default eliminado. {count} mods están ahora en «{profile}»."
+  },
+  "phone": {
+    "setup_title": "Configurar el móvil del mod",
+    "setup_text": "El mod «V's API Overlay» muestra un móvil sobre el juego. Para ello necesita un programa propio que se ejecuta junto a Cyberpunk.\n\n¿Debe configurarlo Anvil? Descarga unos 90 MB de python.org y pypi.org (Python y PyQt6, unos 220 MB en disco). Después, el móvil se inicia con el juego mientras el mod esté activado.\n\nEn Linux todavía es experimental. En niri, Anvil cambia dos ajustes durante el juego y luego los restaura.\n\nSi eliges «No», Anvil no volverá a preguntar. Podrás configurarlo con un clic derecho en el mod.",
+    "setup_menu": "Configurar el móvil del mod…",
+    "setup_progress": "Descargando Python y PyQt6 para el móvil del mod…",
+    "setup_done": "El móvil del mod está configurado. Se inicia con el juego, F10 lo abre.",
+    "setup_failed": "No se ha configurado el móvil del mod:\n{reason}",
+    "bad_download": "Un archivo ha llegado dañado. Inténtalo de nuevo más tarde.",
+    "not_set_up": "El móvil del mod aún no está configurado: clic derecho en el mod",
+    "reason_mod_off": "El mod no está activado",
+    "reason_no_proton": "No se encontró el Proton del juego",
+    "reason_not_started": "El juego no se ha iniciado",
+    "reason_no_window": "No se encontró la ventana del juego",
+    "reason_silent": "El programa del móvil no responde",
+    "reason_died": "El programa del móvil se cerró solo",
+    "reason_niri_config": "niri no acepta los ajustes",
+    "reason_busy": "Otro script del móvil sigue en ejecución",
+    "reason_sandbox": "Steam se ejecuta como Flatpak y eso aún no funciona con el móvil del mod",
+    "reason_no_python": "Falta python3 en este sistema"
   }
 }

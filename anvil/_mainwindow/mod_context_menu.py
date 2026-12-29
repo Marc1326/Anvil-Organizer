@@ -450,6 +450,9 @@ class _ModContextMenuMixin:
             if eintrag is not None and eintrag.name in self._stray_presets_of:
                 act_fix_preset = menu.addAction(tr("context.fix_preset"))
                 act_fix_preset.setData(eintrag.name)
+        act_phone = None
+        if single and _main(self, "_phone_wants_setup", self._entry_for_row(selected_rows[0])):
+            act_phone = menu.addAction(tr("phone.setup_menu"))
 
         # Nur bei Spielen, die die Archive ueberhaupt durchnummerieren --
         # sonst waere der Eintrag wirkungslos. Dieselbe Bedingung wertet
@@ -620,6 +623,8 @@ class _ModContextMenuMixin:
             self._updates_get_all()
         elif chosen == act_remove:
             self._ctx_remove_mods(selected_rows)
+        elif act_phone is not None and chosen == act_phone:
+            self._phone_ask()
         elif act_fix_preset is not None and chosen == act_fix_preset:
             self._fix_stray_preset(act_fix_preset.data())
         elif act_keep_names is not None and chosen == act_keep_names:

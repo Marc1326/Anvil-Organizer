@@ -12,6 +12,7 @@ a = Analysis(
         ('anvil/resources', 'anvil/resources'),
         ('anvil/plugins/games', 'anvil/plugins/games'),
         ('anvil/data/shims', 'anvil/data/shims'),
+        ('anvil/data/phone', 'anvil/data/phone'),
     ],
     hiddenimports=[
         'PySide6.QtSvg',

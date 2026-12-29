@@ -2941,5 +2941,25 @@
     "failed": "That did not work: {error}",
     "where": "Which profile should get the {count} mods from Default?",
     "deleted": "Default deleted. {count} mods are now in “{profile}”."
+  },
+  "phone": {
+    "setup_title": "Set up mod phone",
+    "setup_text": "The mod “V's API Overlay” shows a phone on top of the game. For that it needs its own program running next to Cyberpunk.\n\nShould Anvil set it up? It downloads about 90 MB from python.org and pypi.org (Python and PyQt6, about 220 MB on disk). After that the phone starts with every game launch while the mod is enabled.\n\nThis is still experimental on Linux. On niri, Anvil changes two settings while the game runs and restores them afterwards.\n\nIf you choose “No”, Anvil will not ask again. You can still set it up by right-clicking the mod.",
+    "setup_menu": "Set up mod phone…",
+    "setup_progress": "Downloading Python and PyQt6 for the mod phone…",
+    "setup_done": "Mod phone is set up. It starts with the game, F10 opens it.",
+    "setup_failed": "The mod phone was not set up:\n{reason}",
+    "bad_download": "A file arrived damaged. Please try again later.",
+    "not_set_up": "Mod phone is not set up yet: right-click the mod",
+    "reason_mod_off": "The mod is not enabled",
+    "reason_no_proton": "The game's Proton was not found",
+    "reason_not_started": "The game did not start",
+    "reason_no_window": "No game window found",
+    "reason_silent": "The phone program is not responding",
+    "reason_died": "The phone program closed by itself",
+    "reason_niri_config": "niri does not accept the settings",
+    "reason_busy": "Another phone script is still running",
+    "reason_sandbox": "Steam runs as a Flatpak, which does not work with the mod phone yet",
+    "reason_no_python": "python3 is missing on this system"
   }
 }
