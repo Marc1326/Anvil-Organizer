@@ -1,8 +1,8 @@
 """Glasschicht über der Mod-Liste, solange das Spiel läuft.
 
 Eine Fläche über der ganzen Liste: darunter die Liste weichgezeichnet, ein
-zarter Schleier in der Designfarbe, mittig ein Schloss und ein kleiner
-Hinweis. Ein Rechtsklick entsperrt.
+zarter Schleier in der Designfarbe, mittig ein Schloss. Ein Rechtsklick
+entsperrt.
 """
 
 from __future__ import annotations
@@ -10,7 +10,6 @@ from __future__ import annotations
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
-    QFont,
     QLinearGradient,
     QPainter,
     QPainterPath,
@@ -82,7 +81,6 @@ class GlassLock(QWidget):
         self._target = target
         self._wanted = False
         self._watched: list[QWidget] = []
-        self._text = ""
         self._backdrop = QPixmap()
         self._captured_size = QSize()
         # Neu aufnehmen erst, wenn die Größe zur Ruhe kommt -- ein
@@ -102,16 +100,6 @@ class GlassLock(QWidget):
         self.setCursor(Qt.CursorShape.ArrowCursor)
         self.setVisible(False)
         target.installEventFilter(self)
-
-    # ── Inhalt ─────────────────────────────────────────────────────
-
-    def set_text(self, text: str) -> None:
-        """Die kleine Zeile unter dem Schloss."""
-        self._text = text
-        self.update()
-
-    def text(self) -> str:
-        return self._text
 
     def setVisible(self, visible: bool) -> None:  # noqa: N802 - Qt-Name
         """Gewünscht ist *visible* -- zu sehen nur, solange das Ziel zu sehen ist
@@ -198,16 +186,6 @@ class GlassLock(QWidget):
                 self._reapply.start()
         return False
 
-    def hint_font(self) -> QFont:
-        """Etwas kleiner als die normale Schrift."""
-        klein = QFont(self.font())
-        if klein.pointSizeF() > 0:
-            klein.setPointSizeF(max(7.0, klein.pointSizeF() * 0.92))
-        else:
-            # Das QSS setzt die Größe in Pixeln, dann gibt es keine Punkte
-            klein.setPixelSize(max(9, round(klein.pixelSize() * 0.92)))
-        return klein
-
     # ── Bedienung ──────────────────────────────────────────────────
 
     def mousePressEvent(self, event):  # noqa: N802
@@ -264,7 +242,7 @@ class GlassLock(QWidget):
         akzent = QColor(theme_color("accent", farbe.name()))
         h = 30.0
         b = h * 0.78
-        cx, cy = rect.center().x(), rect.center().y() - 14
+        cx, cy = rect.center().x(), rect.center().y()
         x, y = cx - b / 2, cy - h / 2
         koerper_h = h * 0.58
 
@@ -288,12 +266,3 @@ class GlassLock(QWidget):
         buegel.lineTo(x + b - rand, y + h - koerper_h)
         painter.drawPath(buegel)
         painter.drawEllipse(QPointF(cx, y + h - koerper_h * 0.5), 1.6, 1.6)
-
-        if self._text:
-            painter.setFont(self.hint_font())
-            blass = QColor(theme_color("txt2", farbe.name()))
-            blass.setAlpha(200)
-            painter.setPen(blass)
-            painter.drawText(QRectF(rect.left() + 16, y + h + 14, rect.width() - 32, 20),
-                             Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
-                             self._text)

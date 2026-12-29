@@ -485,9 +485,6 @@
     "api_not_logged_in": "API: not logged in",
     "api_connected": "API: connected",
     "game_started": "Game started: {name}",
-    "game_lock": {
-      "glass_hint": "{name} is running · Right-click to unlock"
-    },
     "installed": "Installed: {names}",
     "installed_inactive": "Installed (inactive): {names}",
     "framework_update_title": "Update Framework",

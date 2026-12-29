@@ -485,9 +485,6 @@
     "api_not_logged_in": "API: не авторизован",
     "api_connected": "API: подключено",
     "game_started": "Игра запущена: {name}",
-    "game_lock": {
-      "glass_hint": "{name} запущена · Правый клик — разблокировать"
-    },
     "installed": "Установлено: {names}",
     "installed_inactive": "Установлено (неактивно): {names}",
     "framework_update_title": "Обновить фреймворк",

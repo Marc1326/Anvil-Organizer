@@ -7,6 +7,7 @@
 
 ### Changed
 - **New look for the “What's new” window.** It is wide now, with the version in a banner at the top and the news in three columns, so you see everything at a glance.
+- **The lock over the mod list** while a game is running no longer has a line of text below it. A right-click still unlocks the list.
 
 ### Fixed
 - **Cyberpunk phone (V's API Overlay) on Linux:** it has sound now, and it no longer freezes while something is animated on it. Glowing borders are drawn once and reused, and only the area of the open windows is redrawn. The files of the mod are still not changed.

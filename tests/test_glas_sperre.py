@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
@@ -53,10 +52,8 @@ def test_nur_rechtsklick_entsperrt():
     eltern.close()
 
 
-def test_hinweis_und_weichzeichnen():
+def test_weichzeichnen():
     eltern, _, glas = _paar()
-    glas.set_text("Cyberpunk 2077 läuft")
-    assert glas.text() == "Cyberpunk 2077 läuft"
     from PySide6.QtGui import QColor, QPixmap
     bild = QPixmap(40, 40)
     bild.fill(QColor("#ffffff"))
@@ -86,13 +83,6 @@ def test_schleier_hell_auf_dunkel_dunkel_auf_hell(monkeypatch):
         assert (_hell(veil_color()) > _hell(QColor(farben["bg"]))) is heller, name
 
 
-def test_texte_in_allen_sprachen():
-    for datei in (Path(__file__).parent.parent / "anvil" / "locales").glob("*.json"):
-        sperre = json.loads(datei.read_text(encoding="utf-8"))["status"]["game_lock"]
-        assert "{name}" in sperre["glass_hint"], datei.name
-        assert "running_label" not in sperre and "unlock_button" not in sperre
-
-
 @pytest.mark.parametrize("design", ["Anvil Dunkel", "Anvil Cyberpunk"])
 def test_im_hauptfenster(hauptfenster_prozess, design):
     ergebnis = hauptfenster_prozess("""
@@ -108,7 +98,6 @@ def test_im_hauptfenster(hauptfenster_prozess, design):
         ergebnis["sichtbar"] = glas.isVisible()
         oben_links = liste.mapTo(glas.parentWidget(), liste.rect().topLeft())
         ergebnis["deckt"] = (glas.pos() == oben_links and glas.size() == liste.size())
-        ergebnis["text"] = "Cyberpunk 2077" in glas.text()
         ev = QMouseEvent(QEvent.Type.MouseButtonPress, QPointF(5, 5), QPointF(5, 5),
                          Qt.MouseButton.RightButton, Qt.MouseButton.RightButton,
                          Qt.KeyboardModifier.NoModifier)
@@ -117,7 +106,7 @@ def test_im_hauptfenster(hauptfenster_prozess, design):
         ergebnis["danach"] = glas.isVisible()
         ergebnis["frei"] = fenster._toolbar.isEnabled()
     """, design=design)
-    assert ergebnis == {"sichtbar": True, "deckt": True, "text": True,
+    assert ergebnis == {"sichtbar": True, "deckt": True,
                         "danach": False, "frei": True}
 
 
@@ -146,19 +135,6 @@ def test_groessenaenderung_nimmt_nur_einmal_neu_auf(monkeypatch):
         QApplication.processEvents()
     assert aufnahmen == [1]
     glas.setVisible(False)
-    eltern.close()
-
-
-def test_hinweis_auch_bei_pixel_schrift():
-    from PySide6.QtGui import QFont
-    eltern, _, glas = _paar()
-    schrift = QFont(glas.font())
-    schrift.setPixelSize(12)
-    glas.setFont(schrift)
-    assert glas.hint_font().pixelSize() == 11
-    schrift.setPointSizeF(10.0)
-    glas.setFont(schrift)
-    assert abs(glas.hint_font().pointSizeF() - 9.2) < 0.01
     eltern.close()
 
 

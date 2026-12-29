@@ -215,8 +215,6 @@ class _GameStartMixin:
         """Disable the UI while a game is running."""
         self._game_running = True
         self._lock_game_name = game_name
-        for glas in self._game_glasses():
-            glas.set_text(tr("status.game_lock.glass_hint", name=game_name))
         self._log_container.setEnabled(False)
         self._toolbar.setEnabled(False)
         # Glas erst nach dem Ausschalten: jede Aufnahme zeigt dann dieselbe
