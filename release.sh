@@ -298,11 +298,11 @@ cp Anvil-Organizer-installer.sh "${RELEASE_DIR}/"
 # Symlink aktualisieren (nicht fuer eine Beta)
 [ "$BETA" = false ] && ln -sf "$APPIMAGE_NAME" "${RELEASE_DIR}/Anvil_Organizer-latest.AppImage"
 
-# ZIP erstellen (AppImage + Flatpak + Installer-Scripts)
+# ZIP für Nexus Mods: nur die AppImage. Mit Skripten und Flatpak darin
+# könnte Nexus die Datei als verdächtig sperren.
 cd "$RELEASE_DIR"
-ZIP_FILES="$APPIMAGE_NAME install-flatpak.sh Anvil-Organizer-installer.sh"
-[ -f "$FLATPAK_NAME" ] && ZIP_FILES="$ZIP_FILES $FLATPAK_NAME"
-zip "$ZIP_NAME" $ZIP_FILES
+rm -f "$ZIP_NAME"
+zip "$ZIP_NAME" "$APPIMAGE_NAME"
 cd - >/dev/null
 
 echo "  ✓ ${APPIMAGE_NAME} heruntergeladen"
