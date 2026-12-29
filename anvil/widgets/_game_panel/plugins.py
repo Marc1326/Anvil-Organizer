@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtWidgets import QTreeWidgetItem, QMessageBox
-from PySide6.QtGui import QColor
 from PySide6.QtCore import Qt, QSettings, QTimer
 
 from anvil.core.plugins_txt_writer import (
@@ -14,7 +13,7 @@ from anvil.core.plugins_txt_writer import (
     PluginsTxtWriter,
 )
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import theme_color
+from anvil.styles.live import color_item
 from anvil.widgets._game_panel.helpers import (
     localized_write_error,
     _plugin_write_error_text,
@@ -183,7 +182,7 @@ class _PluginsMixin:
                 font = item.font(0)
                 font.setItalic(True)
                 item.setFont(0, font)
-                item.setForeground(0, QColor(theme_color("txt3", "#808080")))
+                color_item(item, "txt3", "#808080", 0)
 
             # Column 1: Type
             type_label = ext.lstrip(".").upper()

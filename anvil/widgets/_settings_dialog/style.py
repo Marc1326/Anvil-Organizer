@@ -32,6 +32,7 @@ from anvil.styles.dark_theme import (
     pair_label_key,
 )
 from anvil.styles import cyber_red
+from anvil.styles.live import refresh_widgets
 from anvil.core.translator import tr
 from anvil.widgets._settings_dialog.pages import SettingRow
 
@@ -437,16 +438,9 @@ class _StylePageMixin:
                     variant=self._selected_variant)
         # Bäume cachen Zeilenhöhen — NUR bei geänderter Dichte relayouten,
         # sonst wird jeder Farbwechsel unnötig teuer
-        last = getattr(self, "_last_preview_density", None)
-        if self._selected_density != last:
-            from PySide6.QtWidgets import QTreeView
-            for w in app.allWidgets():
-                if isinstance(w, QTreeView):
-                    w.doItemsLayout()
+        dichte_neu = self._selected_density != getattr(self, "_last_preview_density", None)
         self._last_preview_density = self._selected_density
-        # Theme-abhängige Widget-Details nachziehen (Schalter-Spaltenbreite,
-        # Profilleisten-Farben, …) — billig im Vergleich zum App-Restyling
-        for w in app.allWidgets():
-            if hasattr(w, "apply_theme_metrics"):
-                w.apply_theme_metrics()
+        # Widget-Details nachziehen (Schalter-Spalte, Profilleisten, Listenfarben) —
+        # billig im Vergleich zum App-Restyling
+        refresh_widgets(app, relayout=dichte_neu)
         self._preview_dirty = True

@@ -4,6 +4,7 @@
 
 ### Fixed
 - **The update window now always opens** when you click the update symbol of a mod. If Anvil does not know the new file, it used to open the Nexus page right away without a word. Now the window shows the versions and changes first, with the button “Open on Nexus”.
+- **Changing the look is much faster.** OK in the settings no longer reloads all mods when you only changed the theme, the colors or Compact/Comfortable, and it no longer gets slower the more often you open the settings.
 
 ## [2.1.0] — 2026-12-29
 

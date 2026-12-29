@@ -7,11 +7,11 @@ from pathlib import Path
 import os
 import sys
 
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QMessageBox
 from PySide6.QtCore import QTimer
 from anvil.styles.dark_theme import (
     BOX_THEMES, MODERN_THEME_DARK, MODERN_THEME_LIGHT,
-    apply_theme, default_theme, style_prefs,
+    default_theme, style_prefs,
 )
 from anvil.widgets.toast import Toast
 from anvil.widgets.toolbar import refresh_bar_icons, set_bar_icon
@@ -59,19 +59,8 @@ class _NotificationsMixin:
         s.setValue("style/theme", new)
         s.sync()
         accent, density = style_prefs(s)
-        apply_theme(QApplication.instance(), new,
-                    accent=accent, density=density)
-        self.setStyleSheet("")
+        self._apply_window_theme(new, accent, density)
         self._restore_view_settings()
-        from PySide6.QtWidgets import QTreeView
-        app = QApplication.instance()
-        for w in app.allWidgets():
-            if hasattr(w, "apply_theme_metrics"):
-                w.apply_theme_metrics()
-            if isinstance(w, QTreeView):
-                w.doItemsLayout()
-        if self.instance_manager.current_instance():
-            self.switch_instance(self.instance_manager.current_instance())
         self._update_title_theme_btn()
         self._offer_layout_restart()
 

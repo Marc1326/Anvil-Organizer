@@ -2,10 +2,9 @@
 
 from PySide6.QtWidgets import QTreeWidgetItem
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QBrush
 
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import theme_color
+from anvil.styles.live import color_item
 from anvil.widgets._mod_list.common import _check_col_width
 from anvil.models.mod_list_model import _update_icon
 
@@ -63,12 +62,12 @@ class _ExtrasMixin:
                 item.setText(1, name)
                 item.setText(2, fw.get("description", ""))
                 item.setText(3, fw.get("version", ""))
-                item.setForeground(3, QBrush(QColor(theme_color("txt3", "#BDBDBD"))))
+                color_item(item, "txt3", "#BDBDBD", 3)
                 neu = fw.get("update", "")
                 if neu:
                     item.setText(4, f"→ {neu}")
                     item.setIcon(4, _update_icon())
-                    item.setForeground(4, QBrush(QColor(theme_color("warn", "#b8923f"))))
+                    color_item(item, "warn", "#b8923f", 4)
                     item.setToolTip(4, tr("fwupd.tooltip", version=neu))
 
                 flags = item.flags() | Qt.ItemFlag.ItemIsUserCheckable

@@ -3,7 +3,7 @@
 import time
 
 from PySide6.QtCore import QEvent, QItemSelectionModel, QRect, QSettings, Qt, QTimer, Signal
-from PySide6.QtGui import QBrush, QColor
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from anvil.core.translator import tr
 from anvil.styles.dark_theme import theme_color
+from anvil.styles.live import SHARED, color_item
 from anvil.styles.header_arrow_style import apply_header_arrow_style
 from anvil.widgets.collapsible_bar import CollapsibleSectionBar
 from anvil.widgets._mod_list.common import _SECTION_BAR_HEIGHT, _check_col_width
@@ -367,18 +368,9 @@ class WardrobePane(QWidget):
         self.hint.setVisible(bool(hint))
         # Bei der Suche alles offen -- Treffer in zugeklappten Fächern sähe man sonst nicht
         zu = set() if self._search is not None else self._closed
-        from anvil.models.mod_list_model import _shared_color
         self._filling = True
         self.tree.clear()
-        self._brushes = {
-            "gut": QBrush(QColor(theme_color("ok", "#4caf50"))),
-            "schlecht": QBrush(QColor(theme_color("bad", "#e05555"))),
-            "leise": QBrush(QColor(theme_color("txt3", "#9e9e9e"))),
-            "geteilt": QBrush(QColor(_shared_color())),
-        }
-        self._where.colors = {"ok": self._brushes["gut"].color(),
-                              "txt3": self._brushes["leise"].color(),
-                              "txt": QColor(theme_color("txt", "#e0e0e0"))}
+        self.apply_theme_metrics()
         anzahl = 0
         for eintrag in groups:
             trenner, zeilen = eintrag[0], eintrag[1]
@@ -424,7 +416,6 @@ class WardrobePane(QWidget):
 
     def _mod_item(self, z: dict) -> QTreeWidgetItem:
         from anvil.models.mod_list_model import _update_icon
-        b = self._brushes
         item = QTreeWidgetItem(["", z["name"], z.get("version", ""), z["bodies"], z["fit_text"]])
         item.setData(0, FOLDER_ROLE, z["folder"])
         item.setToolTip(COL_NAME, z["folder"])
@@ -446,16 +437,16 @@ class WardrobePane(QWidget):
                                else Qt.CheckState.Unchecked)
         if z["fit"] is False:
             for spalte in range(COL_NAME, COL_FIT + 1):
-                item.setForeground(spalte, b["schlecht"])
+                color_item(item, "bad", "#e05555", spalte)
         elif not z.get("here", True):
             # Liegt nicht in diesem Profil („Alle zeigen“)
             for spalte in range(COL_NAME, COL_FIT + 1):
-                item.setForeground(spalte, b["leise"])
+                color_item(item, "txt3", "#9e9e9e", spalte)
         else:
-            item.setForeground(COL_FIT, b["gut"] if z["fit"] is True else b["leise"])
+            color_item(item, *(("ok", "#4caf50") if z["fit"] is True else ("txt3", "#9e9e9e")), COL_FIT)
             if z.get("shared"):
                 # Weitergeleitet in mehrere Profile: Farbe der geteilten Mods
-                item.setForeground(COL_NAME, b["geteilt"])
+                color_item(item, SHARED, "#5b8def", COL_NAME)
         return item
 
     def select(self, folder: str, group: str = "") -> bool:
@@ -529,6 +520,11 @@ class WardrobePane(QWidget):
         self._filter = f
         WF.save(f)
         self._refill()
+
+    def apply_theme_metrics(self) -> None:
+        """Farben der Profil-Punkte („Default“) an das aktive Design anpassen."""
+        self._where.colors = {rolle: QColor(theme_color(rolle, ersatz)) for rolle, ersatz in
+                              (("ok", "#4caf50"), ("txt3", "#9e9e9e"), ("txt", "#e0e0e0"))}
 
     def _refill(self) -> None:
         """Mit den letzten Daten neu zeigen. Der Status kann inzwischen direkt

@@ -325,9 +325,10 @@ def test_abbrechen_nimmt_vorschau_zurueck(dialog, app):
 # ── Hell-Knopf oben ────────────────────────────────────────────────
 
 def test_hell_knopf_geht_von_cyber_red_nach_hell(app, tmp_path):
+    from anvil._mainwindow.menus import _MenusMixin
     from anvil._mainwindow.notifications import _NotificationsMixin
 
-    class _Fenster(_NotificationsMixin):
+    class _Fenster(_NotificationsMixin, _MenusMixin):
         def __init__(self, s):
             self._s = s
             self._classic_layout = True
@@ -337,8 +338,8 @@ def test_hell_knopf_geht_von_cyber_red_nach_hell(app, tmp_path):
         def _settings(self):
             return self._s
 
-        def setStyleSheet(self, _qss):
-            pass
+        def styleSheet(self):
+            return ""
 
         def _restore_view_settings(self):
             pass

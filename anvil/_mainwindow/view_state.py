@@ -6,8 +6,9 @@ from pathlib import Path
 
 import json
 
-from PySide6.QtWidgets import QMenu, QSplitter
-from PySide6.QtCore import Qt, QSettings
+from PySide6.QtWidgets import QMenu, QSplitter, QToolBar
+from PySide6.QtCore import QEvent, Qt, QSettings
+from PySide6.QtGui import QCursor
 from anvil._mainwindow.helpers import LAYOUT_GAP
 
 
@@ -179,11 +180,9 @@ class _ViewStateMixin:
         menu.exec(global_pos)
 
     def eventFilter(self, obj, event):
-        from PySide6.QtWidgets import QToolBar
-        from PySide6.QtCore import QEvent
-        from PySide6.QtGui import QCursor
-
-        if event.type() == QEvent.Type.ContextMenu:
+        # Läuft für jedes Ereignis der App, bei einem Farbwechsel zehntausendfach
+        art = event.type()
+        if art == QEvent.Type.ContextMenu:
             # Toolbar: Ansicht-Menü
             if isinstance(obj, QToolBar):
                 self._show_view_recovery_menu(QCursor.pos())
@@ -191,7 +190,8 @@ class _ViewStateMixin:
             # FilterPanel und Chips handlen ihre Kontextmenüs selbst
             # via CustomContextMenu + customContextMenuRequested Signal
 
-        if self._classic_layout and self._classic_alt_toggles_menubar(obj, event):
+        if (art == QEvent.Type.KeyRelease and self._classic_layout
+                and self._classic_alt_toggles_menubar(obj, event)):
             return True
 
         return super().eventFilter(obj, event)

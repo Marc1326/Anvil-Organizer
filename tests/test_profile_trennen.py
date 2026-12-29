@@ -719,6 +719,8 @@ class _Dlg:
     def exec(self):
         getrennt[0] = True
         return 1
+    def dispose(self):
+        pass
     @staticmethod
     def load_api_key():
         return ""

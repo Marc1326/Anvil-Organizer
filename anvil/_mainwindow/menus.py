@@ -15,6 +15,7 @@ from anvil.styles.cyber_red import variant_pref
 from anvil.styles.dark_theme import (
     apply_theme, default_theme, pair_pref, style_prefs,
 )
+from anvil.styles.live import refresh_widgets
 from anvil.widgets.toast import Toast
 from anvil.widgets.toolbar import set_bar_icon
 from anvil.version import APP_VERSION
@@ -368,6 +369,8 @@ class _MenusMixin:
         _center_on_parent(dlg)
         was_keeping = self.keeps_mods_deployed()
         war_getrennt = self._separation_on()
+        vorher = self._reload_relevant_settings()
+        self._modindex_cleared = False
         accepted = dlg.exec() == SettingsDialog.DialogCode.Accepted
         if accepted:
             self._apply_keep_deployed_change(was_keeping)
@@ -380,28 +383,50 @@ class _MenusMixin:
         else:
             self._nexus_api.set_api_key("")
             self._status_bar.update_api_status(logged_in=False)
+        dlg.dispose()
         if accepted:
             # Theme + Farben final anwenden — konsequent auf App-Ebene,
             # damit Vorschau und finaler Zustand identisch wirken.
             saved_theme = self._settings().value("style/theme", default_theme())
             accent, density = style_prefs(self._settings())
-            apply_theme(QApplication.instance(), saved_theme,
-                        accent=accent, density=density,
-                        pair=pair_pref(self._settings()),
-                        variant=variant_pref(self._settings()))
-            # Altes Fenster-Stylesheet entfernen — es würde das App-QSS überdecken
-            self.setStyleSheet("")
+            self._apply_window_theme(saved_theme, accent, density,
+                                     pair=pair_pref(self._settings()),
+                                     variant=variant_pref(self._settings()))
             # Ansichts-Einstellungen neu anwenden
             self._restore_view_settings()
             self._update_title_theme_btn()
             # Apply API counter visibility immediately
             hidden = self._settings().value("Nexus/hide_api_counter", False, type=bool)
             self._status_bar.set_api_counter_visible(not hidden)
-            # Reload current instance to apply changed paths
-            if self.instance_manager.current_instance():
+            # Neu laden nur, wenn sich mehr als das Aussehen geändert hat
+            if self.instance_manager.current_instance() and (
+                    self._modindex_cleared or vorher != self._reload_relevant_settings()):
                 self.switch_instance(self.instance_manager.current_instance())
             # Anderes Design mit anderem Aufbau: der wechselt erst beim Neustart
             self._offer_layout_restart()
+
+    def _reload_relevant_settings(self) -> tuple:
+        """Alles aus den Einstellungen, wofür die Instanz neu geladen werden muss."""
+        s = self._settings()
+        s.sync()
+        # Frisch gesetzt ist ein Schalter ein bool, aus der Datei gelesen ein Text
+        werte = {k: str(s.value(k)).lower() for k in s.allKeys()
+                 if not k.startswith(("style/", "SettingsDialog/"))}
+        name = self.instance_manager.current_instance()
+        return (werte, name, self.instance_manager.load_instance(name) if name else {},
+                self._nexus_api.api_key())
+
+    def _apply_window_theme(self, theme: str, accent, density, **mehr) -> None:
+        """Design auf App-Ebene setzen und Zeilenhöhen und Leisten nachziehen."""
+        app = QApplication.instance()
+        alt = app.styleSheet()
+        neu = apply_theme(app, theme, accent=accent, density=density, **mehr)
+        # Altes Fenster-Stylesheet entfernen — es würde das App-QSS überdecken
+        if self.styleSheet():
+            self.setStyleSheet("")
+        if neu == alt:
+            return
+        refresh_widgets(app)
 
     def _on_menu_help(self) -> None:
         """Hilfe → Hilfe (Strg+H)."""
@@ -411,6 +436,7 @@ class _MenusMixin:
         """Clear the mod file index cache and trigger a full re-scan."""
         if self._mod_index is not None:
             self._mod_index.clear()
+            self._modindex_cleared = True
             self.statusBar().showMessage(tr("status.modindex_cleared"), 3000)
 
     # ── Other slots ───────────────────────────────────────────────────

@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
-from anvil.core.resource_path import get_anvil_base
 
 from PySide6.QtWidgets import (
     QWidget,
@@ -116,10 +114,7 @@ class GamePanel(
         # Verknüpfung-Button oben rechts
         link_btn = self._link_btn = QPushButton()
         link_btn.setObjectName("linkButton")
-        from anvil.styles.dark_theme import themed_icon
-        _exec_icon = str(get_anvil_base() / "styles" / "icons" / "executables.svg")
-        if os.path.exists(_exec_icon):
-            link_btn.setIcon(themed_icon(_exec_icon))
+        self._update_link_icon()
         link_btn.setIconSize(QSize(20, 20))
         link_btn.setToolTip(tr("tooltip.link"))
         link_btn.setFixedWidth(32)

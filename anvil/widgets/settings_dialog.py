@@ -17,12 +17,13 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QSpinBox,
 )
-from PySide6.QtCore import Qt, QSettings
+from PySide6.QtCore import QSettings, QThread, QTimer, Qt
 
 from anvil.core.ui_helpers import fixed_size_on_screen
 from anvil.plugins.plugin_loader import PluginLoader
 from anvil.styles import cyber_red
 from anvil.styles.dark_theme import apply_theme
+from anvil.styles.live import refresh_widgets
 from anvil.core.translator import Translator, tr
 from anvil.widgets.collapsible_bar import SLIDE_KEY, CollapsibleSectionBar
 from anvil.widgets._settings_dialog.general import _GeneralPageMixin
@@ -219,6 +220,18 @@ class SettingsDialog(
         path = str(Path.home() / ".config" / "AnvilOrganizer" / "AnvilOrganizer.conf")
         return QSettings(path, QSettings.Format.IniFormat)
 
+    def dispose(self) -> None:
+        """Nach dem Schließen löschen -- sonst gestaltet jeder Farbwechsel es mit.
+
+        Läuft noch eine Nexus-Abfrage oder die Anmeldung im Browser, erst danach:
+        ein laufender Thread darf nicht mit dem Fenster verschwinden.
+        """
+        if ((self._sso_login and self._sso_login.is_active())
+                or any(t.isRunning() for t in self.findChildren(QThread))):
+            QTimer.singleShot(1000, self, self.dispose)
+            return
+        self.deleteLater()
+
     def accept(self):
         """Save all settings, then close."""
         self._preview_timer.stop()
@@ -345,11 +358,6 @@ class SettingsDialog(
                             pair=self._previous_pair,
                             variant=self._previous_variant)
                 # Spaltenbreiten + Zeilenhöhen an das zurückgesetzte Theme anpassen
-                from PySide6.QtWidgets import QTreeView
-                for w in app.allWidgets():
-                    if hasattr(w, "apply_theme_metrics"):
-                        w.apply_theme_metrics()
-                    if isinstance(w, QTreeView):
-                        w.doItemsLayout()
+                refresh_widgets(app)
         self._settings().setValue("SettingsDialog/last_page", self._pages.current_key)
         super().reject()

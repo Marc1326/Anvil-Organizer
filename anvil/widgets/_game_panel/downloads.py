@@ -7,12 +7,11 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtWidgets import QTableWidgetItem
-from PySide6.QtGui import QColor
 from PySide6.QtCore import Qt, QSettings, QItemSelectionModel
 
 from anvil.core.mod_installer import ModInstaller
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import theme_color
+from anvil.styles.live import color_item
 from anvil.widgets._game_panel.helpers import _download_archive_record
 from anvil.widgets._game_panel.items import _NumericSortItem
 
@@ -149,7 +148,7 @@ class _DownloadsMixin:
             status_text = tr("game_panel.installed") if is_installed else tr("game_panel.not_installed")
             item_status = QTableWidgetItem(status_text)
             if is_installed:
-                item_status.setForeground(QColor(theme_color("ok", "#4CAF50")))
+                color_item(item_status, "ok", "#4CAF50")
             self._dl_table.setItem(row_idx, 2, item_status)
 
             # Auto-hide installed
@@ -169,11 +168,10 @@ class _DownloadsMixin:
 
             # Hidden: grey text + hide row
             if is_hidden:
-                grey = QColor(theme_color("txt3", "#808080"))
                 for col in range(4):
                     ci = self._dl_table.item(row_idx, col)
                     if ci:
-                        ci.setForeground(grey)
+                        color_item(ci, "txt3", "#808080")
                 if not self._show_hidden:
                     self._dl_table.setRowHidden(row_idx, True)
 
@@ -198,8 +196,8 @@ class _DownloadsMixin:
             sep_item.setData(Qt.ItemDataRole.UserRole + 2, True)  # Separator-Marker
             sep_item.setData(Qt.ItemDataRole.UserRole + 3, folder_name)  # Ordnername für Collapse
             sep_item.setFlags(Qt.ItemFlag.ItemIsEnabled)  # Klickbar aber nicht selektierbar/editierbar
-            sep_item.setBackground(QColor(theme_color("panel2", "#1a2a3a")))
-            sep_item.setForeground(QColor(theme_color("txt", "#FFFFFF")))
+            color_item(sep_item, "panel2", "#1a2a3a", background=True)
+            color_item(sep_item, "txt", "#FFFFFF")
             font = sep_item.font()
             font.setBold(True)
             sep_item.setFont(font)
@@ -208,7 +206,7 @@ class _DownloadsMixin:
             for col in range(1, 4):
                 empty = QTableWidgetItem()
                 empty.setFlags(Qt.ItemFlag.NoItemFlags)
-                empty.setBackground(QColor(theme_color("panel2", "#1a2a3a")))
+                color_item(empty, "panel2", "#1a2a3a", background=True)
                 self._dl_table.setItem(row, col, empty)
             self._dl_table.setSpan(row, 0, 1, 4)
             row += 1

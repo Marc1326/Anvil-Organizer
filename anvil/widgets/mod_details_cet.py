@@ -11,7 +11,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QApplication, QHeaderView, QLabel, QPlainTextEdit, QPushButton,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
@@ -19,7 +18,7 @@ from PySide6.QtWidgets import (
 
 from anvil.core.cet_codes import MAX_CODES, find_codes, read_text, text_files
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import theme_color
+from anvil.styles.live import color_item
 
 _SICHTBARE_ZEILEN = 6
 _SPALTE_KNOPF = 1
@@ -69,13 +68,12 @@ def build_cet_block(mod_path: str, daten=None) -> QWidget | None:
     liste.header().setStretchLastSection(False)
     liste.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
     liste.header().setSectionResizeMode(_SPALTE_KNOPF, QHeaderView.ResizeMode.ResizeToContents)
-    knopf_farbe = QColor(theme_color("accent", "#5b8def"))
     kopieren = tr("mod_details.cet_copy")
     for code in codes:
         item = QTreeWidgetItem([code, kopieren])
         item.setToolTip(0, code)
         item.setToolTip(_SPALTE_KNOPF, tr("mod_details.cet_copy_tip"))
-        item.setForeground(_SPALTE_KNOPF, knopf_farbe)
+        color_item(item, "accent", "#5b8def", _SPALTE_KNOPF)
         item.setTextAlignment(_SPALTE_KNOPF, Qt.AlignmentFlag.AlignCenter)
         liste.addTopLevelItem(item)
     zeile_h = liste.sizeHintForRow(0) if liste.topLevelItemCount() else 22

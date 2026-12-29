@@ -475,7 +475,9 @@ def apply_theme(target, theme_name: str,
     """
     qss = load_theme(theme_name, accent=accent, density=density, pair=pair,
                      variant=variant)
-    target.setStyleSheet(qss)
+    # Schon gesetzt (z. B. von der Vorschau): nicht alle Widgets neu gestalten
+    if target.styleSheet() != qss:
+        target.setStyleSheet(qss)
     _apply_link_color()
     return qss
 

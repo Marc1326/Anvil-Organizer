@@ -12,7 +12,8 @@ from anvil.widgets.proton_tools_dialog import load_proton_tools, ProtonToolsDial
 from anvil.core.tool_paths import resolve_tool_entry
 from anvil.core.desktop_shortcut import create_game_shortcut
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import theme_color
+from anvil.core.resource_path import get_anvil_base
+from anvil.styles.dark_theme import theme_color, themed_icon
 from anvil.styles.header_arrow_style import apply_header_arrow_style
 from anvil.widgets._game_panel.helpers import (
     _cover_size,
@@ -376,9 +377,15 @@ class _ExecutablesMixin:
     def start_text(self) -> str:
         return self._start_btn.text()
 
+    def _update_link_icon(self) -> None:
+        bild = get_anvil_base() / "styles" / "icons" / "executables.svg"
+        if bild.is_file():
+            self._link_btn.setIcon(themed_icon(str(bild)))
+
     def apply_theme_metrics(self) -> None:
         """Cover-Button-Optik an das aktive Theme anpassen (Live-Wechsel)."""
         self._game_btn.setStyleSheet(_game_btn_style())
+        self._update_link_icon()
         cover = _cover_size()
         self._game_btn.setFixedSize(cover)
         self._game_btn.setIconSize(cover)

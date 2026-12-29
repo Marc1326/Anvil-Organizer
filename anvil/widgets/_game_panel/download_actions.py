@@ -8,13 +8,12 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtWidgets import QTableWidgetItem, QMenu, QMessageBox
-from PySide6.QtGui import QColor
 from PySide6.QtCore import Qt
 
 from anvil.core.subprocess_env import host_open_url, host_open_path
 from anvil.core.download_manager import DownloadManager
 from anvil.core.translator import tr
-from anvil.styles.dark_theme import theme_color
+from anvil.styles.live import color_item
 
 
 class _DownloadActionsMixin:
@@ -293,7 +292,7 @@ class _DownloadActionsMixin:
         self._dl_table.setItem(row, 1, item_size)
 
         item_status = QTableWidgetItem(tr("game_panel.downloading"))
-        item_status.setForeground(QColor(theme_color("accent", "#42A5F5")))
+        color_item(item_status, "accent", "#42A5F5")
         self._dl_table.setItem(row, 2, item_status)
 
         self._dl_table.setItem(row, 3, QTableWidgetItem("—"))
@@ -331,7 +330,7 @@ class _DownloadActionsMixin:
             status_item = self._dl_table.item(row, 2)
             if status_item:
                 status_item.setText(tr("game_panel.not_installed"))
-                status_item.setForeground(QColor(theme_color("txt", "#FFFFFF")))
+                color_item(status_item, "txt", "#FFFFFF")
 
             # Update date column
             from datetime import datetime
@@ -346,4 +345,4 @@ class _DownloadActionsMixin:
             status_item = self._dl_table.item(row, 2)
             if status_item:
                 status_item.setText(tr("game_panel.error_prefix", message=message))
-                status_item.setForeground(QColor("#F44336"))
+                color_item(status_item, "", "#F44336")
