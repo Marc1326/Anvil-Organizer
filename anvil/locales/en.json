@@ -572,6 +572,11 @@
     "query_rate_limit_wait": "Rate limit reached — waiting 60 seconds..."
   },
   "toast": {
+    "phone_running": "Mod phone is running – press F10 to open it",
+    "phone_ended": "Mod phone stopped",
+    "phone_failed": "Mod phone could not start: {reason}",
+    "phone_lost": "Mod phone stopped working: {reason}",
+    "phone_no_answer": "The phone script is not responding",
     "framework_updated": "{name} updated",
     "framework_installed": "{name} installed",
     "instance_loaded": "Instance “{name}” loaded",

@@ -572,6 +572,11 @@
     "query_rate_limit_wait": "Достигнут лимит запросов — ожидание 60 секунд..."
   },
   "toast": {
+    "phone_running": "Телефон из мода работает – откройте его клавишей F10",
+    "phone_ended": "Телефон из мода закрыт",
+    "phone_failed": "Не удалось запустить телефон из мода: {reason}",
+    "phone_lost": "Телефон из мода перестал работать: {reason}",
+    "phone_no_answer": "Скрипт телефона не отвечает",
     "framework_updated": "{name} обновлён",
     "framework_installed": "{name} установлен",
     "instance_loaded": "Экземпляр «{name}» загружен",

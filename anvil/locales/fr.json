@@ -572,6 +572,11 @@
     "query_rate_limit_wait": "Limite de débit atteinte — attente de 60 secondes..."
   },
   "toast": {
+    "phone_running": "Le téléphone du mod est actif – ouvrez-le avec F10",
+    "phone_ended": "Le téléphone du mod est arrêté",
+    "phone_failed": "Impossible de démarrer le téléphone du mod : {reason}",
+    "phone_lost": "Le téléphone du mod s’est arrêté : {reason}",
+    "phone_no_answer": "Le script du téléphone ne répond pas",
     "framework_updated": "{name} mis à jour",
     "framework_installed": "{name} installé",
     "instance_loaded": "Instance « {name} » chargée",

@@ -572,6 +572,11 @@
     "query_rate_limit_wait": "Rate-Limit erreicht — warte 60 Sekunden..."
   },
   "toast": {
+    "phone_running": "Mod-Handy läuft – mit F10 öffnen",
+    "phone_ended": "Mod-Handy beendet",
+    "phone_failed": "Mod-Handy konnte nicht starten: {reason}",
+    "phone_lost": "Mod-Handy ist ausgegangen: {reason}",
+    "phone_no_answer": "Das Handy-Skript antwortet nicht",
     "framework_updated": "{name} aktualisiert",
     "framework_installed": "{name} installiert",
     "instance_loaded": "Instanz „{name}“ geladen",

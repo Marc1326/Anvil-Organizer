@@ -572,6 +572,11 @@
     "query_rate_limit_wait": "Límite de velocidad alcanzado — esperando 60 segundos..."
   },
   "toast": {
+    "phone_running": "El móvil del mod está activo: ábrelo con F10",
+    "phone_ended": "El móvil del mod se ha cerrado",
+    "phone_failed": "No se pudo iniciar el móvil del mod: {reason}",
+    "phone_lost": "El móvil del mod dejó de funcionar: {reason}",
+    "phone_no_answer": "El script del móvil no responde",
     "framework_updated": "{name} actualizado",
     "framework_installed": "{name} instalado",
     "instance_loaded": "Instancia «{name}» cargada",

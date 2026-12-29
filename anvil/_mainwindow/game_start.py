@@ -80,6 +80,7 @@ class _GameStartMixin:
             _main(self, '_main_rebuild')
             self._log_game_dir_state("before deploy")
             print("[PURGE] Pre-launch purge", flush=True)
+            _main(self, "_phone_clean_up")
             purge_result = self._game_panel.silent_purge()
             if purge_result is not None and not getattr(purge_result, "success", False):
                 errors = getattr(purge_result, "errors", [])
@@ -206,6 +207,7 @@ class _GameStartMixin:
         self._crash_help_game_started()
         _main(self, "_pg_played")
         _main(self, "_wn_game_started")
+        _main(self, "_phone_game_started")
 
     # ── Game Running Lock ─────────────────────────────────────────────
 
@@ -385,6 +387,7 @@ class _GameStartMixin:
                   flush=True)
             return
         self._log_game_dir_state("before cleanup")
+        _main(self, "_phone_clean_up")
         purge_result = self._game_panel.silent_purge()
         if purge_result is not None:
             print(

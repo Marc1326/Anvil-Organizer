@@ -247,6 +247,7 @@ class _LaunchMixin:
 
     def notify_game_started(self, pid: int) -> None:
         """Emit the running-state signal after the launcher confirms success."""
+        self.launched_binary = ""
         self.game_started.emit(self._game_label.text(), pid)
 
     # So lange wird auf einen frisch gestarteten Steam-Client gewartet.
@@ -343,6 +344,7 @@ class _LaunchMixin:
                         tr("game_panel.shim_steam_hint",
                            overrides=overrides["WINEDLLOVERRIDES"]),
                     )
+            self.launched_binary = ""
             self.game_started.emit(self._game_label.text(), -1)
             # Watch for game process by SteamAppId / binary name
             binary_name = Path(getattr(plugin, "GameBinary", "")).name.lower()
@@ -434,6 +436,7 @@ class _LaunchMixin:
                 cwd=working_dir,
                 env=env,
             )
+            self.launched_binary = binary
             self.game_started.emit(self._game_label.text(), proc.pid)
             # Watch the actual game binary (GameBinary), not the launcher (e.g. f4se_loader.exe),
             # because launchers exit early after spawning the real game process.
