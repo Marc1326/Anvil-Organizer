@@ -355,7 +355,7 @@ def handy_an(pid, ordner, comp, x11=False):
     with open(HIER + "/proton.log", "w") as aus:
         return sp.Popen([proton_von(ordner), "runinprefix", HIER + "/python/pythonw.exe",
                          win_pfad(HIER + "/fenster.py"), win_pfad(comp),
-                         "--no-audio", "--no-webengine", "--no-tray"],
+                         "--no-webengine", "--no-tray"],
                         cwd=HIER, env=e, stdout=aus, stderr=sp.STDOUT, start_new_session=True)
 
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
 comp = sys.argv[1]
-sys.path.insert(0, comp)
+sys.path[:0] = [comp, str(HIER)]
 sys.dont_write_bytecode = True
 os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "0")
 os.environ.setdefault("QT_AUTO_SCREEN_SCALE_FACTOR", "0")
@@ -15,7 +15,10 @@ os.environ.setdefault("QT_AUTO_SCREEN_SCALE_FACTOR", "0")
 import vao_util
 vao_util.CONFIG_PATH = HIER / "handy_config.json"
 import vao_overlay
+import vao_render
 from PyQt6.QtCore import QTimer
+
+import schneller
 
 _rect = vao_overlay.Overlay.target_rect
 _maus = vao_overlay.Overlay.apply_cursor_mode
@@ -50,5 +53,6 @@ def apply_cursor_mode(self, on):
 
 vao_overlay.Overlay.target_rect = target_rect
 vao_overlay.Overlay.apply_cursor_mode = apply_cursor_mode
+schneller.einbauen(vao_render, vao_overlay)
 sys.argv = ["vao_companion.py", *sys.argv[2:]]
 runpy.run_path(os.path.join(comp, "vao_companion.py"), run_name="__main__")

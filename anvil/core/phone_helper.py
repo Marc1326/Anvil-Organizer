@@ -21,7 +21,7 @@ DONE = ("aus", "ende", "fehler")
 # Daran erkennt Anvil die Mod, im Mod-Ordner wie im Spielordner
 COMPANION = Path("bin/x64/plugins/cyber_engine_tweaks/mods/VsAPIOverlay/companion/vao_companion.py")
 _SOURCE = Path(__file__).resolve().parents[1] / "data" / "phone"
-_FILES = ("handy.py", "fenster.py")
+_FILES = ("handy.py", "fenster.py", "schneller.py")
 
 
 def base_folder() -> Path:

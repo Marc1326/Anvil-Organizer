@@ -6,6 +6,7 @@
 - **New look for the “What's new” window.** It is wide now, with the version in a banner at the top and the news in three columns, so you see everything at a glance.
 
 ### Fixed
+- **Cyberpunk phone (V's API Overlay) on Linux:** it has sound now, and it no longer freezes while something is animated on it. Glowing borders are drawn once and reused, and only the area of the open windows is redrawn. The files of the mod are still not changed.
 - **The update window now always opens** when you click the update symbol of a mod. If Anvil does not know the new file, it used to open the Nexus page right away without a word. Now the window shows the versions and changes first, with the button “Open on Nexus”.
 - **Changing the look is much faster.** OK in the settings no longer reloads all mods when you only changed the theme, the colors or Compact/Comfortable, and it no longer gets slower the more often you open the settings.
 
