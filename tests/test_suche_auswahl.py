@@ -170,11 +170,28 @@ def taste(key):
 """
 
 
-def test_ueberall_springt_ins_profil(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_FENSTER.replace("TRENNEN", "'true'") + """
+# „Von Default weitergeleitet“ zeigt seine Treffer in der Box: Optik mit Mod A und Haare
+_BOX = _FENSTER.replace("TRENNEN", "'true'") + """
+(ordner / ".profiles" / "Default" / "shared_mods.json").write_text(json.dumps(
+    {"mods": {"Mod A": ["eve"], "Haare": ["eve"]}, "separators": {"Optik_separator": ["eve"]},
+     "applied": {}}))
+def beide_an():
+    (ordner / ".profiles" / "Default" / "active_mods.json").write_text(json.dumps(["Mod A", "Haare"]))
+beide_an()
+def nach(profil):
+    fenster._profile_bar.set_profiles(fenster._get_profile_list(), active=profil)
+    fenster._profile_bar.profile_changed.emit(profil)
+    QApplication.processEvents()
+    beide_an()        # der Wechsel schreibt die Datei neu
+"""
+
+
+def test_box_springt_ins_profil(hauptfenster_prozess):
+    ergebnis = hauptfenster_prozess(_BOX + """
 ergebnis["knopf"] = not fenster._search_scope_btn.isHidden()
-fenster._search_set_scope("all")
-suchen("eve")
+nach("eve")
+fenster._search_set_scope("shared")
+suchen("optik")
 box = fenster._search_popup
 ergebnis["box"] = not box.isHidden()
 ergebnis["zeilen"] = [box.row_text(i)[0] for i in range(box.row_count())]
@@ -184,6 +201,8 @@ taste(Qt.Key.Key_Return)
 ergebnis["profil"] = fenster._current_profile_path.name
 ergebnis["gewaehlt"] = fenster._mod_list_view.get_current_folder_name()
 ergebnis["box_zu"] = box.isHidden()
+from anvil.dialogs.forwarding_dialog import ForwardingDialog
+fenster.findChild(ForwardingDialog).close()
 suchen("lxrhyst")
 ergebnis["autor"] = [box.row_text(i)[0] for i in range(box.row_count())]
 taste(Qt.Key.Key_Escape)
@@ -193,10 +212,10 @@ ergebnis["leer"] = box.row_count()
 """)
     assert ergebnis["knopf"] is True
     assert ergebnis["box"] is True
-    assert ergebnis["zeilen"] == ["Eve", "Eve Mod"]
+    assert ergebnis["zeilen"] == ["Optik", "Mod A", "Haare"]
     assert ergebnis["liste_gefiltert"] == ""
-    assert ergebnis["profil"] == "eve"
-    assert ergebnis["gewaehlt"] == "Eve Mod"
+    assert ergebnis["profil"] == "Default"
+    assert ergebnis["gewaehlt"] == "Mod A"
     assert ergebnis["box_zu"] is True
     assert ergebnis["autor"] == ["Haare"]
     assert ergebnis["esc"] is True
@@ -253,24 +272,27 @@ def test_dieses_profil_findet_auch_den_ordnernamen():
 
 
 def test_sprung_klappt_trenner_auf_und_liest_frisch(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_FENSTER.replace("TRENNEN", "'true'") + """
+    ergebnis = hauptfenster_prozess(_BOX + """
 tree = fenster._mod_list_view._tree
 tree._collapsed_separators.add("Optik_separator")
 tree._apply_separator_filter()
-fenster._search_set_scope("all")
+fenster._search_set_scope("shared")
 suchen("haare")
 box = fenster._search_popup
-ergebnis["vorher"] = box.row_text(0)[1]
-# Mod im Profil einschalten -- die Box muss das ohne Neuladen zeigen
-(ordner / ".profiles" / "Default" / "active_mods.json").write_text(json.dumps(["Mod A", "Haare"]))
+ergebnis["vorher"] = box.row_count()
+# In Default ausgeschaltet -- die Box muss das ohne Neuladen zeigen
+aktiv = ordner / ".profiles" / "Default" / "active_mods.json"
+aktiv.write_text(json.dumps(["Mod A"]))
 suchen("haar")
-ergebnis["nachher"] = box.row_text(0)[1]
+ergebnis["aus"] = box.row_count()
+aktiv.write_text(json.dumps(["Mod A", "Haare"]))
+suchen("haare")
+ergebnis["nachher"] = box.row_count()
 taste(Qt.Key.Key_Return)
 ergebnis["zu"] = "Optik_separator" in tree._collapsed_separators
 ergebnis["gewaehlt"] = fenster._mod_list_view.get_current_folder_name()
 """)
-    assert ergebnis["vorher"].endswith("aus")
-    assert ergebnis["nachher"].endswith("an")
+    assert [ergebnis[k] for k in ("vorher", "aus", "nachher")] == [1, 0, 1]
     assert ergebnis["zu"] is False
     assert ergebnis["gewaehlt"] == "Haare"
 
@@ -285,8 +307,7 @@ pane.show_data([("Kopf & Gesicht", [], [("Kopfbedeckung", [hut], [])])])
 pane.tree.topLevelItem(0).setExpanded(False)
 fenster._search_show_wardrobe(ms.Hit(folder="Hut", label="Hut", group="Kopfbedeckung"))
 ergebnis["kleid"] = pane.tree.currentItem().data(0, FOLDER_ROLE)
-fenster._search_show_wardrobe(ms.Hit(folder="Kopfbedeckung", label="Kopfbedeckung",
-                                     kind=ms.KIND_GROUP, group="Kopfbedeckung"))
+pane.select("", "Kopfbedeckung")
 ergebnis["fach"] = pane.tree.currentItem().data(0, GROUP_ROLE)
 ergebnis["offen"] = pane.tree.topLevelItem(0).isExpanded()
 """)
@@ -316,7 +337,6 @@ def test_viele_treffer_werden_begrenzt():
     schrank = [t for t in treffer if t.group]
     # Nichts wird still abgeschnitten -- gekürzt wird erst in der Box, mit „… N weitere“
     assert len(profil) == 250 and len(schrank) == 50
-    assert ms.row_limits(treffer, 150) == {"p": 100, "w": 50}
 
 
 def test_hauptfach_bringt_kleider_der_unterfaecher():
@@ -330,28 +350,18 @@ def test_hauptfach_bringt_kleider_der_unterfaecher():
         "Kopf & Gesicht"]
 
 
-def test_zeilen_je_bereich():
-    trenner = ms.Hit(folder="T", label="T", kind=ms.KIND_SEPARATOR,
-                     children=[ms.Hit(folder=str(i), label=str(i)) for i in range(156)])
-    fach = ms.Hit(folder="F", label="F", kind=ms.KIND_GROUP, group="F",
-                  children=[ms.Hit(folder=f"k{i}", label="k", group="F") for i in range(30)])
-    assert ms.row_limits([trenner, fach], 150) == {"p": 119, "w": 31}
-    assert ms.row_limits([trenner], 150) == {"p": 150, "w": 0}
-    klein = ms.Hit(folder="m", label="m")
-    assert ms.row_limits([klein, fach], 150) == {"p": 1, "w": 31}
-
-
 def test_enter_waehrend_der_wartezeit_nimmt_den_neuen_text(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_FENSTER.replace("TRENNEN", "'true'") + """
-fenster._search_set_scope("all")
+    ergebnis = hauptfenster_prozess(_BOX + """
+nach("eve")
+fenster._search_set_scope("shared")
 suchen("haare")
-fenster._mod_search.setText("eve mod")     # Wartezeit läuft noch
+fenster._mod_search.setText("mod a")     # Wartezeit läuft noch
 taste(Qt.Key.Key_Return)
 ergebnis["profil"] = fenster._current_profile_path.name
 ergebnis["gewaehlt"] = fenster._mod_list_view.get_current_folder_name()
 ergebnis["timer"] = fenster._search_timer.isActive()
 """)
-    assert ergebnis == {"profil": "eve", "gewaehlt": "Eve Mod", "timer": False}
+    assert ergebnis == {"profil": "Default", "gewaehlt": "Mod A", "timer": False}
 
 
 def test_strg_k_loescht_keinen_text(hauptfenster_prozess):
@@ -369,13 +379,13 @@ ergebnis["text"] = feld.text()
 
 
 def test_box_waechst_beim_weitertippen(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_FENSTER.replace("TRENNEN", "'true'") + """
+    ergebnis = hauptfenster_prozess(_BOX + """
 fenster.resize(1400, 900)
 fenster.show()
 QApplication.processEvents()
-fenster._search_set_scope("all")
+fenster._search_set_scope("shared")
 box = fenster._search_popup
-suchen("eve mod")
+suchen("mod a")
 ergebnis["eine"] = box.height()
 suchen("o")                       # Box bleibt offen, mehr Zeilen
 ergebnis["zeilen"] = box.row_count()
@@ -386,13 +396,13 @@ ergebnis["mehr"] = box.height()
 
 
 def test_esc_in_der_wartezeit_und_box_folgt_dem_feld(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_FENSTER.replace("TRENNEN", "'true'") + """
+    ergebnis = hauptfenster_prozess(_BOX + """
 fenster.resize(1400, 900)
 fenster.show()
 QApplication.processEvents()
-fenster._search_set_scope("all")
+fenster._search_set_scope("shared")
 box = fenster._search_popup
-fenster._mod_search.setText("eve")
+fenster._mod_search.setText("optik")
 taste(Qt.Key.Key_Escape)
 QTest.qWait(250)
 ergebnis["esc"] = box.isHidden()
@@ -429,13 +439,13 @@ ergebnis["tip"] = "Von Default weitergeleitet" in fenster._search_scope_btn.tool
 
 
 def test_maus_ueber_der_box_und_lange_namen(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_FENSTER.replace("TRENNEN", "'true'") + """
+    ergebnis = hauptfenster_prozess(_BOX + """
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QEnterEvent, QMouseEvent
 fenster.resize(1400, 900)
 fenster.show()
 QApplication.processEvents()
-fenster._search_set_scope("all")
+fenster._search_set_scope("shared")
 box = fenster._search_popup
 suchen("o")
 zeile = box._rows[2]
@@ -509,7 +519,7 @@ ergebnis["voll"] = fenster._search_scope_btn.text()
 
 def test_auswahl_sitzt_im_suchfeld(hauptfenster_prozess):
     """Knopf, Strich und Feld stecken in einem Rahmen; der Rahmen zeigt den Fokus."""
-    ergebnis = hauptfenster_prozess(_FENSTER.replace("TRENNEN", "'true'") + """
+    ergebnis = hauptfenster_prozess(_BOX + """
 fenster.resize(1400, 900)
 fenster.show()
 QApplication.processEvents()
@@ -529,7 +539,7 @@ ergebnis["fokus_knopf"] = rahmen.property("fieldFocus")
 fenster._mod_list_view._tree.setFocus()
 QApplication.processEvents()
 ergebnis["fokus_aus"] = rahmen.property("fieldFocus")
-fenster._search_set_scope("all")
+fenster._search_set_scope("shared")
 suchen("o")
 ergebnis["box_links"] = fenster._search_popup.x() == rahmen.mapTo(fenster, rahmen.rect().topLeft()).x()
 """)
@@ -571,14 +581,14 @@ ergebnis["strich"] = fenster._search_divider.isHidden()
 
 
 def test_klick_ins_feld_zeigt_die_treffer_wieder(hauptfenster_prozess):
-    ergebnis = hauptfenster_prozess(_FENSTER.replace("TRENNEN", "'true'") + """
+    ergebnis = hauptfenster_prozess(_BOX + """
 from PySide6.QtTest import QTest
 fenster.resize(1400, 900)
 fenster.show()
 QApplication.processEvents()
-fenster._search_set_scope("all")
+fenster._search_set_scope("shared")
 box = fenster._search_popup
-suchen("eve")
+suchen("optik")
 taste(Qt.Key.Key_Escape)
 ergebnis["zu"] = box.isHidden()
 QTest.mouseClick(fenster._mod_search, Qt.MouseButton.LeftButton)
@@ -588,4 +598,4 @@ ergebnis["zeilen"] = [box.row_text(i)[0] for i in range(box.row_count())]
 ergebnis["text"] = fenster._mod_search.text()
 """)
     assert ergebnis == {"zu": True, "wieder_auf": True,
-                        "zeilen": ["Eve", "Eve Mod"], "text": "eve"}
+                        "zeilen": ["Optik", "Mod A", "Haare"], "text": "optik"}

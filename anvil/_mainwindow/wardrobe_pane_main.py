@@ -236,12 +236,14 @@ class _WardrobePaneMainMixin:
             self._mod_list_view._on_section_toggled(pane, False)
             self._wm_list_min(False)
         self._wp_spint_refresh()
+        _main(self, "_search_places_later")
 
     def _wm_open_now(self) -> bool:
         pane = self._mod_list_view.wardrobe
         return self._wm_on() and not pane.isHidden() and not pane.bar.collapsed
 
     def _wm_bar_toggled(self, offen: bool) -> None:
+        _main(self, "_search_places_later")     # „Auch in: …“ hängt davon ab
         self._wp_spint_refresh()
         if not self._wm_on():
             return

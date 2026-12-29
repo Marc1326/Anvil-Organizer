@@ -2,8 +2,10 @@
 
 Nur bei getrennten Profilen gibt es die Auswahl -- vorn im Suchfeld, wie die
 Adressleiste im Browser (``#modSearchBox`` umrahmt Knopf, Strich und Feld). „Dieses
-Profil“ filtert die Liste wie immer; alle anderen Wahlen lassen die Liste in
-Ruhe und zeigen die Treffer in einer Box unter dem Suchfeld
+Profil“ filtert die Liste, „Überall“ dazu den Kleiderschrank; was woanders liegt,
+steht als „Auch in: …“ in der Leiste darüber (``search_places.py``). „Kleiderschrank: …“
+filtert nur den Kleiderschrank. Was so in keiner Liste steht (Weitergeleitetes,
+Presets), zeigt eine Box unter dem Suchfeld
 (``anvil/core/mod_search.py`` rechnet, ``SearchPopup`` zeigt).
 
 „In Mod-Liste zeigen“ in der Box wechselt ins Profil der gewählten Zeile und
@@ -28,6 +30,8 @@ _MAX_ROWS = 150         # mehr Zeilen machen die Box beim Tippen zäh
 _DELAY_MS = 150
 _FIELD_MIN = 150        # so breit bleibt das Suchfeld mindestens, der Knopf gibt nach
 _LIST_UPDATES = (ms.SCOPE_UPDATES_ALL, ms.SCOPE_UPDATES_LIST)          # filtern die Mod-Liste
+# Text filtert Mod-Liste und/oder Kleiderschrank gleich beim Tippen, ohne Box
+_LIVE = (ms.SCOPE_ALL,) + ms.WARDROBE_SCOPES
 _WARDROBE_UPDATES = (ms.SCOPE_UPDATES_ALL, ms.SCOPE_UPDATES_WARDROBE)  # filtern den Schrank
 
 
@@ -96,6 +100,7 @@ class _SearchMixin:
         self._search_src = None
         self._search_bodies: dict = {}      # Mods in Körper-Listen, siehe _bl_places
         self._search_hits: list = []
+        self._search_places: list = []      # „Auch in: …“, siehe search_places.py
         self._search_in_list = False
         self._search_popup = SearchPopup(self)
         self._search_popup.chosen.connect(self._search_choose)
@@ -204,6 +209,9 @@ class _SearchMixin:
         self._search_scope_label()
         if self._search_scope_now() != vorher:
             self._on_filter_changed()   # Liste filtert jetzt (nicht mehr) selbst
+        self._search_places = []
+        self._search_update_hint()
+        self._search_places_later()
 
     def _search_scope_now(self) -> str:
         """Die Wahl, die gerade gilt (ohne Auswahlknopf: „Dieses Profil“)."""
@@ -279,7 +287,8 @@ class _SearchMixin:
         # Mit Haupt-Profil deckt der offene Schrank die ganze Liste zu: bei „alle“
         # bliebe vom Listenfilter nichts zu sehen, dort geht er nur bei „nur Schrank“ auf
         bedeckt = bool(_main(self, "_wm_on", default=False))
-        oeffnen = (ms.SCOPE_UPDATES_WARDROBE,) if bedeckt else _WARDROBE_UPDATES
+        oeffnen = ms.WARDROBE_SCOPES + ((ms.SCOPE_UPDATES_WARDROBE,) if bedeckt
+                                        else _WARDROBE_UPDATES)
         if scope in oeffnen and pane is not None and not pane.isHidden() \
                 and pane.bar.collapsed:     # versteckt (Spiel ohne Schrank): Zustand nicht ändern
             pane.bar.expand()       # sonst sähe man vom Filter im Schrank nichts
@@ -289,13 +298,14 @@ class _SearchMixin:
     def _search_list_text(self) -> str:
         """Text, nach dem die Liste selbst gefiltert wird."""
         scope = self._search_scope_now()
-        if scope not in (ms.SCOPE_PROFILE,) + _LIST_UPDATES \
+        if scope not in (ms.SCOPE_PROFILE, ms.SCOPE_ALL) + _LIST_UPDATES \
                 and not getattr(self, "_search_in_list", False):
             return ""       # die Treffer stehen in der Box (oder nur im Kleiderschrank)
         return self._mod_search.text().strip()
 
     def _search_apply_updates(self) -> None:
-        """„Mit Update“: Mod-Liste und/oder Kleiderschrank zeigen nur, was ein Update hat."""
+        """„Mit Update“: Mod-Liste und/oder Kleiderschrank zeigen nur, was ein Update hat.
+        Bei „Überall“ und „Kleiderschrank: …“ filtert der Text auch den Kleiderschrank."""
         scope = self._search_scope_now()
         view = getattr(self, "_mod_list_view", None)
         if view is None:
@@ -305,9 +315,11 @@ class _SearchMixin:
         if pane is not None:
             # bekannte Namen: heißt eine Mod „-4x- …“, gilt das Minus nicht (wie in der Liste)
             # (die Liste hat sie in _on_filter_changed schon geholt -- nicht noch mal lesen)
-            pane.set_search(ms.parse_query(self._mod_search.text(),
-                                           view._proxy_model._known_names)
-                            if scope in _WARDROBE_UPDATES else None)
+            text = self._mod_search.text().strip()
+            nach_text = scope in _LIVE and bool(text)
+            pane.set_search(ms.parse_query(text, view._proxy_model._known_names)
+                            if nach_text or scope in _WARDROBE_UPDATES else None,
+                            text if nach_text else "")
 
     def _search_translation_names(self) -> dict[str, list[str]]:
         """Original -> Namen und Ordner seiner verknüpften Übersetzungen (für den Listenfilter).
@@ -347,6 +359,7 @@ class _SearchMixin:
         if proxy.has_filter():
             proxy.invalidateFilter()      # z. B. nach Ziehen: Trenner leer oder wieder voll
         self._search_update_hint()
+        self._search_places_later()
 
     def _search_update_hint(self) -> None:
         """Leiste über der Liste: wonach gefiltert wird, und ob etwas genau so heißt."""
@@ -354,6 +367,11 @@ class _SearchMixin:
         if view is None or getattr(view, "filter_hint", None) is None:
             return
         text = self._search_list_text()
+        view.filter_hint.set_places([(o.label, len(o.hits)) for o in self._search_places])
+        if self._search_scope_now() in ms.WARDROBE_SCOPES and self._mod_search.text().strip():
+            view.filter_hint.set_text(
+                f"{tr('search.wardrobe')}: „{self._mod_search.text().strip()}“")
+            return
         proxy = view._proxy_model
         teile = [tr("search.list_updates")] if proxy.only_updates() else []
         if teile and (weitere := _main(self, "_bl_hidden_updates", default=0)):
@@ -364,8 +382,10 @@ class _SearchMixin:
         teile.append(tr("search.list_hint", text=text))
         if proxy._text_query().words:
             genau = proxy.exact_names()
-            teile.append(tr("search.list_exact", name=genau[0]) if genau
-                         else tr("search.list_no_exact"))
+            if genau:
+                teile.append(tr("search.list_exact", name=genau[0]))
+            elif not self._search_places:       # sonst heißt vielleicht dort etwas so
+                teile.append(tr("search.list_no_exact"))
         view.filter_hint.set_text(" · ".join(teile))
 
     def _search_list_off(self) -> None:
@@ -438,6 +458,13 @@ class _SearchMixin:
         if not text.strip() and self._search_in_list:
             self._search_in_list = False
             self._search_update_hint()
+        if self._search_scope_now() in _LIVE:
+            self._search_popup.hide()
+            if not text.strip():
+                self._search_places = []
+                self._search_update_hint()
+            self._search_places_later()
+            return
         if not self._search_box_scope() or not text.strip() \
                 or self._search_in_list:     # die Liste zeigt die Treffer schon
             self._search_timer.stop()
@@ -448,6 +475,7 @@ class _SearchMixin:
     def _search_run(self) -> None:
         text = self._mod_search.text()
         scope = self._search_scope_now()
+        self._search_find_places(text if scope in _LIVE else "", scope)
         if not self._search_box_scope() or not text.strip():
             self._search_popup.hide()
             return
@@ -460,25 +488,19 @@ class _SearchMixin:
         zeilen = []
         weitere = 0
         treffer = ms.search(src, text, scope)
-        grenze = ms.row_limits(treffer, _MAX_ROWS)    # Profile verdrängen den Schrank nicht
         hinweis = tr("search.no_exact") if treffer and not ms.has_exact(treffer) else ""
-        belegt = {"p": 0, "w": 0}
         for hit in treffer:
-            bereich = "w" if hit.group else "p"
             for nr, h in enumerate([hit] + hit.children):
-                if belegt[bereich] >= grenze[bereich]:
+                if len(zeilen) >= _MAX_ROWS:
                     weitere += 1
                     continue
-                belegt[bereich] += 1
                 self._search_hits.append(h)
                 zeilen.append((h.label, self._search_place(h, scope, child=nr > 0), nr > 0,
                                h.exact))
         self._search_keys.watch(self._mod_search)
-        # Knopf „in die Liste“ je Zeile: nur wo es ein Profil gibt (Kleidung steht im
-        # Schrank); die Mods eines Trenner-Treffers zeigt die gefilterte Liste mit
-        mit_knopf = scope in (ms.SCOPE_ALL, ms.SCOPE_SHARED)
+        # Knopf „in die Liste“; die Mods eines Trenner-Treffers zeigt die gefilterte Liste mit
         knopf = [tr("search.to_list_in", profile=self._search_where(h))
-                 if mit_knopf and h.profile else ""
+                 if scope == ms.SCOPE_SHARED and h.profile else ""
                  for h in self._search_hits]
         self._search_popup.list_btn.setToolTip(tr("search.to_list_tip"))
         self._search_popup.show_rows(
@@ -503,16 +525,6 @@ class _SearchMixin:
         """Grauer Fundort hinter dem Namen."""
         teile: list[str] = []
         ziel = "→ " + (", ".join(hit.targets) if hit.targets else tr("search.forward_none"))
-        if hit.kind == ms.KIND_GROUP:
-            return " · ".join([tr("search.wardrobe"),
-                               self._search_count("search.count", len(hit.children))])
-        if hit.group:
-            if scope != ms.SCOPE_WARDROBE_TARGETS:
-                teile.append(hit.group if child else
-                             f"{tr('search.wardrobe')} · {hit.group}")
-            if scope != ms.SCOPE_WARDROBE_PLACE:
-                teile.append(ziel)
-            return " · ".join(teile)
         koerper = self._search_body(hit)
         if not child or koerper:
             teile.append(self._search_where(hit))
@@ -532,10 +544,10 @@ class _SearchMixin:
         return " · ".join(teile)
 
     def _search_box_scope(self) -> bool:
-        """Zeigt die gültige Wahl ihre Treffer in der Box? („Dieses Profil“ und
-        „Mit Update“ filtern Liste und Kleiderschrank selbst.)"""
+        """Zeigt die gültige Wahl ihre Treffer in der Box? (Die anderen
+        filtern Liste und Kleiderschrank selbst.)"""
         scope = self._search_scope_now()
-        return scope != ms.SCOPE_PROFILE and scope not in ms.UPDATE_SCOPES
+        return scope != ms.SCOPE_PROFILE and scope not in ms.UPDATE_SCOPES + _LIVE
 
     @staticmethod
     def _search_count(key: str, anzahl: int) -> str:
@@ -544,7 +556,7 @@ class _SearchMixin:
     # ── Tasten ────────────────────────────────────────────────────
 
     def _search_key(self, key: int, ctrl: bool = False) -> bool:
-        if key == Qt.Key.Key_Escape:
+        if key == Qt.Key.Key_Escape and self._search_box_scope():
             self._search_timer.stop()   # sonst springt die Box gleich wieder auf
         if self._search_timer.isActive() and key in (
                 Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Up, Qt.Key.Key_Down):
@@ -574,7 +586,7 @@ class _SearchMixin:
             self._search_run()
 
     def _search_maybe_hide(self) -> None:
-        if not self._mod_search.hasFocus():
+        if not self._mod_search.hasFocus() and self._search_box_scope():
             self._search_timer.stop()
             self._search_popup.hide()
 
@@ -591,11 +603,8 @@ class _SearchMixin:
             # Zeile gewählt: normaler Sprung -- die gefilterte Liste verdeckte sie sonst
             self._search_in_list = False
             self._on_filter_changed()
-        if hit.group or hit.kind == ms.KIND_GROUP:
-            self._search_show_wardrobe(hit)
-        else:
-            self._search_show_in_profile(hit)
-        if scope in (ms.SCOPE_SHARED, ms.SCOPE_WARDROBE_TARGETS):
+        self._search_show_in_profile(hit)
+        if scope == ms.SCOPE_SHARED:
             self._search_forwarding(hit)
 
     def _search_open_profile(self, profile: str) -> bool:
@@ -654,10 +663,10 @@ class _SearchMixin:
 
     def _search_show_wardrobe(self, hit: ms.Hit) -> None:
         pane = self._mod_list_view.wardrobe
-        if not pane.select(hit.folder if hit.kind != ms.KIND_GROUP else "", hit.group):
+        if not pane.select(hit.folder, hit.group):
             # Liegt nicht im gewählten Profil: alle zeigen, dann noch einmal
             pane.show_all.setChecked(True)
-            pane.select(hit.folder if hit.kind != ms.KIND_GROUP else "", hit.group)
+            pane.select(hit.folder, hit.group)
 
     def _search_forwarding(self, hit: ms.Hit) -> None:
         from anvil.dialogs.forwarding_dialog import ForwardingDialog

@@ -14,8 +14,6 @@
     "off": "off",
     "wardrobe": "Wardrobe",
     "presets": "Presets",
-    "count": "{count} items",
-    "count_one": "1 item",
     "separator_count_one": "Separator with 1 mod",
     "separator_count": "Separator with {count} mods",
     "forward_title": "Forwarded where?",
@@ -36,7 +34,9 @@
     "list_updates": "Only mods with an update",
     "scope_updates_all": "With update: All",
     "scope_updates_list": "With update: Mod list",
-    "scope_updates_wardrobe": "With update: Wardrobe"
+    "scope_updates_wardrobe": "With update: Wardrobe",
+    "also_in": "Also in:",
+    "mod_list": "Mod list"
   },
   "menu": {
     "file": "File",

@@ -14,8 +14,6 @@
     "off": "desactivado",
     "wardrobe": "Armario",
     "presets": "Presets",
-    "count": "{count} prendas",
-    "count_one": "1 prenda",
     "separator_count_one": "Separador con 1 mod",
     "separator_count": "Separador con {count} mods",
     "forward_title": "¿Adónde se reenvía?",
@@ -36,7 +34,9 @@
     "list_updates": "Solo mods con actualización",
     "scope_updates_all": "Con actualización: Todo",
     "scope_updates_list": "Con actualización: Lista de mods",
-    "scope_updates_wardrobe": "Con actualización: Armario"
+    "scope_updates_wardrobe": "Con actualización: Armario",
+    "also_in": "También en:",
+    "mod_list": "Lista de mods"
   },
   "menu": {
     "file": "Archivo",

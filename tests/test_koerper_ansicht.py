@@ -257,12 +257,11 @@ an_, aus_ = tr("search.on"), tr("search.off")
 ergebnis["orte"] = [ort("Haut A") == f"EBB · {an_}", ort("Haut B") == f"Solo · {an_}",
                     ort("Hyst EBB") == f"EBB · {an_}", ort("Solo Body") == f"Solo · {aus_}",
                     ort("Tattoo") == "EBB, Solo", ort("Pistole").startswith("Default")]
-# „In die Liste“ bei einer Mod eines anderen Körpers: nur der Hinweis, kein leerer Filter
+# „Auch in: Solo“ bei einer Mod eines anderen Körpers: nur der Hinweis, der Körper bleibt
 fenster._search_set_scope(ms.SCOPE_ALL); fenster._mod_search.setText("Haut B"); fenster._search_run()
-nr = next(i for i, h in enumerate(fenster._search_hits) if h.folder == "Haut B")
-fenster._search_popup.list_row = lambda: nr
-toasts.clear(); fenster._search_to_list(); ruhe()
-ergebnis["liste"] = (fenster._search_in_list, toasts == [tr("body_lists.in_list", name="Haut B", bodies="Solo Body")])
+orte_ = [(o.label, len(o.hits)) for o in fenster._search_places]
+toasts.clear(); fenster._search_open_place(0); ruhe()
+ergebnis["liste"] = (orte_ == [("Solo", 1)], toasts == [tr("body_lists.in_list", name="Haut B", bodies="Solo Body")])
 fenster._mod_search.clear(); ruhe()
 gehe("lx")
 ergebnis["aus_lx"] = ort("Haut A") == f"EBB · {an_}"
@@ -270,7 +269,7 @@ ergebnis["aus_lx"] = ort("Haut A") == f"EBB · {an_}"
     assert e["frei"] == [["Hyst EBB", "Haut A"], None]
     assert e["oben"] == ["Haut A", "Hyst EBB"] and e["unten"] == ["Hyst EBB", "Haut A"]
     assert e["menue"] == [True, True]
-    assert e["liste"] == [False, True]
+    assert e["liste"] == [True, True]
     assert e["orte"] == [True] * 6 and e["aus_lx"]
 
 

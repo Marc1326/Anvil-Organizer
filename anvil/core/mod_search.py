@@ -352,18 +352,6 @@ def search(src: Source, text: str, scope: str) -> list[Hit]:
     return treffer
 
 
-def row_limits(hits: list[Hit], total: int) -> dict[str, int]:
-    """Zeilen je Bereich ("p" Profile, "w" Kleiderschrank): Reicht der Platz nicht
-    für beide, bekommt jeder mindestens ein Drittel -- den Rest der andere."""
-    zeilen = {"p": 0, "w": 0}
-    for hit in hits:
-        zeilen["w" if hit.group else "p"] += 1 + len(hit.children)
-    if zeilen["p"] + zeilen["w"] <= total:
-        return zeilen
-    schrank = min(zeilen["w"], max(total // 3, total - zeilen["p"]))
-    return {"p": total - schrank, "w": schrank}
-
-
 def forwarding_rows(hit: Hit) -> list[tuple[str, list[str]]]:
     """Zeilen für das Fenster „Wohin weitergeleitet?“: (Name, Profile)."""
     if hit.kind in (KIND_SEPARATOR, KIND_GROUP):

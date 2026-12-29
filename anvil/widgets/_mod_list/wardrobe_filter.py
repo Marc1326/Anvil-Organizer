@@ -176,11 +176,14 @@ def apply(groups, f: dict) -> list[tuple]:
     return raus
 
 
-def search(groups, query) -> list[tuple]:
-    """Suche „Mit Update“: nur Kleidung mit Update, die zu *query* passt
-    (``mod_search.Query``). Passt der Name eines Fachs oder einer Haupt-Mod,
-    kommt alles darin mit Update mit. Leere Fächer fallen weg."""
+def search(groups, query, only_updates: bool = True) -> list[tuple]:
+    """Kleidung, die zu *query* passt (``mod_search.Query``), mit *only_updates*
+    nur die mit Update. Passt der Name eines Fachs oder einer Haupt-Mod,
+    kommt alles darin mit. Leere Fächer fallen weg."""
     from anvil.core import mod_search
+
+    def zaehlt(z: dict) -> bool:
+        return not only_updates or bool(z.get("update"))
 
     def eigen(z: dict) -> str:
         return f"{z.get('name', '')} {z.get('folder', '')} {z.get('author', '')}"
@@ -196,9 +199,9 @@ def search(groups, query) -> list[tuple]:
         for z in liste:
             ganz = (fach_passt and frei(z)) or passt(z)
             kinder = [k for k in z.get("children") or []
-                      if k.get("update")
+                      if zaehlt(k)
                       and (((ganz or fach_passt) and frei(k)) or passt(k))]
-            if z.get("update") and ganz:
+            if zaehlt(z) and ganz:
                 raus.append(dict(z, children=kinder))
             elif kinder:
                 raus.append(dict(z, children=kinder))   # Haupt-Mod nur als Rahmen

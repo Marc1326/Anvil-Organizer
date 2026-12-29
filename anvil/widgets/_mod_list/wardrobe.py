@@ -2,7 +2,7 @@
 
 import time
 
-from PySide6.QtCore import QEvent, QItemSelectionModel, QRect, QSettings, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QItemSelectionModel, QRect, QSettings, QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -162,7 +162,8 @@ class WardrobePane(QWidget):
         # Filter „Nur gewisse Mods zeigen“ -- leuchtet, solange er etwas ausblendet
         self._filter = WF.load()
         self._last: tuple = ([], "", "")
-        self._search = None        # Suche „Mit Update“: mod_search.Query, sonst None
+        self._search = None        # Suche filtert den Schrank: mod_search.Query, sonst None
+        self._search_text = ""     # leer: nur Kleidung mit Update
         self.filter_btn = QPushButton(tr("wardrobe.filter"))
         self.filter_btn.setToolTip(tr("wardrobe.filter_tip"))
         self.filter_btn.setCheckable(True)
@@ -358,8 +359,11 @@ class WardrobePane(QWidget):
             hint = tr("wardrobe.filter_none")
         if self._search is not None:
             vorher = bool(groups)
-            groups = WF.search(groups, self._search)
-            if groups:
+            groups = WF.search(groups, self._search, only_updates=not self._search_text)
+            if self._search_text:
+                hint = tr("search.list_hint", text=self._search_text) if groups \
+                    else tr("search.no_hits")
+            elif groups:
                 hint = tr("wardrobe.only_updates")
             elif vorher:
                 hint = tr("wardrobe.no_updates")
@@ -531,11 +535,30 @@ class WardrobePane(QWidget):
         an der Leiste stehen („Prüfe …“)."""
         self.show_data(self._last[0], self.bar.status(), self._last[2])
 
-    def set_search(self, query) -> None:
-        """Suche „Mit Update“ an (*query*: ``mod_search.Query``) oder aus (None)."""
-        if query != self._search:
-            self._search = query
+    def set_search(self, query, text: str = "") -> None:
+        """Suche an (*query*: ``mod_search.Query``) oder aus (None). Mit *text*
+        zählt alle Kleidung, ohne nur die mit Update („Mit Update“)."""
+        if (query, text) != (self._search, self._search_text):
+            self._search, self._search_text = query, text
+            gewaehlt = self.tree.currentItem()
+            gewaehlt = gewaehlt.data(0, FOLDER_ROLE) if gewaehlt is not None else None
             self._refill()
+            item = self._items().get(gewaehlt) if gewaehlt else None
+            if item is not None:
+                with QSignalBlocker(self.tree):     # die Seitenleiste soll nicht springen
+                    self.tree.setCurrentItem(item)
+
+    def _items(self) -> dict:
+        items = {}
+        it = QTreeWidgetItemIterator(self.tree)
+        while it.value() is not None:
+            items[it.value().data(0, FOLDER_ROLE)] = it.value()
+            it += 1
+        return items
+
+    def shown(self) -> set[str]:
+        """Kleidung, die gerade im Baum steht (Filter und Suche eingerechnet)."""
+        return set(self._items()) - {None}
 
     def set_busy(self, busy: bool) -> None:
         self.rescan.setEnabled(not busy)

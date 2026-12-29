@@ -115,6 +115,7 @@ from anvil._mainwindow.collection_install import _CollectionInstallMixin
 from anvil._mainwindow.notifications import _NotificationsMixin
 from anvil._mainwindow.mod_picture import _ModPictureMixin
 from anvil._mainwindow.mod_window import _ModWindowMixin
+from anvil._mainwindow.search_places import _SearchPlacesMixin
 from anvil._mainwindow.phone_helper import CLEAN_UP_S, _PhoneHelperMixin
 
 
@@ -182,6 +183,7 @@ class MainWindow(
     _NotificationsMixin,
     _ModPictureMixin,
     _ModWindowMixin,
+    _SearchPlacesMixin,
     _PhoneHelperMixin,
     QMainWindow,
 ):
@@ -333,6 +335,8 @@ class MainWindow(
         self._mod_list_view.reorder_blocked.connect(
             lambda: self.statusBar().showMessage(tr("status.modlist_sort_locked"), 5000))
         self._mod_list_view.filter_hint.closed.connect(self._search_list_off)
+        self._mod_list_view.filter_hint.place_clicked.connect(self._search_open_place)
+        self._mod_list_view.wardrobe.bar.toggled.connect(lambda _offen: self._search_places_later())
         self._mod_list_view._proxy_model.entries_changed.connect(self._search_entries_changed)
         self._game_panel.downloads_scanned.connect(
             self._mod_list_view.source_model().set_archive_stats)

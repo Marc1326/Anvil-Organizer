@@ -14,8 +14,6 @@
     "off": "desativado",
     "wardrobe": "Guarda-roupa",
     "presets": "Presets",
-    "count": "{count} peças",
-    "count_one": "1 peça",
     "separator_count_one": "Separador com 1 mod",
     "separator_count": "Separador com {count} mods",
     "forward_title": "Encaminhado para onde?",
@@ -36,7 +34,9 @@
     "list_updates": "Só mods com atualização",
     "scope_updates_all": "Com atualização: Tudo",
     "scope_updates_list": "Com atualização: Lista de mods",
-    "scope_updates_wardrobe": "Com atualização: Guarda-roupa"
+    "scope_updates_wardrobe": "Com atualização: Guarda-roupa",
+    "also_in": "Também em:",
+    "mod_list": "Lista de mods"
   },
   "menu": {
     "file": "Ficheiro",

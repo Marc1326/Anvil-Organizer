@@ -14,8 +14,6 @@
     "off": "disattivata",
     "wardrobe": "Guardaroba",
     "presets": "Preset",
-    "count": "{count} capi",
-    "count_one": "1 capo",
     "separator_count_one": "Separatore con 1 mod",
     "separator_count": "Separatore con {count} mod",
     "forward_title": "Inoltrato dove?",
@@ -36,7 +34,9 @@
     "list_updates": "Solo mod con aggiornamento",
     "scope_updates_all": "Con aggiornamento: Tutto",
     "scope_updates_list": "Con aggiornamento: Lista mod",
-    "scope_updates_wardrobe": "Con aggiornamento: Guardaroba"
+    "scope_updates_wardrobe": "Con aggiornamento: Guardaroba",
+    "also_in": "Anche in:",
+    "mod_list": "Lista mod"
   },
   "menu": {
     "file": "File",

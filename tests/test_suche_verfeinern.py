@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from anvil.core import mod_search as ms
-from tests.test_suche_auswahl import _FENSTER
+from tests.test_suche_auswahl import _BOX
 
 _RB = "Hyst BigBreasts PUSH UP RB"
 _OHNE = "Hyst BigBreasts PUSH UP"
@@ -137,7 +137,7 @@ def test_box_zeigt_hinweis_marke_und_knopf():
 
 # ── Mit echtem Hauptfenster ──────────────────────────────────────────
 
-_TEST = _FENSTER.replace("TRENNEN", "'true'") + """
+_TEST = _BOX + """
 liste_vorher = {p: (ordner / ".profiles" / p / "modlist.txt").read_bytes()
                 for p in ("Default", "eve")}
 # Beim Profilwechsel schreibt Anvil active_mods.json neu (nur Einrückung) -- Inhalt zählt
@@ -152,11 +152,15 @@ box = fenster._search_popup
 
 def test_in_mod_liste_zeigen(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_TEST + """
-fenster._search_set_scope("all")
-suchen("eve mo")
+# Einmal hin und zurück: dabei kommt das Weitergeleitete in eve an -- erst danach vergleichen
+for profil in ("eve", "Default", "eve"):
+    nach(profil)
+aktiv_vorher = {p: json.loads((ordner / ".profiles" / p / "active_mods.json").read_text())
+                for p in ("Default", "eve")}
+fenster._search_set_scope("shared")
+suchen("od a")
 ergebnis["hinweis"] = box.note_text()
 ergebnis["knopf"] = box.list_btn.isVisibleTo(box)
-taste(Qt.Key.Key_Down)
 ergebnis["knopf_text"] = box.list_btn.text()
 box.set_current(0, scroll=False)     # Maus fährt über die Zeile darüber
 box.list_btn.click()
@@ -169,7 +173,7 @@ ergebnis["sichtbar"] = [proxy.index(r, 0).data(ROLE_FOLDER_NAME) for r in range(
 ergebnis["leiste"] = hint.text.text() if hint.isVisibleTo(view) else ""
 ergebnis["gewaehlt"] = view.get_current_folder_name()
 # Weitertippen: Liste folgt, die Box bleibt zu
-fenster._mod_search.setText("eve mod")
+fenster._mod_search.setText("mod a")
 QTest.qWait(250)
 ergebnis["genau"] = hint.text.text()
 ergebnis["box_bleibt_zu"] = box.isHidden()
@@ -190,17 +194,17 @@ ergebnis["unveraendert"] = all(
 """)
     assert ergebnis["hinweis"].startswith("Keine Mod heißt genau so")
     assert ergebnis["knopf"] is True
-    assert ergebnis["knopf_text"] == "In Mod-Liste zeigen: eve"
-    assert ergebnis["profil"] == "eve"
+    assert ergebnis["knopf_text"] == "In Mod-Liste zeigen: Default"
+    assert ergebnis["profil"] == "Default"
     assert ergebnis["box_zu"] is True
-    assert ergebnis["liste"] == "eve mo"
-    assert "Eve Mod" in ergebnis["sichtbar"] and "Haare" not in ergebnis["sichtbar"]
-    assert ergebnis["gewaehlt"] == "Eve Mod"
-    assert ergebnis["leiste"] == "Liste gefiltert: „eve mo“ · Keine Mod heißt genau so"
-    assert ergebnis["genau"] == "Liste gefiltert: „eve mod“ · Genau so heißt: Eve Mod"
+    assert ergebnis["liste"] == "od a"
+    assert "Mod A" in ergebnis["sichtbar"] and "Haare" not in ergebnis["sichtbar"]
+    assert ergebnis["gewaehlt"] == "Mod A"
+    assert ergebnis["leiste"] == "Liste gefiltert: „od a“ · Keine Mod heißt genau so"
+    assert ergebnis["genau"] == "Liste gefiltert: „mod a“ · Genau so heißt: Mod A"
     assert ergebnis["box_bleibt_zu"] is True
     assert ergebnis["zieh_frei"] is True
-    assert ergebnis["nach_x"] == ["", False, "eve mod"]
+    assert ergebnis["nach_x"] == ["", False, "mod a"]
     assert ergebnis["unveraendert"] is True
 
 
@@ -233,7 +237,7 @@ ergebnis["ohne_filter_frei"] = gezogen
 
 def test_leeres_feld_beendet_listen_modus(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_TEST + """
-fenster._search_set_scope("all")
+fenster._search_set_scope("shared")
 suchen("haare")
 box.list_btn.click()
 QApplication.processEvents()
@@ -250,7 +254,7 @@ ergebnis["liste_frei"] = proxy._filter_text
 
 def test_zeile_waehlen_beendet_listen_modus(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_TEST + """
-fenster._search_set_scope("all")
+fenster._search_set_scope("shared")
 suchen("haare")
 QApplication.sendEvent(fenster._mod_search, QKeyEvent(
     QEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier))
@@ -279,7 +283,7 @@ def test_trenner_genau_auch_mit_chip_filter():
 
 def test_knopf_nur_fuer_zeilen_die_die_liste_zeigt(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_TEST + """
-fenster._search_set_scope("all")
+fenster._search_set_scope("shared")
 suchen("optik")
 ergebnis["zeilen"] = [box.row_text(i)[0] for i in range(box.row_count())]
 ergebnis["knopf"] = list(box._list_texts)
@@ -305,8 +309,8 @@ def test_uebersetzung_steht_in_der_zeile_ihres_originals():
 
 def test_profilwechsel_abgelehnt_bleibt_wie_es_ist(hauptfenster_prozess):
     ergebnis = hauptfenster_prozess(_TEST + """
-fenster._search_set_scope("all")
-suchen("eve mod")
+fenster._search_set_scope("shared")
+suchen("mod a")
 fenster._search_open_profile = lambda profil: False
 box.list_btn.click()
 QApplication.processEvents()
@@ -336,9 +340,10 @@ def test_nur_uebersetzungen_in_der_zeile_ihres_originals():
     fenster._search_translation_names = lambda: {"Gemini": ["DE Gemini"]}
     fenster._search_update_hint = lambda: aufrufe.append("leiste")
     fenster._search_known_names = lambda: []
+    fenster._search_places_later = lambda: aufrufe.append("orte")
     proxy._filter_text = "de gemini"
     _SearchMixin._search_entries_changed(fenster)
-    assert proxy._translations == {"Gemini": ["DE Gemini"]} and aufrufe == ["leiste"]
+    assert proxy._translations == {"Gemini": ["DE Gemini"]} and aufrufe == ["leiste", "orte"]
     assert proxy._entry_matches_filter(0) is True
 
 

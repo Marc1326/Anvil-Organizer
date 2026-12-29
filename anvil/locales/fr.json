@@ -14,8 +14,6 @@
     "off": "désactivé",
     "wardrobe": "Garde-robe",
     "presets": "Presets",
-    "count": "{count} vêtements",
-    "count_one": "1 vêtement",
     "separator_count_one": "Séparateur avec 1 mod",
     "separator_count": "Séparateur avec {count} mods",
     "forward_title": "Transmis où ?",
@@ -36,7 +34,9 @@
     "list_updates": "Seulement les mods avec mise à jour",
     "scope_updates_all": "Avec mise à jour : Tout",
     "scope_updates_list": "Avec mise à jour : Liste des mods",
-    "scope_updates_wardrobe": "Avec mise à jour : Garde-robe"
+    "scope_updates_wardrobe": "Avec mise à jour : Garde-robe",
+    "also_in": "Aussi dans :",
+    "mod_list": "Liste des mods"
   },
   "menu": {
     "file": "Fichier",

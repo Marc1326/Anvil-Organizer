@@ -14,8 +14,6 @@
     "off": "aus",
     "wardrobe": "Kleiderschrank",
     "presets": "Presets",
-    "count": "{count} Kleider",
-    "count_one": "1 Kleid",
     "separator_count_one": "Trenner mit 1 Mod",
     "separator_count": "Trenner mit {count} Mods",
     "forward_title": "Wohin weitergeleitet?",
@@ -36,7 +34,9 @@
     "list_updates": "Nur Mods mit Update",
     "scope_updates_all": "Mit Update: Alle",
     "scope_updates_list": "Mit Update: Mod-Liste",
-    "scope_updates_wardrobe": "Mit Update: Kleiderschrank"
+    "scope_updates_wardrobe": "Mit Update: Kleiderschrank",
+    "also_in": "Auch in:",
+    "mod_list": "Mod-Liste"
   },
   "menu": {
     "file": "Datei",
