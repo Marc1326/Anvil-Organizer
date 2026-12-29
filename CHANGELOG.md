@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- **The update window now always opens** when you click the update symbol of a mod. If Anvil does not know the new file, it used to open the Nexus page right away without a word. Now the window shows the versions and changes first, with the button “Open on Nexus”.
+
 ## [2.1.0] — 2026-12-29
 
 Several playthroughs with their own profiles and saves, a mod list for every body in Cyberpunk, and the phone from “V's API Overlay” on Linux.

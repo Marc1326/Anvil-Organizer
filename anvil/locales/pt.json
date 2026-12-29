@@ -1692,6 +1692,7 @@
   "updates": {
     "changes_loading": "A carregar as alterações do Nexus …",
     "changes_failed": "O Nexus não respondeu. As alterações estão na página do Nexus.",
+    "page_only_hint": "O Anvil não consegue obter este arquivo sozinho. Baixe-o no Nexus e instale-o. O Anvil perguntará se deve substituir o antigo.",
     "title": "Atualizações de mods",
     "checking": "Procurando atualizações de mods …",
     "progress": "Procurando atualizações de mods … {done} de {total}",

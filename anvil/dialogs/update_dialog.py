@@ -72,11 +72,12 @@ class UpdateDialog(_FittingDialog):
     """Fragt, bevor eine Mod oder ein Framework ersetzt wird.
 
     ``changelog=None``: Der Text wird noch geladen und kommt mit ``set_changelog``.
+    ``page_only``: Anvil kennt die neue Datei nicht, der Nutzer lädt sie auf Nexus.
     """
 
     def __init__(self, parent, *, name: str, installed: str, newest: str,
                  game_version: str, changelog: list[str] | None, page_url: str,
-                 framework: bool = False):
+                 framework: bool = False, page_only: bool = False):
         super().__init__(parent)
         self.setObjectName("updateDialog")
         self._newest = newest
@@ -120,6 +121,8 @@ class UpdateDialog(_FittingDialog):
         # Mods: ob das Update zum Spiel passt, hat Anvil vorher schon geprüft
         if framework:
             lay.addWidget(self._warning(game_version))
+        if page_only:
+            lay.addWidget(_label(tr("updates.page_only_hint"), "noteText", wrap=True))
         linie = QFrame()
         linie.setObjectName("fwUpdLine")
         linie.setFixedHeight(1)
@@ -129,7 +132,10 @@ class UpdateDialog(_FittingDialog):
         self._seite_knopf.clicked.connect(lambda _checked=False: host_open_url(page_url))
         zu = _button(tr("button.cancel"), "setCancelBtn")
         zu.clicked.connect(self.reject)
-        self._holen = _button(tr("fwupd.get_button"), "fwUpdGet")
+        self._holen = _button(tr("context.fw_open_nexus" if page_only else "fwupd.get_button"),
+                              "fwUpdGet")
+        # Der große Knopf öffnet dann dieselbe Seite und merkt sich die Mod
+        self._seite_knopf.setHidden(page_only)
         self._holen.setDefault(True)
         self._holen.clicked.connect(self.accept)
         self._foot.addWidget(self._seite_knopf)

@@ -407,15 +407,18 @@ class _UpdatesMixin:
             self._update_requests[(entry.nexus_id, neu)] = entry.name
             self._handle_nxm_link(NxmLink(game=slug, mod_id=entry.nexus_id, file_id=neu))
             return
+        if ask_game and not self._update_ask(entry, slug, page_only=True):
+            return
         self._update_open_page(entry)
 
-    def _update_ask(self, entry, slug: str) -> bool:
+    def _update_ask(self, entry, slug: str, page_only: bool = False) -> bool:
         """Einzelnes Mod-Update: vorher zeigen, was sich ändert."""
         from anvil.dialogs.update_dialog import UpdateDialog
         dlg = UpdateDialog(
             self, name=entry.display_name or entry.name, installed=entry.version,
             newest=entry.newest_version, game_version=self._fw_game_version(), changelog=None,
-            page_url=f"https://www.nexusmods.com/{slug}/mods/{entry.nexus_id}?tab=files")
+            page_url=f"https://www.nexusmods.com/{slug}/mods/{entry.nexus_id}?tab=files",
+            page_only=page_only)
         worker = _ChangelogWorker(self._nexus_api.api_key(), slug, entry.nexus_id,
                                   entry.newest_version, entry.version, parent=self)
         worker.done.connect(dlg.set_changelog)

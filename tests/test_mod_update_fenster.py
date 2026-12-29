@@ -70,3 +70,33 @@ ergebnis["danach"] = len(fenster._updates_stopped)
 ergebnis["links"] = links
 """)
     assert e["laeuft"] == 1 and e["danach"] == 0 and e["links"] == []
+
+
+@pytest.mark.parametrize("neu", [0, 1])
+@pytest.mark.parametrize("ja", [True, False])
+def test_unbekannte_datei_zeigt_das_fenster_und_oeffnet_erst_dann_nexus(hauptfenster_prozess, neu, ja):
+    e = hauptfenster_prozess(_VOR % {"1.2": ["Neu"]} + f"""
+from anvil._mainwindow import updates
+from anvil.core.translator import tr
+seiten = []
+updates.host_open_url = seiten.append
+mod.newest_file_id = {neu}
+WARTEN, JA = True, {ja}
+def knopf():
+    dlg = next((w for w in app.topLevelWidgets() if isinstance(w, UpdateDialog) and w.isVisible()), None)
+    if dlg is None:
+        return QTimer.singleShot(20, knopf)
+    ergebnis["knopf"] = dlg._holen.text(), dlg._seite_knopf.isHidden()
+    ergebnis["vorher"] = list(seiten)
+    klick()
+QTimer.singleShot(20, knopf)
+QTimer.singleShot(8000, lambda: [w.reject() for w in app.topLevelWidgets() if isinstance(w, UpdateDialog)])
+fenster._update_get_entry(mod)
+ergebnis.update(links=links, seiten=seiten, gemerkt=list(fenster._update_mod_requests), soll=tr("context.fw_open_nexus"))
+""")
+    assert "knopf" in e, "kein Fenster gezeigt"
+    assert e["knopf"][1] and e["vorher"] == [] and e["links"] == []
+    assert "Neu" in e["text"]
+    assert e["seiten"] == (["https://www.nexusmods.com/cyberpunk2077/mods/7?tab=files"] if ja else [])
+    assert e["gemerkt"] == ([7] if ja else [])
+    assert e["knopf"][0] == e["soll"]

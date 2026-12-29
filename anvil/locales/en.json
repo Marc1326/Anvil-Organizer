@@ -1692,6 +1692,7 @@
   "updates": {
     "changes_loading": "Loading the changes from Nexus …",
     "changes_failed": "Nexus did not answer. You can find the changes on the Nexus page.",
+    "page_only_hint": "Anvil cannot get this file by itself. Download it on Nexus and install it. Anvil will then ask whether it should replace the old one.",
     "title": "Mod updates",
     "checking": "Checking for mod updates …",
     "progress": "Checking for mod updates … {done} of {total}",
