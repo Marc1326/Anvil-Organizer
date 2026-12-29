@@ -4,6 +4,8 @@ from PySide6.QtWidgets import QWidget, QPlainTextEdit
 from PySide6.QtCore import Qt, QRect, QSize
 from PySide6.QtGui import QPainter, QColor
 
+from anvil.styles.dark_theme import theme_color
+
 
 class LineNumberArea(QWidget):
     """Schmaler Bereich links vom Editor, zeichnet Zeilennummern."""
@@ -55,14 +57,14 @@ class CodeEditor(QPlainTextEdit):
 
     def lineNumberAreaPaintEvent(self, event):
         painter = QPainter(self._line_number_area)
-        painter.fillRect(event.rect(), QColor("#252525"))
+        painter.fillRect(event.rect(), QColor(theme_color("panel2", "#252525")))
         block = self.firstVisibleBlock()
         block_number = block.blockNumber()
         top = round(self.blockBoundingGeometry(block).translated(self.contentOffset()).top())
         bottom = top + round(self.blockBoundingRect(block).height())
         while block.isValid() and top <= event.rect().bottom():
             if block.isVisible() and bottom >= event.rect().top():
-                painter.setPen(QColor("#808080"))
+                painter.setPen(QColor(theme_color("txt3", "#808080")))
                 painter.drawText(0, top, self._line_number_area.width() - 4, self.fontMetrics().height(), Qt.AlignmentFlag.AlignRight, str(block_number + 1))
             block = block.next()
             block_number += 1

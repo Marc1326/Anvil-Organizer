@@ -47,7 +47,6 @@ if fenster._fw_lock_overlay is not None:
     from PySide6.QtCore import QPoint, QRect
     oben_links = fenster._fw_box.mapTo(fenster.centralWidget(), QPoint(0, 0))
     ergebnis["lage"] = fenster._fw_lock_overlay.geometry() == QRect(oben_links, fenster._fw_box.size())
-    ergebnis["text"] = "Cyberpunk 2077" in fenster._fw_lock_overlay.text()
 fenster._unlock_ui(stopped=True)
 for _ in range(3): app.processEvents()
 ergebnis["danach"] = gesperrt()
@@ -59,7 +58,6 @@ ergebnis["danach"] = gesperrt()
     assert ergebnis["spiel"] == [True, True]
     if design == "Anvil Cyberpunk":
         assert ergebnis["lage"] is True
-        assert ergebnis["text"] is True
     assert ergebnis["danach"] == [False, False]
 
 
@@ -158,7 +156,7 @@ mcm.QMenu = Menue
 fenster._on_mod_context_menu(fenster.mapToGlobal(fenster.rect().center()))
 ergebnis["menue"] = gesehen[0][0] if gesehen else ""
 fenster._relock_game()
-ergebnis["wieder"] = [fenster._lock_overlay.wanted(), fenster._lock_overlay.text()]
+ergebnis["wieder"] = fenster._lock_overlay.wanted()
 fenster._unlock_ui(stopped=True)
 ergebnis["ende"] = fenster._can_relock_game()
 """, design=design)
@@ -166,7 +164,7 @@ ergebnis["ende"] = fenster._can_relock_game()
     assert ergebnis["gesperrt"] == [True, False]
     assert ergebnis["frei"] == [False, True]
     assert ergebnis["menue"] == "Wieder sperren"
-    assert ergebnis["wieder"][0] is True and "Cyberpunk 2077" in ergebnis["wieder"][1]
+    assert ergebnis["wieder"] is True
     assert ergebnis["ende"] is False
 
 

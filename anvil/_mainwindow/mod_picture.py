@@ -95,13 +95,4 @@ class _ModPictureMixin:
         mod_path = self._details_mod_path()
         if mod_path is None:
             return
-        meta = read_meta_ini(mod_path)
-        url = _meta_wert(meta, "nexusURL")
-        if not url:
-            mod_id = _meta_wert(meta, "modid")
-            game = self._picture_game()
-            if not (mod_id and game):
-                return
-            url = f"https://www.nexusmods.com/{game}/mods/{mod_id}"
-        if url.startswith("https://"):
-            host_open_url(url, self)
+        self._open_mod_page(mod_path)

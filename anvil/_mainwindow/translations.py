@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from PySide6.QtCore import QLocale, Qt
 from PySide6.QtWidgets import (
     QCheckBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
 )
@@ -12,8 +13,14 @@ from anvil.core._mod_deployer.paths import matches_direct_install
 from anvil.core.mod_metadata import write_meta_ini
 from anvil.core.subprocess_env import host_open_path
 from anvil.core.translator import tr
+from anvil.dialogs._mod_detail_dialog.head import set_tone
 from anvil.widgets.toast import Toast
 from anvil._mainwindow.helpers import _active_instance_paths, all_profiles
+
+
+def _show_state(label: QLabel, stale: bool) -> None:
+    set_tone(label, "warn" if stale else "ok")
+    label.setText("⚠ " + tr("translation.stale_short") if stale else "✔ " + tr("mod_window.current"))
 
 
 class _TranslationsMixin:
@@ -420,43 +427,62 @@ class _TranslationsMixin:
         # Geteiltes lässt sich hier nur ausschalten
         geteilt = getattr(self, "_shared_forced", set())
         seite = QWidget()
+        seite.setObjectName("translationRows")
         lay = QVBoxLayout(seite)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(14)
         for u in uebers:
+            veraltet = orig is not None and T.is_stale(orig.version, u.translation_seen)
             zeile = QWidget()
-            z = QHBoxLayout(zeile)
-            z.setContentsMargins(0, 4, 0, 4)
-            text = f"<b>{u.display_name or u.name}</b> · {(u.translation_lang or '?').upper()}"
-            if u.version:
-                text += f" · {u.version}"
-            if orig is not None and T.is_stale(orig.version, u.translation_seen):
-                text += " · ⚠ " + tr("translation.stale_short")
-            label = QLabel(text)
-            label.setWordWrap(True)
-            z.addWidget(label, 1)
-            schalter = QCheckBox(tr("translation.enabled_here"))
+            z = QVBoxLayout(zeile)
+            z.setContentsMargins(0, 0, 0, 0)
+            z.setSpacing(8)
+            oben = QHBoxLayout()
+            oben.setSpacing(12)
+            schalter = QCheckBox()
+            schalter.setAccessibleName(tr("translation.enabled_here"))
+            schalter.setToolTip(tr("translation.enabled_here"))
             schalter.setChecked(bool(u.enabled))
             schalter.setEnabled(u.name not in gesperrt
                                 and not (u.name in geteilt and not u.enabled))
             schalter.toggled.connect(
                 lambda an, n=u.name, s=schalter: self._translation_switch(s, n, an))
-            z.addWidget(schalter)
+            oben.addWidget(schalter)
+            texte = QVBoxLayout()
+            texte.setSpacing(2)
+            name = QLabel(u.display_name or u.name)
+            name.setObjectName("modWinStrong")
+            name.setTextFormat(Qt.TextFormat.PlainText)
+            name.setWordWrap(True)
+            texte.addWidget(name)
+            sprache = QLocale(u.translation_lang).nativeLanguageName() if u.translation_lang else "?"
+            klein = QLabel(" ".join(x for x in (sprache[:1].upper() + sprache[1:], u.version) if x))
+            klein.setObjectName("modWinDim")
+            texte.addWidget(klein)
+            oben.addLayout(texte, 1)
+            stand = QLabel()
+            stand.setObjectName("modWinState")
+            oben.addWidget(stand)
+            z.addLayout(oben)
+            knoepfe = QHBoxLayout()
             ordner = QPushButton(tr("translation.open_folder"))
             pfad = str(_active_instance_paths(self).mods / u.name)
             ordner.clicked.connect(lambda _c=False, p=pfad: host_open_path(p))
-            z.addWidget(ordner)
-            aktuell = QPushButton(tr("translation.mark_current"))
-            aktuell.setEnabled(orig is not None and T.is_stale(orig.version, u.translation_seen))
-            aktuell.clicked.connect(
-                lambda _c=False, n=u.name, b=aktuell: (
-                    self._translation_mark_current(n, original), b.setEnabled(False)))
-            z.addWidget(aktuell)
             loesen = QPushButton(tr("translation.unlink"))
             loesen.clicked.connect(
                 lambda _c=False, n=u.name, w=zeile: (self._translation_unlink(n), w.setEnabled(False)))
-            z.addWidget(loesen)
+            aktuell = QPushButton(tr("translation.mark_current"))
+            aktuell.setVisible(veraltet)
+            aktuell.clicked.connect(
+                lambda _c=False, n=u.name, b=aktuell, s=stand: (
+                    self._translation_mark_current(n, original), b.hide(), _show_state(s, False)))
+            for k in (ordner, loesen, aktuell):
+                k.setObjectName("modWinBtn")
+                k.setAutoDefault(False)
+                knoepfe.addWidget(k)
+            knoepfe.addStretch(1)
+            z.addLayout(knoepfe)
+            _show_state(stand, veraltet)
             lay.addWidget(zeile)
-        hinweis = QLabel(tr("translation.tab_hint"))
-        hinweis.setWordWrap(True)
-        lay.addWidget(hinweis)
-        lay.addStretch(1)
+        seite.setToolTip(tr("translation.tab_hint"))
         return [(seite, tr("translation.tab"))]

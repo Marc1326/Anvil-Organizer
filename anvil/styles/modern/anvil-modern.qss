@@ -1563,6 +1563,233 @@ QFileDialog QToolButton {
   border-radius: 12px;
   padding: 3px 10px; }
 
+/* ── Mod-Fenster ───────────────────────────────────────────── */
+
+#modWindow #modalFrame {
+  border: 1px solid {{accent}}; }
+
+#modWindow #translationRows, #modWindow #translationRows QWidget {
+  background: transparent; }
+
+#modWinTitle {
+  color: {{txt}};
+  background: transparent;
+  font-size: 28px;
+  font-weight: bold; }
+
+#modWinHead #modVersionBadge {
+  color: {{txt}};
+  font-size: 13px; }
+
+#modWinState {
+  color: {{txt2}};
+  background: transparent;
+  font-size: 13px;
+  font-weight: bold; }
+  #modWinState[tone="ok"], #modWinNumber[tone="ok"] {
+    color: {{ok}}; }
+  #modWinState[tone="warn"], #modWinNumber[tone="warn"] {
+    color: {{warn}}; }
+
+#modWinClose {
+  background: {{panel}};
+  color: {{txt}};
+  border: 1px solid {{line}};
+  border-radius: 8px;
+  font-size: 14px;
+  min-width: 32px;
+  max-width: 32px;
+  min-height: 30px;
+  max-height: 30px;
+  padding: 0; }
+  #modWinClose:hover {
+    border-color: {{accent}}; }
+
+#modWinTabs {
+  background: {{panel}};
+  border-bottom: 1px solid {{line}}; }
+
+#modWinTab {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px; }
+  #modWinTab:hover {
+    background: {{hov}}; }
+  #modWinTab:checked {
+    background: {{accent_soft}};
+    border-color: {{accent}}; }
+  #modWinTab:focus {
+    border-color: {{accent}}; }
+
+#modWinTabText {
+  color: {{txt2}};
+  background: transparent;
+  font-size: 14px; }
+  #modWinTabText[tone="on"], #modWinNumber[tone="on"] {
+    color: {{accent}}; }
+  #modWinTabText[tone="empty"], #modWinNumber[tone="empty"] {
+    color: {{txt3}}; }
+
+#modWinBadge {
+  background: {{panel2}};
+  color: {{txt2}};
+  font-size: 12px;
+  border-radius: 8px;
+  padding: 1px 7px; }
+
+#modWinCard {
+  background: {{panel}};
+  border: 1px solid {{line}};
+  border-radius: 10px; }
+
+#modWinCardTitle {
+  color: {{accent}};
+  background: transparent;
+  font-size: 15px;
+  font-weight: bold; }
+
+#modWinStrong {
+  color: {{txt}};
+  background: transparent;
+  font-size: 14px;
+  font-weight: bold; }
+
+#modWinDim {
+  color: {{txt2}};
+  background: transparent;
+  font-size: 14px; }
+
+#modWinValue {
+  color: {{txt}};
+  background: transparent;
+  font-size: 14px;
+  font-weight: bold; }
+
+#modWinInfoRow {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid {{line}}; }
+
+#modWinScroll, QScrollArea#modWinScroll > QWidget {
+  background: transparent; }
+
+#modWinText {
+  background: transparent;
+  color: {{txt}};
+  border: 0;
+  font-size: 14px; }
+
+#modWinNumber {
+  background: transparent;
+  font-size: 28px;
+  font-weight: bold; }
+
+#modWinCount {
+  background: {{panel}};
+  border: 1px solid {{line}};
+  border-radius: 10px;
+  text-align: left; }
+  #modWinCount:hover {
+    border-color: {{txt3}}; }
+  #modWinCount:checked, #modWinCount:focus {
+    border-color: {{accent}}; }
+  #modWinCount:checked {
+    background: {{accent_soft}}; }
+
+#modWinBtn, #modWinSmallBtn {
+  background: transparent;
+  color: {{accent}};
+  border: 1px solid {{accent}};
+  border-radius: 8px;
+  font-size: 14px;
+  min-height: 20px;
+  padding: 6px 14px; }
+  #modWinSmallBtn {
+    font-size: 13px;
+    min-height: 18px;
+    padding: 4px 11px; }
+  #modWinBtn:hover, #modWinSmallBtn:hover, #modWinBtn:focus, #modWinSmallBtn:focus {
+    background: {{accent_soft}}; }
+  #modWinBtn:disabled, #modWinSmallBtn:disabled {
+    color: {{txt3}};
+    border-color: {{line}}; }
+  #modWinSmallBtn:checked {
+    font-weight: normal;
+    background: {{accent_soft}};
+    color: {{accent}};
+    border-color: {{accent}}; }
+
+#modWinMainBtn, #modWinSmallBtn[main="true"] {
+  background: {{accent}};
+  color: {{accent_text}};
+  border: 1px solid {{accent}};
+  border-radius: 8px;
+  font-weight: bold; }
+  #modWinMainBtn {
+    font-size: 14px;
+    min-height: 20px;
+    padding: 6px 22px; }
+  #modWinMainBtn:hover, #modWinSmallBtn[main="true"]:hover {
+    background: {{accent_hover}}; }
+  #modWinSmallBtn[main="true"]:disabled {
+    background: {{panel2}};
+    color: {{txt3}};
+    border-color: {{line}}; }
+
+#modWinFileList, #modWinImages {
+  background: transparent;
+  border: 0;
+  font-size: 14px;
+  outline: 0; }
+  #modWinFileList::item {
+    color: {{txt}};
+    border-top: 1px solid {{line}};
+    padding: 8px 12px; }
+  #modWinFileList::item:hover, #modWinImages::item:hover {
+    background: {{hov}}; }
+  #modWinFileList::item:selected {
+    background: {{accent_soft}};
+    color: {{accent}}; }
+  #modWinImages::item {
+    color: {{txt2}};
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 4px; }
+  #modWinImages::item:selected {
+    background: {{accent_soft}};
+    color: {{txt}};
+    border-color: {{accent}}; }
+
+#modWinPath {
+  background: transparent;
+  color: {{txt2}};
+  border: 0;
+  font-size: 13px;
+  padding: 0; }
+
+#modWinPreview {
+  background: {{bg}};
+  border: 1px solid {{line}};
+  border-radius: 8px; }
+
+#modWinTree {
+  font-size: 14px; }
+  #modWinTree::item {
+    min-height: 28px; }
+
+#modWindow QCheckBox::indicator {
+  width: 42px;
+  height: 22px;
+  border: 0;
+  border-radius: 11px;
+  background: {{line}};
+  image: url("{{icons}}/switch-off-lg.svg"); }
+  #modWindow QCheckBox::indicator:checked {
+    background: {{accent}};
+    image: url("{{icons}}/switch-on-lg.svg"); }
+  #modWindow QCheckBox::indicator:disabled {
+    background: {{panel2}}; }
+
 /* ── Instanz-Assistent ─────────────────────────────────────── */
 
 #wizStepLabel {

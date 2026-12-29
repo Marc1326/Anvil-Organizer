@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QSizePolicy,
     QScrollArea,
-    QComboBox,
+    QButtonGroup,
     QMenu,
 )
 from PySide6.QtCore import Qt
@@ -40,7 +40,7 @@ QPushButton#catChip {{
     color: {txt2};
     border: 1px solid {line};
     border-radius: 13px;
-    padding: 4px 12px;
+    padding: 6px 14px;
     font-size: 14px;
 }}
 QPushButton#catChip:hover {{
@@ -48,36 +48,53 @@ QPushButton#catChip:hover {{
     border-color: {txt2};
 }}
 QPushButton#catChip:checked {{
-    background: {accent};
-    color: {accent_text};
+    background: {theme_color("accent_soft")};
+    color: {accent};
     border-color: {accent};
 }}
 QPushButton#catChipPrimary {{
     background: {accent};
     color: {accent_text};
-    border: 2px solid {txt};
+    border: 1px solid {accent};
     border-radius: 13px;
-    padding: 4px 12px;
+    padding: 6px 14px;
     font-size: 14px;
     font-weight: bold;
 }}
 """)
 
 
-def _build_categories_tab(category_manager, mod_entry, mod_path):
+def _card(title: str, hint: str) -> tuple[QFrame, QVBoxLayout]:
+    karte = QFrame()
+    karte.setObjectName("modWinCard")
+    innen = QVBoxLayout(karte)
+    innen.setContentsMargins(18, 14, 18, 16)
+    innen.setSpacing(10)
+    kopf = QLabel(title)
+    kopf.setObjectName("modWinCardTitle")
+    innen.addWidget(kopf)
+    text = QLabel(hint)
+    text.setObjectName("modWinDim")
+    text.setWordWrap(True)
+    innen.addWidget(text)
+    return karte, innen
+
+
+def _build_categories_tab(category_manager, mod_entry, mod_path, get_entry=None):
     """Kategorien-Tab: Chips für alle Kategorien, Checked = Mod gehört dazu.
 
     Features:
     - Klick auf Chip = Toggle (zuweisen/entfernen)
     - Rechtsklick auf aktiven Chip = "Als Primär setzen"
-    - ComboBox unten für Primär-Auswahl
+    - Knöpfe unten für die Hauptkategorie
+    - get_entry liefert den aktuellen Eintrag, falls die Liste neu geladen wurde
     - Änderungen werden sofort in meta.ini gespeichert
     """
     page = QWidget()
     page.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
     page.setStyleSheet(_category_chip_style())
     layout = QVBoxLayout(page)
-    layout.setContentsMargins(16, 16, 16, 16)
+    layout.setContentsMargins(0, 0, 0, 0)
     layout.setSpacing(12)
 
     # Fallback wenn keine Daten
@@ -97,28 +114,32 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
     # Dict: cat_id -> chip widget
     chips: dict[int, QPushButton] = {}
 
-    def update_primary_combo():
-        """ComboBox aktualisieren mit nur aktiven Kategorien."""
+    primary_group = QButtonGroup(page)
+
+    def update_primary_row():
+        """Hauptkategorie: ein Knopf je zugewiesener Kategorie."""
         nonlocal primary_id
-        primary_combo.blockSignals(True)
-        primary_combo.clear()
-        primary_combo.addItem(tr("mod_detail.no_primary"), 0)
+        if primary_id not in assigned_ids:
+            primary_id = assigned_ids[0] if assigned_ids else 0
+        while primary_row.count():
+            alt = primary_row.takeAt(0).widget()
+            if alt is not None:
+                alt.hide()
+                alt.deleteLater()
+        primary_none.setVisible(not assigned_ids)
         for cat_id in assigned_ids:
             name = category_manager.get_name(cat_id)
-            if name:
-                primary_combo.addItem(name, cat_id)
-        # Aktuelle Primär-Auswahl setzen
-        idx = primary_combo.findData(primary_id)
-        if idx >= 0:
-            primary_combo.setCurrentIndex(idx)
-        elif assigned_ids:
-            # Primär nicht mehr zugewiesen - erste nehmen
-            primary_id = assigned_ids[0]
-            primary_combo.setCurrentIndex(1)
-        else:
-            primary_id = 0
-            primary_combo.setCurrentIndex(0)
-        primary_combo.blockSignals(False)
+            if not name:
+                continue
+            knopf = QPushButton(_chip_text(name))
+            knopf.setObjectName("catChip")
+            knopf.setCheckable(True)
+            knopf.setAutoDefault(False)
+            knopf.setChecked(cat_id == primary_id)
+            knopf.toggled.connect(lambda an, cid=cat_id: on_primary_chosen(cid) if an else None)
+            primary_group.addButton(knopf)
+            primary_row.addWidget(knopf)
+            knopf.show()
 
     def update_chip_styles():
         """Chip-Styles basierend auf Primary-Status aktualisieren."""
@@ -128,7 +149,8 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
                 chip.setText(_chip_text(f"★ {category_manager.get_name(cat_id)}"))
             else:
                 chip.setObjectName("catChip")
-                chip.setText(_chip_text(category_manager.get_name(cat_id)))
+                haken = "✔ " if chip.isChecked() else ""
+                chip.setText(_chip_text(haken + category_manager.get_name(cat_id)))
             # Force style refresh
             chip.style().unpolish(chip)
             chip.style().polish(chip)
@@ -147,11 +169,11 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
                 cat_ids.append(cid)
         cat_str = ",".join(str(c) for c in cat_ids)
         write_meta_ini(Path(mod_path), {"category": cat_str})
-        # ModEntry aktualisieren
-        if mod_entry:
-            mod_entry.category_ids = cat_ids
-            mod_entry.primary_category = primary_id
-            mod_entry.category = cat_str
+        eintrag = (get_entry() if get_entry else None) or mod_entry
+        if eintrag:
+            eintrag.category_ids = cat_ids
+            eintrag.primary_category = primary_id
+            eintrag.category = cat_str
 
     def on_chip_toggled(cat_id: int, checked: bool):
         """Chip wurde an/abgewählt."""
@@ -168,7 +190,7 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
             # Wenn Primary entfernt, neues setzen
             if cat_id == primary_id:
                 primary_id = assigned_ids[0] if assigned_ids else 0
-        update_primary_combo()
+        update_primary_row()
         update_chip_styles()
         save_to_meta_ini()
 
@@ -178,21 +200,19 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
         if not chip.isChecked():
             return  # Nur für aktive Chips
         menu = QMenu(chip)
-        act = menu.addAction("★ Als Primär setzen")
+        act = menu.addAction("★ " + tr("mod_window.cats_make_main"))
         act.setEnabled(cat_id != primary_id)
         action = menu.exec(chip.mapToGlobal(pos))
         if action == act:
             primary_id = cat_id
-            update_primary_combo()
+            update_primary_row()
             update_chip_styles()
             save_to_meta_ini()
 
-    def on_primary_changed(index: int):
-        """ComboBox Primär-Auswahl geändert."""
+    def on_primary_chosen(cat_id: int):
         nonlocal primary_id
-        new_primary = primary_combo.itemData(index)
-        if new_primary != primary_id:
-            primary_id = new_primary
+        if cat_id != primary_id:
+            primary_id = cat_id
             update_chip_styles()
             save_to_meta_ini()
 
@@ -205,7 +225,7 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
         chip.setCheckable(True)
         chip.setChecked(cat_id in assigned_ids)
         chip.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
-        chip.setFixedHeight(26)
+        chip.setAutoDefault(False)
         chip.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         chip.toggled.connect(lambda checked, cid=cat_id: on_chip_toggled(cid, checked))
         chip.customContextMenuRequested.connect(
@@ -219,8 +239,11 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
     scroll.setWidgetResizable(True)
     scroll.setWidget(chip_container)
     scroll.setFrameShape(QFrame.Shape.NoFrame)
-    scroll.setStyleSheet("QScrollArea { background: transparent; }")
-    layout.addWidget(scroll, 1)
+    scroll.setObjectName("modWinScroll")
+    chip_container.setObjectName("modWinScroll")
+    karte, innen = _card(tr("mod_window.cats_title"), tr("mod_window.cats_hint"))
+    innen.addWidget(scroll, 1)
+    layout.addWidget(karte, 3)
 
     # WICHTIG: Layout-Update NACH dem Hinzufügen zur ScrollArea
     chip_container.show()
@@ -230,29 +253,19 @@ def _build_categories_tab(category_manager, mod_entry, mod_path):
     chip_container.adjustSize()
     scroll.updateGeometry()
 
-    # Separator
-    sep = QFrame()
-    sep.setFrameShape(QFrame.Shape.HLine)
-    from anvil.styles.dark_theme import theme_color
-    sep.setStyleSheet(f"background: {theme_color('line')};")
-    layout.addWidget(sep)
-
-    # Primär-ComboBox
-    primary_row = QHBoxLayout()
-    primary_label = QLabel(tr("mod_detail.primary_category"))
-    primary_label.setStyleSheet(
-        f"color: {theme_color('txt2')}; font-size: 14px;")
-    primary_row.addWidget(primary_label)
-
-    primary_combo = QComboBox()
-    primary_combo.setMinimumWidth(200)
-    primary_combo.currentIndexChanged.connect(on_primary_changed)
-    primary_row.addWidget(primary_combo)
-    primary_row.addStretch()
-    layout.addLayout(primary_row)
+    karte, innen = _card(tr("mod_window.cats_main"), tr("mod_window.cats_main_text"))
+    primary_none = QLabel(tr("mod_window.cats_none"))
+    primary_none.setObjectName("modWinDim")
+    innen.addWidget(primary_none)
+    primary_box = QWidget()
+    primary_box.setObjectName("modWinScroll")
+    primary_row = FlowLayout(primary_box, margin=0, h_spacing=8, v_spacing=8)
+    innen.addWidget(primary_box)
+    layout.addWidget(karte)
+    layout.addStretch(1)
 
     # Initiale Werte setzen
-    update_primary_combo()
+    update_primary_row()
     update_chip_styles()
 
     # Widgets auf page speichern für späteren Zugriff beim Tab-Wechsel

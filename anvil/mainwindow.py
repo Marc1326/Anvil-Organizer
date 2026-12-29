@@ -114,6 +114,7 @@ from anvil._mainwindow.collections import _CollectionsMixin
 from anvil._mainwindow.collection_install import _CollectionInstallMixin
 from anvil._mainwindow.notifications import _NotificationsMixin
 from anvil._mainwindow.mod_picture import _ModPictureMixin
+from anvil._mainwindow.mod_window import _ModWindowMixin
 from anvil._mainwindow.phone_helper import CLEAN_UP_S, _PhoneHelperMixin
 
 
@@ -180,6 +181,7 @@ class MainWindow(
     _CollectionInstallMixin,
     _NotificationsMixin,
     _ModPictureMixin,
+    _ModWindowMixin,
     _PhoneHelperMixin,
     QMainWindow,
 ):

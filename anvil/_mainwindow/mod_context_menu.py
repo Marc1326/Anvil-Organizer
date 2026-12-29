@@ -39,7 +39,8 @@ class _ModContextMenuMixin:
 
         while mod_name:
             dlg = ModDetailDialog(self, **self._mod_detail_args(mod_name),
-                                  extra_tabs=getattr(self, "_translation_tabs", lambda _n: [])(mod_name))
+                                  **_main(self, "_mod_window_args", mod_name, default={}))
+            _main(self, "_mod_window_connect", dlg, mod_name)
             _center_on_parent(dlg)
             result = dlg.exec()
 

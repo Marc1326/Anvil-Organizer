@@ -18,27 +18,8 @@ from anvil.core.translator import tr
 from anvil.dialogs._mod_detail_dialog.common import _dim_info_style
 
 
-def _build_conflicts_tab(
-    mod_name: str, all_mods, game_plugin,
-    mod_index=None, archive_hashes=None,
-):
-    """Konflikte-Tab: Gewinnt/Verliert-Bereiche mit ConflictScanner.
-
-    Zwei QTreeWidgets (Überschreibt / Wird überschrieben) mit Dateipfad
-    und konkurrierendem Mod-Namen.
-    """
-    page = QWidget()
-    page.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-    layout = QVBoxLayout(page)
-    layout.setContentsMargins(8, 8, 8, 8)
-    layout.setSpacing(6)
-
-    # Fallback: keine Mod-Daten verfügbar
-    if not all_mods or not mod_name:
-        layout.addWidget(QLabel(tr("mod_detail.conflict_detection_unavailable")))
-        layout.addStretch()
-        return page
-
+def collect_conflicts(mod_name, all_mods, game_plugin, mod_index=None, archive_hashes=None):
+    """Konflikte dieser Mod: (gewonnen, verloren, in Archiven, Anzahl übersprungen)."""
     # ConflictScanner ausführen
     scanner = ConflictScanner()
     result = scanner.scan_conflicts(
@@ -67,6 +48,44 @@ def _build_conflicts_tab(
         else:
             # Diese Mod verliert — zeige wer gewinnt
             losses.append({"file": conflict["file"], "winner": conflict["winner"]})
+    return wins, losses, archiv_treffer, len(result["ignored"])
+
+
+def archive_hint(game_plugin) -> str:
+    # „Gruen gewinnt" stimmt nur, wo Anvil die Archive durchnummeriert.
+    # Sonst entscheidet das Spiel selbst, und die Liste hat damit
+    # nichts zu tun.
+    from anvil.core.load_order_scope import scope_for
+
+    nummeriert = scope_for(game_plugin).archive_folgen_der_liste
+    return (tr("mod_detail.archive_conflicts_hint") + " "
+            + tr("mod_detail.archive_winner_numbered" if nummeriert
+                 else "mod_detail.archive_winner_unsure"))
+
+
+def _build_conflicts_tab(
+    mod_name: str, all_mods, game_plugin,
+    mod_index=None, archive_hashes=None,
+):
+    """Konflikte-Tab: Gewinnt/Verliert-Bereiche mit ConflictScanner.
+
+    Zwei QTreeWidgets (Überschreibt / Wird überschrieben) mit Dateipfad
+    und konkurrierendem Mod-Namen.
+    """
+    page = QWidget()
+    page.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+    layout = QVBoxLayout(page)
+    layout.setContentsMargins(8, 8, 8, 8)
+    layout.setSpacing(6)
+
+    # Fallback: keine Mod-Daten verfügbar
+    if not all_mods or not mod_name:
+        layout.addWidget(QLabel(tr("mod_detail.conflict_detection_unavailable")))
+        layout.addStretch()
+        return page
+
+    wins, losses, archiv_treffer, ignoriert = collect_conflicts(
+        mod_name, all_mods, game_plugin, mod_index, archive_hashes)
 
     # Keine Konflikte
     if not wins and not losses and not archiv_treffer:
@@ -75,7 +94,7 @@ def _build_conflicts_tab(
         no_conflict.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(no_conflict)
         layout.addStretch()
-        ignored_count = len(result["ignored"])
+        ignored_count = ignoriert
         if ignored_count > 0:
             info = QLabel(tr("mod_detail.ignored_matches", count=ignored_count))
             info.setStyleSheet(_dim_info_style())
@@ -174,24 +193,14 @@ def _build_conflicts_tab(
         arch_tree.setColumnWidth(1, 420)
         layout.addWidget(arch_tree, 1)
 
-        # „Gruen gewinnt" stimmt nur, wo Anvil die Archive durchnummeriert.
-        # Sonst entscheidet das Spiel selbst, und die Liste hat damit
-        # nichts zu tun.
-        from anvil.core.load_order_scope import scope_for
-
-        nummeriert = scope_for(game_plugin).archive_folgen_der_liste
-        hinweis = QLabel(
-            tr("mod_detail.archive_conflicts_hint") + " "
-            + tr("mod_detail.archive_winner_numbered" if nummeriert
-                 else "mod_detail.archive_winner_unsure"),
-        )
+        hinweis = QLabel(archive_hint(game_plugin))
         hinweis.setStyleSheet(_dim_info_style())
         hinweis.setWordWrap(True)
         layout.addWidget(hinweis)
 
     # --- Info-Zeile ---
     total = len(wins) + len(losses) + len(archiv_treffer)
-    ignored = len(result["ignored"])
+    ignored = ignoriert
     if ignored > 0:
         info_text = tr("mod_detail.conflicts_with_ignored", total=total, ignored=ignored)
     else:
