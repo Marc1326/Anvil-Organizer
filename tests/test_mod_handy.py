@@ -11,6 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from PySide6.QtWidgets import QApplication, QPushButton
 
 from anvil._mainwindow import phone_helper as window_part
 from anvil.core import phone_helper as core
@@ -162,6 +163,8 @@ def gefragt(fenster, ordner, monkeypatch):
     fragen = []
     antwort = SimpleNamespace(wert=window_part.QMessageBox.StandardButton.No, fragen=fragen, installiert=[])
     monkeypatch.setattr(window_part.QMessageBox, "question", lambda *a: fragen.append(a) or antwort.wert)
+    monkeypatch.setattr(window_part.PhoneAllowDialog, "ask", lambda parent: fragen.append(
+        (parent, "", "phone.allow")) or antwort.wert == window_part.QMessageBox.StandardButton.Yes)
     fenster._phone_install = lambda: antwort.installiert.append(1)
     return antwort
 
@@ -216,7 +219,7 @@ def test_direkt_fragt_einmal_und_laedt_nichts(fenster, gefragt, ordner, tmp_path
     fenster._phone_offer()
     texte = [f[2].split("|")[0] for f in gefragt.fragen]
     # „Nein“ lässt den Weg über Proton offen, gefragt wird aber nur einmal
-    assert texte == ["phone.direct_text"] + ([] if ja or geladen else ["phone.setup_text"])
+    assert texte == ["phone.allow"] + ([] if ja or geladen else ["phone.setup_text"])
     assert gefragt.installiert == []
     assert core.direct_allowed() is ja and phone_setup.ready() is (ja or geladen)
     assert fenster._phone_wants_setup(mod) is not ja and fenster._phone_runs_direct(mod) is ja
@@ -225,7 +228,19 @@ def test_direkt_fragt_einmal_und_laedt_nichts(fenster, gefragt, ordner, tmp_path
         fenster._phone_forbid()
         assert not core.direct_allowed() and phone_setup.ready() is geladen
     fenster._phone_ask()                         # Rechtsklick fragt wieder
-    assert gefragt.fragen[len(texte)][2].startswith("phone.direct_text")
+    assert gefragt.fragen[len(texte)][2].startswith("phone.allow")
+
+
+def test_fenster_erlaubt_nur_mit_klick_auf_erlauben():
+    app = QApplication.instance() or QApplication([])  # noqa: F841
+    def druecken(name):
+        d = window_part.PhoneAllowDialog()
+        d.findChild(QPushButton, name).click()
+        return d.result()
+    assert druecken("phoneAllowYes") == 1 and druecken("phoneAllowNo") == 0
+    d = window_part.PhoneAllowDialog()
+    assert d.findChild(QPushButton, "phoneAllowNo").isDefault()      # Enter
+    assert not d.findChild(QPushButton, "phoneAllowYes").autoDefault()
 
 
 def test_fragt_auch_ohne_aenderung_an_der_liste():
@@ -531,6 +546,7 @@ def test_texte_in_allen_sprachen(datei):
     toast, phone = texte["toast"], texte["phone"]
     assert all(phone[f"reason_{g}"] for g in (*window_part.REASONS, "no_python"))
     assert "{reason}" in phone["setup_failed"] and "pypi.org" in phone["setup_text"]
-    assert phone["direct_text"].count("\n\n") == 3 and phone["direct_forbid"] and phone["direct_off"]
+    assert all(phone["allow_" + k] for k in ("title", "sub", "warn", "warn_text", "later", "no", "yes"))
+    assert phone["direct_forbid"] and phone["direct_off"]
     assert "F10" in toast["phone_running"] and toast["phone_ended"] and toast["phone_no_answer"]
     assert "{reason}" in toast["phone_failed"] and "{reason}" in toast["phone_lost"]

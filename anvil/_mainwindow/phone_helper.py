@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QProgressDialog
 
 from anvil.core import phone_helper, phone_setup
 from anvil.core.translator import tr
+from anvil.dialogs.phone_allow_dialog import PhoneAllowDialog
 from anvil.widgets.toast import Toast
 
 POLL_MS = 1000
@@ -73,11 +74,7 @@ class _PhoneHelperMixin:
         try:
             if (phone_setup.ask_direct() if by_itself
                     else phone_helper.direct_possible() and not phone_helper.direct_active()):
-                answer = QMessageBox.question(
-                    self, tr("phone.setup_title"), tr("phone.direct_text"),
-                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                    QMessageBox.StandardButton.No)
-                if answer == QMessageBox.StandardButton.Yes:
+                if PhoneAllowDialog.ask(self):
                     phone_setup.allow_direct()
                     self._phone_say("phone.setup_done")
                     return

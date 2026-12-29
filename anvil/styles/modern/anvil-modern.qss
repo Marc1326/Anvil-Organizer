@@ -63,6 +63,42 @@ QLabel {
   color: {{warn}};
   border-bottom-color: {{warn}}; }
 
+/* Frage, ob Programme von Mods direkt laufen dürfen */
+#phoneAllowDialog QLabel {
+  font-size: 14px; }
+#phoneAllowDialog #phoneAllowTitle {
+  font-size: 21px;
+  font-weight: 700; }
+#phoneAllowDialog #phoneAllowSub {
+  color: {{accent}};
+  font-size: 15px; }
+#phoneAllowDialog #phoneAllowWarn {
+  background: {{warn_soft}};
+  border: 1px solid {{warn}};
+  border-left: 4px solid {{warn}};
+  border-radius: 0; }
+#phoneAllowDialog #phoneAllowWarnTitle {
+  color: {{warn}};
+  font-size: 15px;
+  font-weight: 700; }
+#phoneAllowDialog #phoneAllowLater {
+  color: {{txt2}};
+  font-size: 13px; }
+#phoneAllowDialog QPushButton {
+  background: transparent;
+  color: {{accent}};
+  border: 1px solid {{accent}};
+  min-height: 24px;
+  padding: 7px 20px; }
+  #phoneAllowDialog QPushButton:hover, #phoneAllowDialog QPushButton:focus {
+    background: {{accent_soft}}; }
+#phoneAllowDialog #phoneAllowYes {
+  background: {{accent}};
+  color: {{accent_text}};
+  font-weight: 700; }
+  #phoneAllowDialog #phoneAllowYes:hover, #phoneAllowDialog #phoneAllowYes:focus {
+    background: {{accent_hover}}; }
+
 /* ── Listen / Bäume / Tabellen ─────────────────────────────── */
 
 QAbstractItemView {
