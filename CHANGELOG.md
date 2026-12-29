@@ -8,7 +8,7 @@
 ### Changed
 - **New mod window** (double-click a mod). The picture from Nexus is at the top, and the new overview shows the translation, conflicts and everything known about the mod at a glance, so the “Nexus Info” tab is gone. The tabs show how many files they hold. Conflicts are grouped by the other mod, images have a large preview, and text files in subfolders are listed too. Unsaved text is no longer lost: Anvil asks before you close the window or go to another file or mod.
 - **New look for the “What's new” window.** It is wide now, with the version in a banner at the top and the news in three columns, so you see everything at a glance.
-- **The lock over the mod list** while a game is running no longer has a line of text below it. A right-click still unlocks the list.
+- **The lock over the mod list** while a game is running no longer has a line of text below it, and its round glass has a frame in the color of the current look. A right-click still unlocks the list.
 
 ### Fixed
 - **Cyberpunk phone (V's API Overlay) on Linux:** it has sound now, and it no longer freezes while something is animated on it. Glowing borders are drawn once and reused, and only the area of the open windows is redrawn. The files of the mod are still not changed.

@@ -169,3 +169,23 @@ def test_skalierter_bildschirm_nur_verschoben_kein_neues_bild(tmp_path):
                           capture_output=True, text=True, timeout=60)
     zeile = next((z for z in lauf.stdout.splitlines() if z.startswith("ERGEBNIS")), "")
     assert zeile == "ERGEBNIS 0 True", lauf.stdout[-800:] + lauf.stderr[-800:]
+
+
+@pytest.mark.parametrize("design, rolle", [
+    ("Anvil Dunkel", "accent"), ("Anvil Hell", "accent"),
+    ("Anvil Cyberpunk", "accent"), ("Anvil Cyber-Red", "r_frame")])
+def test_rahmen_um_das_schloss_in_der_farbe_des_designs(monkeypatch, design, rolle):
+    from PySide6.QtGui import QColor
+    farben = dark_theme.modern_palette(design)
+    monkeypatch.setattr(dark_theme, "_current_palette", farben)
+    eltern, _, glas = _paar()
+    eltern.show()
+    glas.setVisible(True)
+    bild = glas.grab().toImage()
+    soll = QColor(farben[rolle])
+    mitte = glas.rect().center()
+    # Links vom Schloss über den Rand des Kreises
+    punkte = [bild.pixelColor(mitte.x() - d, mitte.y() + 2) for d in range(26, 32)]
+    assert any(abs(p.red() - soll.red()) + abs(p.green() - soll.green()) + abs(p.blue() - soll.blue()) < 40
+               for p in punkte), [p.name() for p in punkte]
+    eltern.close()

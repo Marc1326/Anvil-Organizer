@@ -60,6 +60,11 @@ def veil_color() -> QColor:
     return tint
 
 
+def ring_color() -> QColor:
+    """Rahmen um das Schloss: Kasten-Farbe des Designs, sonst die Akzentfarbe."""
+    return QColor(theme_color("r_frame", theme_color("accent", "#1a9aa6")))
+
+
 def _is_light(hex_color: str) -> bool:
     c = QColor(hex_color)
     return (0.299 * c.red() + 0.587 * c.green() + 0.114 * c.blue()) > 140
@@ -249,7 +254,8 @@ class GlassLock(QWidget):
         # Ganz leiser Schein in der Akzentfarbe hinter dem Schloss
         schein = QColor(akzent)
         schein.setAlpha(26)
-        painter.setPen(Qt.PenStyle.NoPen)
+        # Rahmen wie die obere Linie der Kästen
+        painter.setPen(QPen(ring_color(), 2))
         painter.setBrush(schein)
         painter.drawEllipse(QPointF(cx, cy + 2), h * 0.95, h * 0.95)
 
