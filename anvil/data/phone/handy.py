@@ -342,7 +342,7 @@ def handy_an(pid, ordner, comp, x11=False):
     if not gleicher_rechner(pid):
         raise RuntimeError("sandbox")
     with open(HIER + "/handy_config.json", "w") as f:
-        json.dump({"allow_helpers": False, "cursor_image": "Z:" + HIER + "/zeiger.png", "cursor_hotspot": [2, 2]}, f)
+        json.dump({"allow_helpers": False}, f)
     e = {k: v for k, v in os.environ.items()
          if k not in ("SteamAppId", "SteamGameId", "SteamOverlayGameId", "LD_PRELOAD", "HANDY_LAUF")}
     for k, v in umgebung_von(pid).items():  # gleiche Proton-Schalter wie das Spiel
