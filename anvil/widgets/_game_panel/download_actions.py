@@ -140,6 +140,15 @@ class _DownloadActionsMixin:
 
         # ── Group 1: Install ──
         act_install = menu.addAction(tr("game_panel.install"))
+        # Nur bei eingeschaltetem Kleiderschrank
+        schrank: dict = {}
+        faecher = getattr(self, "wardrobe_menu_groups", lambda: [])()
+        if faecher:
+            unter = menu.addMenu(tr("game_panel.install_to_wardrobe"))
+            schrank[unter.addAction(tr("game_panel.wardrobe_auto"))] = ""
+            unter.addSeparator()
+            for anzeige, fach in faecher:
+                schrank[unter.addAction(anzeige.replace("&", "&&"))] = fach
         act_preset = None
         arten = (self._current_plugin.get_preset_kinds()
                  if self._current_plugin is not None
@@ -200,6 +209,8 @@ class _DownloadActionsMixin:
 
         if chosen == act_install:
             self.install_requested.emit(paths)
+        elif chosen in schrank:
+            self.install_wardrobe_requested.emit(paths, schrank[chosen])
         elif act_preset is not None and chosen == act_preset:
             self.install_preset_requested.emit(paths)
         elif chosen == act_nexus:

@@ -84,6 +84,7 @@ class GamePanel(
     QWidget,
 ):
     install_requested = Signal(list)  # list of archive path strings
+    install_wardrobe_requested = Signal(list, str)  # (Archive, Fach; "" = automatisch)
     install_preset_requested = Signal(list)  # „Als …-Preset installieren“
     start_requested = Signal(str, str)  # (binary_path, working_dir)
     custom_start_requested = Signal(str, list, str, bool)  # (exe_path, args, working_dir, use_proton)

@@ -344,6 +344,8 @@ class MainWindow(
             lambda: self.statusBar().showMessage(tr("status.plugins_sort_locked"), 5000))
         self._game_panel.install_requested.connect(self._on_downloads_install)
         self._game_panel.install_preset_requested.connect(self._install_presets_as_preset)
+        self._game_panel.install_wardrobe_requested.connect(self._install_to_wardrobe)
+        self._game_panel.wardrobe_menu_groups = self._wardrobe_download_groups
         # „Als ACU-Preset installieren“ nur im Haupt-Profil
         self._game_panel.preset_menu_allowed = lambda: bool(getattr(self, "_wp_on", lambda: False)())
         self._game_panel.start_requested.connect(self._on_start_game)

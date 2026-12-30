@@ -711,7 +711,9 @@
     "custom_executables": "Programas personalizados",
     "check_in": "Check-in",
     "default_uncoupled_text": "Default no está acoplado a ningún perfil. ¿Continuar?\n\nCon «Sí» eliges un perfil. A partir de entonces Default siempre inicia con él – puedes quedarte en Default.",
-    "install_as_preset": "Instalar como preajuste de {kind}"
+    "install_as_preset": "Instalar como preajuste de {kind}",
+    "install_to_wardrobe": "Instalar en el armario",
+    "wardrobe_auto": "Automático"
   },
   "filter": {
     "search_placeholder": "Buscar Mod...",
@@ -2619,6 +2621,7 @@
     "src_own": "Solo el nombre del mod en Anvil indica el cuerpo – el mod no dice nada",
     "src_own_only": "Sin WolvenKit – solo el nombre del mod en Anvil indica el cuerpo",
     "name_conflict": "⚠ El nombre del mod en Anvil dice {own}, pero el mod está hecho para {mod} – ¿mal colocado?",
+    "new_reason_kind": "No reconocido como ropa",
     "new_reason_name": "Reconocido solo por el nombre",
     "new_reason_scripts": "Incluye scripts: quizá sea más que ropa",
     "new_reason_body": "Cuerpo no reconocido",
@@ -2647,6 +2650,9 @@
     "ask_body_tip": "Clic: elegir cuerpos (varios posibles)",
     "ask_remove_title": "¿No instalar?",
     "ask_remove_confirm": "¿No instalar {count} mods? Se volverán a quitar. El archivo descargado no se borra. Los mods que ya están activados se quedan.",
+    "ask_replaced": "Los mods que ya estaban instalados se quedan en la lista de mods.",
+    "ask_skip_confirm": "¿No ponerlo en el armario?",
+    "ask_replaced_log": "Armario: ya estaban instalados, por eso no se quitan: {names}",
     "ask_closed": "Armario: ventana cerrada; se quedan en la lista de mods: {names}",
     "ask_kept_used": "Armario: ya activados, por eso no se quitan: {names}",
     "ask_remove_confirm_one": "¿No instalar este mod? Se volverá a quitar. El archivo descargado no se borra. Si ya está activado, se queda.",

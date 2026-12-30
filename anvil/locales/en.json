@@ -711,7 +711,9 @@
     "custom_executables": "Custom programs",
     "check_in": "Check in",
     "default_uncoupled_text": "Default is not coupled with any profile. Continue?\n\nWith “Yes” you pick a profile. From then on Default always starts with it – you can stay in Default.",
-    "install_as_preset": "Install as {kind} preset"
+    "install_as_preset": "Install as {kind} preset",
+    "install_to_wardrobe": "Install to wardrobe",
+    "wardrobe_auto": "Automatic"
   },
   "filter": {
     "search_placeholder": "Search mods...",
@@ -2619,6 +2621,7 @@
     "src_own": "Only the mod name in Anvil names the body – the mod itself says nothing",
     "src_own_only": "Without WolvenKit – only the mod name in Anvil names the body",
     "name_conflict": "⚠ The mod name in Anvil says {own}, the mod itself is made for {mod} – filed wrong?",
+    "new_reason_kind": "Not recognised as clothing",
     "new_reason_name": "Recognised by its name only",
     "new_reason_scripts": "Comes with scripts – maybe more than clothing",
     "new_reason_body": "Body not recognised",
@@ -2647,6 +2650,9 @@
     "ask_body_tip": "Click: choose bodies (several possible)",
     "ask_remove_title": "Don't install?",
     "ask_remove_confirm": "Don't install {count} mods? They will be removed again. The download archive is not deleted. Mods that are already switched on stay.",
+    "ask_replaced": "Mods that were already installed before stay in the mod list.",
+    "ask_skip_confirm": "Don't put this into the wardrobe?",
+    "ask_replaced_log": "Wardrobe: already installed before, so not removed: {names}",
     "ask_closed": "Wardrobe: window closed – staying in the mod list: {names}",
     "ask_kept_used": "Wardrobe: already switched on, so not removed: {names}",
     "ask_remove_confirm_one": "Don't install this mod? It will be removed again. The download archive is not deleted. If it is already switched on, it stays.",

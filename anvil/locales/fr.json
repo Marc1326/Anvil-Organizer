@@ -711,7 +711,9 @@
     "custom_executables": "Programmes personnalisés",
     "check_in": "Check-in",
     "default_uncoupled_text": "Default n’est couplé à aucun profil. Continuer ?\n\nAvec « Oui » tu choisis un profil. Ensuite Default démarre toujours avec lui – tu peux rester dans Default.",
-    "install_as_preset": "Installer comme préréglage {kind}"
+    "install_as_preset": "Installer comme préréglage {kind}",
+    "install_to_wardrobe": "Installer dans la garde-robe",
+    "wardrobe_auto": "Automatique"
   },
   "filter": {
     "search_placeholder": "Rechercher un Mod...",
@@ -2619,6 +2621,7 @@
     "src_own": "Seul le nom du mod dans Anvil indique le corps – le mod lui-même ne dit rien",
     "src_own_only": "Sans WolvenKit – seul le nom du mod dans Anvil indique le corps",
     "name_conflict": "⚠ Le nom du mod dans Anvil indique {own}, mais le mod est fait pour {mod} – mal rangé ?",
+    "new_reason_kind": "Non reconnu comme vêtement",
     "new_reason_name": "Reconnu uniquement par son nom",
     "new_reason_scripts": "Contient des scripts – peut-être plus que des vêtements",
     "new_reason_body": "Corps non reconnu",
@@ -2647,6 +2650,9 @@
     "ask_body_tip": "Clic : choisir les corps (plusieurs possibles)",
     "ask_remove_title": "Ne pas installer ?",
     "ask_remove_confirm": "Ne pas installer {count} mods ? Ils seront retirés. L'archive téléchargée n'est pas supprimée. Les mods déjà activés restent.",
+    "ask_replaced": "Les mods déjà installés auparavant restent dans la liste des mods.",
+    "ask_skip_confirm": "Ne pas mettre dans la garde-robe ?",
+    "ask_replaced_log": "Garde-robe : déjà installés auparavant, donc non retirés : {names}",
     "ask_closed": "Garde-robe : fenêtre fermée – restent dans la liste des mods : {names}",
     "ask_kept_used": "Garde-robe : déjà activés, donc non retirés : {names}",
     "ask_remove_confirm_one": "Ne pas installer ce mod ? Il sera retiré. L'archive téléchargée n'est pas supprimée. S'il est déjà activé, il reste.",

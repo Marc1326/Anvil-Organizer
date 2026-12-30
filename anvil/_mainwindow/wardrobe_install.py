@@ -3,6 +3,7 @@
 Nach dem Installieren prüft Anvil die neuen Mods im Hintergrund (WolvenKit,
 sonst Dateien und Namen). Sicher Kleidung: ins Fach ihrer Art, in die
 Profile mit passendem Körper, dort an. Nicht eindeutig: ein Fenster fragt.
+„In Kleiderschrank installieren“ im Download-Menü: das Fach wählt der Nutzer.
 Läuft das Spiel, wartet das bis zum Spielende bzw. nächsten Neuaufbau der Liste.
 """
 
@@ -28,11 +29,12 @@ from anvil._mainwindow.wardrobe_sync import _teile
 class _WardrobeNewCheck(QThread):
     done = Signal(object, object, object)      # (Worker, Ergebnis, Urteile)
 
-    def __init__(self, mods_dir, names, tool, parent=None):
+    def __init__(self, mods_dir, names, tool, parent=None, chosen=frozenset()):
         super().__init__(parent)
         self._mods_dir = mods_dir
         self._names = names
         self._tool = tool
+        self._chosen = chosen
         self._stop = False
 
     def stop(self) -> None:
@@ -42,7 +44,7 @@ class _WardrobeNewCheck(QThread):
         ergebnis, urteile = {}, {}
         try:
             ergebnis, urteile = N.check_new(self._mods_dir, self._names, self._tool,
-                                            cancelled=lambda: self._stop)
+                                            cancelled=lambda: self._stop, chosen=self._chosen)
         except Exception as exc:  # noqa: BLE001 -- der Worker darf nie hängen bleiben
             print(f"wardrobe: check of new mods failed: {exc}", flush=True)
         finally:
@@ -51,8 +53,53 @@ class _WardrobeNewCheck(QThread):
 
 class _WardrobeInstallMixin:
 
+    def _wardrobe_choices(self, save: bool = True) -> list[tuple[str, str]]:
+        """Fächer zur Wahl: (Anzeige, Fach). Ohne *save* wird nur gelesen."""
+        s = self._wardrobe_settings()
+        if G.ensure_fixed(s, self._wardrobe_fixed_labels()) and save:
+            W.save_settings(_active_instance_paths(self).profiles, s)
+        return [(gruppe if gruppe == haupt else f"{haupt} › {gruppe}", gruppe)
+                for haupt, unter in G.tree(s)
+                for gruppe in ([haupt] if s["kinds"].get(haupt) != K.HEAD else []) + unter]
+
+    def _wardrobe_any_body(self) -> set[str]:
+        """Fächer, in denen der Körper egal ist (Schuhe)."""
+        s = self._wardrobe_settings()
+        G.ensure_fixed(s, self._wardrobe_fixed_labels())
+        schuhe = G.group_of_kind(s, K.FEET)
+        return {g for h, unter in G.tree(s) if h == schuhe for g in [h, *unter]}
+
+    def _wardrobe_download_groups(self) -> list[tuple[str, str]]:
+        """Fächer für das Download-Menü. Leer: Kleiderschrank aus, kein Menüpunkt."""
+        if self._current_instance_path is None or not self._wardrobe_on():
+            return []
+        return self._wardrobe_choices(save=False)
+
+    def _install_to_wardrobe(self, paths: list, group: str) -> None:
+        """„In Kleiderschrank installieren“ (*group* "": Fach automatisch)."""
+        self._wr_install_wish = group
+        try:
+            self._on_downloads_install(paths)
+        finally:
+            self._wr_install_wish = None
+
     def _wardrobe_after_install(self, names: list[str]) -> None:
         """Nach dem Installieren: *names* (neue Mods) prüfen lassen."""
+        wahl = self.__dict__.setdefault("_wr_new_wish", {})
+        ersetzt = self.__dict__.setdefault("_wr_new_replaced", set())
+        ersetzt.difference_update(names)
+        wunsch = getattr(self, "_wr_install_wish", None)
+        if getattr(self, "_install_depth", 0) > 1:
+            wunsch = None       # eine andere Installation, während diese noch fragt
+        if wunsch is not None:
+            # Auch eine Mod, die es schon gab und die eben ersetzt wurde
+            alt = [n for n in dict.fromkeys(getattr(self, "_installed_now", [])) if n not in names]
+            ersetzt.update(alt)
+            names = [*names, *alt]
+        for n in names:
+            wahl.pop(n, None)
+            if wunsch is not None:
+                wahl[n] = wunsch
         if not names or not self._wardrobe_on():
             return
         mods_dir = _active_instance_paths(self).mods
@@ -69,6 +116,8 @@ class _WardrobeInstallMixin:
         """Prüfung beenden, Liegengebliebenes vergessen (Instanzwechsel, Ende)."""
         self._wr_new_queue = []
         self._wr_new_pending = {}
+        self._wr_new_wish = {}
+        self._wr_new_replaced = set()
         worker = getattr(self, "_wr_new_worker", None)
         self._wr_new_worker = None
         # Beim Beenden auch die früher angehaltenen abwarten
@@ -84,7 +133,8 @@ class _WardrobeInstallMixin:
         if not hasattr(self, "_wr_tool"):
             self._wr_tool = S.find_wolvenkit()
         mods_dir = _active_instance_paths(self).mods
-        worker = _WardrobeNewCheck(mods_dir, namen, self._wr_tool, self)
+        worker = _WardrobeNewCheck(mods_dir, namen, self._wr_tool, self,
+                                   {n for n, g in getattr(self, "_wr_new_wish", {}).items() if g})
         worker.done.connect(self._wardrobe_new_done)
         self._wr_new_worker = worker
         self._wr_new_mods_dir = mods_dir
@@ -105,6 +155,14 @@ class _WardrobeInstallMixin:
         S.store(mods_dir, ergebnis)
         # Die gemerkte Art ist jetzt genauer
         self._wr_kinds = {}
+        wahl = getattr(self, "_wr_new_wish", {})
+        egal = self._wardrobe_any_body() if wahl else set()
+        for n, fach in wahl.items():
+            v, art, _grund = urteile.get(n, (N.NO, "", ""))
+            if n in urteile and fach in egal:
+                urteile[n] = (N.SURE, art, "")
+            elif n in urteile and v == N.NO:
+                urteile[n] = (N.ASK, art, N.WHY_KIND)
         offen = getattr(self, "_wr_new_pending", {})
         offen.update({n: u for n, u in urteile.items() if u[0] != N.NO})
         self._wr_new_pending = offen
@@ -144,12 +202,19 @@ class _WardrobeInstallMixin:
         offen = {n: u for n, u in offen.items() if n not in drin and (mods_dir / n).is_dir()}
         sicher = sorted(n for n, (v, _a, _w) in offen.items() if v == N.SURE)
         frage = {n: u for n, u in offen.items() if u[0] == N.ASK}
-        self._wr_backup_failed = False
-        if (sicher and not self._wardrobe_new_put(sicher, None)
-                and (self._wardrobe_game_running() or self._wr_backup_failed)):
+        je_fach: dict[str | None, list[str]] = {}
+        for n in sicher:
+            je_fach.setdefault(getattr(self, "_wr_new_wish", {}).get(n) or None, []).append(n)
+        wartet = []
+        for fach, namen in je_fach.items():
+            self._wr_backup_failed = False
+            if (not self._wardrobe_new_put(namen, fach)
+                    and (self._wardrobe_game_running() or self._wr_backup_failed)):
+                wartet += namen
+        if wartet:
             # Spiel oder Sicherung: beim nächsten Neuaufbau noch einmal (sonst --
             # kein passendes Profil -- steht die Warnung im Log, fertig)
-            self._wr_new_pending.update({n: offen[n] for n in sicher})
+            self._wr_new_pending.update({n: offen[n] for n in wartet})
             self._wr_new_pending.update(frage)
             return
         if frage:
@@ -159,7 +224,10 @@ class _WardrobeInstallMixin:
         """Hineinlegen und anschalten, je Mod eine Zeile im Log. False: nichts
         hineingelegt (Spiel läuft, Sicherung fehlgeschlagen, kein Profil passt)."""
         if not self._wardrobe_put_in(names, group, switch_on=True):
+            if not self._wardrobe_game_running() and not getattr(self, "_wr_backup_failed", False):
+                self._wardrobe_new_missing(names)
             return False
+        self._wardrobe_new_missing(names)
         mods = self._wardrobe_settings()["mods"]
         drin = [n for n in names if n in mods]
         for n in drin:
@@ -173,19 +241,22 @@ class _WardrobeInstallMixin:
             self._schedule_redeploy()
         return True
 
+    def _wardrobe_new_missing(self, names: list[str]) -> None:
+        """Ausdrücklich gewünscht, aber kein Profil passt: nicht nur im Log sagen."""
+        mods = self._wardrobe_settings()["mods"]
+        fehlt = [n for n in names if n in getattr(self, "_wr_new_wish", {}) and n not in mods]
+        if fehlt:
+            Toast(self, tr("wardrobe.put_skipped", names=", ".join(fehlt[:3])))
+
     def _wardrobe_new_ask(self, frage: dict[str, tuple[str, str, str]]) -> None:
         if self._wardrobe_game_running():
             self._wr_new_pending.update(frage)
             return
         from anvil.core.ui_helpers import _center_on_parent
         from anvil.dialogs.wardrobe_ask_dialog import WardrobeAskDialog
+        faecher = self._wardrobe_choices()
         s = self._wardrobe_settings()
-        if G.ensure_fixed(s, self._wardrobe_fixed_labels()):
-            W.save_settings(_active_instance_paths(self).profiles, s)
-        faecher = []
-        for haupt, unter in G.tree(s):
-            for gruppe in ([haupt] if s["kinds"].get(haupt) != K.HEAD else []) + unter:
-                faecher.append((gruppe if gruppe == haupt else f"{haupt} › {gruppe}", gruppe))
+        wahl_vorher = getattr(self, "_wr_new_wish", {})
         zeilen = []
         mods_dir = _active_instance_paths(self).mods
         for name in sorted(frage):
@@ -193,17 +264,18 @@ class _WardrobeInstallMixin:
             tags, quelle, _sig = W.read_cached(mods_dir / name)
             # Nicht von WolvenKit im Archiv gefunden: als Vorschlag zeigen
             fragen = not tags or quelle != W.SOURCE_ARCHIVE
-            zeilen.append((name, grund, G.group_of_kind(s, art) if art else "",
+            vorwahl = wahl_vorher.get(name) or (G.group_of_kind(s, art) if art else "")
+            zeilen.append((name, grund, vorwahl,
                            fragen, set(tags) if fragen else set()))
         # Schuhe passen auf jeden Körper: dort keine Körperwahl
-        schuhe = G.group_of_kind(s, K.FEET)
-        ohne_koerper = {g for h, unter in G.tree(s) if h == schuhe for g in [h, *unter]}
+        ohne_koerper = self._wardrobe_any_body()
         seiten = {n: self._wardrobe_nexus_page(mods_dir / n) for n in frage}
         dlg = WardrobeAskDialog(self, zeilen, faecher, list(W.BODIES.items()), ohne_koerper,
                                 pages={n: u for n, u in seiten.items() if u},
                                 # Ohne Haupt-Profil gilt noch die Kopplung
                                 note="" if _main(self, "_main_on", default=False)
-                                else tr("wardrobe.ask_note_coupled"))
+                                else tr("wardrobe.ask_note_coupled"),
+                                kept=getattr(self, "_wr_new_replaced", set()) & set(frage))
         _center_on_parent(dlg)
         try:
             angenommen = dlg.exec() == QDialog.DialogCode.Accepted
@@ -237,6 +309,11 @@ class _WardrobeInstallMixin:
         """Abgebrochen: die frisch installierten Mods wieder entfernen (das
         Download-Archiv bleibt -- neu installieren geht jederzeit)."""
         paths = _active_instance_paths(self)
+        # Die gab es schon vor dem Installieren
+        ersetzt = getattr(self, "_wr_new_replaced", set())
+        for teil in _teile(sorted(ersetzt & set(names))):
+            self._log_panel.add_log("info", tr("wardrobe.ask_replaced_log", names=teil))
+        names = [n for n in names if n not in ersetzt]
         drin = set(self._wardrobe_settings()["mods"])
         kandidaten = [n for n in names if n not in drin and (paths.mods / n).is_dir()]
         # Inzwischen irgendwo angeschaltet: das war der Nutzer -- behalten
@@ -284,16 +361,20 @@ class _WardrobeInstallMixin:
                     and (self._wardrobe_game_running() or self._wr_backup_failed)):
                 self._wr_new_pending.update({n: frage[n] for n in namen if n in frage})
 
-    def _wardrobe_new_homes(self, names: list[str]) -> None:
+    def _wardrobe_new_homes(self, names: list[str], shoes: str = "") -> None:
         """Neue Mods aus Default gleich in den Profilen anschalten, deren Körper
         passt -- dorthin legt sie das Hineinlegen (sonst nur ins gewählte bzw.
-        gekoppelte Profil). Passt keins, bleibt es dabei."""
+        gekoppelte Profil). Passt keins, bleibt es dabei. *shoes*: das
+        Schuh-Fach, wenn sie dort hineinkommen."""
         if not names:
             return
         paths = _active_instance_paths(self)
         owners = mod_owners.load_owners(paths.profiles)
         s = self._wardrobe_settings()
         koerper = self._wardrobe_profile_bodies(s)
+        if shoes:       # nur zum Nachsehen, gespeichert wird das später
+            G.ensure_fixed(s, self._wardrobe_fixed_labels())
+            s["mods"].update(dict.fromkeys(names, shoes))
         dazu: dict[str, set[str]] = {}
         for name in names:
             if name in owners:

@@ -20,6 +20,7 @@ from anvil.core import body_lists, mod_owners, shared_mods
 from anvil.core import wardrobe as W
 from anvil.core import wardrobe_addons as A
 from anvil.core import wardrobe_groups as G
+from anvil.core import wardrobe_kind as K
 from anvil.core import mod_translations as T
 from anvil.core.mod_list_io import (
     read_active_mods, read_profile_modlist, remove_mod_globally, separator_label,
@@ -389,8 +390,14 @@ class _WardrobeSyncMixin:
             return False
         profiles_dir = _active_instance_paths(self).profiles
         s = self._wardrobe_settings()
+        if switch_on:
+            G.ensure_fixed(s, self._wardrobe_fixed_labels())
         fest = group is None or group in s["kinds"]
         arten = self._wardrobe_kinds(names) if group is None else {}
+        # Frisch installiert und ins Schuh-Fach gelegt: dann sind es Schuhe
+        schuhe = group if switch_on and group in self._wardrobe_any_body() else ""
+        if schuhe:
+            arten = dict.fromkeys(names, K.FEET)
         neu = [n for n in names if n not in s["mods"]]
         angenommen = [n for n in names if n in s["mods"]]
         if neu:
@@ -412,7 +419,7 @@ class _WardrobeSyncMixin:
                 return False
             if switch_on:
                 # Frisch installiert: gleich in den Profilen mit passendem Körper
-                self._wardrobe_new_homes(neu)
+                self._wardrobe_new_homes(neu, schuhe)
             # Körper zur Not aus dem Namen: eigenes Fach, sonst der Trenner
             tr_vorher = self._translation_owner_snapshot()
             fertig, geblieben = self._wardrobe_take_ownership(

@@ -711,7 +711,9 @@
     "custom_executables": "Eigene Programme",
     "check_in": "Check-in",
     "default_uncoupled_text": "Default ist mit keinem Profil gekoppelt. Weitermachen?\n\nBei „Ja“ wählst du ein Profil. Default startet ab dann immer damit – du kannst in Default bleiben.",
-    "install_as_preset": "Als {kind}-Preset installieren"
+    "install_as_preset": "Als {kind}-Preset installieren",
+    "install_to_wardrobe": "In Kleiderschrank installieren",
+    "wardrobe_auto": "Automatisch"
   },
   "filter": {
     "search_placeholder": "Mod suchen...",
@@ -2619,6 +2621,7 @@
     "src_own": "Nur der Mod-Name in Anvil nennt den Körper – die Mod selbst sagt nichts",
     "src_own_only": "Ohne WolvenKit – nur der Mod-Name in Anvil nennt den Körper",
     "name_conflict": "⚠ Der Mod-Name in Anvil sagt {own}, die Mod selbst ist für {mod} – falsch abgelegt?",
+    "new_reason_kind": "Nicht als Kleidung erkannt",
     "new_reason_name": "Nur am Namen erkannt",
     "new_reason_scripts": "Bringt Skripte mit – vielleicht mehr als Kleidung",
     "new_reason_body": "Körper nicht erkannt",
@@ -2647,6 +2650,9 @@
     "ask_body_tip": "Klicken: Körper wählen (mehrere möglich)",
     "ask_remove_title": "Nicht installieren?",
     "ask_remove_confirm": "{count} Mods nicht installieren? Sie werden wieder entfernt. Das Download-Archiv wird nicht gelöscht. Mods, die schon angeschaltet sind, bleiben.",
+    "ask_replaced": "Schon vorher installierte Mods bleiben in der Mod-Liste.",
+    "ask_skip_confirm": "Nicht in den Kleiderschrank legen?",
+    "ask_replaced_log": "Kleiderschrank: schon vorher installiert, daher nicht entfernt: {names}",
     "ask_closed": "Kleiderschrank: Fenster geschlossen – bleiben in der Mod-Liste: {names}",
     "ask_kept_used": "Kleiderschrank: schon angeschaltet, daher nicht entfernt: {names}",
     "ask_remove_confirm_one": "Diese Mod nicht installieren? Sie wird wieder entfernt. Das Download-Archiv wird nicht gelöscht. Ist sie schon angeschaltet, bleibt sie.",

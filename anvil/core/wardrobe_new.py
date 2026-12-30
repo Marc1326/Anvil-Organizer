@@ -25,6 +25,7 @@ WHY_NAME = "name"          # Art nur aus dem Namen
 WHY_SCRIPTS = "scripts"    # bringt Skripte mit
 WHY_BODY = "body"          # Körper nicht erkannt
 WHY_BODY_NAME = "body_name"  # Körper nur am Namen erraten, nicht im Archiv
+WHY_KIND = "kind"          # ausdrücklich in den Kleiderschrank, aber nicht als Kleidung erkannt
 WHY_PARTS = "parts"        # nur Körperteile im Archiv, aber als Kleidung eingetragen
 
 # Körper, Köpfe, Haare liegen hier -- das ist keine Kleidung
@@ -89,10 +90,18 @@ def judge(mod_dir: Path, name: str, paths, hashes, tags) -> tuple[str, str, str]
     return SURE, art, ""
 
 
-def check_new(mods_dir: Path, names: list[str], tool: str | None, cancelled=lambda: False
+def judge_chosen(urteil: tuple[str, str, str], paths, tags) -> tuple[str, str, str]:
+    """Das Fach hat der Nutzer gewählt: offen ist höchstens noch der Körper."""
+    if urteil[0] == SURE or (tags and W.bodies_from_meshes(paths)):
+        return SURE, urteil[1], ""
+    return ASK, urteil[1], WHY_BODY_NAME if tags else WHY_BODY
+
+
+def check_new(mods_dir: Path, names: list[str], tool: str | None, cancelled=lambda: False,
+              chosen=frozenset()
               ) -> tuple[dict, dict[str, tuple[str, str, str]]]:
     """Läuft im Hintergrund. (Ergebnis für ``wardrobe_scan.store``,
-    {Mod: (Urteil, Art, Grund)})."""
+    {Mod: (Urteil, Art, Grund)}). *chosen*: Mods, deren Fach schon feststeht."""
     found: dict = {}
     ergebnis = S.scan_mods(mods_dir, names, tool, cancelled, found=found)
     urteile: dict[str, tuple[str, str, str]] = {}
@@ -103,4 +112,6 @@ def check_new(mods_dir: Path, names: list[str], tool: str | None, cancelled=lamb
         # Einsortiert wird nach der gemerkten Art (wie „Automatisch einsortieren“),
         # die Art hier ist nur der Vorschlag im Frage-Fenster
         urteile[name] = judge(mods_dir / name, name, pfade, hashes, ergebnis[name][0])
+        if name in chosen:
+            urteile[name] = judge_chosen(urteile[name], pfade, ergebnis[name][0])
     return ergebnis, urteile

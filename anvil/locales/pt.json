@@ -711,7 +711,9 @@
     "custom_executables": "Programas personalizados",
     "check_in": "Check-in",
     "default_uncoupled_text": "O Default não está acoplado a nenhum perfil. Continuar?\n\nCom “Sim” escolhes um perfil. A partir daí o Default inicia sempre com ele – podes ficar no Default.",
-    "install_as_preset": "Instalar como predefinição {kind}"
+    "install_as_preset": "Instalar como predefinição {kind}",
+    "install_to_wardrobe": "Instalar no guarda-roupa",
+    "wardrobe_auto": "Automático"
   },
   "filter": {
     "search_placeholder": "Procurar Mod...",
@@ -2619,6 +2621,7 @@
     "src_own": "Só o nome do mod no Anvil indica o corpo – o próprio mod não diz nada",
     "src_own_only": "Sem WolvenKit – só o nome do mod no Anvil indica o corpo",
     "name_conflict": "⚠ O nome do mod no Anvil diz {own}, mas o mod é feito para {mod} – colocado no lugar errado?",
+    "new_reason_kind": "Não reconhecido como roupa",
     "new_reason_name": "Reconhecido apenas pelo nome",
     "new_reason_scripts": "Traz scripts – talvez seja mais do que roupa",
     "new_reason_body": "Corpo não reconhecido",
@@ -2647,6 +2650,9 @@
     "ask_body_tip": "Clica: escolher corpos (vários possíveis)",
     "ask_remove_title": "Não instalar?",
     "ask_remove_confirm": "Não instalar {count} mods? Vão ser removidos. O arquivo transferido não é apagado. Mods que já estão ligados ficam.",
+    "ask_replaced": "Os mods que já estavam instalados ficam na lista de mods.",
+    "ask_skip_confirm": "Não pôr no guarda-roupa?",
+    "ask_replaced_log": "Guarda-roupa: já estavam instalados, por isso não foram removidos: {names}",
     "ask_closed": "Guarda-roupa: janela fechada – ficam na lista de mods: {names}",
     "ask_kept_used": "Guarda-roupa: já ligados, por isso não removidos: {names}",
     "ask_remove_confirm_one": "Não instalar este mod? Vai ser removido. O arquivo transferido não é apagado. Se já estiver ligado, fica.",

@@ -102,11 +102,12 @@ class WardrobeAskDialog(QDialog):
     Schließen lassen sie in der Mod-Liste. *any_body*: Fächer, in denen der
     Körper egal ist (Schuhe) -- dort keine Körperwahl. *pages*: {Mod:
     Nexus-Adresse} -- der Name wird ein Link. *note*: Hinweis unten (sonst der
-    fürs Haupt-Profil)."""
+    fürs Haupt-Profil). *kept*: Mods, die es schon vorher gab -- „Abbrechen“
+    entfernt sie nicht."""
 
     def __init__(self, parent, rows: list[Row], groups: list[tuple[str, str]],
                  bodies: list[tuple[str, str]], any_body=frozenset(),
-                 pages: dict[str, str] | None = None, note: str = ""):
+                 pages: dict[str, str] | None = None, note: str = "", kept=frozenset()):
         super().__init__(parent)
         self.setWindowTitle(tr("wardrobe.ask_title"))
         self.setMinimumWidth(720)
@@ -117,6 +118,7 @@ class WardrobeAskDialog(QDialog):
         self._knoepfe: dict[str, QPushButton] = {}
         self._any_body = set(any_body)
         self._entfernen = False
+        self._bleiben = {mod for mod, *_rest in rows if mod in kept}
         self._namen: dict[str, QLabel] = {}
 
         layout = QVBoxLayout(self)
@@ -169,7 +171,8 @@ class WardrobeAskDialog(QDialog):
         rollen.setWidget(flaeche)
         layout.addWidget(rollen, 1)
 
-        hinweis = QLabel(note or tr("wardrobe.ask_note"))
+        hinweis = QLabel(" ".join([note or tr("wardrobe.ask_note")]
+                                  + ([tr("wardrobe.ask_replaced")] if self._bleiben else [])))
         hinweis.setWordWrap(True)
         layout.addWidget(hinweis)
 
@@ -186,10 +189,17 @@ class WardrobeAskDialog(QDialog):
         layout.addLayout(knoepfe)
 
     def _cancel(self) -> None:
+        weg = len(self._faecher) - len(self._bleiben)
+        titel = tr("wardrobe.ask_remove_title")
+        if not weg:
+            titel, text = tr("wardrobe.ask_title"), tr("wardrobe.ask_skip_confirm")
+        else:
+            text = (tr("wardrobe.ask_remove_confirm_one") if weg == 1
+                    else tr("wardrobe.ask_remove_confirm", count=weg))
+        if self._bleiben:
+            text += "\n\n" + tr("wardrobe.ask_replaced")
         antwort = QMessageBox.question(
-            self, tr("wardrobe.ask_remove_title"),
-            tr("wardrobe.ask_remove_confirm_one") if len(self._faecher) == 1
-            else tr("wardrobe.ask_remove_confirm", count=len(self._faecher)),
+            self, titel, text,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No)
         if antwort == QMessageBox.StandardButton.Yes:
