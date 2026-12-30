@@ -170,7 +170,6 @@ class _ModlistMixin:
         _main(self, "_bl_remember")
         # Profil „Kleiderschrank“: unter einen anderen Trenner gezogen = anderes Fach
         _main(self, "_wp_after_write")
-        _main(self, "_phone_offer_later")
 
     def _on_mod_toggled(self, row: int, enabled: bool) -> None:
         """A mod checkbox was toggled — update entries and persist."""

@@ -3,7 +3,6 @@
 ## [Unreleased]
 
 ### Added
-- **The Cyberpunk phone (V's API Overlay) runs directly on Linux** on niri, without Proton. It is drawn by the graphics card and is much smoother, and Anvil no longer changes any niri settings for it. Helper programs of other mods that use the phone, such as the picture helper of OnlySins, work this way too. Anvil asks once for permission, because these programs run with your normal rights. It needs PyQt6 and LayerShellQt from your system; without them, on other desktops, or if you say no, the phone runs through Proton as before. The files of the mods are not changed.
 - **Install a download straight into the wardrobe** (Cyberpunk, while the wardrobe is switched on). Right-click a download, choose “Install to wardrobe” and pick a compartment, or let Anvil choose it. Anvil only asks if it cannot tell the body or the kind of clothing.
 
 ### Changed
@@ -15,9 +14,11 @@
 - **The lock over the mod list** while a game is running no longer has a line of text below it, and its round glass has a frame in the color of the current look. A right-click still unlocks the list.
 
 ### Fixed
-- **Cyberpunk phone (V's API Overlay) on Linux:** it has sound now, and it no longer freezes while something is animated on it. Glowing borders are drawn once and reused, and only the area of the open windows is redrawn. The files of the mod are still not changed.
 - **The update window now always opens** when you click the update symbol of a mod. If Anvil does not know the new file, it used to open the Nexus page right away without a word. Now the window shows the versions and changes first, with the button “Open on Nexus”.
 - **Changing the look is much faster.** OK in the settings no longer reloads all mods when you only changed the theme, the colors or Compact/Comfortable, and it no longer gets slower the more often you open the settings.
+
+### Removed
+- **Anvil no longer starts the phone from “V's API Overlay”** (Cyberpunk). The mod itself is not touched. If you had set it up, you can delete the folder `handy` in Anvil's data folder.
 
 ## [2.1.0] — 2026-12-29
 

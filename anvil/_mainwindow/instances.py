@@ -727,7 +727,6 @@ class _InstancesMixin:
                 self._filter_panel.restore_state(prop_set, cat_set, nexus_set)
 
         # Einmal am Tag nach Mod-Updates sehen
-        QTimer.singleShot(1500, self._phone_offer)
         QTimer.singleShot(3000, self._updates_daily)
         QTimer.singleShot(6000, self._fw_updates_daily)
         QTimer.singleShot(9000, self._game_patch_daily)
