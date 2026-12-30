@@ -7,7 +7,6 @@ import subprocess
 import sys
 import time
 import traceback
-import types
 import webbrowser
 from pathlib import Path
 
@@ -57,7 +56,6 @@ QtWidgets.QWidget = _widget
 import vao_render
 import vao_winapi
 
-import drohne
 import ebene
 import schneller
 import uebersetzer
@@ -160,16 +158,7 @@ def browser(url, *_a, **_k):
     return True
 
 
-def helfer_starten(befehl, **k):
-    return subprocess.Popen(drohne.umleiten(befehl), **k)
-
-
 webbrowser.open = browser
-try:
-    import vao_helpers
-    vao_helpers.subprocess = types.SimpleNamespace(**{**vars(subprocess), "Popen": helfer_starten})
-except ImportError:
-    pass  # vor 2.11 startete die Mod keine Programme
 if "resizeEvent" in O.__dict__:
     _groesse = O.resizeEvent
 

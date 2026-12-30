@@ -4,7 +4,6 @@
 
 ### Added
 - **The Cyberpunk phone (V's API Overlay) runs directly on Linux** on niri, without Proton. It is drawn by the graphics card and is much smoother, and Anvil no longer changes any niri settings for it. Helper programs of other mods that use the phone, such as the picture helper of OnlySins, work this way too. Anvil asks once for permission, because these programs run with your normal rights. It needs PyQt6 and LayerShellQt from your system; without them, on other desktops, or if you say no, the phone runs through Proton as before. The files of the mods are not changed.
-- **V'S Drone flies on Linux** (Cyberpunk, on niri, together with the phone from V's API Overlay). Its flight program runs directly on Linux: the display lies over the game, and keyboard, mouse and gamepad steer the drone. It needs PyQt6-WebEngine from your system. The files of the mod are not changed.
 - **Install a download straight into the wardrobe** (Cyberpunk, while the wardrobe is switched on). Right-click a download, choose “Install to wardrobe” and pick a compartment, or let Anvil choose it. Anvil only asks if it cannot tell the body or the kind of clothing.
 
 ### Changed

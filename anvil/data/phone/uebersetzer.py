@@ -94,8 +94,7 @@ def keysym(vk):
         return ord(_ZEICHEN[vk])
     return {0x08: 0xFF08, 0x09: 0xFF09, 0x0D: 0xFF0D, 0x10: 0xFFE1, 0x11: 0xFFE3, 0x12: 0xFFE9, 0x13: 0xFF13, 0x1B: 0xFF1B,
             0x20: 0x20, 0x21: 0xFF55, 0x22: 0xFF56, 0x23: 0xFF57, 0x24: 0xFF50, 0x25: 0xFF51, 0x26: 0xFF52,
-            0x27: 0xFF53, 0x28: 0xFF54, 0x2D: 0xFF63, 0x2E: 0xFFFF,
-            0xA0: 0xFFE1, 0xA1: 0xFFE2, 0xA2: 0xFFE3, 0xA3: 0xFFE4, 0xA4: 0xFFE9, 0xA5: 0xFFEA}.get(vk, 0)
+            0x27: 0xFF53, 0x28: 0xFF54, 0x2D: 0xFF63, 0x2E: 0xFFFF}.get(vk, 0)
 
 
 class Lage:
@@ -133,18 +132,14 @@ class Lage:
             time.sleep(0.1)
 
 
-def schirm_von(lage):
-    from PyQt6.QtGui import QGuiApplication
-    return next((s for s in QGuiApplication.screens() if s.name() == lage.schirm), QGuiApplication.primaryScreen())
-
-
 def einbauen(winapi, tasten_qt):
     """tasten_qt: Menge der VK-Codes, die das Handy selbst gerade gedrückt sieht."""
+    from PyQt6.QtGui import QGuiApplication
     lage, x = Lage(), X11Tasten()
     roh = RohTasten()
 
     def schirm():
-        return schirm_von(lage)
+        return next((s for s in QGuiApplication.screens() if s.name() == lage.schirm), QGuiApplication.primaryScreen())
 
     def rect(_h=0):
         g = schirm().geometry()
