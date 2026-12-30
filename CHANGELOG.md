@@ -4,6 +4,7 @@
 
 ### Added
 - **The Cyberpunk phone (V's API Overlay) runs directly on Linux** on niri, without Proton. It is drawn by the graphics card and is much smoother, and Anvil no longer changes any niri settings for it. Helper programs of other mods that use the phone, such as the picture helper of OnlySins, work this way too. Anvil asks once for permission, because these programs run with your normal rights. It needs PyQt6 and LayerShellQt from your system; without them, on other desktops, or if you say no, the phone runs through Proton as before. The files of the mods are not changed.
+- **V'S Drone flies on Linux** (Cyberpunk, on niri, together with the phone from V's API Overlay). Its flight program runs directly on Linux: the display lies over the game, and keyboard, mouse and gamepad steer the drone. It needs PyQt6-WebEngine from your system. The files of the mod are not changed.
 
 ### Changed
 - **New mod window** (double-click a mod). The picture from Nexus is at the top, and the new overview shows the translation, conflicts and everything known about the mod at a glance, so the “Nexus Info” tab is gone. The tabs show how many files they hold. Conflicts are grouped by the other mod, images have a large preview, and text files in subfolders are listed too. Unsaved text is no longer lost: Anvil asks before you close the window or go to another file or mod.
