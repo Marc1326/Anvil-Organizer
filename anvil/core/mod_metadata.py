@@ -26,8 +26,15 @@ from __future__ import annotations
 
 import configparser
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
+
+
+# Pfad -> (Stand der Datei, Inhalt). Ein Umschalten in der Mod-Liste fragt jede
+# meta.ini mehrmals ab, das Zerlegen hielt das Fenster sekundenlang an.
+_merker: dict[str, tuple[tuple, dict[str, str]]] = {}
+_FRISCH_NS = 1_000_000_000      # so jung: könnte sich im selben Augenblick noch ändern
 
 
 def read_meta_ini(mod_path: Path) -> dict[str, str]:
@@ -44,6 +51,16 @@ def read_meta_ini(mod_path: Path) -> dict[str, str]:
     ini = mod_path / "meta.ini"
     if not ini.is_file():
         return {}
+    schluessel = str(ini)
+    try:
+        st = ini.stat()
+        stand = (st.st_mtime_ns, st.st_ctime_ns, st.st_size, st.st_ino, st.st_dev)
+        merkbar = time.time_ns() - max(st.st_mtime_ns, st.st_ctime_ns) > _FRISCH_NS
+    except OSError:
+        stand, merkbar = (), False
+    gemerkt = _merker.get(schluessel)
+    if merkbar and gemerkt is not None and gemerkt[0] == stand:
+        return dict(gemerkt[1])
 
     cp = configparser.ConfigParser(interpolation=None)
     cp.optionxform = str  # preserve case
@@ -68,6 +85,8 @@ def read_meta_ini(mod_path: Path) -> dict[str, str]:
             else:
                 data[key] = value
 
+    if merkbar:
+        _merker[schluessel] = (stand, dict(data))
     return data
 
 

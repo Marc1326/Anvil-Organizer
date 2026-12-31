@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- **Switching profiles and clicking a body button is much faster** with many mods. Anvil read the info file of every mod several times for each click, so the window stood still for up to two seconds.
+
 ## [2.1.5] — 2026-12-31
 
 A new mod window, a search that filters the lists directly, and downloads that go straight into the wardrobe in Cyberpunk.
