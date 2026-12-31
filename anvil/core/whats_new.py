@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from itertools import combinations
 
-NOTES_ID = "2.1.0"
+NOTES_ID = "2.1.5"
 # Wer von vor 2.0 kommt, sieht darunter auch die Neuerungen von 2.0
 # (``whats_new.items_2_0``) -- sonst gingen die großen Änderungen verloren.
 NOTES_ID_2_0 = "2.0.0"

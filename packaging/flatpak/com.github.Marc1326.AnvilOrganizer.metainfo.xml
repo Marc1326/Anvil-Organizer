@@ -35,6 +35,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="2.1.5" date="2026-12-31">
+      <description>
+        <p>New mod window with picture, overview and conflicts sorted by mod. The search filters the mod list and the wardrobe right away. Cyberpunk: install a download straight into the wardrobe; the phone from V&apos;s API Overlay runs directly on Linux on niri. Changing the look is much faster, and the update window always opens.</p>
+      </description>
+    </release>
     <release version="2.1.0" date="2026-12-29">
       <description>
         <p>Several playthroughs: groups of profiles with their own load order and saves. Cyberpunk: every body has its own mod list, the phone from V&apos;s API Overlay works on Linux, clothing can be filtered by body in WEAVE, clearer warnings from the Crash-Helper. New settings and update windows, separators that only move their own mods.</p>

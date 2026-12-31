@@ -1,4 +1,4 @@
-"""„Was ist neu“ für 2.1.0: neue Punkte, darunter 2.0 nur für Umsteiger von 1.x."""
+"""„Was ist neu“ für 2.1.5: neue Punkte, darunter 2.0 nur für Umsteiger von 1.x."""
 
 from __future__ import annotations
 
@@ -20,11 +20,11 @@ def app():
 
 
 def test_neue_kennung():
-    assert NOTES_ID == "2.1.0"
-    # Wer 2.0.0/2.0.1 hat und die 2.0-Notizen sah, bekommt das Fenster
-    assert is_due("2.0.1", "2.1.0", True, notes_seen="2.0.0")
-    assert is_due("2.0.5", "2.1.0", True, notes_seen="2.0.5")
-    assert not is_due("2.1.0", "2.1.0", True, notes_seen="2.1.0")
+    assert NOTES_ID == "2.1.5"
+    # Wer die Notizen einer älteren Version sah, bekommt das Fenster
+    assert is_due("2.0.5", "2.1.5", True, notes_seen="2.0.5")
+    assert is_due("2.1.0", "2.1.5", True, notes_seen="2.1.0")
+    assert not is_due("2.1.5", "2.1.5", True, notes_seen="2.1.5")
 
 
 @pytest.mark.parametrize("zuletzt, gesehen, erwartet", [
@@ -42,7 +42,7 @@ def test_2_0_block_nur_fuer_umsteiger(zuletzt, gesehen, erwartet):
 def test_texte_in_allen_sprachen(sprache):
     w = json.loads((LOCALES / f"{sprache}.json").read_text(encoding="utf-8"))["whats_new"]
     neu, alt = parse_items(w["items"]), parse_items(w["items_2_0"])
-    assert len(neu) == 4 and all(punkte for _t, punkte in neu)
+    assert len(neu) == 3 and all(punkte for _t, punkte in neu)
     assert len(alt) == 6
     assert "2.0" in w["title_2_0"]
     assert w["items"] != w["items_2_0"]
@@ -63,9 +63,9 @@ def test_fenster_zeigt_2_0_nur_wenn_verlangt(app, mit_2_0):
     vorher = t.current_language
     t.load("de")
     try:
-        dlg = WhatsNewDialog(None, "2.1.0", mit_2_0)
+        dlg = WhatsNewDialog(None, "2.1.5", mit_2_0)
         text = "\n".join(x.text() for x in dlg.findChildren(QLabel))
-        assert "Körper-Listen" in text
+        assert "In Kleiderschrank installieren" in text
         assert (tr("whats_new.title_2_0") in text) is mit_2_0
         assert ("AudioXL" in text) is mit_2_0
         dlg.close()

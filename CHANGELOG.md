@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [2.1.5] — 2026-12-31
+
+A new mod window, a search that filters the lists directly, and downloads that go straight into the wardrobe in Cyberpunk.
+
 ### Added
 - **The Cyberpunk phone (V's API Overlay) runs directly on Linux** on niri, without Proton. It is drawn by the graphics card and is much smoother, and Anvil no longer changes any niri settings for it. Helper programs of other mods that use the phone, such as the picture helper of OnlySins, work this way too. Anvil asks once for permission, because these programs run with your normal rights. It needs PyQt6 and LayerShellQt from your system; without them, on other desktops, or if you say no, the phone runs through Proton as before. The files of the mods are not changed.
 - **Install a download straight into the wardrobe** (Cyberpunk, while the wardrobe is switched on). Right-click a download, choose “Install to wardrobe” and pick a compartment, or let Anvil choose it. Anvil only asks if it cannot tell the body or the kind of clothing.

@@ -30,7 +30,7 @@ def test_punkt_ohne_gruppe_geht_nicht_verloren():
 @pytest.mark.parametrize("lang", SPRACHEN)
 def test_jede_sprache_hat_gruppen_mit_namen(lang):
     gruppen = parse_items(_items(lang))
-    assert len(gruppen) >= 4
+    assert len(gruppen) >= 3
     for titel, punkte in gruppen:
         assert titel, f"{lang}: Gruppe ohne Überschrift"
         assert punkte, f"{lang}: leere Gruppe {titel}"
