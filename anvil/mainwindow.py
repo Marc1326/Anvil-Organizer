@@ -24,6 +24,7 @@ from anvil.widgets.status_bar import StatusBarWidget
 from anvil.plugins.plugin_loader import PluginLoader
 from anvil.core.instance_manager import InstanceManager
 from anvil.core.instance_paths import InstancePaths
+from anvil.core import phone_helper
 from anvil.core.icon_manager import IconManager
 from anvil.core.categories import CategoryManager
 from anvil.version import APP_VERSION
@@ -115,6 +116,7 @@ from anvil._mainwindow.notifications import _NotificationsMixin
 from anvil._mainwindow.mod_picture import _ModPictureMixin
 from anvil._mainwindow.mod_window import _ModWindowMixin
 from anvil._mainwindow.search_places import _SearchPlacesMixin
+from anvil._mainwindow.phone_helper import CLEAN_UP_S, _PhoneHelperMixin
 
 
 class MainWindow(
@@ -182,6 +184,7 @@ class MainWindow(
     _ModPictureMixin,
     _ModWindowMixin,
     _SearchPlacesMixin,
+    _PhoneHelperMixin,
     QMainWindow,
 ):
     def __init__(self):
@@ -384,6 +387,8 @@ class MainWindow(
         # ── Erster Start / Instanz laden ──────────────────────────────
         # Vor dem Assistenten: legt er die erste Instanz an, ist das kein Update
         self._had_instances_at_start = bool(self.instance_manager.list_instances())
+        # Mod-Handy nach einem Absturz mitten im Spiel: vor dem Abhängen der Mods
+        phone_helper.clean_up(CLEAN_UP_S)
         self._check_first_start()
         # Erst wenn das Fenster steht -- sonst geht das Fenster vor Anvil auf
         QTimer.singleShot(0, self._maybe_show_whats_new)

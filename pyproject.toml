@@ -53,6 +53,7 @@ anvil = [
     "assets/icons/**/*.png",
     "assets/icons/**/*.jpg",
     "locales/*.json",
+    "data/phone/*",
     "data/shims/**/*.dll",
     "data/shims/**/*.c",
     "data/shims/**/*.def",
